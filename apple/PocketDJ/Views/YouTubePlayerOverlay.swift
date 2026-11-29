@@ -10,6 +10,7 @@ import WebKit
 struct YouTubePlayerOverlay: View {
     let provider: YouTubePlaybackProvider
     @State private var expanded = false
+    @Environment(\.openURL) private var openURL
 
     private static let minSide: CGFloat = 200
 
@@ -48,6 +49,16 @@ struct YouTubePlayerOverlay: View {
                 Image(systemName: expanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
             }
             .accessibilityLabel(expanded ? "Shrink video" : "Expand video")
+            if let url = provider.youTubeMusicURL {
+                // Background and car listening (YouTube's terms keep OUR player in the foreground): YouTube Music can.
+                Button {
+                    provider.handOffToYouTubeMusic()
+                    openURL(url)
+                } label: { Image(systemName: "arrow.up.forward.app") }
+                .accessibilityLabel("Keep listening in YouTube Music")
+                .accessibilityIdentifier("youtube-open-music")
+                .help("Keep listening in YouTube Music")
+            }
         }
         .buttonStyle(.bordered)
         .padding(6)

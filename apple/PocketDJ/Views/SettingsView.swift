@@ -142,10 +142,17 @@ struct SettingsView: View {
                 Label("YouTube", systemImage: "play.rectangle")
             }
             .accessibilityIdentifier("settings-youtube")
+            if settings.youtubeEnabled {
+                Toggle(isOn: Binding(get: { settings.youtubeMusicSubscriber },
+                                     set: { settings.youtubeMusicSubscriber = $0; settings.persist() })) {
+                    Label("I subscribe to YouTube Music", systemImage: "music.note")
+                }
+                .accessibilityIdentifier("settings-youtube-music-subscriber")
+            }
         } header: {
             Text("YouTube")
         } footer: {
-            Text("Search YouTube and add videos to your collections. YouTube plays in its own player while PocketDJ is open: not in the background, in the car, in Mix or on Apple TV. Uses YouTube API Services; see YouTube's Terms of Service and Google's Privacy Policy.")
+            Text("Search YouTube and add videos to your collections. YouTube plays in its own player while PocketDJ is open: not in the background, in the car, in Mix or on Apple TV. With YouTube Music, search lists its own tracks first, and ↗ on the player keeps the song going in the YouTube Music app (background and car). Uses YouTube API Services; see YouTube's Terms of Service and Google's Privacy Policy.")
         }
     }
 

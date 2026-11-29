@@ -80,6 +80,17 @@ fun YouTubePlayerOverlay(engine: YouTubeEngine) {
                 IconButton(onClick = { expanded = !expanded }) {
                     Text(if (expanded) "Shrink" else "Expand", style = MaterialTheme.typography.labelSmall)
                 }
+                // Background and car listening (YouTube's terms keep OUR player in the foreground): YouTube Music can.
+                st.videoId?.let(YouTubeEngine::youTubeMusicUrl)?.let { url ->
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    androidx.compose.material3.TextButton(
+                        onClick = {
+                            engine.handOffToYouTubeMusic()
+                            runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        },
+                        modifier = Modifier.testTag("youtube-open-music"),
+                    ) { Text("YouTube Music ↗", style = MaterialTheme.typography.labelSmall) }
+                }
             }
         }
     }

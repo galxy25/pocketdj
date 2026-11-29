@@ -46,11 +46,13 @@ object YouTubeSearch {
         }.getOrDefault(Outcome.WebFallback)
     }
 
-    suspend fun search(q: String, base: String?, deviceId: String): Outcome = withContext(Dispatchers.IO) {
+    /** [songsFirst] (YouTube Music subscribers): the server lists "Artist - Topic" tracks, then official channels, first. */
+    suspend fun search(q: String, base: String?, deviceId: String, songsFirst: Boolean = false): Outcome = withContext(Dispatchers.IO) {
         val query = q.trim()
         if (query.isEmpty()) return@withContext Outcome.Results(emptyList())
         if (base.isNullOrBlank()) return@withContext Outcome.WebFallback
-        val url = Uri.parse(base.trimEnd('/') + "/search").buildUpon().appendQueryParameter("q", query).build().toString()
+        val url = Uri.parse(base.trimEnd('/') + "/search").buildUpon().appendQueryParameter("q", query)
+            .apply { if (songsFirst) appendQueryParameter("songs", "1") }.build().toString()
         runCatching {
             http.newCall(Request.Builder().url(url).header("X-PocketDJ-Device", deviceId).build()).execute().use { r ->
                 decode(r.code, r.body?.string())

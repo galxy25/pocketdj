@@ -45,6 +45,7 @@ data class AppSettings(
     val jukeboxTokensRequiredByDefault: Boolean = true,
     val onlineSearchEnabled: Boolean = false,
     val youtubeEnabled: Boolean = true,
+    val youtubeMusicSubscriber: Boolean = false,
     val installId: String = "",
     // Playlists-tab UI state (specs/playlists-ui.md §9 — persisted OUTSIDE the
     // collections document). Tokens/semantics mirror the iOS keys exactly.
@@ -131,6 +132,7 @@ class AppSettingsStore(
         val JUKEBOX_TOKENS_REQUIRED = LegacyPrefKeys.JUKEBOX_TOKENS_REQUIRED
         val ONLINE_SEARCH_ENABLED = LegacyPrefKeys.ONLINE_SEARCH_ENABLED
         val YOUTUBE_ENABLED = LegacyPrefKeys.YOUTUBE_ENABLED
+        val YOUTUBE_MUSIC_SUBSCRIBER = LegacyPrefKeys.YOUTUBE_MUSIC_SUBSCRIBER
         val INSTALL_ID = LegacyPrefKeys.INSTALL_ID
         val BROWSE_SNAPSHOT_JSON = LegacyPrefKeys.BROWSE_SNAPSHOT_JSON
         val COLLECTION_SORT = LegacyPrefKeys.COLLECTION_SORT
@@ -196,6 +198,7 @@ class AppSettingsStore(
         jukeboxTokensRequiredByDefault = prefs[Keys.JUKEBOX_TOKENS_REQUIRED.key] ?: true,
         onlineSearchEnabled = prefs[Keys.ONLINE_SEARCH_ENABLED.key] ?: false,
         youtubeEnabled = prefs[Keys.YOUTUBE_ENABLED.key] ?: true,
+        youtubeMusicSubscriber = prefs[Keys.YOUTUBE_MUSIC_SUBSCRIBER.key] ?: false,
         installId = prefs[Keys.INSTALL_ID.key] ?: "",
         collectionSort = prefs[Keys.COLLECTION_SORT.key] ?: "name",
         newReleaseKind = prefs[Keys.NEW_RELEASE_KIND.key] ?: "all",
@@ -289,6 +292,10 @@ class AppSettingsStore(
 
     suspend fun setYouTubeEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.YOUTUBE_ENABLED.key] = enabled }
+    }
+
+    suspend fun setYouTubeMusicSubscriber(on: Boolean) {
+        dataStore.edit { it[Keys.YOUTUBE_MUSIC_SUBSCRIBER.key] = on }
     }
 
     suspend fun setOnlineSearchEnabled(enabled: Boolean) {

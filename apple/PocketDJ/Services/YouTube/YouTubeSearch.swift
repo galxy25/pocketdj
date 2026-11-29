@@ -49,11 +49,14 @@ enum YouTubeSearch {
         return .results(r.results.filter { YouTubeSongsStore.isVideoId($0.videoId) })
     }
 
-    static func search(_ q: String, session: URLSession = .shared) async -> Outcome {
+    /// `songsFirst` (YouTube Music subscribers): the server lists "Artist - Topic" tracks, then official channels, first.
+    static func search(_ q: String, songsFirst: Bool = false, session: URLSession = .shared) async -> Outcome {
         let q = q.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return .results([]) }
         guard let base = Config.youtubeSearchBase else { return .webFallback }
-        let req = request(base: base, path: "search", query: [URLQueryItem(name: "q", value: q)])
+        var items = [URLQueryItem(name: "q", value: q)]
+        if songsFirst { items.append(URLQueryItem(name: "songs", value: "1")) }
+        let req = request(base: base, path: "search", query: items)
         guard let (data, resp) = try? await session.data(for: req) else { return .webFallback }
         return decode(status: (resp as? HTTPURLResponse)?.statusCode ?? 0, data: data)
     }

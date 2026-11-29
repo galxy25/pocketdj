@@ -66,6 +66,12 @@ class YouTubeEngine(private val appContext: Context) {
         return true
     }
 
+    /** Hand off to YouTube Music (phase 6b): pause here so two players never sound at once. */
+    fun handOffToYouTubeMusic() {
+        run("ytPause()")
+        _state.value = _state.value.copy(playing = false, notice = "Playing in YouTube Music")
+    }
+
     fun play() { _state.value = _state.value.copy(notice = null); web?.onResume(); run("ytPlay()") }
     fun pause() { run("ytPause()") }
     fun toggle() { if (_state.value.playing) pause() else play() }
@@ -81,7 +87,7 @@ class YouTubeEngine(private val appContext: Context) {
         val wasPlaying = _state.value.playing
         run("ytPause()")
         web?.onPause()
-        if (wasPlaying) _state.value = _state.value.copy(playing = false, notice = "Paused: YouTube plays while PocketDJ is open")
+        if (wasPlaying) _state.value = _state.value.copy(playing = false, notice = "Paused: YouTube plays while PocketDJ is open. YouTube Music ↗ keeps it going")
     }
 
     /** Pure reaction to a page report; internal for tests. */
@@ -162,5 +168,11 @@ class YouTubeEngine(private val appContext: Context) {
             }
         }
         loadDataWithBaseURL(YouTubePlayerPage.ORIGIN, YouTubePlayerPage.HTML, "text/html", "utf-8", null)
+    }
+
+    companion object {
+        /** The song in YouTube Music: its app takes this link over and can play in the background and the car. Pure. */
+        fun youTubeMusicUrl(videoId: String): String? =
+            if (com.levi.pocketdj.data.youtube.YouTubeSongsStore.isVideoId(videoId)) "https://music.youtube.com/watch?v=$videoId" else null
     }
 }

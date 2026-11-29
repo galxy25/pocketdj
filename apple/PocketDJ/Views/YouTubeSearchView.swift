@@ -12,6 +12,7 @@ struct YouTubeSearchView: View {
     @Environment(SetlistPlayer.self) private var sequencer
     @Environment(PlaybackCoordinator.self) private var coordinator
     @Environment(AppModel.self) private var app
+    @Environment(SettingsStore.self) private var settings
     @Environment(\.dismiss) private var dismiss
 
     @State private var query = ""
@@ -103,7 +104,7 @@ struct YouTubeSearchView: View {
             fallback = false
             return
         }
-        switch await YouTubeSearch.search(q) {
+        switch await YouTubeSearch.search(q, songsFirst: settings.youtubeMusicSubscriber) {
         case .results(let r): results = r; fallback = false
         case .webFallback: results = []; fallback = true
         }

@@ -63,6 +63,8 @@ object LegacyPrefKeys {
     val ONLINE_SEARCH_ENABLED = PrefKey.boolean("onlineSearchEnabled", false)
     /** Settings > YouTube (docs/design/youtube-source.md): search + play YouTube songs. On by default. */
     val YOUTUBE_ENABLED = PrefKey.boolean("youtubeEnabled", true)
+    /** "I subscribe to YouTube Music" (phase 6b): search lists YouTube Music's own tracks first. Off by default. */
+    val YOUTUBE_MUSIC_SUBSCRIBER = PrefKey.boolean("youtubeMusicSubscriber", false)
     val INSTALL_ID = PrefKey.string("installId")
     val BROWSE_SNAPSHOT_JSON = PrefKey.string("browseSnapshotJson")
     val COLLECTION_SORT = PrefKey.string("collectionSort", "name")

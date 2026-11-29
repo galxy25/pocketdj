@@ -91,7 +91,8 @@ fun YouTubeSearchSheet(onDismiss: () -> Unit, onPlayed: (String) -> Unit = {}) {
                 results = listOfNotNull(YouTubeSearch.lookup(link)); fallback = false
             } else {
                 val device = graph.settings.ensureInstallId()
-                when (val r = YouTubeSearch.search(q, com.levi.pocketdj.data.config.RemoteEndpoints.youtubeSearchBase, device)) {
+                when (val r = YouTubeSearch.search(q, com.levi.pocketdj.data.config.RemoteEndpoints.youtubeSearchBase, device,
+                    songsFirst = graph.settings.current().youtubeMusicSubscriber)) {
                     is YouTubeSearch.Outcome.Results -> { results = r.videos; fallback = false }
                     YouTubeSearch.Outcome.WebFallback -> { results = emptyList(); fallback = true }
                 }

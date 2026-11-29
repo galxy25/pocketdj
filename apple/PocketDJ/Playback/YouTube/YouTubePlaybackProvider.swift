@@ -88,6 +88,23 @@ final class YouTubePlaybackProvider: TrackPlaybackProvider {
         #endif
     }
 
+    /// The current song in YouTube Music (phase 6b): the YouTube Music app takes this link over on iPhone and Android
+    /// and, for a subscriber, keeps playing in the background and in the car, which our player may not.
+    var youTubeMusicURL: URL? { videoId.flatMap(Self.youTubeMusicURL(videoId:)) }
+
+    nonisolated static func youTubeMusicURL(videoId: String) -> URL? {
+        guard YouTubeSongsStore.isVideoId(videoId) else { return nil }
+        return URL(string: "https://music.youtube.com/watch?v=\(videoId)")
+    }
+
+    /// Hand off: pause here (never two players at once), then the caller opens [youTubeMusicURL].
+    func handOffToYouTubeMusic() {
+        #if canImport(WebKit) && !os(tvOS)
+        controller?.run("ytPause()")
+        #endif
+        notice = "Playing in YouTube Music"
+    }
+
     func togglePlayPause() {
         #if canImport(WebKit) && !os(tvOS)
         guard let controller else { return }
@@ -118,7 +135,7 @@ final class YouTubePlaybackProvider: TrackPlaybackProvider {
         controller?.run("ytPause()")
         controller?.webView.pauseAllMediaPlayback(completionHandler: nil)
         #endif
-        notice = "Paused: YouTube plays while PocketDJ is open"
+        notice = "Paused: YouTube plays while PocketDJ is open. ↗ keeps it going in YouTube Music"
     }
 
     /// Pure reaction to a page report; split out for tests.

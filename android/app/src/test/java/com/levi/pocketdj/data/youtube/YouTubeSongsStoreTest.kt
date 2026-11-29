@@ -170,3 +170,10 @@ class YouTubeMatcherTest {
         assertNull(r.resolve(com.levi.pocketdj.playback.sequencer.QueueItem("sng_1"), ctx))
     }
 }
+
+class YouTubeMusicHandOffTest {
+    @Test fun linkOnlyForRealVideoIds() {
+        assertEquals("https://music.youtube.com/watch?v=dQw4w9WgXcQ", com.levi.pocketdj.playback.youtube.YouTubeEngine.youTubeMusicUrl("dQw4w9WgXcQ"))
+        assertNull(com.levi.pocketdj.playback.youtube.YouTubeEngine.youTubeMusicUrl("x'); alert(1"))
+    }
+}

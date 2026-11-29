@@ -24,7 +24,8 @@ fun youtubeSettingsSection() = SettingsSection("youtube", 407) { host ->
             Text("YouTube", style = MaterialTheme.typography.titleMedium)
             Text(
                 "Search YouTube and add videos to your collections. YouTube plays in its own player while PocketDJ is open: " +
-                    "not in the background, in the car or in Mix. Uses YouTube API Services; see YouTube's Terms of Service and Google's Privacy Policy.",
+                    "not in the background, in the car or in Mix. With YouTube Music, search lists its own tracks first, and the " +
+                    "player's YouTube Music button keeps the song going in that app (background and car). Uses YouTube API Services; see YouTube's Terms of Service and Google's Privacy Policy.",
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -33,5 +34,15 @@ fun youtubeSettingsSection() = SettingsSection("youtube", 407) { host ->
             onCheckedChange = { on -> graph.appScope.launch { graph.settings.setYouTubeEnabled(on) } },
             modifier = Modifier.testTag("settings-youtube"),
         )
+    }
+    if (s?.youtubeEnabled != false) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text("I subscribe to YouTube Music", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Switch(
+                checked = s?.youtubeMusicSubscriber ?: false,
+                onCheckedChange = { on -> graph.appScope.launch { graph.settings.setYouTubeMusicSubscriber(on) } },
+                modifier = Modifier.testTag("settings-youtube-music-subscriber"),
+            )
+        }
     }
 }

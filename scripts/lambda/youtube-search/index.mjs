@@ -167,6 +167,13 @@ async function cachedSearch(q, device, now) {
   return { results, cached: false };
 }
 
+/** YouTube Music's own tracks first (`songs=1`, the subscriber filter): "Artist - Topic" uploads, then official
+ *  channels, then everything else, each group in YouTube's order. Pure. */
+export function songsFirst(results) {
+  const rank = (v) => (/\s-\s*topic$/i.test(v.channel || '') ? 0 : /(vevo|official)$/i.test((v.channel || '').replace(/\s+/g, '')) ? 1 : 2);
+  return results.map((v, i) => [v, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([v]) => v);
+}
+
 // Lambda calls handler(event, context): the clock is only injectable as a number (tests).
 export async function handler(event, clock) {
   const now = typeof clock === 'number' ? clock : Date.now();
@@ -182,7 +189,7 @@ export async function handler(event, clock) {
       if (!q) return json(400, { error: 'q required' });
       const r = await cachedSearch(q, device, now);
       if (r.limited) return json(429, { error: 'too many searches today', fallback: 'web' });
-      return json(200, r);
+      return json(200, qs.songs === '1' ? { ...r, results: songsFirst(r.results) } : r);
     }
     if (path === '/match') {
       const songId = String(qs.songId || ''), artist = String(qs.artist || '').slice(0, MAX_Q), title = String(qs.title || '').slice(0, MAX_Q);

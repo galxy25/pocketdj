@@ -185,4 +185,10 @@ final class YouTubeSongsStoreTests: XCTestCase {
         XCTAssertNil(YouTubeMatcher.decode(Data("nope".utf8)))
         XCTAssertEqual(YouTubeMatcher.decode(Data(#"{"video":{"videoId":"dQw4w9WgXcQ"}}"#.utf8)), "dQw4w9WgXcQ")
     }
+
+    func testYouTubeMusicHandOffLink() {
+        XCTAssertEqual(YouTubePlaybackProvider.youTubeMusicURL(videoId: "dQw4w9WgXcQ")?.absoluteString,
+                       "https://music.youtube.com/watch?v=dQw4w9WgXcQ")
+        XCTAssertNil(YouTubePlaybackProvider.youTubeMusicURL(videoId: "x'); alert(1"))
+    }
 }
