@@ -19,7 +19,7 @@ export const REQUIRED_ENDPOINT_KEYS = [
 
 /** Keys a document MAY carry; when absent they DERIVE from the same document (never from
  *  the compiled-in blue values — a green doc must never half-fall-back to blue). */
-export const OPTIONAL_ENDPOINT_KEYS = ['catalogBaseDev', 'listeningPocketsBase', 'searchConfigURL', 'profileSyncBase'] as const;
+export const OPTIONAL_ENDPOINT_KEYS = ['catalogBaseDev', 'listeningPocketsBase', 'searchConfigURL', 'profileSyncBase', 'youtubeSearchBase'] as const;
 
 export type RequiredEndpointKey = (typeof REQUIRED_ENDPOINT_KEYS)[number];
 export type OptionalEndpointKey = (typeof OPTIONAL_ENDPOINT_KEYS)[number];
@@ -29,8 +29,9 @@ export interface EndpointConfig {
   v: 1;
   env: string;
   /** Every key resolved (optional keys already derived). No trailing slash. `profileSyncBase`
-   *  (Android profile sync) has no derivation: absent stays absent => sync disabled. */
-  endpoints: Record<Exclude<EndpointKey, 'profileSyncBase'>, string> & { profileSyncBase?: string };
+   *  (Android profile sync) and `youtubeSearchBase` (YouTube search Lambda) have no derivation:
+   *  absent stays absent => the feature is off (YouTube search falls back to the web page). */
+  endpoints: Record<Exclude<EndpointKey, 'profileSyncBase' | 'youtubeSearchBase'>, string> & { profileSyncBase?: string; youtubeSearchBase?: string };
   /** Extra catalog hosts whose persisted URLs rebase onto this doc's catalog bases. */
   aliases: { catalogBase: string[]; catalogBaseDev: string[] };
   /** Optional capabilities (ANS-BRW-2). Present only when the doc carries a valid one; the PWA

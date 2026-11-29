@@ -99,17 +99,22 @@ Rips and the digital/vinyl sources keep working in every mode, as they do now.
   can move without an app release).
 - `GET /search?q=` → `search.list` (part=snippet, type=video, videoEmbeddable=true, videoCategoryId=10
   "Music" first, then without the category if there are few results) + one `videos.list` call for
-  durations (1 unit). Results are cached in DynamoDB by normalised query for 30 days, shared by all
-  users. The key lives only in the Lambda (Secrets Manager), so it can't be pulled out of an app.
-- Per-device rate limit (signed device token) so one person can't drain the day's quota.
+  durations (1 unit). Results are cached in a private S3 bucket (`pocketdj-youtube-cache-<acct>`) by
+  normalised query for 30 days (lifecycle-expired at 31), shared by all users. The key lives only in
+  the Lambda's environment, so it can't be pulled out of an app.
+- Budgets: `DEVICE_DAILY_SEARCHES` uncached searches per device per day (default 40, keyed on the
+  `X-PocketDJ-Device` install id) and `DAILY_UNIT_BUDGET` in total (default 9,000 of Google's 10,000), so
+  the function falls back before Google refuses. Cache hits are free.
+- **Shipped (phase 1, 2026-11-28):** `scripts/lambda/youtube-search/` (index.mjs, deploy.sh, 12 node
+  tests), deployed to green at `youtubeSearchBase`. With no key it answers `503 {fallback:"web"}`.
 - Quota spent (403) or server down → the app shows "Search on YouTube" (in-app web view of
   `m.youtube.com/results`) with a native "Add this video" button, exactly as AIC's no-key path does.
 - Pasting or sharing a YouTube link always works (oEmbed, no quota).
 
 ### Matching catalog songs to YouTube
 
-- "Find on YouTube" on a catalog row (artist + title) goes through the same server, which keeps a
-  shared `songId → videoId` table (video ids may be kept indefinitely). The first person to match a
+- "Find on YouTube" on a catalog row (artist + title) goes through the same server (`GET /match`), which
+  keeps a shared `songId → videoId` table (S3 `match/`, misses remembered too) (video ids may be kept indefinitely). The first person to match a
   song pays 100 units; everyone after pays nothing.
 - Picks prefer the official "Artist - Topic" upload, then the artist's channel, then the duration
   closest to the catalog length.
