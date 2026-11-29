@@ -53,7 +53,7 @@ const listeners = new Set<() => void>();
 
 /** The live URL for `key` (no trailing slash). Read at request time — never cache it. */
 export function endpoint(key: EndpointKey): string {
-  return state.config.endpoints[key];
+  return state.config.endpoints[key] ?? ''; // optional no-derivation keys (profileSyncBase, youtubeSearchBase) may be absent
 }
 
 export function endpointsSnapshot(): Readonly<State> {
