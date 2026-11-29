@@ -46,6 +46,11 @@ test('helpers', () => {
   assert.equal(artistFromChannel('Bryson Tiller - Topic'), 'Bryson Tiller');
 });
 
+test('a Lambda context object as the 2nd argument is not taken for the clock', async () => {
+  const r = await handler({ rawPath: '/search', requestContext: { http: { method: 'GET' } }, headers: { 'x-pocketdj-device': DEV }, queryStringParameters: { q: 'ctx' } }, { functionName: 'x' });
+  assert.equal(r.statusCode, 200);
+});
+
 test('health needs no device', async () => {
   assert.deepEqual(await call('/health', {}, { device: '' }), { status: 200, body: { ok: true } });
 });
@@ -121,6 +126,16 @@ test('match prefers the Topic upload with the right artist and length; noise los
   assert.equal(matchScore(vids[2], song) < matchScore(vids[1], song), true);
   assert.equal(bestMatch([{ videoId: 'x', title: 'Different', artist: 'A', channel: 'A', durationS: 1 }], song), null);
   assert.equal(bestMatch([vids[0]], { ...song, title: 'Outta Time (Live)' })?.videoId, 'live');
+});
+
+test('match: noise inside brackets counts; the VEVO channel is official (real 2026-11-28 results)', () => {
+  const song = { artist: 'Bryson Tiller', title: 'Outta Time', durationS: 224 };
+  const vids = [
+    { videoId: 'slow', title: 'bryson tiller & drake - outta time (slowed + reverb)', artist: 'slerb', channel: 'slerb', durationS: 233 },
+    { videoId: 'lyr', title: 'Bryson Tiller - Outta Time (Lyrics) ft. Drake', artist: 'Vibe Music', channel: 'Vibe Music', durationS: 199 },
+    { videoId: 'vevo', title: 'Bryson Tiller - Outta Time (Visualizer) ft. Drake', artist: 'BrysonTillerVEVO', channel: 'BrysonTillerVEVO', durationS: 200 },
+  ];
+  assert.equal(bestMatch(vids, song).videoId, 'vevo');
 });
 
 test('/match caches by songId (hit and miss), so the second asker costs nothing', async () => {

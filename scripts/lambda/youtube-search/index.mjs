@@ -106,20 +106,28 @@ async function youtubeSearch(q) {
 }
 
 // ── Matching a catalog song to a video ─────────────────────────────────────────────────────────
-const NOISE = ['live', 'cover', 'remix', 'karaoke', 'reaction', 'instrumental', 'sped up', 'slowed', 'nightcore', '8d'];
+const NOISE = ['live', 'cover', 'remix', 'karaoke', 'reaction', 'instrumental', 'sped up', 'slowed', 'reverb', 'nightcore', '8d', 'lyrics', 'tiktok'];
 
 /** Higher is better; null when the video is clearly not the song. */
+/** Lower-case words with brackets kept as text, so "(Slowed + Reverb)" still shows its noise words. */
+const loose = (s) => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const squash = (s) => loose(s).replace(/ /g, '');
+
 export function matchScore(v, { artist, title, durationS }) {
   const a = normalize(artist), t = normalize(title), vt = normalize(v.title), va = normalize(v.artist);
   if (!t || !vt.includes(t)) return null;
   let s = 2;
+  // The artist's own channel: "Artist - Topic", "ArtistVEVO", "Artist Official".
+  const ch = squash(v.channel).replace(/(vevo|official|music)$/, '');
   if (/ - topic$/i.test(v.channel)) s += va === a ? 4 : 1;
+  else if (a && ch === squash(artist)) s += 4;
   else if (a && (va.includes(a) || vt.includes(a))) s += 2;
   if (durationS && v.durationS) {
     const d = Math.abs(durationS - v.durationS);
     s += d <= 5 ? 2 : d <= 15 ? 1 : d > 90 ? -3 : 0;
   }
-  for (const n of NOISE) if (vt.includes(n) && !t.includes(n)) s -= 3;
+  const lt = loose(v.title), ltitle = loose(title);
+  for (const n of NOISE) if (lt.includes(n) && !ltitle.includes(n)) s -= 3;
   return s;
 }
 
@@ -159,7 +167,9 @@ async function cachedSearch(q, device, now) {
   return { results, cached: false };
 }
 
-export async function handler(event, now = Date.now()) {
+// Lambda calls handler(event, context): the clock is only injectable as a number (tests).
+export async function handler(event, clock) {
+  const now = typeof clock === 'number' ? clock : Date.now();
   const path = event.rawPath || '/', qs = event.queryStringParameters || {};
   if (path === '/health') return json(200, { ok: true });
   const device = (event.headers || {})['x-pocketdj-device'] || '';
