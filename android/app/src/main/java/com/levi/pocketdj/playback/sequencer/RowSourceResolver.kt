@@ -39,6 +39,8 @@ enum class Rung(val order: Int) {
     MANIFEST(20),
     APPLE_MUSIC(30),
     RIP_ON_DEMAND(40),
+    /** A catalog row's YouTube match (phase 5): only when nothing above could play it. */
+    YOUTUBE_MATCH(90),
     FALLBACK(100),
 }
 

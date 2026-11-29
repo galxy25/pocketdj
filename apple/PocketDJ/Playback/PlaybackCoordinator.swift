@@ -188,6 +188,9 @@ final class PlaybackCoordinator {
         if amFirst { ordered.append(appleMusic) }
         ordered.append(ripProvider)
         if (amAsFallback || preferRip), !amFirst { ordered.append(appleMusic) }
+        // LAST RESORT (docs/design/youtube-source.md, phase 5): no Apple Music, no rip → the song's YouTube match, so
+        // the app plays without an Apple Music subscription. Never ahead of the user's own audio or their stream.
+        if let youtube, youtube.matcher != nil, youtube.isReady { ordered.append(youtube) }
         return ordered
     }
 

@@ -20,3 +20,20 @@ class YouTubeRowResolver(private val enabled: suspend () -> Boolean) : RowSource
         return if (enabled()) YouTubeSource(item.id, vid) else UnplayableSource(UnplayableSource.Reason.METADATA_ONLY)
     }
 }
+
+/**
+ * Phase 5: a catalog (non-`yt_`) row nothing else could play - no Apple Music, no rip - plays its YouTube match, so the
+ * app works without an Apple Music subscription (iOS lists `YouTubePlaybackProvider` last for the same reason).
+ */
+class YouTubeMatchResolver(
+    private val enabled: suspend () -> Boolean,
+    private val videoIdFor: suspend (QueueItem) -> String?,
+) : RowSourceResolver {
+    override val id: String = "youtube-match"
+    override val rung: Rung = Rung.YOUTUBE_MATCH
+
+    override suspend fun resolve(item: QueueItem, ctx: ResolveContext): RowSource? {
+        if (YouTubeSongsStore.videoIdFromSongId(item.id) != null || !enabled()) return null
+        return videoIdFor(item)?.let { YouTubeSource(item.id, it) }
+    }
+}

@@ -149,4 +149,40 @@ final class YouTubeSongsStoreTests: XCTestCase {
         XCTAssertNotNil(PlaybackCapabilities.reason(.carPlay, songId: "yt_dQw4w9WgXcQ"))
         XCTAssertNil(PlaybackCapabilities.reason(.carPlay, songId: "sng_1"))
     }
+
+    // MARK: - Matcher (phase 5: catalog rows play on YouTube when nothing else can)
+
+    func testMatcherAsksOnceRemembersMissesAndPrefersTheRowsLink() async {
+        var calls = 0
+        var reply: (Int, Data)? = (200, Data(#"{"video":{"videoId":"bbbbbbbbbb2"},"cached":false}"#.utf8))
+        var clock: Double = 1_000
+        let m = YouTubeMatcher(fileURL: nil, base: { URL(string: "https://x.test") }, fetch: { _ in calls += 1; return reply }, now: { clock })
+        let row = try! JSONDecoder().decode(IndexSong.self, from: Data(#"{"id":"sng_m","name":"Song","artist":"Band","length":200000}"#.utf8))
+        let first = await m.videoId(for: row)
+        let second = await m.videoId(for: row)
+        XCTAssertEqual(first, "bbbbbbbbbb2"); XCTAssertEqual(second, "bbbbbbbbbb2"); XCTAssertEqual(calls, 1)
+
+        // A busy server is NOT remembered; a real miss is, for a week.
+        let miss = try! JSONDecoder().decode(IndexSong.self, from: Data(#"{"id":"sng_n","name":"Rare","artist":"Nobody"}"#.utf8))
+        reply = (429, Data())
+        let busy = await m.videoId(for: miss)
+        XCTAssertNil(busy); XCTAssertEqual(calls, 2)
+        reply = (200, Data(#"{"video":null}"#.utf8))
+        _ = await m.videoId(for: miss); _ = await m.videoId(for: miss)
+        XCTAssertEqual(calls, 3)
+        clock += YouTubeMatcher.missRetryMs + 1
+        _ = await m.videoId(for: miss)
+        XCTAssertEqual(calls, 4)
+
+        // The row's own YouTube link wins without asking.
+        let linked = try! JSONDecoder().decode(IndexSong.self, from: Data(#"{"id":"sng_l","name":"L","artist":"A","youtubeUrl":"https://youtu.be/ccccccccc33"}"#.utf8))
+        let fromLink = await m.videoId(for: linked)
+        XCTAssertEqual(fromLink, "ccccccccc33"); XCTAssertEqual(calls, 4)
+    }
+
+    func testMatcherDecodeRejectsJunk() {
+        XCTAssertNil(YouTubeMatcher.decode(Data(#"{"video":{"videoId":"../etc"}}"#.utf8)))
+        XCTAssertNil(YouTubeMatcher.decode(Data("nope".utf8)))
+        XCTAssertEqual(YouTubeMatcher.decode(Data(#"{"video":{"videoId":"dQw4w9WgXcQ"}}"#.utf8)), "dQw4w9WgXcQ")
+    }
 }

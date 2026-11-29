@@ -243,6 +243,14 @@ class PlaybackController(
         !cachedRipConfigured || presigns?.cached(item.resolveId) != null ||
             withContext(Dispatchers.IO) { localFiles.localUrlForPlayback(item) } != null
 
+    val youtubeMatcher by lazy {
+        com.levi.pocketdj.data.youtube.YouTubeMatcher(
+            file = java.io.File(context.filesDir, "youtube-matches.json"),
+            base = { com.levi.pocketdj.data.config.RemoteEndpoints.youtubeSearchBase },
+            deviceId = { settings.ensureInstallId() },
+        )
+    }
+
     /** The per-row resolve ladder; packages register their rung via [RowResolverRegistry.register]. */
     val rowResolvers = RowResolverRegistry(
         initial = listOf(
@@ -265,6 +273,17 @@ class PlaybackController(
                     canPlayFullTrack = { canPlayFullTrackWarming() },
                 )
             },
+            // Phase 5 (docs/design/youtube-source.md): the LAST resort for catalog rows - no Apple Music, no rip.
+            com.levi.pocketdj.playback.sequencer.YouTubeMatchResolver(
+                enabled = { settings.current().youtubeEnabled },
+                videoIdFor = { item ->
+                    val song = catalog.state.value.catalog?.songsById?.get(item.resolveId) ?: catalog.state.value.catalog?.songsById?.get(item.id)
+                    youtubeMatcher.videoId(
+                        item.id, song?.artist ?: item.artist.orEmpty(), song?.name ?: item.title,
+                        song?.length ?: item.lengthMs, song?.youtubeUrl,
+                    )
+                },
+            ),
         ),
         manifestHit = { id -> rips.entry(id) != null },
         ripServerConfigured = { cachedRipConfigured },
@@ -1121,7 +1140,7 @@ class PlaybackController(
         withContext(Dispatchers.Main) {
             activeBackend = ActiveBackend.YOUTUBE
             sequencerOwnsPlayer = true
-            if (!youtube.load(src.songId, (request.resumeAtMs ?: 0L) / 1000.0)) {
+            if (!youtube.load(src.songId, (request.resumeAtMs ?: 0L) / 1000.0, src.videoId)) {
                 activeBackend = ActiveBackend.EXO
                 throw IllegalStateException("not a YouTube row: ${src.songId}")
             }

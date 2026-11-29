@@ -260,6 +260,7 @@ final class AccountDeletionService {
         discoverAdds.clear()
         importedSongs.clear()
         youtubeSongs?.clear()
+        if let u = YouTubeMatcher.defaultURL { try? FileManager.default.removeItem(at: u) }
         appleMusicLibrary.clear()
         profileSource.clear()        // wipes both the JSON metadata AND profile-audio/ (originals + stems)
         playlistWriteBack.clear()

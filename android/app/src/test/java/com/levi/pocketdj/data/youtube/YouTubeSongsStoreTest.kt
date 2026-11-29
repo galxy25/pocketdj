@@ -123,3 +123,50 @@ class YouTubeSearchTest {
         assertEquals("Bryson Tiller", YouTubeSearch.artistFromChannel("Bryson Tiller - Topic"))
     }
 }
+
+class YouTubeMatcherTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    @Test fun asksOnceRemembersMissesForAWeekAndPrefersTheRowsLink() = kotlinx.coroutines.runBlocking {
+        var calls = 0
+        var reply: Pair<Int, String>? = 200 to """{"video":{"videoId":"bbbbbbbbbb2"},"cached":false}"""
+        var clock = 1_000.0
+        val file = File(tmp.root, "m.json")
+        val m = YouTubeMatcher(file, base = { "https://x.test" }, deviceId = { "d" }, fetch = { _, _ -> calls++; reply }, now = { clock })
+        assertEquals("bbbbbbbbbb2", m.videoId("sng_m", "Band", "Song", 200_000L, null))
+        assertEquals("bbbbbbbbbb2", m.videoId("sng_m", "Band", "Song", 200_000L, null))
+        assertEquals(1, calls)
+        // persisted across instances
+        val m2 = YouTubeMatcher(file, base = { "https://x.test" }, deviceId = { "d" }, fetch = { _, _ -> calls++; reply }, now = { clock })
+        assertEquals("bbbbbbbbbb2", m2.cachedVideoId("sng_m"))
+
+        reply = 429 to ""
+        assertNull(m.videoId("sng_n", "Nobody", "Rare", null, null)); assertEquals(2, calls)
+        reply = 200 to """{"video":null}"""
+        assertNull(m.videoId("sng_n", "Nobody", "Rare", null, null))
+        assertNull(m.videoId("sng_n", "Nobody", "Rare", null, null)); assertEquals(3, calls)
+        clock += YouTubeMatcher.MISS_RETRY_MS + 1
+        m.videoId("sng_n", "Nobody", "Rare", null, null); assertEquals(4, calls)
+
+        assertEquals("ccccccccc33", m.videoId("sng_l", "A", "L", null, "https://youtu.be/ccccccccc33")); assertEquals(4, calls)
+    }
+
+    @Test fun decodeRejectsJunk() {
+        assertNull(YouTubeMatcher.decode("""{"video":{"videoId":"../etc"}}"""))
+        assertNull(YouTubeMatcher.decode("nope"))
+        assertEquals("dQw4w9WgXcQ", YouTubeMatcher.decode("""{"video":{"videoId":"dQw4w9WgXcQ"}}"""))
+    }
+
+    @Test fun matchRungIsLastAndSkipsYouTubeRowsAndDisabled() = kotlinx.coroutines.runBlocking {
+        val ctx = com.levi.pocketdj.playback.sequencer.ResolveContext(
+            mode = com.levi.pocketdj.playback.PlaybackMode.values().first(), ripServerConfigured = false, ripStartsNow = false)
+        var on = true
+        val r = com.levi.pocketdj.playback.sequencer.YouTubeMatchResolver({ on }, { "dQw4w9WgXcQ" })
+        assertTrue(com.levi.pocketdj.playback.sequencer.Rung.YOUTUBE_MATCH.order > com.levi.pocketdj.playback.sequencer.Rung.RIP_ON_DEMAND.order)
+        assertEquals(com.levi.pocketdj.playback.sequencer.YouTubeSource("sng_1", "dQw4w9WgXcQ"),
+            r.resolve(com.levi.pocketdj.playback.sequencer.QueueItem("sng_1"), ctx))
+        assertNull(r.resolve(com.levi.pocketdj.playback.sequencer.QueueItem("yt_dQw4w9WgXcQ"), ctx))
+        on = false
+        assertNull(r.resolve(com.levi.pocketdj.playback.sequencer.QueueItem("sng_1"), ctx))
+    }
+}

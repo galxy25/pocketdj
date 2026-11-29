@@ -55,8 +55,9 @@ class YouTubeEngine(private val appContext: Context) {
 
     fun attach(context: Context) { wrapper.baseContext = context }
 
-    fun load(songId: String, startS: Double = 0.0): Boolean {
-        val vid = YouTubeSongsStore.videoIdFromSongId(songId) ?: return false
+    /** [videoId] = a catalog row's YouTube match (phase 5); a `yt_` row carries its own. */
+    fun load(songId: String, startS: Double = 0.0, videoId: String? = null): Boolean {
+        val vid = videoId?.takeIf(YouTubeSongsStore::isVideoId) ?: YouTubeSongsStore.videoIdFromSongId(songId) ?: return false
         val w = web ?: create().also { web = it }
         endFired = false
         _state.value = State(songId = songId, videoId = vid)

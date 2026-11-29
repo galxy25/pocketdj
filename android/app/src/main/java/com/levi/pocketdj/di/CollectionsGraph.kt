@@ -469,6 +469,7 @@ class CollectionsGraph(private val app: AppGraph) : FeatureModule {
                 com.levi.pocketdj.data.applemusic.PlaylistAppleMusicSync.AUDIT_FILE,
                 com.levi.pocketdj.data.applemusic.PlaylistAppleMusicSync.RUN_FILE,
                 com.levi.pocketdj.data.applemusic.PlaylistAppleMusicSync.LOOKUPS_FILE,
+                "youtube-matches.json",
             )) runCatching { File(files, n).delete() }
             // Q115: restored catalog edits are APPLIED now, so a reset / account deletion must drop them too.
             runCatching { editsStore.clearAll() }

@@ -22,6 +22,8 @@ final class YouTubePlaybackProvider: TrackPlaybackProvider {
 
     /// Settings ▸ Music services ▸ YouTube. Off = YouTube rows are skipped like any unplayable row.
     var enabled: () -> Bool = { true }
+    /// Catalog rows (not `yt_`) play here only when nothing else could: the coordinator lists this provider LAST.
+    @ObservationIgnored var matcher: YouTubeMatcher?
 
     private(set) var report: YouTubePlayerReport?
     private(set) var videoId: String?
@@ -67,7 +69,10 @@ final class YouTubePlaybackProvider: TrackPlaybackProvider {
     }
 
     func tryPlay(_ song: IndexSong, atMs: Int?) async -> Bool {
-        guard isReady, let vid = YouTubeSongsStore.videoId(fromSongId: song.id) else { return false }
+        guard isReady else { return false }
+        var vid = YouTubeSongsStore.videoId(fromSongId: song.id)
+        if vid == nil, let matcher { vid = await matcher.videoId(for: song) }
+        guard let vid else { return false }
         #if canImport(WebKit) && !os(tvOS)
         let c = controller ?? YouTubeWebController { [weak self] r in self?.receive(r) }
         controller = c

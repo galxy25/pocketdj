@@ -166,6 +166,11 @@ Without an extension, a few dozen users would use it up. Before a public release
    sequencer hand-off and skip rules, search UI and "Add to…", link paste, web fallback.
 4. **Play and search, Android**: same as 3.
 5. **Matching**: "Find on YouTube", the shared match table, catalog back-match.
+   Built 2026-11-29: any catalog row nothing else can play (no Apple Music, no rip) plays its YouTube match, as the
+   LAST provider (iOS `PlaybackCoordinator.providers`) / rung (Android `Rung.YOUTUBE_MATCH`, after rip-on-demand).
+   `YouTubeMatcher` (both platforms) tries the row's `youtubeUrl`, then a per-device answer file
+   (`youtube-matches.json`, ids only; misses retried after 7 days, a busy server never cached), then `/match`.
+   Account deletion removes the file.
 6. **Google sign-in + playlist import/write-back**, both platforms.
 7. **Release**: privacy policy, store labels, OAuth verification, quota extension request, release
    notes, App Store 1.0.6 / Play 1.2.0.

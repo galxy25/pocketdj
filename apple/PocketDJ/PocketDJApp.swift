@@ -565,6 +565,7 @@ struct PocketDJApp: App {
             appleMusic: AppleMusicPlaybackProvider(provider: amProvider))
         let youtube = YouTubePlaybackProvider()
         youtube.enabled = { [weak settings] in settings?.youtubeEnabled ?? false }
+        youtube.matcher = YouTubeMatcher()
         coordinator.youtube = youtube
         _app = State(initialValue: app)
         _settings = State(initialValue: settings)
