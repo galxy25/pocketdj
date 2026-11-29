@@ -30,6 +30,9 @@ object YouTubeSearch {
         )
     }
 
+    @Serializable private data class Reply(val results: List<Video>)
+    private val JSON = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+
     sealed interface Outcome { data class Results(val videos: List<Video>) : Outcome; data object WebFallback : Outcome }
 
     private val http by lazy { OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).build() }
@@ -37,16 +40,9 @@ object YouTubeSearch {
     /** Pure: server reply -> outcome. 200 with results -> results; anything else -> the web fallback. */
     fun decode(status: Int, body: String?): Outcome {
         if (status != 200 || body == null) return Outcome.WebFallback
+        // kotlinx.serialization, not org.json: pure (org.json is a stub in JVM unit tests).
         return runCatching {
-            val arr = JSONObject(body).getJSONArray("results")
-            Outcome.Results((0 until arr.length()).map { i ->
-                val o = arr.getJSONObject(i)
-                Video(
-                    videoId = o.getString("videoId"), title = o.optString("title"), artist = o.optString("artist"),
-                    channel = o.optString("channel"), thumb = o.optString("thumb"),
-                    durationS = if (o.isNull("durationS")) null else o.optInt("durationS"),
-                )
-            }.filter { YouTubeSongsStore.isVideoId(it.videoId) })
+            Outcome.Results(JSON.decodeFromString(Reply.serializer(), body).results.filter { YouTubeSongsStore.isVideoId(it.videoId) })
         }.getOrDefault(Outcome.WebFallback)
     }
 

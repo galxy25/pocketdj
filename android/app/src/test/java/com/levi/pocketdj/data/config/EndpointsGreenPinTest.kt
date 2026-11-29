@@ -17,7 +17,8 @@ class EndpointsGreenPinTest {
         val green = ok(doc("endpoints.green.json"))
         assertEquals("green", EndpointConfig.COMPILED_IN.env)
         // profileSyncBase + capabilities.profileSyncEnroll are doc-delivered ONLY (ANS-SYNC-1): never compiled in.
-        assertEquals(green.endpoints - EndpointKey.PROFILE_SYNC_BASE, EndpointConfig.COMPILED_IN.endpoints)
+        // youtubeSearchBase likewise (docs/design/youtube-source.md): absent = the web search fallback.
+        assertEquals(green.endpoints - EndpointKey.PROFILE_SYNC_BASE - EndpointKey.YOUTUBE_SEARCH_BASE, EndpointConfig.COMPILED_IN.endpoints)
         assertTrue(green.profileSyncBase != null && green.profileSyncEnroll != null)
         assertEquals(null, EndpointConfig.COMPILED_IN.profileSyncBase)
         for (key in EndpointKey.REQUIRED) {
