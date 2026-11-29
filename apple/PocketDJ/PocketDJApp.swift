@@ -410,6 +410,7 @@ struct PocketDJApp: App {
     /// ImportedSongsStore.
     @State private var importedSongs: ImportedSongsStore
     @State private var youtubeSongs: YouTubeSongsStore
+    @State private var googleAuth = GoogleAuth()
     @State private var profileSource: ProfileSourceStore
     /// The user's synced identity (PocketDJ name + durable id) — see ProfileStore.
     @State private var profile: ProfileStore
@@ -2235,6 +2236,7 @@ struct PocketDJApp: App {
                 .environment(burns)
                 .environment(coordinator)
                 .environment(youtubeSongs)
+                .environment(googleAuth)
                 .environment(setlistPlayer)
                 .environment(nowPlayingDSP)
                 .environment(albumArt)

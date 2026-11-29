@@ -177,3 +177,41 @@ class YouTubeMusicHandOffTest {
         assertNull(com.levi.pocketdj.playback.youtube.YouTubeEngine.youTubeMusicUrl("x'); alert(1"))
     }
 }
+
+class YouTubeLibraryTest {
+    @Test fun decodesPlaylistsAndItemsSkippingDeletedVideos() {
+        val (pls, next) = YouTubeLibrary.decodePlaylists("""{"nextPageToken":"N","items":[{"id":"PL1","snippet":{"title":"Road trip"}}]}""")!!
+        assertEquals(listOf(YouTubeLibrary.RemotePlaylist("PL1", "Road trip")), pls); assertEquals("N", next)
+        val (items, n2) = YouTubeLibrary.decodeItems("""{"items":[
+          {"snippet":{"title":"Ivy","videoOwnerChannelTitle":"Frank Ocean - Topic","thumbnails":{"medium":{"url":"https://i.ytimg.com/vi/AE005nZeF-A/mqdefault.jpg"}}},"contentDetails":{"videoId":"AE005nZeF-A"}},
+          {"snippet":{"title":"Deleted video"},"contentDetails":{"videoId":"zzzzzzzzzzz"}}]}""")!!
+        assertEquals(listOf("AE005nZeF-A"), items.map { it.videoId }); assertNull(n2)
+        assertEquals("Frank Ocean", items[0].entry(1.0).artist)
+    }
+
+    @Test fun importPagesLikedMusicFallsBackToLikedVideosAndReimportsInPlace() = kotlinx.coroutines.runBlocking {
+        val tmp = java.nio.file.Files.createTempDirectory("ytlib").toFile()
+        val songs = YouTubeSongsStore(File(tmp, "yt.json"))
+        val collections = com.levi.pocketdj.data.collections.CollectionsStore(File(tmp, "c.json"))
+        fun item(v: String) = """{"snippet":{"title":"T$v","videoOwnerChannelTitle":"A - Topic"},"contentDetails":{"videoId":"$v"}}"""
+        var extra = false
+        val get: suspend (String, Map<String, String>, String) -> Pair<Int, String> = { path, q, _ ->
+            when {
+                path == "playlistItems" && q["playlistId"] == "LM" -> 404 to ""
+                path == "playlistItems" && q["playlistId"] == "LL" -> 200 to """{"items":[${item("aaaaaaaaaa1")}]}"""
+                path == "playlists" -> 200 to """{"items":[{"id":"PL1","snippet":{"title":"Mix"}}]}"""
+                path == "playlistItems" && q["pageToken"] == null -> 200 to """{"nextPageToken":"p2","items":[${item("bbbbbbbbbb2")}]}"""
+                else -> 200 to """{"items":[${item("ccccccccc33")}${if (extra) "," + item("ddddddddd44") else ""}]}"""
+            }
+        }
+        val links = File(tmp, YouTubeLibrary.LINKS_FILE)
+        val r = YouTubeLibrary.importAll("t", songs, collections, links, get)
+        assertEquals(YouTubeLibrary.Summary(2, 3), r)
+        val mix = collections.playlists.first { it.name == "Mix" }
+        assertTrue(collections.playlists.any { it.name == YouTubeLibrary.LIKED_MUSIC_TITLE })
+        extra = true
+        YouTubeLibrary.importAll("t", songs, collections, links, get)
+        assertEquals("re-import updates, never duplicates", 1, collections.playlists.count { it.name == "Mix" })
+        assertTrue(collections.playlist(mix.id)!!.toString().contains("yt_ddddddddd44"))
+    }
+}

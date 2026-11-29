@@ -264,6 +264,9 @@ class CollectionsGraph(private val app: AppGraph) : FeatureModule {
     }
 
     /** YouTube songs the person added (docs/design/youtube-source.md); a synthetic source after the profile source. */
+    /** Google sign-in for YouTube library import (phase 6). */
+    val youtubeAccount: com.levi.pocketdj.data.youtube.YouTubeAccount by lazy { com.levi.pocketdj.data.youtube.YouTubeAccount(app.appContext) }
+
     val youtubeSongs: com.levi.pocketdj.data.youtube.YouTubeSongsStore by lazy {
         com.levi.pocketdj.data.youtube.YouTubeSongsStore(
             File(app.appContext.filesDir, com.levi.pocketdj.data.youtube.YouTubeSongsStore.FILE_NAME),
@@ -464,12 +467,14 @@ class CollectionsGraph(private val app: AppGraph) : FeatureModule {
         com.levi.pocketdj.shell.ResetHook {
             importedSongs.clear()
             youtubeSongs.clear()
+            runCatching { youtubeAccount.clearLocal() }
             val files = app.appContext.filesDir
             for (n in listOf(
                 com.levi.pocketdj.data.applemusic.PlaylistAppleMusicSync.AUDIT_FILE,
                 com.levi.pocketdj.data.applemusic.PlaylistAppleMusicSync.RUN_FILE,
                 com.levi.pocketdj.data.applemusic.PlaylistAppleMusicSync.LOOKUPS_FILE,
                 "youtube-matches.json",
+                com.levi.pocketdj.data.youtube.YouTubeLibrary.LINKS_FILE,
             )) runCatching { File(files, n).delete() }
             // Q115: restored catalog edits are APPLIED now, so a reset / account deletion must drop them too.
             runCatching { editsStore.clearAll() }

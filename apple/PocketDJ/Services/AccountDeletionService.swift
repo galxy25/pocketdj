@@ -261,6 +261,8 @@ final class AccountDeletionService {
         importedSongs.clear()
         youtubeSongs?.clear()
         if let u = YouTubeMatcher.defaultURL { try? FileManager.default.removeItem(at: u) }
+        if let u = YouTubeLibrary.linksURL { try? FileManager.default.removeItem(at: u) }
+        StreamingTokenStore(service: "com.levi.pocketdj.google").clear() // the YouTube sign-in
         appleMusicLibrary.clear()
         profileSource.clear()        // wipes both the JSON metadata AND profile-audio/ (originals + stems)
         playlistWriteBack.clear()

@@ -14,6 +14,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.levi.pocketdj.shell.SettingsSection
 import kotlinx.coroutines.launch
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import com.levi.pocketdj.data.youtube.YouTubeAccount
+import com.levi.pocketdj.data.youtube.YouTubeLibrary
 
 /** Settings > YouTube (iOS `SettingsView.youtubeSection`, docs/design/youtube-source.md). */
 fun youtubeSettingsSection() = SettingsSection("youtube", 407) { host ->
@@ -44,5 +54,57 @@ fun youtubeSettingsSection() = SettingsSection("youtube", 407) { host ->
                 modifier = Modifier.testTag("settings-youtube-music-subscriber"),
             )
         }
+        YouTubeAccountRows(graph)
     }
+}
+
+/** Google sign-in + library import (phase 6): playlists (YouTube Music's too) and Liked Music become playlists here. */
+@androidx.compose.runtime.Composable
+private fun YouTubeAccountRows(graph: com.levi.pocketdj.di.AppGraph) {
+    val account = remember(graph) { graph.collectionsGraph.youtubeAccount }
+    val label by account.label.collectAsState()
+    val scope = rememberCoroutineScope()
+    var status by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    suspend fun import(token: String) {
+        status = "Importing…"
+        val r = YouTubeLibrary.importAll(
+            token, graph.collectionsGraph.youtubeSongs, graph.collections,
+            java.io.File(graph.appContext.filesDir, YouTubeLibrary.LINKS_FILE),
+        ) { name -> status = "Importing $name…" }
+        status = if (r.playlists == 0) "Nothing to import yet." else "Imported ${r.songs} songs into ${r.playlists} playlists."
+    }
+    fun run(work: suspend () -> Unit) {
+        busy = true
+        scope.launch {
+            runCatching { work() }.onFailure { status = "YouTube didn't answer. Try again in a bit." }
+            busy = false
+        }
+    }
+    val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
+        run { account.finish(res.data); status = "Signed in. Import your playlists below." }
+    }
+    fun signIn() = run {
+        when (val g = account.authorize()) {
+            is YouTubeAccount.Grant.NeedsConsent -> consent.launch(IntentSenderRequest.Builder(g.intent.intentSender).build())
+            is YouTubeAccount.Grant.Token -> { account.remember(g.accessToken); status = "Signed in. Import your playlists below." }
+        }
+    }
+
+    if (label != null) {
+        Text("YouTube account: $label", style = MaterialTheme.typography.bodyMedium)
+        OutlinedButton(enabled = !busy, onClick = {
+            run {
+                when (val g = account.authorize()) {
+                    is YouTubeAccount.Grant.Token -> import(g.accessToken)
+                    is YouTubeAccount.Grant.NeedsConsent -> consent.launch(IntentSenderRequest.Builder(g.intent.intentSender).build())
+                }
+            }
+        }, modifier = Modifier.testTag("settings-youtube-import")) { Text("Import my playlists and Liked Music") }
+        TextButton(onClick = { run { account.signOut(); status = null } }) { Text("Sign out of YouTube") }
+    } else {
+        OutlinedButton(enabled = !busy, onClick = { signIn() }, modifier = Modifier.testTag("settings-youtube-signin")) { Text("Sign in with Google") }
+    }
+    status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 }

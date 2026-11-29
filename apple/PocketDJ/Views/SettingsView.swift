@@ -9,6 +9,10 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var app
     @Environment(EditsStore.self) private var edits
     @Environment(CollectionsStore.self) private var collections
+    @Environment(GoogleAuth.self) private var googleAuth
+    @Environment(YouTubeSongsStore.self) private var youtubeSongs
+    @State private var youtubeImportStatus: String?
+    @State private var youtubeBusy = false
     @Environment(FavoritesStore.self) private var favorites
     // The nuclear reset ends the whole mix (ejects both decks), which also clears the durable
     // mix-deck session — a reset device must launch quiet, not rehydrate yesterday's decks.
@@ -135,6 +139,49 @@ struct SettingsView: View {
 
     /// YouTube as a music source (docs/design/youtube-source.md): search and play YouTube songs, no Apple Music
     /// account needed. Off hides YouTube search and skips YouTube rows.
+    #if !os(tvOS)
+    /// Google sign-in + library import (phase 6): playlists (YouTube Music's too) and Liked Music become playlists here.
+    @ViewBuilder private var youtubeAccountRows: some View {
+        if googleAuth.isSignedIn {
+            LabeledContent("YouTube account", value: googleAuth.accountLabel ?? "")
+            Button {
+                runYouTube { s in
+                    let r = try await YouTubeLibrary.importAll(auth: googleAuth, songs: youtubeSongs, collections: collections) { name in
+                        youtubeImportStatus = "Importing \(name)…"
+                    }
+                    s = r.playlists == 0 ? "Nothing to import yet." : "Imported \(r.songs) songs into \(r.playlists) playlists."
+                }
+            } label: { Label("Import my playlists and Liked Music", systemImage: "square.and.arrow.down") }
+            .disabled(youtubeBusy)
+            .accessibilityIdentifier("settings-youtube-import")
+            Button("Sign out of YouTube", role: .destructive) {
+                Task { await googleAuth.signOut(); youtubeImportStatus = nil }
+            }
+        } else {
+            Button {
+                runYouTube { s in try await googleAuth.signIn(); s = "Signed in. Import your playlists below." }
+            } label: { Label("Sign in with Google", systemImage: "person.crop.circle.badge.plus") }
+            .disabled(youtubeBusy)
+            .accessibilityIdentifier("settings-youtube-signin")
+        }
+        if let youtubeImportStatus {
+            Text(youtubeImportStatus).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func runYouTube(_ work: @escaping @MainActor (inout String) async throws -> Void) {
+        youtubeBusy = true
+        Task { @MainActor in
+            var status = ""
+            do { try await work(&status); youtubeImportStatus = status }
+            catch GoogleAuth.AuthError.cancelled { youtubeImportStatus = nil }
+            catch GoogleAuth.AuthError.signedOut { youtubeImportStatus = "Signed out of YouTube. Sign in again." }
+            catch { youtubeImportStatus = "YouTube didn't answer. Try again in a bit." }
+            youtubeBusy = false
+        }
+    }
+    #endif
+
     private var youtubeSection: some View {
         Section {
             Toggle(isOn: Binding(get: { settings.youtubeEnabled },
@@ -148,6 +195,9 @@ struct SettingsView: View {
                     Label("I subscribe to YouTube Music", systemImage: "music.note")
                 }
                 .accessibilityIdentifier("settings-youtube-music-subscriber")
+                #if !os(tvOS)
+                youtubeAccountRows
+                #endif
             }
         } header: {
             Text("YouTube")
