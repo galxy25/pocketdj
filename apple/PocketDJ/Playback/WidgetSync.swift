@@ -104,7 +104,7 @@ final class WidgetSync {
             return
         }
         NPLog.trace("widgetSync toggle → \(coordinator.activeBackend == .appleMusic ? "appleMusic" : "engine")")
-        if coordinator.activeBackend == .appleMusic { coordinator.togglePlayPause() }
+        if coordinator.activeBackend == .appleMusic || coordinator.activeBackend == .youtube { coordinator.togglePlayPause() }
         else { player.toggle() }
     }
 
@@ -265,8 +265,8 @@ final class WidgetSync {
         let base = currentBase()
         // Play state follows the engine that OWNS the audio — OR-ing both let an idle
         // PlayerEngine (or a stale AM mirror) contradict what's actually sounding.
-        let playing = coordinator.activeBackend == .appleMusic ? coordinator.isPlaying
-                                                               : player.isPlaying
+        let playing = (coordinator.activeBackend == .appleMusic || coordinator.activeBackend == .youtube)
+            ? coordinator.isPlaying : player.isPlaying
         // Refresh the cover when the song OR its AM artwork URL changes. The AM URL arrives
         // AFTER the song id (the MusicKit resolve is async) — keying on the id alone fetched
         // too early, found no art, and never retried (the "no album art in the widget" bug).

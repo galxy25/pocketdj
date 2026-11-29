@@ -55,6 +55,9 @@ final class PlaybackCoordinator {
     let ripProvider: RipServerPlaybackProvider
     /// Apple Music streaming (tried first for Apple Music (Local) songs when ready).
     let appleMusic: AppleMusicPlaybackProvider
+    /// YouTube (docs/design/youtube-source.md): the ONLY provider for `yt_` rows (they have no rip or Apple Music
+    /// twin). Set by the app; nil in tests and on builds without it, which leaves `yt_` rows unplayable.
+    var youtube: YouTubePlaybackProvider?
 
     /// Resolves a song id → its origin source name (e.g. "Apple Music (Local)"), so the
     /// engine can order providers by source. Injected (the app passes `AppModel`'s map) to
@@ -141,6 +144,9 @@ final class PlaybackCoordinator {
     /// a RIPPED Apple-Music-sourced row goes rip-first even when that still owes a presign round
     /// trip — Apple Music would sound the very vocals the lock mutes (and has no stems).
     func providers(for song: IndexSong, preferLocalAudio: Bool = false, ripFirst: Bool = false) -> [any TrackPlaybackProvider] {
+        if YouTubeSongsStore.isYouTube(song.id) {
+            return youtube.map { [$0] } ?? []
+        }
         var ordered: [any TrackPlaybackProvider] = []
         // A namespaced `am:<storeID>` id (a Jukebox request matched only in the Apple
         // Music catalog — no indexed source) resolves directly via MusicKit, so it gets
@@ -457,6 +463,7 @@ final class PlaybackCoordinator {
         switch backend {
         case .ripServer:  return ripProvider
         case .appleMusic: return appleMusic
+        case .youtube:    return youtube
         }
     }
 }

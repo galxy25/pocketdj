@@ -61,6 +61,8 @@ object LegacyPrefKeys {
     val JUKEBOX_TOKEN = PrefKey.string("jukeboxToken")
     val JUKEBOX_TOKENS_REQUIRED = PrefKey.boolean("jukeboxTokensRequiredByDefault", true)
     val ONLINE_SEARCH_ENABLED = PrefKey.boolean("onlineSearchEnabled", false)
+    /** Settings > YouTube (docs/design/youtube-source.md): search + play YouTube songs. On by default. */
+    val YOUTUBE_ENABLED = PrefKey.boolean("youtubeEnabled", true)
     val INSTALL_ID = PrefKey.string("installId")
     val BROWSE_SNAPSHOT_JSON = PrefKey.string("browseSnapshotJson")
     val COLLECTION_SORT = PrefKey.string("collectionSort", "name")

@@ -318,6 +318,8 @@ final class SettingsStore {
     /// toggle — the store is the truth, the logger just mirrors it); the TestFlight/DEBUG
     /// channel gate still applies on top.
     var remoteTelemetryEnabled: Bool
+    /// Settings ▸ Music services ▸ YouTube (docs/design/youtube-source.md): YouTube search + playback. On by default.
+    var youtubeEnabled: Bool
     /// Studio SAMPLES folder: a SECURITY-SCOPED bookmark to the user-picked folder rendered
     /// sample audio is written into (browsable in Finder/Files). `nil` → the app-managed
     /// Application Support `studio/samples/` dir. Mirrors `burnFolderBookmark`; see `StudioFolders`.
@@ -600,6 +602,7 @@ final class SettingsStore {
         self.lastTemporarySweepAt = data.lastTemporarySweepAt
         self.debugLoggingEnabled = data.debugLoggingEnabled ?? false
         self.remoteTelemetryEnabled = data.remoteTelemetryEnabled ?? false
+        self.youtubeEnabled = data.youtubeEnabled ?? true
         self.samplesFolderBookmark = data.samplesFolderBookmark
         self.loopsFolderBookmark = data.loopsFolderBookmark
         self.sequencesFolderBookmark = data.sequencesFolderBookmark
@@ -796,6 +799,7 @@ final class SettingsStore {
             storageAutoManage: storageAutoManage,
             debugLoggingEnabled: debugLoggingEnabled,
             remoteTelemetryEnabled: remoteTelemetryEnabled,
+            youtubeEnabled: youtubeEnabled,
             samplesFolderBookmark: samplesFolderBookmark,
             loopsFolderBookmark: loopsFolderBookmark,
             sequencesFolderBookmark: sequencesFolderBookmark,
@@ -915,6 +919,7 @@ final class SettingsStore {
         // a nuclear reset must not leave diagnostics RUNNING while their toggles read off.
         if MixDiag.shared.isCapturing { MixDiag.shared.stop() }
         remoteTelemetryEnabled = d.remoteTelemetryEnabled ?? false
+        youtubeEnabled = d.youtubeEnabled ?? true
         // The logger mirrors the store (push model, same as the toggles) — without this push a
         // nuclear reset left telemetry streaming until relaunch while the toggle read off.
         DiagLog.shared.telemetryEnabled = remoteTelemetryEnabled
@@ -1032,6 +1037,7 @@ struct SettingsData: Codable {
     /// Optional so older blobs still decode — Settings ▸ Debug capture toggle (nil = off).
     var debugLoggingEnabled: Bool?
     var remoteTelemetryEnabled: Bool?
+    var youtubeEnabled: Bool?
     /// Optional so older blobs still decode — Studio samples folder bookmark (nil = app-managed).
     var samplesFolderBookmark: Data?
     /// Optional so older blobs still decode — Studio loops folder bookmark (nil = app-managed).
@@ -1181,6 +1187,7 @@ struct SettingsData: Codable {
         storageAutoManage: nil,
         debugLoggingEnabled: nil,
         remoteTelemetryEnabled: nil,
+        youtubeEnabled: nil,
         samplesFolderBookmark: nil,
         loopsFolderBookmark: nil,
         sequencesFolderBookmark: nil,

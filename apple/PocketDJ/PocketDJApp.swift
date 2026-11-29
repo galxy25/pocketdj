@@ -409,6 +409,7 @@ struct PocketDJApp: App {
     /// Provisional IMPORTED catalog entries (cross-user playlist/pocket transfers) — see
     /// ImportedSongsStore.
     @State private var importedSongs: ImportedSongsStore
+    @State private var youtubeSongs: YouTubeSongsStore
     @State private var profileSource: ProfileSourceStore
     /// The user's synced identity (PocketDJ name + durable id) — see ProfileStore.
     @State private var profile: ProfileStore
@@ -562,6 +563,9 @@ struct PocketDJApp: App {
         let coordinator = PlaybackCoordinator(
             ripProvider: RipServerPlaybackProvider(rips: rips, player: player),
             appleMusic: AppleMusicPlaybackProvider(provider: amProvider))
+        let youtube = YouTubePlaybackProvider()
+        youtube.enabled = { [weak settings] in settings?.youtubeEnabled ?? false }
+        coordinator.youtube = youtube
         _app = State(initialValue: app)
         _settings = State(initialValue: settings)
         // Debug capture persists across launches: a relaunch mid-repro starts a fresh session
@@ -1501,6 +1505,12 @@ struct PocketDJApp: App {
         app.importedSongs = importedSongs
         collections.importedSongs = importedSongs
         _importedSongs = State(initialValue: importedSongs)
+        let youtubeSongs = YouTubeSongsStore(fileURL: YouTubeSongsStore.launchURL())
+        youtubeSongs.onAdded = { [weak app] songs, albums in
+            app?.injectImported(songs: songs, albums: albums, source: YouTubeSongsStore.sourceName)
+        }
+        app.youtubeSongs = youtubeSongs
+        _youtubeSongs = State(initialValue: youtubeSongs)
 
         // ── The on-device "Apple Music" library source (public-mode parity) ────
         // Levi 2026-07-29: "if you have enabled Apple Music and logged in then we should build
@@ -1997,6 +2007,9 @@ struct PocketDJApp: App {
         cloudSync.register("discover-adds", fileURL: discoverAdds.syncFileURL) { [weak discoverAdds] in
             discoverAdds?.reloadFromDisk()   // new pulled entries flow through onAdded → live catalog
         }
+        cloudSync.register("youtube-songs", fileURL: youtubeSongs.syncFileURL) { [weak youtubeSongs] in
+            youtubeSongs?.reloadFromDisk()
+        }
         cloudSync.register("imported-songs", fileURL: importedSongs.syncFileURL) { [weak importedSongs] in
             importedSongs?.reloadFromDisk()  // same doctrine — imports follow the Apple ID
         }
@@ -2116,6 +2129,7 @@ struct PocketDJApp: App {
             gameScores: gameScores, puzzleDecisions: puzzleDecisions,
             recFeedback: recFeedback, forYouFeed: forYouFeed, friends: friends,
             streaming: streaming, settings: settings, cloudSync: cloudSync, profile: profile)
+        accountDeletion.youtubeSongs = youtubeSongs
         // Recommendation engine rides account deletion via seams (the service's fixed store
         // list stays test-buildable without the rec graph): best-effort server delete while
         // the key still exists, then the local key + cursor wipe.
@@ -2219,6 +2233,7 @@ struct PocketDJApp: App {
                 .environment(streaming)
                 .environment(burns)
                 .environment(coordinator)
+                .environment(youtubeSongs)
                 .environment(setlistPlayer)
                 .environment(nowPlayingDSP)
                 .environment(albumArt)

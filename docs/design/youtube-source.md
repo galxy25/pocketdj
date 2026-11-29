@@ -170,6 +170,35 @@ Without an extension, a few dozen users would use it up. Before a public release
 7. **Release**: privacy policy, store labels, OAuth verification, quota extension request, release
    notes, App Store 1.0.6 / Play 1.2.0.
 
+## YouTube Music subscribers (Levi, 2026-11-29: "YouTube Music subscription users are a target")
+
+YouTube Music has no public playback or library API. Everything below uses the YouTube Data API (a YouTube
+Music library is YouTube data: its playlists are YouTube playlists, and its likes are the "LM" liked-music list)
+or YouTube's own apps.
+
+1. **Their library comes in.** With Google sign-in (phase 6): import every playlist (`playlists.list mine=true`,
+   which includes playlists made in the YouTube Music app) and Liked Music (`playlistItems.list playlistId=LM`;
+   fall back to `LL` liked videos). Imports are linked playlists, so later changes sync both ways.
+2. **Their PocketDJ playlists show up in YouTube Music.** "Save to YouTube" and write-back create normal YouTube
+   playlists, which YouTube Music lists under Library.
+3. **Prefer YouTube Music tracks.** Search ranks "Artist - Topic" uploads (the audio tracks YouTube Music plays)
+   above music videos, lyric videos and re-uploads, and "Find on YouTube" matches to the Topic track first (done
+   in the server's `matchScore`). A "Songs / Videos" toggle in search filters to Topic tracks only.
+4. **Premium in the player.** The embedded player honours the viewer's YouTube session: a subscriber signed in to
+   YouTube in the player's web view gets Premium playback (no ads). Settings > YouTube > "Sign in to YouTube"
+   opens youtube.com sign-in in the same web view data store the player uses. (Google blocks OAuth in embedded
+   web views, but a plain youtube.com session is allowed; if Google refuses it, we show the ads-included player.)
+5. **Background and car listening hand off to YouTube Music.** Our player can't play in the background or in the
+   car (YouTube's terms). For a subscriber, the YouTube Music app can. "Open in YouTube Music" (song, playlist or
+   "continue in YouTube Music" from Now Playing) opens `music.youtube.com/watch?v=<id>&list=<playlist>`, which
+   the YouTube Music app takes over on iPhone and Android. With a linked playlist, the whole collection continues
+   there. Offered automatically when the app goes to the background during a YouTube row: "Keep listening in
+   YouTube Music".
+6. **Settings > Music services** gets a "YouTube Music subscriber" switch (default off) that turns on 3's Songs
+   filter by default, 5's hand-off prompt, and shows 4's sign-in.
+
+Phase 6 (sign-in + sync) builds 1 and 2; a new phase 6b builds 3-6, before the public release.
+
 ## Open (defaults in use until Levi says otherwise)
 
 - Preferred-source order when both are on: rip, then Apple Music, then YouTube.

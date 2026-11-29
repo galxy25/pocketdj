@@ -41,7 +41,7 @@ final class AccountDeletionService {
     static let cloudDocKeys: [String] = [
         "profile", "collections", "edits", "favorites", "play-stats", "play-history",
         "collection-activity", "timeline-cues", "mix-sessions", "playback-session", "mix-decks",
-        "discover-adds", "imported-songs", "profile-source", "apple-music-library", "studio-cues",
+        "discover-adds", "imported-songs", "youtube-songs", "profile-source", "apple-music-library", "studio-cues",
         "game-scores", "puzzle-decisions", "rec-key",
         // The recommendation pair. "rec-feedback" was registered with CloudSyncService but never
         // listed here — every 👍/👎 the user ever gave survived an account deletion in his private
@@ -102,6 +102,8 @@ final class AccountDeletionService {
     private let edits: EditsStore
     private let discoverAdds: DiscoverAddsStore
     private let importedSongs: ImportedSongsStore
+    /// Set by the app after construction (keeps the init and its tests unchanged).
+    var youtubeSongs: YouTubeSongsStore?
     /// The on-device Apple Music library index (cloud key "apple-music-library").
     private let appleMusicLibrary: AppleMusicLibraryStore
     /// The per-profile "Pocket DJ" custom-audio source. A real synced store (cloud key
@@ -257,6 +259,7 @@ final class AccountDeletionService {
         edits.clearAll()
         discoverAdds.clear()
         importedSongs.clear()
+        youtubeSongs?.clear()
         appleMusicLibrary.clear()
         profileSource.clear()        // wipes both the JSON metadata AND profile-audio/ (originals + stems)
         playlistWriteBack.clear()

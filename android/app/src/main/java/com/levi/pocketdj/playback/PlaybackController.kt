@@ -162,7 +162,15 @@ class PlaybackController(
     )
 
     /** Which engine owns audio right now (single-owner rule, §6.1). */
-    internal enum class ActiveBackend { EXO, APPLE_MUSIC }
+    internal enum class ActiveBackend { EXO, APPLE_MUSIC, YOUTUBE }
+
+    /** YouTube's embedded player (docs/design/youtube-source.md): plays `yt_` rows while the app is open. Main thread. */
+    val youtube: com.levi.pocketdj.playback.youtube.YouTubeEngine by lazy {
+        com.levi.pocketdj.playback.youtube.YouTubeEngine(context.applicationContext).also { yt ->
+            // A video's end (or a refusal to play) advances the run like any natural end.
+            yt.onEnded = { songId, _ -> if (activeBackend == ActiveBackend.YOUTUBE && sequencerOwnsPlayer) sequencer.handleEnded(songId) }
+        }
+    }
 
     @Volatile
     private var activeBackend: ActiveBackend = ActiveBackend.EXO
@@ -241,6 +249,7 @@ class PlaybackController(
             LocalFileRowResolver { item -> localFiles.localUrlForPlayback(item) },
             ManifestRowResolver(startOf = { id, _ -> rips.effectiveStartMs(id) }, endOf = { id, st, len -> rips.analogEndMs(id, st, len) }, entry = { id -> rips.entry(id) }),
             CloudRowResolver(),
+            com.levi.pocketdj.playback.sequencer.YouTubeRowResolver { settings.current().youtubeEnabled },
         ) + listOfNotNull(
             // PB-8: Apple Music rung. Null backend (AM not wired) / emulator (canPlayFullTrack=false) => falls through.
             appleMusicBackend?.let { backend ->
@@ -358,17 +367,26 @@ class PlaybackController(
                 // Final review: a Mix / npdsp owner makes the controller mirror THEIR playlist, not the setlist row.
                 ActiveBackend.EXO -> exoFronts() && (c?.mediaItemCount ?: 0) > 0
                 ActiveBackend.APPLE_MUSIC -> appleMusicBackend?.currentRow() != null
+                ActiveBackend.YOUTUBE -> youtube.state.value.active
             }
         override val isPlaying: Boolean
-            get() = if (activeBackend == ActiveBackend.APPLE_MUSIC) {
+            get() = if (activeBackend == ActiveBackend.YOUTUBE) {
+                youtube.state.value.playing
+            } else if (activeBackend == ActiveBackend.APPLE_MUSIC) {
                 appleMusicBackend?.snapshot()?.status == com.levi.pocketdj.playback.am.AmStatus.PLAYING
             } else {
                 exoFronts() && c?.isPlaying == true
             }
         override val positionMs: Long
-            get() = if (activeBackend == ActiveBackend.APPLE_MUSIC) appleMusicBackend?.snapshot()?.positionMs ?: 0L else c?.currentPosition ?: 0L
+            get() = when (activeBackend) {
+                ActiveBackend.APPLE_MUSIC -> appleMusicBackend?.snapshot()?.positionMs ?: 0L
+                ActiveBackend.YOUTUBE -> (youtube.state.value.positionS * 1000).toLong()
+                ActiveBackend.EXO -> c?.currentPosition ?: 0L
+            }
         override val durationMs: Long?
-            get() = if (activeBackend == ActiveBackend.APPLE_MUSIC) {
+            get() = if (activeBackend == ActiveBackend.YOUTUBE) {
+                youtube.state.value.durationS.takeIf { it > 0 }?.let { (it * 1000).toLong() }
+            } else if (activeBackend == ActiveBackend.APPLE_MUSIC) {
                 appleMusicBackend?.snapshot()?.durationMs
             } else {
                 c?.duration?.takeIf { it > 0 && it != androidx.media3.common.C.TIME_UNSET }
@@ -377,7 +395,7 @@ class PlaybackController(
             get() = activeBackend == ActiveBackend.EXO && c?.playbackState == Player.STATE_ENDED
         override fun rekick(by: String) {
             // The Apple Music lane is detector-only: the SDK owns its own buffering, a re-kick would only fight it.
-            if (activeBackend == ActiveBackend.APPLE_MUSIC) return
+            if (activeBackend != ActiveBackend.EXO) return   // AM / YouTube own their own buffering
             val ctl = c ?: return
             NPLog.lane(NPLog.PLAYBACK, "rekick by=$by pos=${ctl.currentPosition}ms")
             ctl.seekTo(ctl.currentPosition)
@@ -678,6 +696,20 @@ class PlaybackController(
         if (!com.levi.pocketdj.studio.engine.AudioFocusPolicy.gateStartRaw("nowplaying")) return PlayOutcome.Failed("Recording in progress")
         val gen = playGeneration.incrementAndGet()
         lastStartHonored = false
+        // A YouTube single (docs/design/youtube-source.md): the embedded player, not Exo / Apple Music.
+        if (com.levi.pocketdj.data.youtube.YouTubeSongsStore.videoIdFromSongId(songId) != null) {
+            if (!settings.current().youtubeEnabled) return PlayOutcome.Failed("YouTube is off in Settings")
+            ripSession.cancel()
+            stopAppleMusic()
+            withController { it.stop(); it.clearMediaItems() }
+            withContext(Dispatchers.Main) {
+                sequencerOwnsPlayer = false
+                activeBackend = ActiveBackend.YOUTUBE
+                youtube.load(songId, startMs / 1000.0)
+            }
+            lastStartHonored = true
+            return PlayOutcome.Started
+        }
         val merged = catalog.state.value.catalog
         val song = merged?.songsById?.get(songId)
         val ripConfigured = settings.current().hasRipServer
@@ -850,6 +882,7 @@ class PlaybackController(
 
     // Transport routes to whichever engine owns audio (single-owner, §6.1).
     suspend fun pause() {
+        if (activeBackend == ActiveBackend.YOUTUBE) { withContext(Dispatchers.Main) { youtube.pause() }; return }
         if (activeBackend == ActiveBackend.APPLE_MUSIC) {
             withContext(Dispatchers.Main) { amController?.pause() ?: run { amMonitor.noteIntentionalPause(true) } }
             if (amController == null) appleMusicBackend?.pause()
@@ -861,6 +894,7 @@ class PlaybackController(
     suspend fun resume() {
         if (RemoteControllerGate.shared.forward(RemoteRedirect.Play)) return
         if (!com.levi.pocketdj.studio.engine.AudioFocusPolicy.gateStartRaw("nowplaying.resume")) return
+        if (activeBackend == ActiveBackend.YOUTUBE) { withContext(Dispatchers.Main) { youtube.play() }; return }
         if (activeBackend == ActiveBackend.APPLE_MUSIC) {
             withContext(Dispatchers.Main) { amController?.play() ?: run { amMonitor.noteIntentionalPause(false) } }
             if (amController == null) appleMusicBackend?.resume()
@@ -890,6 +924,7 @@ class PlaybackController(
 
     suspend fun seekTo(positionMs: Long) {
         if (RemoteControllerGate.shared.forward(RemoteRedirect.Seek(positionMs))) return
+        if (activeBackend == ActiveBackend.YOUTUBE) { withContext(Dispatchers.Main) { youtube.seek(positionMs / 1000.0) }; return }
         if (activeBackend == ActiveBackend.APPLE_MUSIC) {
             // Through the controller so the monitor re-bases (our own backward scrub is not a system previous).
             withContext(Dispatchers.Main) {
@@ -909,7 +944,10 @@ class PlaybackController(
             sequencerOwnsPlayer = false
             sequencer.abandonRun() // the player teardown below is the stop
         }
-        if (activeBackend == ActiveBackend.APPLE_MUSIC) {
+        if (activeBackend == ActiveBackend.YOUTUBE) {
+            withContext(Dispatchers.Main) { youtube.stop() }
+            activeBackend = ActiveBackend.EXO
+        } else if (activeBackend == ActiveBackend.APPLE_MUSIC) {
             // Final review: release() resigns the switchboard -> MediaSession.setPlayer, which asserts the application looper.
             withContext(Dispatchers.Main) { disarmAppleMusic() }
             appleMusicBackend?.stop()
@@ -924,6 +962,8 @@ class PlaybackController(
     /** Stop the AM engine without touching ExoPlayer — used before an ExoPlayer
      *  play so the two never sound at once (single-owner switching, §6.1). */
     private suspend fun stopAppleMusic() {
+        // Every caller is about to give the audio to Exo: a YouTube video must go quiet too.
+        if (activeBackend == ActiveBackend.YOUTUBE) withContext(Dispatchers.Main) { youtube.stop() }
         if (activeBackend == ActiveBackend.APPLE_MUSIC) {
             // Final review: release() resigns the switchboard -> MediaSession.setPlayer, which asserts the application looper.
             withContext(Dispatchers.Main) { disarmAppleMusic() }
@@ -1063,6 +1103,32 @@ class PlaybackController(
     }
 
     /** The sequencer's Apple Music row: SDK plays it, the adapter fronts the session, the monitor watches it. */
+    /** A `yt_` row: Exo and Apple Music go quiet, the embedded player loads and is shown by the overlay. */
+    private suspend fun loadYouTube(request: PlayRequest, src: com.levi.pocketdj.playback.sequencer.YouTubeSource) {
+        val item = request.item
+        val entryGeneration = sequencer.state.value.playGeneration
+        ripWatchJob?.cancel()
+        ripWatchJob = null
+        ripSession.cancel()
+        stopAppleMusic()
+        withController {
+            it.stop()
+            it.clearMediaItems()
+        }
+        if (sequencer.state.value.playGeneration != entryGeneration) throw CancellationException("superseded by a foreign play")
+        playGeneration.incrementAndGet()
+        urlRetriedFor = null
+        withContext(Dispatchers.Main) {
+            activeBackend = ActiveBackend.YOUTUBE
+            sequencerOwnsPlayer = true
+            if (!youtube.load(src.songId, (request.resumeAtMs ?: 0L) / 1000.0)) {
+                activeBackend = ActiveBackend.EXO
+                throw IllegalStateException("not a YouTube row: ${src.songId}")
+            }
+            sequencer.onFirstAudio(item.id, "youtube")
+        }
+    }
+
     private suspend fun loadAppleMusic(request: PlayRequest, src: AppleMusicSource) {
         val backend = appleMusicBackend ?: throw IllegalStateException("Apple Music engine unavailable")
         val item = request.item
@@ -1074,6 +1140,7 @@ class PlaybackController(
         ripSession.cancel()
         amMonitor.disarm()
         amPollJob?.cancel()
+        if (activeBackend == ActiveBackend.YOUTUBE) withContext(Dispatchers.Main) { youtube.stop() }
         val prior = activeBackend
         val startSeq = amStartSeq.incrementAndGet()
         // Claim ownership first so Exo's IPC-delayed pause/stop events cannot clobber the AM card.
@@ -1583,6 +1650,7 @@ class PlaybackController(
     private inner class Media3Port : PlayerPort {
         override suspend fun load(request: PlayRequest) {
             (request.source as? AppleMusicSource)?.let { clearAlbumRun(); loadAppleMusic(request, it); return }
+            (request.source as? com.levi.pocketdj.playback.sequencer.YouTubeSource)?.let { clearAlbumRun(); loadYouTube(request, it); return }
             val item = request.item
             if (!sequencerOwnsPlayer) directSampler?.noteReplacing() // Q89c: a run's row replaces a direct single
             // A foreign play retires the sequencer's pending start (generation bump, published); if

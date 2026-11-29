@@ -41,7 +41,7 @@ cd "$ROOT"
 ENDPOINTS_ENV="${PDJ_ENDPOINTS_ENV:-blue}"
 ENDPOINTS_FILE="config/endpoints.${ENDPOINTS_ENV}.json"
 [ -f "$ENDPOINTS_FILE" ] || { echo "✗ no $ENDPOINTS_FILE (PDJ_ENDPOINTS_ENV=$ENDPOINTS_ENV)"; exit 1; }
-echo "▶ Validating $ENDPOINTS_FILE…"
+echo "▶ Validating ${ENDPOINTS_FILE}..."
 npx --yes tsx scripts/validate-endpoints.ts "$ENDPOINTS_FILE"
 
 # Clients revalidate after 5 min at most (browser/URLSession/OkHttp honor max-age); the

@@ -1,0 +1,125 @@
+package com.levi.pocketdj.data.youtube
+
+import java.io.File
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/** iOS YouTubeSongsStoreTests twin (docs/design/youtube-source.md) + the shared capability fixture. */
+class YouTubeSongsStoreTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private fun store() = YouTubeSongsStore(File(tmp.root, YouTubeSongsStore.FILE_NAME))
+
+    private fun entry(v: String, title: String = "Outta Time", at: Double = 0.0) = YouTubeSongsStore.SongEntry(
+        videoId = v, title = title, artist = "Bryson Tiller", channel = "Bryson Tiller - Topic",
+        thumb = "https://i.ytimg.com/vi/$v/mqdefault.jpg", durationMs = 224_000, addedAtMs = at, refreshedAtMs = at,
+    )
+
+    @Test fun ids() {
+        assertEquals("yt_dQw4w9WgXcQ", YouTubeSongsStore.songId("dQw4w9WgXcQ"))
+        assertEquals("dQw4w9WgXcQ", YouTubeSongsStore.videoIdFromSongId("yt_dQw4w9WgXcQ"))
+        assertNull(YouTubeSongsStore.videoIdFromSongId("yt_short"))
+        assertNull(YouTubeSongsStore.videoIdFromSongId("sng_dQw4w9WgXcQ"))
+    }
+
+    @Test fun addIsIdempotentPersistsAndNotifiesOnce() {
+        val s = store()
+        var changes = 0
+        s.onChanged = { changes++ }
+        val ids = s.add(listOf(entry("aaaaaaaaaa1"), entry("aaaaaaaaaa2"), entry("aaaaaaaaaa1"), entry("bad")))
+        assertEquals(listOf("yt_aaaaaaaaaa1", "yt_aaaaaaaaaa2", "yt_aaaaaaaaaa1"), ids)
+        s.add(listOf(entry("aaaaaaaaaa2")))
+        assertEquals(listOf("aaaaaaaaaa1", "aaaaaaaaaa2"), s.songs().map { it.videoId })
+        assertEquals(1, changes)
+        assertEquals(listOf("aaaaaaaaaa1", "aaaaaaaaaa2"), store().songs().map { it.videoId })
+    }
+
+    @Test fun catalogSynthesis() {
+        val e = entry("aaaaaaaaaa1")
+        val song = YouTubeSongsStore.indexSong(e)
+        assertEquals("yt_aaaaaaaaaa1", song.id)
+        assertEquals("ytalb_aaaaaaaaaa1", song.albumId)
+        assertEquals(224_000L, song.length)
+        assertEquals("https://www.youtube.com/watch?v=aaaaaaaaaa1", song.youtubeUrl)
+        val album = YouTubeSongsStore.indexAlbum(e)
+        assertEquals(listOf("yt_aaaaaaaaaa1"), album.trackList)
+        assertEquals(e.thumb, album.coverArt)
+        val docs = store().also { it.add(listOf(e)) }.syntheticDocumentsIfAny()
+        assertEquals("YouTube", docs.single().manifest.sourceName)
+        assertTrue(store().also { it.clear() }.syntheticDocumentsIfAny().isEmpty())
+    }
+
+    @Test fun staleAfterThirtyDaysAndRefreshKeepsAddTime() {
+        val s = store()
+        s.add(listOf(entry("aaaaaaaaaa1")))
+        val day = 86_400_000.0
+        assertTrue(s.staleEntries(29 * day).isEmpty())
+        assertEquals(listOf("aaaaaaaaaa1"), s.staleEntries(31 * day).map { it.videoId })
+        s.refreshed("aaaaaaaaaa1", "Outta Time (feat. Drake)", "Bryson Tiller", null, 31 * day)
+        assertTrue(s.staleEntries(32 * day).isEmpty())
+        assertEquals(0.0, s.songs()[0].addedAtMs, 0.0)
+        assertEquals("Outta Time (feat. Drake)", s.songs()[0].title)
+    }
+
+    @Test fun readsTheIosDocumentShape() {
+        val f = File(tmp.root, YouTubeSongsStore.FILE_NAME)
+        f.writeText("""{"schemaVersion":1,"songs":[{"videoId":"aaaaaaaaaa1","title":"T","artist":"A","addedAtMs":5,"refreshedAtMs":5,"future":true}]}""")
+        assertEquals("T", YouTubeSongsStore(f).songs().single().title)
+    }
+
+    @Test fun removeTakesSongIds() {
+        val s = store()
+        s.add(listOf(entry("aaaaaaaaaa1"), entry("aaaaaaaaaa2")))
+        s.remove(listOf("yt_aaaaaaaaaa1", "sng_other"))
+        assertEquals(listOf("aaaaaaaaaa2"), s.songs().map { it.videoId })
+    }
+
+    @Test fun capabilitiesMatchSharedFixture() {
+        val f = File("../../docs/design/fixtures/youtube-capabilities.json")
+        assertTrue("fixture at ${f.absolutePath}", f.exists())
+        val root = Json.parseToJsonElement(f.readText()).jsonObject
+        assertEquals(
+            root["capabilities"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet(),
+            PlaybackCapability.entries.map { it.key }.toSet(),
+        )
+        for (c in root["cases"]!!.jsonArray) {
+            val o = c.jsonObject
+            val id = o["songId"]!!.jsonPrimitive.content
+            assertEquals(id, o["allowed"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet(),
+                PlaybackCapabilities.allowed(id).map { it.key }.toSet())
+        }
+        assertNotNull(PlaybackCapabilities.reason(PlaybackCapability.CAR_PLAY, "yt_dQw4w9WgXcQ"))
+        assertNull(PlaybackCapabilities.reason(PlaybackCapability.CAR_PLAY, "sng_1"))
+    }
+}
+
+/** iOS YouTubeSearch twins: server reply decoding and link parsing. */
+class YouTubeSearchTest {
+    @Test fun decodeResultsAndFallback() {
+        val body = """{"results":[{"videoId":"aaaaaaaaaa1","title":"T","artist":"A","channel":"A - Topic","thumb":"x","durationS":224},{"videoId":"bad","title":"x","artist":"y"}],"cached":true}"""
+        val r = YouTubeSearch.decode(200, body) as YouTubeSearch.Outcome.Results
+        assertEquals(listOf("aaaaaaaaaa1"), r.videos.map { it.videoId })
+        assertEquals(224, r.videos[0].durationS)
+        assertEquals(YouTubeSearch.Outcome.WebFallback, YouTubeSearch.decode(429, """{"fallback":"web"}"""))
+        assertEquals(YouTubeSearch.Outcome.WebFallback, YouTubeSearch.decode(200, "not json"))
+    }
+
+    @Test fun linkParsing() {
+        assertEquals("dQw4w9WgXcQ", YouTubeSearch.videoIdFromLink("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=30"))
+        assertEquals("dQw4w9WgXcQ", YouTubeSearch.videoIdFromLink("youtu.be/dQw4w9WgXcQ"))
+        assertEquals("dQw4w9WgXcQ", YouTubeSearch.videoIdFromLink("https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RD"))
+        assertEquals("dQw4w9WgXcQ", YouTubeSearch.videoIdFromLink("https://www.youtube.com/shorts/dQw4w9WgXcQ"))
+        assertNull(YouTubeSearch.videoIdFromLink("https://example.com/watch?v=dQw4w9WgXcQ"))
+        assertNull(YouTubeSearch.videoIdFromLink("outta time"))
+        assertEquals("Bryson Tiller", YouTubeSearch.artistFromChannel("Bryson Tiller - Topic"))
+    }
+}

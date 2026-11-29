@@ -1,0 +1,208 @@
+import Foundation
+import Observation
+#if canImport(WebKit) && !os(tvOS)
+import WebKit
+#endif
+#if os(iOS) || os(visionOS)
+import UIKit
+#elseif os(macOS)
+import AppKit
+#endif
+
+/// Plays `yt_` songs through YouTube's official IFrame player (docs/design/youtube-source.md). One app-wide web view,
+/// shown by `YouTubePlayerOverlay` whenever a YouTube song is active, because YouTube's terms require the player to
+/// be visible while it plays. Playback pauses when the app goes to the background (iOS) or is hidden (macOS), and
+/// never resumes by itself. Not available on tvOS (no WebKit): `isReady` is false there and rows are skipped.
+@MainActor
+@Observable
+final class YouTubePlaybackProvider: TrackPlaybackProvider {
+    enum EndReason: Equatable { case finished, failed(code: Int) }
+
+    let backend: PlaybackBackend = .youtube
+
+    /// Settings ▸ Music services ▸ YouTube. Off = YouTube rows are skipped like any unplayable row.
+    var enabled: () -> Bool = { true }
+
+    private(set) var report: YouTubePlayerReport?
+    private(set) var videoId: String?
+    private(set) var songId: String?
+    /// Shown on the overlay: why playback stopped ("Paused: YouTube plays while PocketDJ is open").
+    private(set) var notice: String?
+    /// The overlay is up (a YouTube song is loaded) — the view reads this.
+    var isActive: Bool { videoId != nil }
+
+    @ObservationIgnored var onTrackEnded: ((EndReason) -> Void)?
+
+    var isReady: Bool {
+        #if canImport(WebKit) && !os(tvOS)
+        return enabled()
+        #else
+        return false
+        #endif
+    }
+
+    var isPlaying: Bool { report?.isPlaying ?? false }
+    var position: Double { report?.position ?? 0 }
+    var duration: Double { report?.duration ?? 0 }
+
+    #if canImport(WebKit) && !os(tvOS)
+    @ObservationIgnored private var controller: YouTubeWebController?
+    /// The shared web view (created on first play). The overlay hosts it.
+    var webView: WKWebView? { controller?.webView }
+    #endif
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
+    @ObservationIgnored private var endFired = false
+
+    init() {
+        #if os(iOS) || os(visionOS)
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.pauseForBackground() }
+        })
+        #elseif os(macOS)
+        observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didHideNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.pauseForBackground() }
+        })
+        #endif
+    }
+
+    func tryPlay(_ song: IndexSong, atMs: Int?) async -> Bool {
+        guard isReady, let vid = YouTubeSongsStore.videoId(fromSongId: song.id) else { return false }
+        #if canImport(WebKit) && !os(tvOS)
+        let c = controller ?? YouTubeWebController { [weak self] r in self?.receive(r) }
+        controller = c
+        videoId = vid
+        songId = song.id
+        notice = nil
+        report = nil
+        endFired = false
+        c.load(videoId: vid, start: Double(atMs ?? 0) / 1000, autoplay: true)
+        return true
+        #else
+        return false
+        #endif
+    }
+
+    func togglePlayPause() {
+        #if canImport(WebKit) && !os(tvOS)
+        guard let controller else { return }
+        notice = nil
+        if isPlaying { controller.run("ytPause()") } else { controller.run("ytPlay()") }
+        #endif
+    }
+
+    func seek(to seconds: Double) {
+        #if canImport(WebKit) && !os(tvOS)
+        controller?.run("ytSeek(\(max(0, seconds)))")
+        #endif
+    }
+
+    func stop() {
+        #if canImport(WebKit) && !os(tvOS)
+        controller?.run("ytStop()")
+        #endif
+        videoId = nil
+        songId = nil
+        report = nil
+        notice = nil
+    }
+
+    func pauseForBackground() {
+        guard isActive, isPlaying else { return }
+        #if canImport(WebKit) && !os(tvOS)
+        controller?.run("ytPause()")
+        controller?.webView.pauseAllMediaPlayback(completionHandler: nil)
+        #endif
+        notice = "Paused: YouTube plays while PocketDJ is open"
+    }
+
+    /// Pure reaction to a page report; split out for tests.
+    func receive(_ r: YouTubePlayerReport) {
+        report = r
+        guard isActive, !endFired else { return }
+        if r.ended {
+            endFired = true
+            onTrackEnded?(.finished)
+        } else if r.kind == .error, let code = r.errorCode {
+            endFired = true
+            notice = r.embeddingDisabled ? "This video can't play here" : "YouTube couldn't play this video"
+            onTrackEnded?(.failed(code: code))
+        }
+    }
+}
+
+#if canImport(WebKit) && !os(tvOS)
+/// Owns the web view that shows the player page and sends it commands (AIC `PlayerController`).
+@MainActor
+final class YouTubeWebController: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
+    let webView: WKWebView
+    private var queued: [String] = []
+    private var pageLoaded = false
+    private let onReport: (YouTubePlayerReport) -> Void
+
+    init(onReport: @escaping (YouTubePlayerReport) -> Void) {
+        self.onReport = onReport
+        let cfg = WKWebViewConfiguration()
+        #if os(iOS) || os(visionOS)
+        cfg.allowsInlineMediaPlayback = true
+        #endif
+        cfg.mediaTypesRequiringUserActionForPlayback = []
+        webView = WKWebView(frame: .zero, configuration: cfg)
+        super.init()
+        cfg.userContentController.add(WeakHandler(self), name: YouTubePlayerPage.handler)
+        webView.navigationDelegate = self
+        #if os(iOS) || os(visionOS)
+        webView.isOpaque = false
+        webView.backgroundColor = .black
+        webView.scrollView.isScrollEnabled = false
+        #endif
+        webView.loadHTMLString(YouTubePlayerPage.html, baseURL: URL(string: YouTubePlayerPage.origin))
+    }
+
+    func load(videoId: String, start: Double, autoplay: Bool) {
+        run("loadYouTube('\(videoId)', \(start), \(autoplay))")   // videoId is validated [A-Za-z0-9_-]{11}
+    }
+
+    func run(_ js: String) {
+        guard pageLoaded else { queued.append(js); return }
+        webView.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        pageLoaded = true
+        let q = queued
+        queued = []
+        for js in q { webView.evaluateJavaScript(js, completionHandler: nil) }
+    }
+
+    /// Links inside the player (the YouTube logo, "Watch on YouTube") open outside it, never inside.
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                 decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
+        if action.navigationType == .linkActivated || action.targetFrame == nil {
+            if let url = action.request.url {
+                #if os(macOS)
+                NSWorkspace.shared.open(url)
+                #else
+                UIApplication.shared.open(url)
+                #endif
+            }
+            decisionHandler(.cancel)
+            return
+        }
+        decisionHandler(.allow)
+    }
+
+    func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, let r = YouTubePlayerReport(message.body) else { return }
+        onReport(r)
+    }
+
+    private final class WeakHandler: NSObject, WKScriptMessageHandler {
+        weak var target: YouTubeWebController?
+        init(_ t: YouTubeWebController) { target = t }
+        func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+            target?.userContentController(c, didReceive: message)
+        }
+    }
+}
+#endif

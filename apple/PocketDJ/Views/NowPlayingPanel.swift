@@ -227,7 +227,7 @@ struct NowPlayingPanel: View {
     /// Static so the collapsed `NowPlayingMiniBar` shares the exact routing.
     @MainActor
     static func isPlayingNow(coordinator: PlaybackCoordinator, player: PlayerEngine) -> Bool {
-        coordinator.activeBackend == .appleMusic ? coordinator.isPlaying : player.isPlaying
+        (coordinator.activeBackend == .appleMusic || coordinator.activeBackend == .youtube) ? coordinator.isPlaying : player.isPlaying
     }
 
     private var recordSize: CGFloat {
@@ -251,7 +251,7 @@ struct NowPlayingPanel: View {
         // The cascade breaker halted the set on this row: ▶ RETRIES the row (a fresh resolve),
         // not a blind resume of whatever backend last held it.
         if sequencer.pausedByCascade, sequencer.startCurrent(by: "panel.cascade") { return }
-        if coordinator.activeBackend == .appleMusic { coordinator.togglePlayPause(); return }
+        if coordinator.activeBackend == .appleMusic || coordinator.activeBackend == .youtube { coordinator.togglePlayPause(); return }
         // The deck's current row never started sounding (its cloud resolve produced no audio
         // — a rip still queued, a stream that missed), so the engine holds NOTHING and
         // `toggle()` would be refused outright: ▶ appears dead. Start the displayed row

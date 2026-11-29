@@ -263,6 +263,13 @@ class CollectionsGraph(private val app: AppGraph) : FeatureModule {
         )
     }
 
+    /** YouTube songs the person added (docs/design/youtube-source.md); a synthetic source after the profile source. */
+    val youtubeSongs: com.levi.pocketdj.data.youtube.YouTubeSongsStore by lazy {
+        com.levi.pocketdj.data.youtube.YouTubeSongsStore(
+            File(app.appContext.filesDir, com.levi.pocketdj.data.youtube.YouTubeSongsStore.FILE_NAME),
+        ).also { it.onChanged = { app.catalogRepository.remergeLocal() } }
+    }
+
     /** Provisional "Imported" catalog source (COL-15); lazy - reads its small doc on first touch. */
     val importedSongs: com.levi.pocketdj.data.catalog.ImportedSongsStore by lazy {
         com.levi.pocketdj.data.catalog.ImportedSongsStore(
@@ -297,7 +304,9 @@ class CollectionsGraph(private val app: AppGraph) : FeatureModule {
     private fun wireCatalogSource() {
         app.catalogRepository.importedSource = { real -> importedSongs.resolve(real) }
         // ANS-STU-7: the per-profile "Pocket DJ" source appends after every real source (only once the store has >=1 item, as iOS).
-        app.catalogRepository.syntheticDocuments = { app.studioGraph.profileSource.syntheticDocumentsIfAny() }
+        app.catalogRepository.syntheticDocuments = {
+            app.studioGraph.profileSource.syntheticDocumentsIfAny() + youtubeSongs.syntheticDocumentsIfAny()
+        }
         // P2-LIB-3: the user's own Apple Music library joins the merge as source "Apple Music" (after Imported / profile).
         val am = app.servicesGraph.amLibraryStore
         val amSource = app.servicesGraph.amLibraryFoldSource
@@ -440,6 +449,7 @@ class CollectionsGraph(private val app: AppGraph) : FeatureModule {
             com.levi.pocketdj.screens.settings.sections.editsSection(),
             com.levi.pocketdj.screens.settings.sections.collectionsSyncSection(),
             com.levi.pocketdj.screens.settings.appleMusicSyncSection(),
+            com.levi.pocketdj.screens.settings.youtubeSettingsSection(),
             com.levi.pocketdj.screens.settings.appleMusicWriteBackSection(),
             com.levi.pocketdj.screens.settings.appleMusicFavoritesSection(),
             com.levi.pocketdj.screens.settings.sections.listeningLocationSection(),
@@ -453,6 +463,7 @@ class CollectionsGraph(private val app: AppGraph) : FeatureModule {
     override val resetHooks: List<com.levi.pocketdj.shell.ResetHook> = listOf(
         com.levi.pocketdj.shell.ResetHook {
             importedSongs.clear()
+            youtubeSongs.clear()
             val files = app.appContext.filesDir
             for (n in listOf(
                 com.levi.pocketdj.data.applemusic.PlaylistAppleMusicSync.AUDIT_FILE,
@@ -492,6 +503,9 @@ class CollectionsGraph(private val app: AppGraph) : FeatureModule {
         // P2-ALB-2 (iOS key "edits"): boundary edits + renames; a pull re-times/re-titles playback and never pushes back.
         com.levi.pocketdj.shell.SyncEntry(com.levi.pocketdj.data.catalog.CatalogEditsFile.SYNC_KEY, com.levi.pocketdj.data.catalog.CatalogEditsFile.FILE_NAME,
             applyPayload = { editsStore.writePulled(it) }, onPulled = { editsStore.reloadFromDisk() }),
+        // iOS key "youtube-songs": YouTube songs follow the profile; a pull refreshes the catalog.
+        com.levi.pocketdj.shell.SyncEntry(com.levi.pocketdj.data.youtube.YouTubeSongsStore.SYNC_KEY, com.levi.pocketdj.data.youtube.YouTubeSongsStore.FILE_NAME,
+            onPulled = { youtubeSongs.reloadFromDisk(); false }),
     )
 
 

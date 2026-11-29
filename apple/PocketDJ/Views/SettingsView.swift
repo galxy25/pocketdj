@@ -57,6 +57,9 @@ struct SettingsView: View {
             sourcesSection
             collectionsSection
             appleMusicSection
+            #if !os(tvOS)
+            youtubeSection
+            #endif
             searchSection
             ripSection
             jukeboxSection
@@ -127,6 +130,22 @@ struct SettingsView: View {
             Text("Apple Music")
         } footer: {
             Text("Account, collections + favorites syncing (straight from this device, or privately through your own server), and playlist write-back.")
+        }
+    }
+
+    /// YouTube as a music source (docs/design/youtube-source.md): search and play YouTube songs, no Apple Music
+    /// account needed. Off hides YouTube search and skips YouTube rows.
+    private var youtubeSection: some View {
+        Section {
+            Toggle(isOn: Binding(get: { settings.youtubeEnabled },
+                                 set: { settings.youtubeEnabled = $0; settings.persist() })) {
+                Label("YouTube", systemImage: "play.rectangle")
+            }
+            .accessibilityIdentifier("settings-youtube")
+        } header: {
+            Text("YouTube")
+        } footer: {
+            Text("Search YouTube and add videos to your collections. YouTube plays in its own player while PocketDJ is open: not in the background, in the car, in Mix or on Apple TV. Uses YouTube API Services; see YouTube's Terms of Service and Google's Privacy Policy.")
         }
     }
 

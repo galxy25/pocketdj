@@ -44,6 +44,7 @@ struct BrowseView: View {
     @State private var discoverArtist = ""
     @State private var showFilter = false
     @State private var showSort = false
+    @State private var showYouTube = false
     @FocusState private var searchFocused: Bool
     /// Keyboard-navigation cursor over the visible results: the focused row's id —
     /// a SONG id in song mode, an ALBUM id in album mode. ↑/↓ move it; ⌘P plays the
@@ -114,6 +115,9 @@ struct BrowseView: View {
             .toolbar { toolbarItems }
             .sheet(isPresented: $showFilter) { FilterSheet(browse: browse, app: app, collections: collections) }
             .sheet(isPresented: $showSort) { SortSheet(browse: browse) }
+            #if !os(tvOS)
+            .sheet(isPresented: $showYouTube) { YouTubeSearchView() }
+            #endif
         return chrome
         .onChange(of: browse.kind) {
             browse.persist(); if browse.searchOnline { triggerOnline() }
@@ -485,6 +489,13 @@ struct BrowseView: View {
 
     @ToolbarContentBuilder private var toolbarItems: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
+            #if !os(tvOS)
+            if settings.youtubeEnabled {
+                Button { showYouTube = true } label: { Image(systemName: "play.rectangle") }
+                    .accessibilityIdentifier("youtube-search")
+                    .help("Search YouTube")
+            }
+            #endif
             // On-device ↔ online (OpenSearch) toggle — catalog tabs only (Discover is
             // its own Show tab and always searches Apple Music).
             if !effectiveDiscover {

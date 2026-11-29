@@ -1018,6 +1018,8 @@ final class SetlistPlayer {
         // capture) is not the end of the track: the row holds, paused; ▶ resumes it.
         coordinator.appleMusic.onInterrupted = { [weak self] in self?.handleAppleMusicInterrupted() }
         coordinator.appleMusic.onNearEnd = { [weak self] in self?.handleAppleMusicNearEnd() }
+        // YouTube plays in its own embedded player, which the PlayerEngine end hook never sees either.
+        coordinator.youtube?.onTrackEnded = { [weak self] reason in self?.handleYouTubeEnded(reason: reason) }
     }
 
     /// Stop the sequence + clear now-playing; resets so the toolbar flips back to Play.
@@ -1053,6 +1055,7 @@ final class SetlistPlayer {
         coordinator.appleMusic.onTrackRestarted = nil
         coordinator.appleMusic.onInterrupted = nil
         coordinator.appleMusic.onNearEnd = nil
+        coordinator.youtube?.onTrackEnded = nil
         player.stop()
         coordinator.stop()
         rips.setNowPlaying(nil)
@@ -4464,6 +4467,32 @@ final class SetlistPlayer {
         advanceToNext()
     }
 
+    /// A YouTube row ended (or the video refused to play): the same advance rules as an Apple Music stream.
+    private func handleYouTubeEnded(reason: YouTubePlaybackProvider.EndReason) {
+        guard isRunning, index < queue.count,
+              coordinator.activeBackend == .youtube,
+              let npId = coordinator.youtube?.songId,
+              queue[index].matches(npId) else { return }
+        if case .failed(let code) = reason {
+            DiagLog.shared.log("playback", "advance: YouTube error \(code) song=\(queue[index].id) index=\(index)")
+            advanceToNext()
+            return
+        }
+        if effectiveRepeatMode == .one {
+            noteTransition(.naturalEnd)
+            startPlayCurrent(fresh: true)
+            return
+        }
+        if currentPlaysRemaining > 1 {
+            currentPlaysRemaining -= 1
+            noteTransition(.naturalEnd)
+            startPlayCurrent(fresh: false)
+            return
+        }
+        naturalEndAdvance = true
+        advanceToNext()
+    }
+
     /// The system remote ⏮ during an Apple Music stream (detected as MusicKit's one-song-queue
     /// rewind — see `AppleMusicPlaybackProvider.trackRestarted`). Same ownership guard as
     /// `handleAppleMusicEnded`, then the in-app ⏮ semantics: step the set back one track.
@@ -5020,6 +5049,14 @@ final class SetlistPlayer {
                 logTrackStart(it, backend: "appleMusic", resumeAtMs: resumeAtMs)
                 return
             }
+            // YouTube plays in its own embedded player (docs/design/youtube-source.md): no PlayerEngine
+            // audio, no stall watchdog (the player buffers itself), end-of-track via `youtube.onTrackEnded`.
+            if coordinator.activeBackend == .youtube {
+                endStallEpisode(reason: "youtube")
+                endStartWindow(reason: "youtube")
+                logTrackStart(it, backend: "youtube", resumeAtMs: resumeAtMs)
+                return
+            }
             applyLocksOnTrackStart(resumeAtMs: resumeAtMs)       // a stream: full mix, lock kept
             startedLocal(player.isLive ? "hls" : "presigned")
             // MIX MODE: a presigned rip stream may hand off to its local copy — the file may have
@@ -5339,6 +5376,7 @@ final class SetlistPlayer {
     private func sessionIsPlaying() -> Bool {
         if isHeldForResume { return false }
         if mixEngaged, let dsp { return dsp.isPlaying }   // F4: DSP owns the audio
+        if coordinator.activeBackend == .youtube { return coordinator.youtube?.isPlaying ?? false }
         return coordinator.activeBackend == .appleMusic ? coordinator.appleMusic.isPlaying
                                                         : player.isPlaying
     }
@@ -5355,6 +5393,9 @@ final class SetlistPlayer {
         if coordinator.activeBackend == .appleMusic {
             return max(0, Int(coordinator.appleMusic.positionSeconds * 1000))
         }
+        if coordinator.activeBackend == .youtube {
+            return max(0, Int((coordinator.youtube?.position ?? 0) * 1000))
+        }
         let start = rips.nowPlaying?.startMs ?? 0
         return max(0, Int(player.currentTime * 1000) - start)
     }
@@ -5369,6 +5410,7 @@ final class SetlistPlayer {
             let d = coordinator.appleMusic.durationSeconds
             return d > 0 ? Int(d * 1000) : nil
         }
+        if coordinator.activeBackend == .youtube, let d = coordinator.youtube?.duration, d > 0 { return Int(d * 1000) }
         // `player.duration` is the WHOLE FILE — only trust it when this row is not a slice of
         // a shared album rip (startMs 0 ⇒ the file IS the song).
         if (rips.nowPlaying?.startMs ?? 0) == 0, player.duration > 0 { return Int(player.duration * 1000) }
@@ -5501,6 +5543,7 @@ extension SetlistPlayer {
         if coordinator.activeBackend == .appleMusic {
             return coordinator.appleMusic.isPlaying && coordinator.appleMusic.audioConfirmed
         }
+        if coordinator.activeBackend == .youtube { return coordinator.youtube?.isPlaying ?? false }
         return player.isPlaying && player.hasLoadedItem
     }
 
@@ -5645,6 +5688,7 @@ extension SetlistPlayer {
         waitingForLive = false
         endMixEngagement()
         if coordinator.activeBackend == .appleMusic { coordinator.appleMusic.pausePlayback() }
+        if coordinator.activeBackend == .youtube, coordinator.youtube?.isPlaying == true { coordinator.youtube?.togglePlayPause() }
         player.pause()
         player.noteListenerIntent(false)
     }
@@ -5686,6 +5730,7 @@ extension SetlistPlayer {
         DeadAirMeter.shared.transitionAbandoned(reason: "cascade-halt")
         waitingForLive = false
         if coordinator.activeBackend == .appleMusic { coordinator.appleMusic.pausePlayback() }
+        if coordinator.activeBackend == .youtube, coordinator.youtube?.isPlaying == true { coordinator.youtube?.togglePlayPause() }
         player.pause()
         player.noteListenerIntent(false)      // halted: nothing may "keep playing" it until ▶
         pausedByCascade = true

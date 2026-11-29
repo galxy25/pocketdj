@@ -189,6 +189,7 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.exoplayer.hls)
     implementation(libs.androidx.media3.session)
+    implementation(libs.androidx.webkit)   // YouTube player: a message port only our local player page can reach
 
     // Settings persistence (additive-safe Preferences DataStore).
     implementation(libs.androidx.datastore.preferences)

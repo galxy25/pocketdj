@@ -48,6 +48,10 @@ enum Config {
     /// Same consent (rec engine ON + "Find my listening pockets" ON) and the same bearer key.
     static var listeningPocketsBase: URL { endpoints.url(.listeningPocketsBase) }
 
+    /// YouTube search Lambda (docs/design/youtube-source.md); nil until the endpoint doc carries it, and then
+    /// YouTube search uses YouTube's own web search page instead.
+    static var youtubeSearchBase: URL? { endpoints.config.urlIfPresent(.youtubeSearchBase) }
+
     /// ENROLLMENT SECRET for the recommendation engine (`REC_ENROLL_SECRET` on the Lambda,
     /// sent as `X-PocketDJ-Enroll`). The server requires it to CREATE a profile's state object
     /// and accepts it in place of a mismatched key on `DELETE /state`; an already-enrolled

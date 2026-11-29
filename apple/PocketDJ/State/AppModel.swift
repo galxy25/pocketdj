@@ -488,6 +488,8 @@ final class AppModel {
     /// merged as a synthetic source appended LAST (like Imported); its DISPLAY name is the profile
     /// name (set at launch, re-tagged on rename via a catalog rebuild). Present once it has ≥1 item.
     var profileSource: ProfileSourceStore?
+    /// YouTube songs the person added (docs/design/youtube-source.md), a provisional source after profile.
+    var youtubeSongs: YouTubeSongsStore?
     /// The user's OWN Apple Music library, indexed ON DEVICE (public-mode parity for the private
     /// catalog's "Apple Music (Local)" source) — merged as a synthetic source; its rows yield to
     /// an indexed twin by `appleMusicId` (the Discover supersede doctrine), so flipping Private
@@ -593,6 +595,7 @@ final class AppModel {
         let importedA = importedSongs?.albums ?? []
         let profileSongs = profileSource?.songs ?? []
         let profileName = profileSource?.sourceName ?? ProfileSourceStore.defaultName
+        let ytSongs = youtubeSongs?.songs ?? []
         let amLibSongs = appleMusicLibrary?.songs ?? []
         let amLibAlbums = appleMusicLibrary?.albums ?? []
         let amLibPlaylists = appleMusicLibrary?.playlists ?? []
@@ -618,13 +621,13 @@ final class AppModel {
             // screen instantly (the audit's confirmed-critical fix; injections must never go
             // dark because no catalog URL is configured or cached).
             let hasSynthetic = !provisional.isEmpty || !provisionalAlbums.isEmpty
-                || !importedS.isEmpty || !importedA.isEmpty || !profileSongs.isEmpty
+                || !importedS.isEmpty || !importedA.isEmpty || !profileSongs.isEmpty || !ytSongs.isEmpty
                 || !amLibSongs.isEmpty || !amLibPlaylists.isEmpty
             guard !cached.isEmpty || hasSynthetic else { return nil }
             let (indexes, discoverPairs, importedPairs, discoverAlbumPairs, amLibPairs) = AppModel.withProvisionalSources(
                 discover: provisional, discoverAlbums: provisionalAlbums,
                 importedSongs: importedS, importedAlbums: importedA,
-                profileSongs: profileSongs, profileName: profileName,
+                profileSongs: profileSongs, profileName: profileName, youtubeSongs: ytSongs,
                 amLibrarySongs: amLibSongs, amLibraryAlbums: amLibAlbums,
                 amLibraryPlaylists: amLibPlaylists, amLibrarySupersedes: amLibSupersedes, indexes: cached)
             return (AppModel.buildDerived(indexes: indexes, albumEdits: albumEdits, songEdits: songEdits),
@@ -672,6 +675,7 @@ final class AppModel {
                                                    importedAlbums: [ImportedSongsStore.AlbumEntry],
                                                    profileSongs: [ProfileSourceStore.SongEntry] = [],
                                                    profileName: String = ProfileSourceStore.defaultName,
+                                                   youtubeSongs: [YouTubeSongsStore.SongEntry] = [],
                                                    amLibrarySongs: [AppleMusicLibraryStore.SongEntry] = [],
                                                    amLibraryAlbums: [AppleMusicLibraryStore.AlbumEntry] = [],
                                                    amLibraryPlaylists: [AppleMusicLibraryStore.PlaylistEntry] = [],
@@ -683,7 +687,7 @@ final class AppModel {
             discoverAlbumSuperseded: [(from: String, to: String)],
             amLibrarySuperseded: [(from: String, to: String)]) {
         guard !discover.isEmpty || !discoverAlbums.isEmpty
-                || !importedSongs.isEmpty || !importedAlbums.isEmpty || !profileSongs.isEmpty
+                || !importedSongs.isEmpty || !importedAlbums.isEmpty || !profileSongs.isEmpty || !youtubeSongs.isEmpty
                 || !amLibrarySongs.isEmpty || !amLibraryPlaylists.isEmpty else {
             return (indexes, [], [], [], [])
         }
@@ -740,6 +744,10 @@ final class AppModel {
         // the user has ≥1 item; carries its 2 default albums + the profile name as source/artist.
         if !profileSongs.isEmpty {
             all.append(ProfileSourceStore.syntheticIndex(songs: profileSongs, profileName: profileName))
+        }
+        // YouTube songs (yt_ ids never collide with a real source, so nothing supersedes them).
+        if !youtubeSongs.isEmpty {
+            all.append(YouTubeSongsStore.syntheticIndex(songs: youtubeSongs))
         }
         // The on-device "Apple Music" library source (public-mode parity). Appended after every
         // real source (first-wins shadowing); its playlist mirrors ride `index.playlists` into
@@ -927,23 +935,24 @@ final class AppModel {
     /// playlist import can carry hundreds of songs, and the edit-save rebuild is the
     /// per-batch cost, never per-song. Known ids are skipped (a real source or an
     /// earlier import already owns them).
-    func injectImported(songs newSongs: [IndexSong], albums newAlbums: [IndexAlbum]) {
+    func injectImported(songs newSongs: [IndexSong], albums newAlbums: [IndexAlbum],
+                        source: String = ImportedSongsStore.sourceName) {
         var changed = false
         for s in newSongs where rawSongsById[s.id] == nil && songsById[s.id] == nil {
             rawSongs.append(s)
             rawSongsById[s.id] = s
-            songSourceById[s.id] = ImportedSongsStore.sourceName
+            songSourceById[s.id] = source
             changed = true
         }
         for a in newAlbums where rawAlbumsById[a.id] == nil && albumsById[a.id] == nil {
             rawAlbums.append(a)
             rawAlbumsById[a.id] = a
-            albumSourceById[a.id] = ImportedSongsStore.sourceName
+            albumSourceById[a.id] = source
             changed = true
         }
         guard changed else { return }
-        if !availableSources.contains(ImportedSongsStore.sourceName) {
-            availableSources.append(ImportedSongsStore.sourceName)
+        if !availableSources.contains(source) {
+            availableSources.append(source)
         }
         applyEdits()
     }
@@ -1065,6 +1074,7 @@ final class AppModel {
             sig(discoverAdds?.entries ?? []) { $0.addedAtMs },
             sig(importedSongs?.songs ?? []) { $0.addedAtMs },
             sig(profileSource?.songs ?? []) { $0.addedAtMs },
+            sig(youtubeSongs?.songs ?? []) { $0.addedAtMs },
         ].joined(separator: "|")
     }
 
@@ -1126,6 +1136,7 @@ final class AppModel {
         for e in discoverAdds?.entries ?? [] where e.addedAtMs > (out[e.songId] ?? 0) { out[e.songId] = e.addedAtMs }
         for e in importedSongs?.songs ?? [] where e.addedAtMs > (out[e.songId] ?? 0) { out[e.songId] = e.addedAtMs }
         for e in profileSource?.songs ?? [] where e.addedAtMs > (out[e.songId] ?? 0) { out[e.songId] = e.addedAtMs }
+        for e in youtubeSongs?.songs ?? [] where e.addedAtMs > (out[e.songId] ?? 0) { out[e.songId] = e.addedAtMs }
         return out
     }
 
@@ -1182,6 +1193,7 @@ final class AppModel {
         if (discoverAdds?.entries ?? []).contains(where: { songsById[$0.songId] != nil }) { return true }
         if (importedSongs?.songs ?? []).contains(where: { songsById[$0.songId] != nil }) { return true }
         if (profileSource?.songs ?? []).contains(where: { songsById[$0.songId] != nil }) { return true }
+        if (youtubeSongs?.songs ?? []).contains(where: { songsById[$0.songId] != nil }) { return true }
         return false
     }
 
@@ -1228,6 +1240,7 @@ final class AppModel {
             let importedA = importedSongs?.albums ?? []
             let profileSongs = profileSource?.songs ?? []
             let profileName = profileSource?.sourceName ?? ProfileSourceStore.defaultName
+            let ytSongs = youtubeSongs?.songs ?? []
             let amLibSongs = appleMusicLibrary?.songs ?? []
             let amLibAlbums = appleMusicLibrary?.albums ?? []
             let amLibPlaylists = appleMusicLibrary?.playlists ?? []
@@ -1268,7 +1281,7 @@ final class AppModel {
                 let (all, discoverPairs, importedPairs, discoverAlbumPairs, amLibPairs) = AppModel.withProvisionalSources(
                     discover: provisional, discoverAlbums: provisionalAlbums,
                     importedSongs: importedS, importedAlbums: importedA,
-                    profileSongs: profileSongs, profileName: profileName,
+                    profileSongs: profileSongs, profileName: profileName, youtubeSongs: ytSongs,
                     amLibrarySongs: amLibSongs, amLibraryAlbums: amLibAlbums,
                     amLibraryPlaylists: amLibPlaylists, amLibrarySupersedes: amLibSupersedes, indexes: indexes)
                 return (AppModel.buildDerived(indexes: all, albumEdits: albumEdits, songEdits: songEdits),

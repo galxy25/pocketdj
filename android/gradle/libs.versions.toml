@@ -11,6 +11,7 @@ kotlinxCoroutines = "1.10.1"
 okhttp = "4.12.0"
 coil = "2.7.0"
 media3 = "1.6.1"
+webkit = "1.12.1"
 datastore = "1.1.2"
 zxing = "3.5.3"
 camerax = "1.4.1"
@@ -35,6 +36,7 @@ appfunctions = "1.0.0-alpha08"
 ksp = "2.3.14"
 
 [libraries]
+androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycleRuntimeKtx" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
