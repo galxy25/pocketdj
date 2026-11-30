@@ -339,8 +339,9 @@ fun AlbumPreviewScreen(
                 tracks.isEmpty() -> item(key = "empty") {
                     val reason = loaded?.unavailable ?: AlbumPreviewUnavailable.NotFound
                     Column(Modifier.fillMaxWidth().padding(top = 24.dp).testTag("album-preview-empty"), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(reason.title, style = MaterialTheme.typography.titleSmall)
-                        Text(reason.message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                        val amOn = hasAppleMusic?.useAppleMusic != false
+                        Text(reason.title(amOn), style = MaterialTheme.typography.titleSmall)
+                        Text(reason.message(amOn), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                         TextButton(onClick = { attempt++ }, modifier = Modifier.testTag("album-preview-retry")) { Text("Retry") }
                     }
                 }

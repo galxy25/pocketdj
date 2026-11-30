@@ -43,6 +43,15 @@ class AppleMusicRowTest {
         assertNull(r.resolve(QueueItem("a", runTag = "puzzle_X"), ResolveContext(com.levi.pocketdj.playback.PlaybackMode.CLOUD, true, false)))
     }
 
+    @Test fun resolver_youtubeOnlyMode_neverPicksAppleMusic() = runTest {
+        val ctx = ResolveContext(com.levi.pocketdj.playback.PlaybackMode.CLOUD, true, false)
+        var asked = false
+        val off = AppleMusicRowResolver({ "123" }, { asked = true; true }, enabled = { false })
+        assertNull(off.resolve(QueueItem("a"), ctx))
+        assertTrue(!asked) // no engine/token probe at all when Apple Music is off
+        assertEquals(AppleMusicSource("123", "a"), AppleMusicRowResolver({ "123" }, { true }, enabled = { true }).resolve(QueueItem("a"), ctx))
+    }
+
     @Test fun resolver_noAppleMusicId_fallsThrough() = runTest {
         val r = AppleMusicRowResolver({ null }, { true })
         assertNull(r.resolve(QueueItem("a"), ResolveContext(com.levi.pocketdj.playback.PlaybackMode.CLOUD, true, false)))

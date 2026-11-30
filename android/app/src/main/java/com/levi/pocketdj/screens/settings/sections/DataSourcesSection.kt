@@ -63,7 +63,8 @@ internal fun dataSourcesSection() = SettingsSection(SettingsSections.DATA_SOURCE
             )
         }
         // One-tap preset loaders, hidden once present (match name OR url).
-        val presets = listOf(AppSettings.appleMusicSource(), AppSettings.digitalSource())
+        // "YouTube only" mode: no Apple Music preset.
+        val presets = listOfNotNull(AppSettings.appleMusicSource().takeIf { current.useAppleMusic }, AppSettings.digitalSource())
         presets.forEach { preset ->
             val present = current.sources.any { it.name == preset.name || it.url == preset.url }
             if (!present) {

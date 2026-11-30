@@ -59,6 +59,8 @@ class MusicKitAuth(
     suspend fun signInIntent(
         startScreenMessage: String = DEFAULT_START_MESSAGE,
     ): Intent {
+        // "YouTube only" mode never opens Apple Music sign-in.
+        if (!settings.current().useAppleMusic) throw AuthUnavailableException("Apple Music is off in Settings")
         val developerToken = try {
             devTokenClient.developerToken()
         } catch (t: Throwable) {

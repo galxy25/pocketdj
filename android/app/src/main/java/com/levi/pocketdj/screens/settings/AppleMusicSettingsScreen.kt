@@ -157,6 +157,14 @@ fun appleMusicWriteBackSection() = SettingsSection("appleMusicWriteBack", 405) {
 }
 
 /**
+ * "YouTube only" mode: [section] renders only while Settings > Apple Music is switched on (hidden while the
+ * settings snapshot is still loading, so an off user never sees an Apple Music block flash in).
+ */
+fun appleMusicOnly(section: SettingsSection) = SettingsSection(section.id, section.order) { host ->
+    if (host.settings?.useAppleMusic == true) section.content(this, host)
+}
+
+/**
  * Settings > "Apple Music syncing" (COL-9, iOS AppleMusicSettingsView sync half): the three verbs
  * (⇅ Sync / ↑ Send / ↓ Get), the LIVE step list, the interrupted-run hint, the audit history and
  * the Automatic block (daily time, import-new toggle). Reconcile (removals/reorders) is omitted.

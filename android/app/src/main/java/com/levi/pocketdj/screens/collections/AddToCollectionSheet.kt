@@ -148,6 +148,9 @@ private fun SheetContent(
 ) {
     val collState by store.state.collectAsState()
     val catalogState by graph.catalogRepository.state.collectAsState()
+    val appleMusicOn = androidx.compose.runtime.produceState(true, graph) {
+        graph.settings.settings.collect { value = it.useAppleMusic }
+    }.value
     val sourcePlaylists = catalogState.catalog?.playlists.orEmpty()
     val actions = remember(item, store) { AddToActions(item, store) }
     var search by remember { mutableStateOf("") }
@@ -392,8 +395,12 @@ private fun SheetContent(
                 }
                 item(key = "sources-footer") {
                     SectionFooter(
-                        "Tapping a source playlist adds to your local copy. Apple Music playlists " +
-                            "also receive the add once you're signed in to Apple Music.",
+                        if (appleMusicOn) {
+                            "Tapping a source playlist adds to your local copy. Apple Music playlists " +
+                                "also receive the add once you're signed in to Apple Music."
+                        } else {
+                            "Tapping a source playlist adds to your local copy."
+                        },
                     )
                 }
             }

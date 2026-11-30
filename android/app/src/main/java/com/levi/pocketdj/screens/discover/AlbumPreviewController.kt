@@ -60,10 +60,25 @@ sealed interface AlbumDownloadState {
 }
 
 /** Why a preview has nothing to show - never just an empty screen. */
-enum class AlbumPreviewUnavailable(val title: String, val message: String) {
+enum class AlbumPreviewUnavailable(
+    val title: String,
+    val message: String,
+    /** "YouTube only" mode copy: never asks for Apple Music. */
+    val messageWithoutAppleMusic: String = message,
+    val titleWithoutAppleMusic: String = title,
+) {
     Offline("You’re offline", "Connect to load this album’s track list."),
-    NoServer("No import server configured", "Add one in Settings ▸ Import server, or sign in to Apple Music."),
-    NotFound("Not in the Apple Music catalog", "We couldn’t find this album’s track list.");
+    NoServer(
+        "No import server configured", "Add one in Settings ▸ Import server, or sign in to Apple Music.",
+        messageWithoutAppleMusic = "Add one in Settings ▸ Import server.",
+    ),
+    NotFound(
+        "Not in the Apple Music catalog", "We couldn’t find this album’s track list.",
+        titleWithoutAppleMusic = "Track list not found",
+    );
+
+    fun title(appleMusicOn: Boolean): String = if (appleMusicOn) title else titleWithoutAppleMusic
+    fun message(appleMusicOn: Boolean): String = if (appleMusicOn) message else messageWithoutAppleMusic
 
     companion object {
         fun reason(isOffline: Boolean, hasServer: Boolean, canUseMusicKit: Boolean): AlbumPreviewUnavailable = when {

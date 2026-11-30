@@ -73,6 +73,10 @@ class ShellGraph(private val app: AppGraph) : FeatureModule {
             hadPersistedSettings = app.hadPersistedSettingsAtLaunch,
             scope = app.appScope,
         ).also { store ->
+            // "YouTube only" mode skips the Apple Music stage (a synchronous mirror of the setting).
+            val amOff = java.util.concurrent.atomic.AtomicBoolean(false)
+            store.skipAppleMusic = { amOff.get() }
+            app.appScope.launch { app.settings.settings.collect { amOff.set(!it.useAppleMusic) } }
             // Completing triggers the catalog load with the chosen sources.
             store.onComplete = {
                 val repo = app.catalogRepository

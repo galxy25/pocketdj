@@ -32,6 +32,9 @@ import com.levi.pocketdj.shell.SettingsSection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
+internal const val APPLE_MUSIC_OFF_CAPTION =
+    "Off: PocketDJ never asks for Apple Music and hides Apple Music sync; songs play from your rips, files and YouTube."
+
 internal fun appleMusicSection() = SettingsSection(SettingsSections.APPLE_MUSIC, 400) { host ->
     val graph = host.graph
     // Apple Music sign-in (specs/applemusic.md §7). The Music-User-Token round-trip runs
@@ -59,8 +62,19 @@ internal fun appleMusicSection() = SettingsSection(SettingsSections.APPLE_MUSIC,
 
     SettingsHeader("Apple Music")
     val current = host.settings
+    // "YouTube only" mode (docs/design/youtube-source.md, Service modes): one switch hides all of Apple Music.
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text("Apple Music", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Switch(
+            checked = current?.useAppleMusic ?: true,
+            onCheckedChange = { on -> graph.appScope.launch { graph.settings.setUseAppleMusic(on) } },
+            modifier = Modifier.testTag("settings-use-apple-music"),
+        )
+    }
+    SettingsCaption(APPLE_MUSIC_OFF_CAPTION)
     when {
         current == null -> Unit
+        !current.useAppleMusic -> Unit
         // Signed-in check FIRST: a user who signed in and later blanked their Import
         // server must still be able to sign out.
         current.hasAppleMusic -> {

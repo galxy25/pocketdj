@@ -76,6 +76,10 @@ fun PocketDetailScreen(
 ) {
     val context = LocalContext.current
     val graph = remember { AppGraph.get(context) }
+    // "YouTube only" mode hides Apple Music linking, sync and force-sync.
+    val appleMusicOn = androidx.compose.runtime.produceState(true, graph) {
+        graph.settings.settings.collect { value = it.useAppleMusic }
+    }.value
     val store = remember { graph.collections }
     val exporter = com.levi.pocketdj.screens.collections.rememberCollectionExporter()
     val snackbar = remember { SnackbarHostState() }
@@ -247,6 +251,7 @@ fun PocketDetailScreen(
                             onLink = if (linkable.isNotEmpty()) ({ linkOpen = true }) else null,
                             prefix = "pocket",
                             linkedName = store.sourcePlaylistForPocket(pocketId)?.playlist?.name,
+                            appleMusicOn = appleMusicOn,
                         )
                         DropdownMenuItem(
                             text = { Text("Delete pocket") },
@@ -411,7 +416,7 @@ fun PocketDetailScreen(
                                 // COL-8: manual escape hatch when a song the user KNOWS isn't in the real
                                 // Apple Music playlist reads as "already upstream" (stale snapshot).
                                 // Shown on every catalog row (like iOS) so an unlinked pocket explains NOT_LINKED.
-                                if (!PlayResolver.isStudioId(songId)) {
+                                if (appleMusicOn && !PlayResolver.isStudioId(songId)) {
                                     DropdownMenuItem(
                                         text = { Text("Force Apple Music sync") },
                                         onClick = {

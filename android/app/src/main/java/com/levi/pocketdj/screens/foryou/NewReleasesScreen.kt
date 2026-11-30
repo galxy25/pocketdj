@@ -175,6 +175,7 @@ object NewReleasesPresentation {
     fun emptyTitle(r: ReleaseEmptyReason): String = when (r) {
         ReleaseEmptyReason.Checking -> "Checking for new releases…"
         ReleaseEmptyReason.NotAuthorized -> "Apple Music isn’t connected"
+        ReleaseEmptyReason.AppleMusicOff -> "New releases need Apple Music"
         is ReleaseEmptyReason.Unreachable -> "Couldn’t reach Apple Music"
         ReleaseEmptyReason.NotCheckedYet -> "Nothing checked yet"
         ReleaseEmptyReason.NothingNew -> "Nothing new in the last 30 days"
@@ -183,6 +184,7 @@ object NewReleasesPresentation {
     fun emptyDetail(r: ReleaseEmptyReason): String = when (r) {
         ReleaseEmptyReason.Checking -> "Looking up what the artists you’ve played in the last 30 days have put out."
         ReleaseEmptyReason.NotAuthorized -> "Turn on Apple Music in Settings so PocketDJ can look up new releases."
+        ReleaseEmptyReason.AppleMusicOff -> "This list comes from Apple Music, which is off."
         is ReleaseEmptyReason.Unreachable -> "${r.message} This retries by itself the next time you play something."
         ReleaseEmptyReason.NotCheckedYet -> "Play something — the artists you listen to get checked for new releases."
         ReleaseEmptyReason.NothingNew -> "The artists you’ve played lately haven’t released anything this month."
@@ -191,6 +193,7 @@ object NewReleasesPresentation {
     fun emptyIcon(r: ReleaseEmptyReason) = when (r) {
         ReleaseEmptyReason.Checking -> Icons.Filled.Refresh
         ReleaseEmptyReason.NotAuthorized -> Icons.Filled.ManageAccounts
+        ReleaseEmptyReason.AppleMusicOff -> Icons.Filled.AutoAwesome
         is ReleaseEmptyReason.Unreachable -> Icons.Filled.CloudOff
         ReleaseEmptyReason.NotCheckedYet -> Icons.Filled.HourglassEmpty
         ReleaseEmptyReason.NothingNew -> Icons.Filled.AutoAwesome
