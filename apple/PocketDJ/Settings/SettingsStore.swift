@@ -322,6 +322,9 @@ final class SettingsStore {
     var youtubeEnabled: Bool
     /// "I subscribe to YouTube Music" (phase 6b): search lists YouTube Music's own tracks first. Off by default.
     var youtubeMusicSubscriber: Bool
+    /// "Apple Music" master switch ("YouTube only" mode, docs/design/youtube-source.md ▸ Service modes).
+    /// Off → never ask for Apple Music, no AM sync/write-back/favorites, AM provider skipped. On by default.
+    var useAppleMusic: Bool
     /// Studio SAMPLES folder: a SECURITY-SCOPED bookmark to the user-picked folder rendered
     /// sample audio is written into (browsable in Finder/Files). `nil` → the app-managed
     /// Application Support `studio/samples/` dir. Mirrors `burnFolderBookmark`; see `StudioFolders`.
@@ -606,6 +609,7 @@ final class SettingsStore {
         self.remoteTelemetryEnabled = data.remoteTelemetryEnabled ?? false
         self.youtubeEnabled = data.youtubeEnabled ?? true
         self.youtubeMusicSubscriber = data.youtubeMusicSubscriber ?? false
+        self.useAppleMusic = data.useAppleMusic ?? true
         self.samplesFolderBookmark = data.samplesFolderBookmark
         self.loopsFolderBookmark = data.loopsFolderBookmark
         self.sequencesFolderBookmark = data.sequencesFolderBookmark
@@ -804,6 +808,7 @@ final class SettingsStore {
             remoteTelemetryEnabled: remoteTelemetryEnabled,
             youtubeEnabled: youtubeEnabled,
             youtubeMusicSubscriber: youtubeMusicSubscriber,
+            useAppleMusic: useAppleMusic,
             samplesFolderBookmark: samplesFolderBookmark,
             loopsFolderBookmark: loopsFolderBookmark,
             sequencesFolderBookmark: sequencesFolderBookmark,
@@ -925,6 +930,7 @@ final class SettingsStore {
         remoteTelemetryEnabled = d.remoteTelemetryEnabled ?? false
         youtubeEnabled = d.youtubeEnabled ?? true
         youtubeMusicSubscriber = d.youtubeMusicSubscriber ?? false
+        useAppleMusic = d.useAppleMusic ?? true
         // The logger mirrors the store (push model, same as the toggles) — without this push a
         // nuclear reset left telemetry streaming until relaunch while the toggle read off.
         DiagLog.shared.telemetryEnabled = remoteTelemetryEnabled
@@ -1044,6 +1050,7 @@ struct SettingsData: Codable {
     var remoteTelemetryEnabled: Bool?
     var youtubeEnabled: Bool?
     var youtubeMusicSubscriber: Bool?
+    var useAppleMusic: Bool?
     /// Optional so older blobs still decode — Studio samples folder bookmark (nil = app-managed).
     var samplesFolderBookmark: Data?
     /// Optional so older blobs still decode — Studio loops folder bookmark (nil = app-managed).
@@ -1195,6 +1202,7 @@ struct SettingsData: Codable {
         remoteTelemetryEnabled: nil,
         youtubeEnabled: nil,
         youtubeMusicSubscriber: nil,
+        useAppleMusic: nil,
         samplesFolderBookmark: nil,
         loopsFolderBookmark: nil,
         sequencesFolderBookmark: nil,

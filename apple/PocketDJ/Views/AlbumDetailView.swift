@@ -8,6 +8,7 @@ struct AlbumDetailView: View {
     @Environment(CollectionsStore.self) private var collections
     @Environment(RipsStore.self) private var rips
     @Environment(StreamingStore.self) private var streaming
+    @Environment(SettingsStore.self) private var settings: SettingsStore?
     let album: IndexAlbum
     @Binding var path: NavigationPath
     @State private var showEdit = false
@@ -184,7 +185,9 @@ struct AlbumDetailView: View {
     /// the failed write. Idempotent on Apple's side, so a legacy entry that DID land is
     /// safe to re-add.
     @ViewBuilder private var libraryWriteRetry: some View {
-        if let entry = discoverAlbumEntry,
+        if settings?.useAppleMusic == false {
+            EmptyView()   // YouTube-only mode: no Apple Music library affordances
+        } else if let entry = discoverAlbumEntry,
            AlbumLibraryWriteRetry.needsRetry(
                token: entry.libraryWrite,
                canAddToLibrary: streaming.providers.libraryContributors.first?.canAddToLibrary ?? false) {

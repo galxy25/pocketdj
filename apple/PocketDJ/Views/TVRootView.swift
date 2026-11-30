@@ -1533,12 +1533,15 @@ struct TVSettingsView: View {
                 // simply never asks, and streaming + the MusicKit cover-art fallback stay dead
                 // on the one device with no other way in. The consent sheet uses the TV's
                 // signed-in Apple Account — no typing.
-                Section {
-                    appleMusicRow
-                } header: {
-                    Text("Apple Music")
-                } footer: {
-                    Text("Streaming and cover art use this Apple TV's Apple Account. Connect once per device.")
+                // Hidden in YouTube-only mode (SettingsStore.useAppleMusic == false).
+                if settings.useAppleMusic {
+                    Section {
+                        appleMusicRow
+                    } header: {
+                        Text("Apple Music")
+                    } footer: {
+                        Text("Streaming and cover art use this Apple TV's Apple Account. Connect once per device.")
+                    }
                 }
                 Section {
                     Toggle("Sync with iCloud", isOn: Binding(

@@ -63,8 +63,11 @@ struct AppleMusicRecognitionSection: View {
     }
 
     var body: some View {
-        content
-            .task(id: info) { await resolve() }
+        // YouTube-only mode (SettingsStore.useAppleMusic == false): no Connect / Add to Apple Music.
+        if settings.useAppleMusic {
+            content
+                .task(id: info) { await resolve() }
+        }
     }
 
     @ViewBuilder private var content: some View {

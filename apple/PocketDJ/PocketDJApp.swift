@@ -208,7 +208,7 @@ struct PocketDJApp: App {
         // (Unwired still means "don't import" — the default is the safe one — but the toggle
         // would appear not to work.)
         wireSyncSeams()
-        guard onboarding.isComplete, app.state == .loaded else { return }
+        guard onboarding.isComplete, app.state == .loaded, settings.useAppleMusic else { return }
         await playlistSync.resumeIfInterrupted(collections: collections, app: app)
         guard settings.amAutoSyncEnabled,
               AppleMusicAutoSync.isDue(nowMs: Date().timeIntervalSince1970 * 1000,
@@ -508,7 +508,8 @@ struct PocketDJApp: App {
         // HERE, before any store can persist: the decision reads the settings blob's
         // pre-construction presence (existing users updating in never see the flow).
         let onboarding = OnboardingStore(defaults: sharedDefaults,
-                                         hadPersistedSettings: settings.hadPersistedSettings)
+                                         hadPersistedSettings: settings.hadPersistedSettings,
+                                         skipsAppleMusic: { [weak settings] in settings?.useAppleMusic == false })
         let edits = EditsStore(fileURL: EditsStore.launchURL())
         let collections = CollectionsStore(fileURL: CollectionsStore.launchURL())
         let musicSync = MusicSyncClient()
@@ -568,6 +569,7 @@ struct PocketDJApp: App {
         youtube.enabled = { [weak settings] in settings?.youtubeEnabled ?? false }
         youtube.matcher = YouTubeMatcher()
         coordinator.youtube = youtube
+        coordinator.appleMusicEnabled = { [weak settings] in settings?.useAppleMusic ?? true }
         _app = State(initialValue: app)
         _settings = State(initialValue: settings)
         // Debug capture persists across launches: a relaunch mid-repro starts a fresh session
@@ -1293,6 +1295,7 @@ struct PocketDJApp: App {
         favoritesSync.userOptIn = { [weak settings] in settings?.favoritesTwoWaySync ?? false }
         // Owner-seed adoption is a deliberate opt-in — never seed a public user's ♥ silently.
         favoritesSync.seedOptIn = { [weak settings] in settings?.applyOwnerFavoritesSeed ?? false }
+        favoritesSync.enabled = { [weak settings] in settings?.useAppleMusic ?? true }
         // Owner gate for the passive rip fan-out (integrity audit): only the catalog owner may
         // auto-enqueue captures on the shared server. Reuses the favorites owner check. Wired
         // HERE (not at the coordinator block above) so `favoritesSync` is already constructed.
@@ -1367,6 +1370,7 @@ struct PocketDJApp: App {
         // and duplicate the track in the real Apple Music playlist.
         let playlistWriteBack = PlaylistWriteBack(fileURL: PlaylistWriteBack.launchURL(),
                                                   transport: PlaylistWriteBack.makeDefaultTransport())
+        playlistWriteBack.enabled = { [weak settings] in settings?.useAppleMusic ?? true }
         // Catalog seam for the playlist JOIN: when the live library has several playlists by
         // the same name, these store ids are what tells them apart. Kept out of the queue so
         // it stays free of the data layer (the FavoritesSyncService idiom above).
@@ -1528,7 +1532,7 @@ struct PocketDJApp: App {
         // user's library arrives via their own catalog — indexing it twice would only churn).
         app.refreshAppleMusicLibrary = { [weak appleMusicLibrary, weak settings] in
             guard let appleMusicLibrary, let settings,
-                  !settings.appleMusicPrivateSync,
+                  settings.useAppleMusic, !settings.appleMusicPrivateSync,
                   AppleMusicLibraryIndexer.isAvailable else { return }
             let mark = appleMusicLibrary.lastAddedMs
             guard let result = try? await AppleMusicLibraryIndexer.index(since: mark) else { return }

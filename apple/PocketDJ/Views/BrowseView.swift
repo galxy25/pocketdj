@@ -200,7 +200,7 @@ struct BrowseView: View {
     private var effectiveOnline: Bool { browse.searchOnline && browse.kind != .artist }
 
     /// Discover (Apple Music via the rip server) replaces the whole results area.
-    private var effectiveDiscover: Bool { browse.searchMode == .discover }
+    private var effectiveDiscover: Bool { browse.searchMode == .discover && settings.useAppleMusic }
 
     /// The Show tabs' selection — Discover rides `BrowseState.searchMode` (persisted,
     /// back-compat) rather than `ItemKind`, so the filter/sort machinery never sees a
@@ -210,7 +210,7 @@ struct BrowseView: View {
     private var showTab: Binding<ShowTab> {
         Binding(
             get: {
-                if browse.searchMode == .discover { return .discover }
+                if effectiveDiscover { return .discover }
                 switch browse.kind {
                 case .album:  return .album
                 case .song:   return .song
@@ -225,6 +225,7 @@ struct BrowseView: View {
     private func selectShowTab(_ tab: ShowTab) {
         switch tab {
         case .discover:
+            guard settings.useAppleMusic else { return }   // YouTube-only mode: no Discover tab
             browse.searchMode = .discover
         case .album, .song, .artist:
             if browse.searchMode == .discover { browse.searchMode = .device }
@@ -269,7 +270,9 @@ struct BrowseView: View {
             Text("Albums").tag(ShowTab.album)
             Text("Songs").tag(ShowTab.song)
             Text("Artists").tag(ShowTab.artist)
-            Text("Discover").tag(ShowTab.discover)
+            if settings.useAppleMusic {
+                Text("Discover").tag(ShowTab.discover)
+            }
         }
         .pickerStyle(.segmented)
         .padding(.horizontal, 16).padding(.vertical, 8)
@@ -879,11 +882,23 @@ struct BrowseView: View {
         ContentUnavailableView {
             Label("Your catalog is empty", systemImage: "music.note.list")
         } description: {
-            Text(streaming.appleMusicProvider?.state.isLinked == true
+            Text(!settings.useAppleMusic
+                 ? (settings.youtubeEnabled
+                    ? "Search YouTube to add songs, or add shared catalogs in Settings ▸ Sources."
+                    : "Add shared catalogs in Settings ▸ Sources.")
+                 : streaming.appleMusicProvider?.state.isLinked == true
                  ? "Your Apple Music library is still indexing, or you have no catalogs enabled. Add shared catalogs in Settings ▸ Sources."
                  : "Sign into Apple Music to browse your own library, or add shared catalogs in Settings ▸ Sources.")
         } actions: {
-            if streaming.appleMusicProvider?.state.isLinked != true {
+            if !settings.useAppleMusic {
+                #if !os(tvOS)
+                if settings.youtubeEnabled {
+                    Button("Search YouTube") { showYouTube = true }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("empty-catalog-youtube")
+                }
+                #endif
+            } else if streaming.appleMusicProvider?.state.isLinked != true {
                 Button("Sign into Apple Music") { streaming.appleMusicProvider?.login() }
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("empty-catalog-signin")

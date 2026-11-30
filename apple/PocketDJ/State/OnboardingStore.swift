@@ -73,6 +73,10 @@ final class OnboardingStore {
     /// Fired once when the user finishes the last stage (the app wires catalog reload).
     @ObservationIgnored var onComplete: (() -> Void)?
 
+    /// "YouTube only" mode (SettingsStore.useAppleMusic == false): the Apple Music stage is
+    /// skipped forward and back, and a resume landing on it moves on to `.sources`.
+    @ObservationIgnored var skipsAppleMusic: @MainActor () -> Bool
+
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var waiters: [CheckedContinuation<Void, Never>] = []
 
@@ -80,8 +84,10 @@ final class OnboardingStore {
 
     init(defaults: UserDefaults,
          hadPersistedSettings: Bool,
-         environment: [String: String] = ProcessInfo.processInfo.environment) {
+         environment: [String: String] = ProcessInfo.processInfo.environment,
+         skipsAppleMusic: @escaping @MainActor () -> Bool = { false }) {
         self.defaults = defaults
+        self.skipsAppleMusic = skipsAppleMusic
         var decision = Self.decide(marker: Self.readMarker(defaults),
                                    hadPersistedSettings: hadPersistedSettings,
                                    environment: environment)
@@ -98,7 +104,8 @@ final class OnboardingStore {
         case .skipAndStamp:
             isComplete = true
             Self.writeMarker(.completed, to: defaults)
-        case .show(let s):
+        case .show(var s):
+            if s == .appleMusic && skipsAppleMusic() { s = .sources }
             isComplete = false
             stage = s
             // Stamp `started` the moment the flow first presents, so a force-quit at any
@@ -139,7 +146,7 @@ final class OnboardingStore {
     /// force-quit resumes exactly here.
     func advance() {
         guard !isComplete else { return }
-        if let next = Stage(rawValue: stage.rawValue + 1) {
+        if let next = step(from: stage, by: 1) {
             stage = next
             Self.writeMarker(.started(next), to: defaults)
         } else {
@@ -149,9 +156,20 @@ final class OnboardingStore {
 
     /// Step back one stage (never past the first).
     func back() {
-        guard !isComplete, let prev = Stage(rawValue: stage.rawValue - 1) else { return }
+        guard !isComplete, let prev = step(from: stage, by: -1) else { return }
         stage = prev
         Self.writeMarker(.started(prev), to: defaults)
+    }
+
+    /// The stages this install walks (Apple Music drops out in YouTube-only mode).
+    var visibleStages: [Stage] {
+        Stage.allCases.filter { !($0 == .appleMusic && skipsAppleMusic()) }
+    }
+
+    private func step(from s: Stage, by delta: Int) -> Stage? {
+        var next = Stage(rawValue: s.rawValue + delta)
+        if next == .appleMusic && skipsAppleMusic() { next = Stage(rawValue: next!.rawValue + delta) }
+        return next
     }
 
     /// Finish the flow: persist `completed`, release the launch pipeline, run the hook.

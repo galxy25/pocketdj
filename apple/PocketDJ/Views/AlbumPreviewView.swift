@@ -213,6 +213,7 @@ struct AlbumPreviewView: View {
     @Environment(RipsStore.self) private var rips
     @Environment(StreamingStore.self) private var streaming
     @Environment(BurnStore.self) private var burns
+    @Environment(SettingsStore.self) private var settings: SettingsStore?
     @Environment(\.openURL) private var openURL
 
     /// The album as finally resolved (the passed-in ref, enriched by whichever tier answered).
@@ -231,7 +232,9 @@ struct AlbumPreviewView: View {
     private var contributor: (any MusicLibraryContributor)? {
         streaming.providers.libraryContributors.first
     }
-    private var canAddToLibrary: Bool { contributor?.canAddToLibrary ?? false }
+    /// YouTube-only mode (SettingsStore.useAppleMusic == false): no Apple Music library writes or links.
+    private var appleMusicOn: Bool { settings?.useAppleMusic != false }
+    private var canAddToLibrary: Bool { appleMusicOn && (contributor?.canAddToLibrary ?? false) }
     private var canUseMusicKit: Bool { contributor?.canContribute ?? false }
     private var ref: AppleMusicAlbumRef { resolved ?? album }
 
@@ -315,7 +318,7 @@ struct AlbumPreviewView: View {
             .accessibilityIdentifier("artist-hotlink")
             Text(subtitle).font(.caption).foregroundStyle(Theme.fgDim)
                 .accessibilityIdentifier("album-preview-subtitle")
-            if let url = ref.url {
+            if appleMusicOn, let url = ref.url {
                 Button { openURL(url) } label: {
                     Label("Open in Apple Music", systemImage: "arrow.up.forward.app")
                         .font(.caption.weight(.semibold)).foregroundStyle(Theme.accent2)
@@ -535,7 +538,7 @@ struct AlbumPreviewView: View {
     /// Music.app there instead (mirrors `DiscoverAlbumRow.add()`), and the help text says so.
     private var opensInMusic: Bool {
         #if os(macOS)
-        return canAddToLibrary == false && ref.url != nil
+        return appleMusicOn && canAddToLibrary == false && ref.url != nil
         #else
         return false
         #endif
@@ -661,7 +664,7 @@ struct AlbumPreviewView: View {
         let count = tracks.isEmpty ? nil : tracks.count
         let lib = contributor
         #if os(macOS)
-        if (lib?.canAddToLibrary ?? false) == false, let u = ref.url { openURL(u) }
+        if appleMusicOn, (lib?.canAddToLibrary ?? false) == false, let u = ref.url { openURL(u) }
         #endif
         adding = true; errorText = nil
         Task {

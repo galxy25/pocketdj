@@ -35,6 +35,7 @@ struct SongRowView: View {
     @Environment(\.horizontalSizeClass) private var hSize
     @Environment(\.verticalSizeClass) private var vSize
     @Environment(RipsStore.self) private var rips
+    @Environment(SettingsStore.self) private var settings: SettingsStore?
     @State private var rowWidth: CGFloat = 0
     let data: SongRowData
     /// Optional trailing accessory (e.g. a setlist source/sequence badge column) shown
@@ -157,7 +158,7 @@ struct SongRowView: View {
 
                     // "Not backed up to Apple Music" — no confident catalog match, so a linked
                     // collection can't push it to the real Apple Music playlist (it stays local).
-                    if data.unsyncable {
+                    if data.unsyncable && settings?.useAppleMusic != false {   // hidden in YouTube-only mode
                         Image(systemName: "xmark.icloud")
                             .font(.caption)
                             .foregroundStyle(Theme.fgDim)

@@ -123,7 +123,12 @@ final class PlaybackCoordinator {
     /// state, which a unit test cannot set: without this an ordering assertion silently
     /// degrades to the not-ready branch and proves nothing about the ordering it names.
     var appleMusicReadyOverrideForTests: Bool?
-    private var appleMusicReady: Bool { appleMusicReadyOverrideForTests ?? appleMusic.isReady }
+    private var appleMusicReady: Bool {
+        appleMusicEnabled() && (appleMusicReadyOverrideForTests ?? appleMusic.isReady)
+    }
+    /// "YouTube only" mode (SettingsStore.useAppleMusic == false): the Apple Music provider never
+    /// enters the chain. Injected in PocketDJApp, mirroring `youtube.enabled`; on by default.
+    var appleMusicEnabled: () -> Bool = { true }
 
     /// All providers, in the SOURCE-AWARE order to try for `song`:
     ///   • Apple Music FIRST when the song came from the Apple Music (Local) source AND
@@ -231,7 +236,7 @@ final class PlaybackCoordinator {
 
     /// Can the Apple Music streaming backend play RIGHT NOW (enabled + authorized)? The
     /// row-transport reads this so a streamable-only song's ▶ enables with no rip server.
-    var canStreamAppleMusic: Bool { appleMusic.isReady }
+    var canStreamAppleMusic: Bool { appleMusicEnabled() && appleMusic.isReady }
 
     /// Run the matching engine: try each provider for `song` in order; the first that
     /// returns true wins (record it as `activeBackend`); if none does, surface the rip
@@ -410,7 +415,7 @@ final class PlaybackCoordinator {
         if (source == Config.appleMusicSourceName
             || source == AppleMusicLibraryStore.sourceName
             || AppleMusicCatalog.storeID(fromSongID: song.id) != nil),
-           appleMusic.isReady { return true }
+           appleMusicEnabled(), appleMusic.isReady { return true }
         return ripProvider.canCueSeek(song.id)
     }
 

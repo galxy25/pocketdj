@@ -49,7 +49,7 @@ struct OnboardingView: View {
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(Theme.accent)
             HStack(spacing: 8) {
-                ForEach(OnboardingStore.Stage.allCases, id: \.rawValue) { s in
+                ForEach(onboarding.visibleStages, id: \.rawValue) { s in
                     Circle()
                         .fill(s.rawValue <= onboarding.stage.rawValue ? Theme.accent : Theme.border)
                         .frame(width: 8, height: 8)
@@ -268,6 +268,7 @@ private struct OnboardingProfileStage: View {
 private struct OnboardingAppleMusicStage: View {
     @Environment(OnboardingStore.self) private var onboarding
     @Environment(StreamingStore.self) private var streaming
+    @Environment(SettingsStore.self) private var settings
 
     var body: some View {
         VStack(spacing: 14) {
@@ -291,6 +292,19 @@ private struct OnboardingAppleMusicStage: View {
                 }
                 Text("Change this anytime in Settings ▸ Apple Music.")
                     .font(.caption).foregroundStyle(Theme.fgDim)
+            }
+            // "YouTube only" mode (docs/design/youtube-source.md ▸ Service modes): no Apple Music
+            // account needed — never ask again, YouTube on.
+            if !signedIn {
+                Button("I don't use Apple Music — use YouTube") {
+                    settings.useAppleMusic = false
+                    settings.youtubeEnabled = true
+                    settings.persist()
+                    onboarding.advance()
+                }
+                .buttonStyle(.bordered)
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("onboarding-youtube-only")
             }
             OnboardingNavRow(continueLabel: signedIn ? "Continue" : "Not now") {
                 onboarding.advance()
@@ -352,10 +366,14 @@ private struct OnboardingSourcesStage: View {
             sourceCard(icon: "externaldrive", title: "Shared digital catalog", on: $digital,
                        detail: "The PocketDJ digital collection — pre-prepared files that play and download with no extra step.",
                        a11y: "onboarding-source-digital")
-            sourceCard(icon: "antenna.radiowaves.left.and.right", title: "Shared Apple Music catalog", on: $streaming,
-                       detail: "The PocketDJ Apple Music catalog — metadata only, about a 33 MB download. Songs play through your own Apple Music subscription.",
+            sourceCard(icon: "antenna.radiowaves.left.and.right", title: settings.useAppleMusic ? "Shared Apple Music catalog" : "Shared streaming catalog", on: $streaming,
+                       detail: settings.useAppleMusic
+                           ? "The PocketDJ Apple Music catalog — metadata only, about a 33 MB download. Songs play through your own Apple Music subscription."
+                           : "The PocketDJ streaming catalog — metadata only, about a 33 MB download. Songs play from your rips or YouTube.",
                        a11y: "onboarding-source-streaming")
-            Text(vinyl || digital || streaming
+            Text(!settings.useAppleMusic
+                 ? "Search YouTube anytime to add songs to your collections."
+                 : vinyl || digital || streaming
                  ? "Signed in to Apple Music? Your own library and playlists are added automatically."
                  : "No shared catalogs — the browser will show just your own Apple Music library (added automatically after sign-in).")
                 .font(.caption).foregroundStyle(Theme.fgDim)

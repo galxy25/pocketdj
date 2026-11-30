@@ -250,7 +250,10 @@ final class PlaylistWriteBack {
     /// Can this build reach Apple Music's library-playlist writes AT ALL? False on macOS /
     /// Catalyst, and false when the seam was never wired. The Add-to sheet reads this to tell
     /// the user up front that the add will stay on this device.
-    var canWriteBack: Bool { transport?.isSupported ?? false }
+    var canWriteBack: Bool { enabled() && (transport?.isSupported ?? false) }
+    /// "YouTube only" mode (SettingsStore.useAppleMusic == false): nothing is queued or delivered;
+    /// already-queued jobs wait untouched. Injected in PocketDJApp; on by default.
+    @ObservationIgnored var enabled: () -> Bool = { true }
 
     /// Only Apple Music source playlists have a real upstream to write back to. A vinyl /
     /// "My Digital" / Imported source playlist duplicates and adds locally, full stop.
@@ -408,7 +411,7 @@ final class PlaylistWriteBack {
     /// Fire-and-forget drain for call sites that can't await (a Button action, `.onAppear`,
     /// a scene-phase hook). Re-entrant-safe: `run()` no-ops while a drain is in flight.
     func runSoon() {
-        guard !isRunning, !pending.isEmpty else { return }
+        guard enabled(), !isRunning, !pending.isEmpty else { return }
         Task { await self.run() }
     }
 
@@ -416,7 +419,7 @@ final class PlaylistWriteBack {
     /// library MUTATIONS against one account, and MusicKit is happier with one at a time
     /// than with a burst.
     func run() async {
-        guard !isRunning else { return }
+        guard enabled(), !isRunning else { return }
         isRunning = true
         defer { isRunning = false }
 

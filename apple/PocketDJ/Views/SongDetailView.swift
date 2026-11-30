@@ -8,6 +8,7 @@ struct SongDetailView: View {
     @Environment(LyricsStore.self) private var lyricsStore: LyricsStore?
     @Environment(RipsStore.self) private var rips
     @Environment(StreamingStore.self) private var streaming
+    @Environment(SettingsStore.self) private var settings: SettingsStore?
     @Environment(IntentServices.self) private var intents
     @Environment(CollectionsStore.self) private var collections
     /// Optional-degrade (the AddToCollectionView `writeBack` pattern): previews/tests that
@@ -171,7 +172,9 @@ struct SongDetailView: View {
         // unit/UI fixtures) simply resolves nothing and the section stays hidden.
         .task(id: current.id) {
             libraryResolution = nil; addedToLibrary = false; libraryError = nil
-            guard streaming.appleMusicProvider?.isAvailable == true,
+            // YouTube-only mode: no Add to / Open in Apple Music (resolution stays nil → hidden).
+            guard settings?.useAppleMusic != false,
+                  streaming.appleMusicProvider?.isAvailable == true,
                   let contributor = streaming.providers.libraryContributors.first else { return }
             let storeID = current.appleMusicId ?? SongLibraryAffordance.adHocStoreID(current.id)
             libraryResolution = await contributor.resolveForLibrary(

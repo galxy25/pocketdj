@@ -124,16 +124,29 @@ struct SettingsView: View {
     /// See `AppleMusicSettingsView`.
     private var appleMusicSection: some View {
         Section {
-            NavigationLink {
-                AppleMusicSettingsView(settings: settings)
-            } label: {
+            #if !os(tvOS)
+            Toggle(isOn: Binding(get: { settings.useAppleMusic },
+                                 set: { settings.useAppleMusic = $0; settings.persist() })) {
                 Label("Apple Music", systemImage: "music.note")
             }
-            .accessibilityIdentifier("settings-apple-music")
+            .accessibilityIdentifier("settings-use-apple-music")
+            #endif
+            if settings.useAppleMusic {
+                NavigationLink {
+                    AppleMusicSettingsView(settings: settings)
+                } label: {
+                    Label("Apple Music settings", systemImage: "gearshape")
+                }
+                .accessibilityIdentifier("settings-apple-music")
+            }
         } header: {
             Text("Apple Music")
         } footer: {
-            Text("Account, collections + favorites syncing (straight from this device, or privately through your own server), and playlist write-back.")
+            if settings.useAppleMusic {
+                Text("Account, collections + favorites syncing (straight from this device, or privately through your own server), and playlist write-back.")
+            } else {
+                Text("Off: PocketDJ never asks for Apple Music and hides Apple Music sync; songs play from your rips, files and YouTube.")
+            }
         }
     }
 
@@ -423,7 +436,7 @@ struct SettingsView: View {
             }
             Button { settings.addSource() } label: { Label("Add source", systemImage: "plus") }
                 .accessibilityIdentifier("settings-add-source")
-            if !settings.hasAppleMusic {
+            if settings.useAppleMusic && !settings.hasAppleMusic {
                 Button {
                     settings.loadAppleMusic()
                     Task { await app.reload() }

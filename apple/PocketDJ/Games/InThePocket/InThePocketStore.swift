@@ -153,7 +153,7 @@ final class InThePocketStore {
 
         switch outcome {
         case .failure(.nothingPlayable):
-            buildState = .failed("Nothing can play right now. Connect Apple Music, or download some songs, then try again.")
+            buildState = .failed("Nothing can play right now. Turn on a music service in Settings, or download some songs, then try again.")
         case .failure(.notEnoughCandidates):
             buildState = .failed("Not enough fresh, playable songs fit this moment yet. Play some music and try again.")
         case .success(let out):

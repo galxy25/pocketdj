@@ -1055,6 +1055,7 @@ struct PlaylistDetailView: View {
     /// Optional like the other app-scoped services here: always injected by the app, but a preview
     /// or test host rendering this view standalone should degrade rather than trap.
     @Environment(PlaylistAppleMusicSync.self) private var playlistSync: PlaylistAppleMusicSync?
+    @Environment(SettingsStore.self) private var settings: SettingsStore?
     @Environment(RowSelection.self) private var rowSelection
     let playlistId: String
     @Binding var path: NavigationPath
@@ -1324,12 +1325,15 @@ struct PlaylistDetailView: View {
         Button { convertToPocket() } label: { Label("Convert to pocket", systemImage: "rectangle.stack.badge.plus") }
             .disabled(itemCount == 0)
             .accessibilityIdentifier("convert-to-pocket")
-        if playlist?.hasSource == true { sourceSyncMenuItems }
-        // ALL playlists can push to Apple Music (create-if-absent), so the DIRECTION
-        // control shows unconditionally (Levi 2026-07-29): "Get only" = never push —
-        // the smart-playlist setting; "Off" = never sync either way.
-        amSyncDirectionMenuItem
-        amSyncNowMenuItem
+        // YouTube-only mode (SettingsStore.useAppleMusic == false): no Apple Music link/sync controls.
+        if settings?.useAppleMusic != false {
+            if playlist?.hasSource == true { sourceSyncMenuItems }
+            // ALL playlists can push to Apple Music (create-if-absent), so the DIRECTION
+            // control shows unconditionally (Levi 2026-07-29): "Get only" = never push —
+            // the smart-playlist setting; "Off" = never sync either way.
+            amSyncDirectionMenuItem
+            amSyncNowMenuItem
+        }
         cleanOnlyMenuItem
         // For You's per-collection opt-out. It lives HERE as well as on the tile because the tile
         // is the surface that disappears when you use it — and because a collection only earns a

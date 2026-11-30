@@ -576,16 +576,18 @@ struct NewReleasesView: View {
     /// refusing, and the honest "nobody released anything". Each now says which it is.
     private var emptyState: some View {
         let reason = releaseFeed?.emptyReason() ?? .notAuthorized
+        let amOff = !settings.useAppleMusic   // YouTube-only mode: no "turn on Apple Music" nudge
+        let title = amOff ? Self.appleMusicOffTitle : Self.emptyTitle(reason)
         return VStack(spacing: 8) {
-            Image(systemName: Self.emptySymbol(reason))
+            Image(systemName: amOff ? "sparkles" : Self.emptySymbol(reason))
                 .font(.system(size: 34)).foregroundStyle(Theme.fgDim)
-            Text(Self.emptyTitle(reason)).font(.subheadline).foregroundStyle(Theme.fg)
-            Text(Self.emptyDetail(reason))
+            Text(title).font(.subheadline).foregroundStyle(Theme.fg)
+            Text(amOff ? Self.appleMusicOffDetail : Self.emptyDetail(reason))
                 .font(.caption).foregroundStyle(Theme.fgDim).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity).padding(30)
         .accessibilityIdentifier("new-releases-empty")
-        .accessibilityValue(Self.emptyTitle(reason))
+        .accessibilityValue(title)
     }
 
     /// Pure copy tables — a unit test asserts every case is distinguishable without driving the UI.
@@ -598,6 +600,9 @@ struct NewReleasesView: View {
         case .nothingNew:     return "sparkles"
         }
     }
+
+    static let appleMusicOffTitle = "No new releases yet"
+    static let appleMusicOffDetail = "New releases come from Apple Music, which is off. Your rips, files and YouTube songs are all in the Browser."
 
     static func emptyTitle(_ r: ReleaseFeedService.EmptyReason) -> String {
         switch r {

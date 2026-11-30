@@ -55,6 +55,8 @@ final class FavoritesSyncService {
     /// is cross-contamination — and opting into two-way sync would then tombstone-erase them.
     /// Wired to `settings.applyOwnerFavoritesSeed` (a one-time onboarding/Settings choice).
     @ObservationIgnored var seedOptIn: () -> Bool = { false }
+    /// "YouTube only" mode (SettingsStore.useAppleMusic == false): no pass and no push at all.
+    @ObservationIgnored var enabled: () -> Bool = { true }
 
     /// Whether two-way sync is EFFECTIVELY on for this install (owner grant or user opt-in).
     var isTwoWayEnabled: Bool { isOwner == true || userOptIn() }
@@ -83,7 +85,7 @@ final class FavoritesSyncService {
     /// Called at launch and on foreground. Resolves the gate, then runs the owner sync or
     /// the tester seed. Never throws — failures land in `lastError`.
     func run() async {
-        guard !isSyncing else { return }
+        guard enabled(), !isSyncing else { return }
         isSyncing = true
         defer { isSyncing = false }
 
@@ -110,7 +112,7 @@ final class FavoritesSyncService {
     /// with no Apple Music identity (vinyl / My Digital / Studio), or when the account
     /// isn't currently writable — the entry simply stays pending.
     func pushNow(_ entry: FavoritesStore.Entry) async {
-        guard isTwoWayEnabled, entry.appleMusicId != nil else { return }
+        guard enabled(), isTwoWayEnabled, entry.appleMusicId != nil else { return }
         do { try await push(only: entry) } catch { lastError = String(describing: error) }
     }
 
