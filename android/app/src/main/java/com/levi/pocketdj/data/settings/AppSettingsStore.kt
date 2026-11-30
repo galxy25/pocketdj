@@ -46,6 +46,8 @@ data class AppSettings(
     val onlineSearchEnabled: Boolean = false,
     val youtubeEnabled: Boolean = true,
     val youtubeMusicSubscriber: Boolean = false,
+    /** Settings > Apple Music top switch. false = "YouTube only": no Apple Music sign-in, sync, write-back or playback. */
+    val useAppleMusic: Boolean = true,
     val installId: String = "",
     // Playlists-tab UI state (specs/playlists-ui.md §9 — persisted OUTSIDE the
     // collections document). Tokens/semantics mirror the iOS keys exactly.
@@ -75,8 +77,17 @@ data class AppSettings(
 ) {
     val hasRipServer: Boolean get() = ripServerUrl.isNotBlank()
 
-    /** Signed in to Apple Music (a Music-User-Token is persisted). */
-    val hasAppleMusic: Boolean get() = musicUserToken.isNotBlank()
+    /** The user wants Apple Music features at all ("YouTube only" mode turns this off). */
+    val appleMusicOn: Boolean get() = useAppleMusic
+
+    /** A Music-User-Token is persisted, whether or not Apple Music is switched on. */
+    val hasAppleMusicToken: Boolean get() = musicUserToken.isNotBlank()
+
+    /**
+     * Apple Music is usable: switched on ([useAppleMusic]) AND signed in. Every Apple Music gate reads
+     * this, so "YouTube only" mode hides sync, adds, write-back and Apple Music playback in one place.
+     */
+    val hasAppleMusic: Boolean get() = useAppleMusic && hasAppleMusicToken
 
     companion object {
         /** iOS ships exactly one default source: My Vinyl (catalog.md §5). */
@@ -133,6 +144,7 @@ class AppSettingsStore(
         val ONLINE_SEARCH_ENABLED = LegacyPrefKeys.ONLINE_SEARCH_ENABLED
         val YOUTUBE_ENABLED = LegacyPrefKeys.YOUTUBE_ENABLED
         val YOUTUBE_MUSIC_SUBSCRIBER = LegacyPrefKeys.YOUTUBE_MUSIC_SUBSCRIBER
+        val USE_APPLE_MUSIC = LegacyPrefKeys.USE_APPLE_MUSIC
         val INSTALL_ID = LegacyPrefKeys.INSTALL_ID
         val BROWSE_SNAPSHOT_JSON = LegacyPrefKeys.BROWSE_SNAPSHOT_JSON
         val COLLECTION_SORT = LegacyPrefKeys.COLLECTION_SORT
@@ -199,6 +211,7 @@ class AppSettingsStore(
         onlineSearchEnabled = prefs[Keys.ONLINE_SEARCH_ENABLED.key] ?: false,
         youtubeEnabled = prefs[Keys.YOUTUBE_ENABLED.key] ?: true,
         youtubeMusicSubscriber = prefs[Keys.YOUTUBE_MUSIC_SUBSCRIBER.key] ?: false,
+        useAppleMusic = prefs[Keys.USE_APPLE_MUSIC.key] ?: true,
         installId = prefs[Keys.INSTALL_ID.key] ?: "",
         collectionSort = prefs[Keys.COLLECTION_SORT.key] ?: "name",
         newReleaseKind = prefs[Keys.NEW_RELEASE_KIND.key] ?: "all",
@@ -296,6 +309,10 @@ class AppSettingsStore(
 
     suspend fun setYouTubeMusicSubscriber(on: Boolean) {
         dataStore.edit { it[Keys.YOUTUBE_MUSIC_SUBSCRIBER.key] = on }
+    }
+
+    suspend fun setUseAppleMusic(on: Boolean) {
+        dataStore.edit { it[Keys.USE_APPLE_MUSIC.key] = on }
     }
 
     suspend fun setOnlineSearchEnabled(enabled: Boolean) {

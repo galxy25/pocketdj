@@ -36,6 +36,7 @@ import com.levi.pocketdj.screens.shazam.AppleMusicRecognitionAction
 import com.levi.pocketdj.data.applemusic.AppleMusicResolution
 import com.levi.pocketdj.screens.shazam.ShazamHitInfo
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Label for the post-add rip phase (iOS ripPhaseLabel; "prepare your copy" wording). */
@@ -61,6 +62,9 @@ fun AppleMusicRecognitionSection(
 ) {
     val context = LocalContext.current
     val graph = remember { AppGraph.get(context) }
+    // "YouTube only" mode: no Apple Music block in the "Heard it" sheet (hidden until the setting is known).
+    val appleMusicOn by remember { graph.settings.settings.map { it.useAppleMusic } }.collectAsState(initial = null)
+    if (appleMusicOn != true) return
     val port = remember { graph.browseGraph.appleMusicRecognition }
     val scope = rememberCoroutineScope()
     val catalogState by graph.catalogRepository.state.collectAsState()

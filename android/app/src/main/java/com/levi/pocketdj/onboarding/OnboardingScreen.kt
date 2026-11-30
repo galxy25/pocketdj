@@ -20,6 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.flow.map
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +42,7 @@ fun onboardingStageTitle(stage: OnboardingStage): String = when (stage) {
 fun OnboardingScreen(graph: AppGraph, store: OnboardingStore) {
     val state by store.state.collectAsState()
     val stage = state.stage
+    val amOff by remember(graph) { graph.settings.settings.map { !it.useAppleMusic } }.collectAsState(initial = false)
     BackHandler(enabled = stage != OnboardingStage.Profile) { store.back() }
 
     Box(
@@ -64,7 +67,7 @@ fun OnboardingScreen(graph: AppGraph, store: OnboardingStore) {
                     modifier = Modifier.testTag("onboarding-stage-title"),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("onboarding-progress")) {
-                    OnboardingStage.entries.forEach { s ->
+                    OnboardingStore.visibleStages(amOff).forEach { s ->
                         Box(
                             Modifier.size(8.dp).clip(CircleShape).background(
                                 if (s.raw <= stage.raw) MaterialTheme.colorScheme.primary

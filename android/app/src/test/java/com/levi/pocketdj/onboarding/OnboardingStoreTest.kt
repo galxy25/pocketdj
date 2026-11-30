@@ -123,6 +123,42 @@ class OnboardingStoreTest {
         assertEquals(OnboardingStage.Profile, st.state.value.stage)
     }
 
+    // ---- "YouTube only" mode: the Apple Music stage is skipped --------------
+
+    @Test fun stageSteps_skipAppleMusic_onlyWhenOff() {
+        assertEquals(OnboardingStage.AppleMusic, OnboardingStore.nextStage(OnboardingStage.Profile, skipAppleMusic = false))
+        assertEquals(OnboardingStage.Sources, OnboardingStore.nextStage(OnboardingStage.Profile, skipAppleMusic = true))
+        assertEquals(OnboardingStage.Sources, OnboardingStore.nextStage(OnboardingStage.AppleMusic, skipAppleMusic = true))
+        assertNull(OnboardingStore.nextStage(OnboardingStage.Sources, skipAppleMusic = true))
+        assertEquals(OnboardingStage.AppleMusic, OnboardingStore.previousStage(OnboardingStage.Sources, skipAppleMusic = false))
+        assertEquals(OnboardingStage.Profile, OnboardingStore.previousStage(OnboardingStage.Sources, skipAppleMusic = true))
+        assertNull(OnboardingStore.previousStage(OnboardingStage.Profile, skipAppleMusic = true))
+        assertEquals(OnboardingStage.entries, OnboardingStore.visibleStages(false))
+        assertEquals(listOf(OnboardingStage.Profile, OnboardingStage.Sources), OnboardingStore.visibleStages(true))
+    }
+
+    @Test fun youtubeOnly_advanceAndBack_skipTheAppleMusicStage() {
+        val s = FakeStorage()
+        val st = store(s, had = false)
+        st.skipAppleMusic = { true }
+        st.advance()
+        assertEquals(OnboardingStage.Sources, st.state.value.stage)
+        assertEquals(OnboardingMarker.Started(OnboardingStage.Sources), marker(s))
+        st.back()
+        assertEquals(OnboardingStage.Profile, st.state.value.stage)
+        st.advance(); st.advance()
+        assertTrue(st.isComplete)
+    }
+
+    @Test fun youtubeOnly_fromTheAppleMusicStage_advancesToSources() {
+        val st = store(FakeStorage(), had = false)
+        st.advance()
+        assertEquals(OnboardingStage.AppleMusic, st.state.value.stage)
+        st.skipAppleMusic = { true } // the "use YouTube" button flips the setting, then advances
+        st.advance()
+        assertEquals(OnboardingStage.Sources, st.state.value.stage)
+    }
+
     @Test fun advanceBackComplete_persistMarker() {
         val s = FakeStorage()
         val st = store(s)

@@ -271,6 +271,7 @@ class PlaybackController(
                     // Cached facts only on the resolve path (a token fetch here is dead air on every row);
                     // a cold token is warmed off-path so the next row sees it.
                     canPlayFullTrack = { canPlayFullTrackWarming() },
+                    enabled = { settings.current().useAppleMusic },
                 )
             },
             // Phase 5 (docs/design/youtube-source.md): the LAST resort for catalog rows - no Apple Music, no rip.
@@ -1468,6 +1469,8 @@ class PlaybackController(
         playContext: PlayContext?,
         onFullTrackStarted: () -> Unit = {},
     ): PlayOutcome? {
+        // "YouTube only" mode: no Apple Music full track or preview; the row falls through to rip / YouTube.
+        if (!runCatching { settings.current().useAppleMusic }.getOrDefault(true)) return null
         val amId = song?.appleMusicId?.takeIf { it.isNotBlank() } ?: return null
         val resolver = previewResolver ?: return null
         val ctx = playContext ?: PlayContext.BROWSER

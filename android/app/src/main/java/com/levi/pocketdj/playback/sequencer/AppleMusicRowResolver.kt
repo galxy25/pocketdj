@@ -22,6 +22,8 @@ class AppleMusicRowResolver(
     private val appleMusicIdFor: (QueueItem) -> String?,
     private val canPlayFullTrack: suspend () -> Boolean,
     private val isAppleMusicSourced: (QueueItem) -> Boolean = { false },
+    /** Settings > Apple Music switch ("YouTube only" mode = false): the rung never picks Apple Music. */
+    private val enabled: suspend () -> Boolean = { true },
 ) : RowSourceResolver {
     override val id: String = "apple-music"
     override val rung: Rung = Rung.APPLE_MUSIC
@@ -30,6 +32,7 @@ class AppleMusicRowResolver(
         // Q36: game-run rows (runTag != null) are eligible like any other row. When the engine cannot run
         // (emulator / signed out) this returns null and the row falls to GamePreviewRowResolver (Rung.FALLBACK).
         // Game rows never reach the rip-on-demand rung (CloudRowResolver refuses runTag rows).
+        if (!enabled()) return null
         val amId = appleMusicIdFor(item)?.takeIf { it.isNotBlank() } ?: return null
         if (ctx.ripStartsNow && !isAppleMusicSourced(item) && !ctx.appleMusicFirst) return null
         // P2-MM-9 preferLocalAudio: an INSTANT local copy of a ripped row beats Apple Music (which stays the fallback behind it).

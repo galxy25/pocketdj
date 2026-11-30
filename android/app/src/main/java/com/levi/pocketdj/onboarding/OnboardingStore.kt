@@ -114,6 +114,12 @@ class OnboardingStore(
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
 
+    /**
+     * "YouTube only" mode (Settings > Apple Music off): the Apple Music stage is skipped in both directions.
+     * A synchronous mirror of the setting; the app wires it.
+     */
+    @Volatile var skipAppleMusic: () -> Boolean = { false }
+
     /** Fired once when the user finishes the last stage (the app wires the catalog load). */
     @Volatile var onComplete: (() -> Unit)? = null
 
@@ -184,7 +190,7 @@ class OnboardingStore(
         synchronized(lock) {
             val s = _state.value
             if (!s.loaded || s.complete) return
-            val next = OnboardingStage.fromRaw(s.stage.raw + 1)
+            val next = nextStage(s.stage, skipAppleMusic())
             if (next != null) {
                 _state.value = s.copy(stage = next)
                 writes.trySend(Write(OnboardingMarker.Started(next)))
@@ -199,7 +205,7 @@ class OnboardingStore(
         synchronized(lock) {
             val s = _state.value
             if (!s.loaded || s.complete) return
-            val prev = OnboardingStage.fromRaw(s.stage.raw - 1) ?: return
+            val prev = previousStage(s.stage, skipAppleMusic()) ?: return
             _state.value = s.copy(stage = prev)
             writes.trySend(Write(OnboardingMarker.Started(prev)))
         }
@@ -281,6 +287,22 @@ class OnboardingStore(
                 else OnboardingDecision.Show(OnboardingStage.Profile)
             }
         }
+
+        /** The stage after [from], skipping Apple Music in "YouTube only" mode; null after the last. */
+        fun nextStage(from: OnboardingStage, skipAppleMusic: Boolean): OnboardingStage? {
+            val next = OnboardingStage.fromRaw(from.raw + 1)
+            return if (skipAppleMusic && next == OnboardingStage.AppleMusic) OnboardingStage.fromRaw(next.raw + 1) else next
+        }
+
+        /** The stage before [from], skipping Apple Music in "YouTube only" mode; null before the first. */
+        fun previousStage(from: OnboardingStage, skipAppleMusic: Boolean): OnboardingStage? {
+            val prev = OnboardingStage.fromRaw(from.raw - 1)
+            return if (skipAppleMusic && prev == OnboardingStage.AppleMusic) OnboardingStage.fromRaw(prev.raw - 1) else prev
+        }
+
+        /** The progress dots: every stage, minus Apple Music in "YouTube only" mode. */
+        fun visibleStages(skipAppleMusic: Boolean): List<OnboardingStage> =
+            OnboardingStage.entries.filter { !(skipAppleMusic && it == OnboardingStage.AppleMusic) }
 
         /** Static reset hook (iOS `markPendingAfterReset(in:)`): write `pending` straight to storage. */
         suspend fun markPendingAfterReset(storage: OnboardingMarkerStorage) {

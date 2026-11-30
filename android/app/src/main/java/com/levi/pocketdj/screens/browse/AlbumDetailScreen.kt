@@ -163,7 +163,10 @@ fun AlbumDetailScreen(
                             )
                             val discoverEntry = discoverSnap.albums.firstOrNull { it.albumId == album.id }
                             val canAddToLibrary = settings?.hasAppleMusic == true
-                            when (AlbumLibraryState.of(discoverEntry, canAddToLibrary)) {
+                            // "YouTube only" mode: no Apple Music library state at all.
+                            val libraryState = if (settings?.useAppleMusic == false) AlbumLibraryState.Kind.NONE
+                            else AlbumLibraryState.of(discoverEntry, canAddToLibrary)
+                            when (libraryState) {
                                 AlbumLibraryState.Kind.RETRY -> {
                                     val entry = discoverEntry!!
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {

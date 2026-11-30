@@ -52,6 +52,8 @@ sealed class ReleaseFeedTransportError(message: String) : Exception(message) {
 sealed interface ReleaseEmptyReason {
     data object Checking : ReleaseEmptyReason
     data object NotAuthorized : ReleaseEmptyReason
+    /** "YouTube only" mode: Apple Music is switched off, so there is no feed (and nothing to connect). */
+    data object AppleMusicOff : ReleaseEmptyReason
     data class Unreachable(val message: String) : ReleaseEmptyReason
     data object NotCheckedYet : ReleaseEmptyReason
     data object NothingNew : ReleaseEmptyReason
@@ -61,6 +63,7 @@ sealed interface ReleaseEmptyReason {
         get() = when (this) {
             Checking -> "Checking for new releases…"
             NotAuthorized -> "Apple Music isn’t connected"
+            AppleMusicOff -> "Needs Apple Music"
             is Unreachable -> "Couldn’t reach Apple Music"
             NotCheckedYet -> "Play something to start checking"
             NothingNew -> null
@@ -123,6 +126,9 @@ class ReleaseFeedService(
      * Does the local catalog ALREADY have this release, on ANY identity it carries? Unset = assume
      * nothing is owned (the honest cold-launch default: "owned" would silently empty the feed).
      */
+    /** "YouTube only" mode mirror: when true the empty state says so instead of asking to connect. */
+    @Volatile var appleMusicOff: () -> Boolean = { false }
+
     @Volatile var ownsRelease: ((ReleaseIdentity) -> Boolean)? = null
 
     /** Does he already have this record in ANOTHER VERSION (Deluxe, remix)? (artistId, artistName, title). */
@@ -233,6 +239,7 @@ class ReleaseFeedService(
 
     fun emptyReason(): ReleaseEmptyReason = synchronized(lock) {
         when {
+            appleMusicOff() -> ReleaseEmptyReason.AppleMusicOff
             isSeeding || isFetching -> ReleaseEmptyReason.Checking
             !canSync -> ReleaseEmptyReason.NotAuthorized
             lastError != null -> ReleaseEmptyReason.Unreachable(lastError!!)

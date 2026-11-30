@@ -308,8 +308,23 @@ fun OnboardingAppleMusicStage(graph: AppGraph, store: OnboardingStore) {
             continueLabel = if (signedIn) "Continue" else "Continue without Apple Music",
             onContinue = store::advance,
         )
+        if (!signedIn) {
+            // "YouTube only" mode (docs/design/youtube-source.md, Service modes).
+            TextButton(
+                onClick = {
+                    scope.launch {
+                        graph.settings.setUseAppleMusic(false)
+                        graph.settings.setYouTubeEnabled(true)
+                        store.advance()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-youtube-only"),
+            ) { Text(ONBOARDING_YOUTUBE_ONLY_LABEL) }
+        }
     }
 }
+
+const val ONBOARDING_YOUTUBE_ONLY_LABEL = "I don’t use Apple Music — use YouTube"
 
 /** Stage 3 — shared sources (Vinyl / Digital / Streaming); zero picks are legitimate. */
 @Composable
@@ -319,6 +334,8 @@ fun OnboardingSourcesStage(graph: AppGraph, store: OnboardingStore) {
     var digital by rememberSaveable { mutableStateOf(true) }
     var streaming by rememberSaveable { mutableStateOf(true) }
     var finishing by remember { mutableStateOf(false) }
+    val amOn by graph.settings.settings.collectAsState(initial = AppSettings())
+    val appleMusicOn = amOn.useAppleMusic
 
     @Composable
     fun sourceCard(title: String, detail: String, on: Boolean, tag: String, set: (Boolean) -> Unit) {
@@ -344,12 +361,12 @@ fun OnboardingSourcesStage(graph: AppGraph, store: OnboardingStore) {
             "The PocketDJ digital collection — pre-prepared files that play and download with no extra step.",
             digital, "onboarding-source-digital",
         ) { digital = it }
-        sourceCard(
+        if (appleMusicOn) sourceCard(
             "Shared Apple Music catalog",
             "The PocketDJ Apple Music catalog — metadata only. Songs play through your own Apple Music subscription.",
             streaming, "onboarding-source-streaming",
         ) { streaming = it }
-        Text(
+        if (appleMusicOn) Text(
             if (vinyl || digital || streaming) {
                 "Signed in to Apple Music? Your own library and playlists are added automatically."
             } else {
@@ -367,7 +384,7 @@ fun OnboardingSourcesStage(graph: AppGraph, store: OnboardingStore) {
             finishing = true
             scope.launch {
                 try {
-                    graph.settings.applyOnboardingSources(vinyl, digital, streaming)
+                    graph.settings.applyOnboardingSources(vinyl, digital, streaming && appleMusicOn)
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: Exception) {

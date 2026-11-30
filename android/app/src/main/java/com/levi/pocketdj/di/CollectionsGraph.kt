@@ -137,11 +137,23 @@ class CollectionsGraph(private val app: AppGraph) : FeatureModule {
      * Unconditional like the iOS wiring (append-only + non-destructive), gated only on `canWriteBack`.
      * The queue itself is created lazily: nothing is read from disk until the first add/drain.
      */
+    /** "YouTube only" mode mirror: false = never queue an Apple Music write-back (nor ask to confirm one). */
+    private val appleMusicOn = java.util.concurrent.atomic.AtomicBoolean(true)
+
+    /** Write-back is possible: Apple Music switched on AND the transport supported. */
+    private fun canWriteBackNow(): Boolean = appleMusicOn.get() && writeBack.canWriteBack
+
     fun wireWriteBack(store: CollectionsStore) {
         wireImported(store)
+        app.appScope.launch {
+            app.settings.settings.collect {
+                appleMusicOn.set(it.useAppleMusic)
+                if (!it.useAppleMusic) store.discardPendingWriteBackBatch()
+            }
+        }
         store.enqueueSourceWriteBack = { item ->
             val wb = writeBack
-            if (!wb.canWriteBack) {
+            if (!canWriteBackNow()) {
                 false
             } else {
                 val job = wb.enqueue(
@@ -154,7 +166,7 @@ class CollectionsGraph(private val app: AppGraph) : FeatureModule {
         }
         store.enqueueSourceWriteBackBatch = { items ->
             val wb = writeBack
-            if (!wb.canWriteBack) {
+            if (!canWriteBackNow()) {
                 0
             } else {
                 val queued = wb.enqueueMany(items)
@@ -162,7 +174,7 @@ class CollectionsGraph(private val app: AppGraph) : FeatureModule {
                 queued
             }
         }
-        store.canWriteBackUpstream = { writeBack.canWriteBack }
+        store.canWriteBackUpstream = { canWriteBackNow() }
         store.cancelPendingWriteBacks = { indexPlaylistId, songIds -> writeBack.cancelPending(indexPlaylistId, songIds) }
     }
 
@@ -216,6 +228,7 @@ class CollectionsGraph(private val app: AppGraph) : FeatureModule {
     suspend fun autoSyncTick() {
         if (!app.onboarding.isComplete) return
         if (app.catalogRepository.state.value.catalog == null) return
+        if (!app.settings.current().useAppleMusic) return // "YouTube only" mode: no Apple Music sync
         val host = amSyncHost
         playlistAmSync.resumeIfInterrupted(host)
         autoSyncGate.runIfDue { runFullPass() }
@@ -229,6 +242,7 @@ class CollectionsGraph(private val app: AppGraph) : FeatureModule {
         app.appScope.launch(Dispatchers.IO) { runManual(direction) }
 
     suspend fun runManual(direction: PlaylistAppleMusicSync.Direction) {
+        if (!app.settings.current().useAppleMusic) return
         playlistAmSync.syncNow(amSyncHost, direction)
         if (direction != PlaylistAppleMusicSync.Direction.PUSH) {
             app.catalogRepository.state.value.catalog?.let { app.collections.syncConvertedCollections(it.playlists) }
@@ -237,7 +251,7 @@ class CollectionsGraph(private val app: AppGraph) : FeatureModule {
     }
 
     private suspend fun backfillWriteBacks() {
-        if (!writeBack.canWriteBack) return
+        if (!canWriteBackNow()) return
         val days = WriteBackSettings.clampDays(app.settings.get(WriteBackSettings.BACKFILL_DAYS))
         val n = app.collections.backfillSourceWriteBacks(
             events = app.collectionActivity.state.value.events,
@@ -249,6 +263,7 @@ class CollectionsGraph(private val app: AppGraph) : FeatureModule {
 
     /** The unattended full pass: two-way playlist sync, converted-collections reconcile, write-back backfill. */
     suspend fun runFullPass() {
+        if (!app.settings.current().useAppleMusic) return
         val catalog = app.catalogRepository.state.value.catalog
         playlistAmSync.syncNow(amSyncHost, PlaylistAppleMusicSync.Direction.BOTH)
         if (catalog != null) app.collections.syncConvertedCollections(catalog.playlists)
@@ -458,10 +473,10 @@ class CollectionsGraph(private val app: AppGraph) : FeatureModule {
             com.levi.pocketdj.screens.settings.sections.backupSection(),
             com.levi.pocketdj.screens.settings.sections.editsSection(),
             com.levi.pocketdj.screens.settings.sections.collectionsSyncSection(),
-            com.levi.pocketdj.screens.settings.appleMusicSyncSection(),
+            com.levi.pocketdj.screens.settings.appleMusicOnly(com.levi.pocketdj.screens.settings.appleMusicSyncSection()),
             com.levi.pocketdj.screens.settings.youtubeSettingsSection(),
-            com.levi.pocketdj.screens.settings.appleMusicWriteBackSection(),
-            com.levi.pocketdj.screens.settings.appleMusicFavoritesSection(),
+            com.levi.pocketdj.screens.settings.appleMusicOnly(com.levi.pocketdj.screens.settings.appleMusicWriteBackSection()),
+            com.levi.pocketdj.screens.settings.appleMusicOnly(com.levi.pocketdj.screens.settings.appleMusicFavoritesSection()),
             com.levi.pocketdj.screens.settings.sections.listeningLocationSection(),
         )
     }

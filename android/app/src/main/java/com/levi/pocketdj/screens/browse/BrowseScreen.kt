@@ -194,7 +194,9 @@ fun BrowseScreen(
                     query = query,
                     filters = filters,
                     sortKeys = sortKeys,
-                    searchMode = searchMode,
+                    // "YouTube only" mode: no Discover (Apple Music catalog search).
+                    searchMode = if (youtubeOn?.useAppleMusic == false && searchMode == SearchMode.DISCOVER) SearchMode.DEVICE else searchMode,
+                    discoverAvailable = youtubeOn?.useAppleMusic != false,
                     onSearchMode = { BrowseSession.searchMode.value = it },
                     isRefreshing = catalogState.isRefreshing,
                     onKind = { BrowseSession.kind.value = it },
@@ -347,6 +349,7 @@ private fun BrowseContent(
     filters: BrowseFilters,
     sortKeys: List<SortKey>,
     searchMode: SearchMode,
+    discoverAvailable: Boolean = true,
     onSearchMode: (SearchMode) -> Unit,
     isRefreshing: Boolean,
     onKind: (BrowseKind) -> Unit,
@@ -541,7 +544,7 @@ private fun BrowseContent(
                         if (discover) onSearchMode(SearchMode.DEVICE)
                         onKind(entry)
                     },
-                    shape = SegmentedButtonDefaults.itemShape(index, BrowseKind.entries.size + 1),
+                    shape = SegmentedButtonDefaults.itemShape(index, BrowseKind.entries.size + if (discoverAvailable) 1 else 0),
                     icon = {},
                 ) {
                     Text(
@@ -555,7 +558,7 @@ private fun BrowseContent(
                     )
                 }
             }
-            SegmentedButton(
+            if (discoverAvailable) SegmentedButton(
                 selected = discover,
                 onClick = { onSearchMode(SearchMode.DISCOVER) },
                 shape = SegmentedButtonDefaults.itemShape(BrowseKind.entries.size, BrowseKind.entries.size + 1),

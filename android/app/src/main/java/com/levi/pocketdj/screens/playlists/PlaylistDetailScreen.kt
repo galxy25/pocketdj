@@ -81,6 +81,10 @@ fun PlaylistDetailScreen(
 ) {
     val context = LocalContext.current
     val graph = remember { AppGraph.get(context) }
+    // "YouTube only" mode hides Apple Music linking, sync and force-sync.
+    val appleMusicOn = androidx.compose.runtime.produceState(true, graph) {
+        graph.settings.settings.collect { value = it.useAppleMusic }
+    }.value
     val store = remember { graph.collections }
     val exporter = com.levi.pocketdj.screens.collections.rememberCollectionExporter()
     val snackbar = remember { SnackbarHostState() }
@@ -268,6 +272,7 @@ fun PlaylistDetailScreen(
                                 onLink = null,
                                 prefix = "playlist",
                                 linkedName = store.sourcePlaylistForPlaylist(playlistId)?.playlist?.name,
+                                appleMusicOn = appleMusicOn,
                             )
                         }
                         DropdownMenuItem(
@@ -362,7 +367,7 @@ fun PlaylistDetailScreen(
                                 }
                                 // COL-8: manual escape hatch for a stale source snapshot (iOS ForceSyncMenu).
                                 val forceSongId = node.songId
-                                if (node.kind == PlaylistNode.Kind.SONG && forceSongId != null &&
+                                if (appleMusicOn && node.kind == PlaylistNode.Kind.SONG && forceSongId != null &&
                                     !com.levi.pocketdj.data.rips.PlayResolver.isStudioId(forceSongId)
                                 ) {
                                     DropdownMenuItem(
