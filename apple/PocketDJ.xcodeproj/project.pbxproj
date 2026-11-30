@@ -230,6 +230,7 @@
 		42658B018DC0D88CFCB6A8F4 /* CollectionsBatchAddTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85F233B547CE674B0B4A00A5 /* CollectionsBatchAddTests.swift */; };
 		43BB757610F0F5EBEACEECDA /* PocketDJApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE90C1896C86E7B65A2D0B03 /* PocketDJApp.swift */; };
 		4413F81DAF62C50AFA7C86BB /* LikedReleasesStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33AB1AD9FA175C776D57051D /* LikedReleasesStoreTests.swift */; };
+		44217F14E85F983C687A76B7 /* YouTubeRefresher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E9791FC010C3C0939840913 /* YouTubeRefresher.swift */; };
 		44BE307FBFCDD54032180E0A /* DiscoverStubServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6EA2BC888099AF42D98F507 /* DiscoverStubServer.swift */; };
 		44E41E7C67CF72780EEB943C /* CarPlayCursorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E181DD6F9ADC058A4736F4C /* CarPlayCursorTests.swift */; };
 		44F3E77CD17E7DEF2277032F /* GrowingFileSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFEBB370BD2E29D1E038FA7D /* GrowingFileSchedule.swift */; };
@@ -1108,6 +1109,7 @@
 		5E47FC7E3BF902123C164CFE /* GroupSessionTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupSessionTransport.swift; sourceTree = "<group>"; };
 		5E68B627E11B43B6DA0FFC32 /* NowPlayingSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingSnapshot.swift; sourceTree = "<group>"; };
 		5E8B350FAAC7E6D5EB518D0A /* JukeboxJoinView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JukeboxJoinView.swift; sourceTree = "<group>"; };
+		5E9791FC010C3C0939840913 /* YouTubeRefresher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeRefresher.swift; sourceTree = "<group>"; };
 		5F319611FCAEE51A232E8CBE /* stem-noise-12s.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "stem-noise-12s.mp3"; sourceTree = "<group>"; };
 		5F3947915C544A8CD0B3C12A /* PlayCountCaptureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayCountCaptureTests.swift; sourceTree = "<group>"; };
 		5F6CC43E8B90650B1807C7B6 /* ListeningLocationStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListeningLocationStoreTests.swift; sourceTree = "<group>"; };
@@ -2149,6 +2151,7 @@
 				C94AC5A5ED761CA212D7AE98 /* GoogleAuth.swift */,
 				F26CA8809D9D80191D151BFA /* YouTubeLibrary.swift */,
 				F3D1B82CE25FA4B1C181FAD4 /* YouTubeMatcher.swift */,
+				5E9791FC010C3C0939840913 /* YouTubeRefresher.swift */,
 				D962BC2C662B1595FB18E6C8 /* YouTubeSearch.swift */,
 			);
 			path = YouTube;
@@ -3670,6 +3673,7 @@
 				70CE801C207B7F5FE0B3A420 /* YouTubePlaybackProvider.swift in Sources */,
 				DE5690E5CF5E50D0B021CC2F /* YouTubePlayerOverlay.swift in Sources */,
 				69A7B91E2F20BF6B8911FBAD /* YouTubePlayerPage.swift in Sources */,
+				44217F14E85F983C687A76B7 /* YouTubeRefresher.swift in Sources */,
 				770BDDF7C8D519AA127DF486 /* YouTubeSearch.swift in Sources */,
 				59E78AFC7D2D1B9038F5E3DE /* YouTubeSearchView.swift in Sources */,
 				FC74E14A9DC3646650E4F6F9 /* YouTubeSongsStore.swift in Sources */,
