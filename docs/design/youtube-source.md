@@ -187,6 +187,16 @@ Without an extension, a few dozen users would use it up. Before a public release
    account from a stale device is the riskier direction). Non-YouTube songs aren't pushed.
 7. **Release**: privacy policy, store labels, OAuth verification, quota extension request, release
    notes, App Store 1.0.6 / Play 1.2.0.
+   Done 2026-11-29: privacy policy §6.1 (YouTube API Services disclosures) live at legal.pocket-dj.com/privacy/;
+   OAuth Branding has home page, privacy and terms links and authorized domain pocket-dj.com; Data Access lists
+   the sensitive `youtube` scope. Left: demo video of sign-in → consent → import → sync on a device, then
+   "Publish app" + submit verification; quota extension form (needs the same video and the compliance answers
+   below); Search Console ownership of pocket-dj.com if Google asks.
+   Scope justification (for the verification form): "PocketDJ reads the signed-in person's own playlists and
+   Liked Music (playlists.list mine=true, playlistItems.list) to show them as playlists in the app, and adds
+   songs the person adds to those playlists in PocketDJ back to the same YouTube playlists (playlistItems.insert)
+   or likes them (videos.rate). youtube.readonly cannot write, and no narrower scope allows playlistItems.insert
+   and videos.rate. PocketDJ never deletes, uploads, comments or subscribes."
 
 ## YouTube Music subscribers (Levi, 2026-11-29: "YouTube Music subscription users are a target")
 
