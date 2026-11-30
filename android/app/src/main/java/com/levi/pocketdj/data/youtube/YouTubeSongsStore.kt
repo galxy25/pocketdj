@@ -56,12 +56,12 @@ class YouTubeSongsStore(private val file: File) {
         return entries.filter { isVideoId(it.videoId) }.map { it.songId }
     }
 
-    fun refreshed(videoId: String, title: String, artist: String, thumb: String?, nowMs: Double) {
+    fun refreshed(videoId: String, title: String, artist: String, thumb: String?, nowMs: Double, clearThumb: Boolean = false) {
         val changed = synchronized(lock) {
             val i = songs.indexOfFirst { it.videoId == videoId }
             if (i < 0) false else {
                 songs = songs.toMutableList().also {
-                    it[i] = it[i].copy(title = title, artist = artist, thumb = thumb ?: it[i].thumb, refreshedAtMs = nowMs)
+                    it[i] = it[i].copy(title = title, artist = artist, thumb = thumb ?: if (clearThumb) null else it[i].thumb, refreshedAtMs = nowMs)
                 }
                 cachedDoc = null; save(); true
             }

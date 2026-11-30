@@ -1,6 +1,6 @@
 # PocketDJ Privacy Policy
 
-**Effective date: November 26, 2026**
+**Effective date: November 29, 2026**
 
 <!--
 ================================================================================
@@ -13,6 +13,10 @@ This file is the source of https://legal.pocket-dj.com/privacy/. Build and deplo
 
 The build strips every HTML comment and stops at "## Appendix B", so Appendices B–D stay
 internal. Keep the effective-date line above in the form "**Effective date: <date>**".
+
+2026-11-29 revision (branch feat/youtube-source): new §6.1 YouTube (YouTube API Services disclosures
+required by the YouTube API Services Developer Policies: ToS + Google Privacy Policy links, what is read and
+stored, cookies in the embedded player, revocation link) and three Appendix A rows. §6 intro scoped.
 
 2026-11-26 revision (branch docs/privacy-android-camera-assistant): the Android 1.1.0 release
 adds a QR scanner (camera, for Remote invites and linking a device) and Gemini assistant actions
@@ -208,7 +212,7 @@ On Apple devices, when you use song recognition, your device listens through the
 
 ## 6. Google and Android
 
-These apply only to the Android app.
+The list below applies only to the Android app. [§6.1](#61-youtube) (YouTube) applies on every platform.
 
 - **Google Play.** If you install PocketDJ from Google Play, Google handles the download, updates, and any reviews you leave, under [Google's privacy policy](https://policies.google.com/privacy). We receive the aggregate statistics Google Play provides to developers. The direct-download APK from pocket-dj.com does not involve Google Play.
 - **Location.** Places & trips ([§4.6](#46-listening-history-recommendations-and-listening-pockets)) gets location readings from Google Play services' location provider on your device. How Google handles location on your device is governed by your Android location settings and Google's privacy policy. PocketDJ does not send your location to Google or to us.
@@ -217,6 +221,17 @@ These apply only to the Android app.
 - **Camera.** When you tap "Scan code" to join a Listen Together or Backseat session or to link a device, PocketDJ uses the camera to read the QR code. Each frame is decoded on your device and thrown away. No picture or video is stored or sent anywhere; only the code that was read is used.
 - **Assistant actions.** On Android 16 and later, Google's assistant (Gemini) can ask PocketDJ to do things such as play a collection, add the current song to a playlist, or start Auto-Mix. Android passes PocketDJ only the action and the names it needs (for example, a playlist or song name), and PocketDJ carries it out on your device. PocketDJ does not send these requests to us. What you say or type to the assistant is handled by Google under [Google's privacy policy](https://policies.google.com/privacy).
 - **Permissions.** PocketDJ asks for: location (only for places & trips), microphone (only for Studio recording and dictation), notifications (playback controls and download progress), physical activity (only for the walking-and-running setting), camera (only to scan a QR code), and nearby devices over Bluetooth and Wi-Fi (only to connect MIDI controllers and for Listen Together and Backseat sessions with phones near you; PocketDJ does not use them to find your location). It also uses Android's standard permissions for network access and for playing and downloading in the background. You can revoke any of them in Android Settings.
+
+### 6.1 YouTube
+
+PocketDJ uses **YouTube API Services** to search YouTube, play YouTube videos, and (if you sign in) read and update your YouTube playlists. Using YouTube in PocketDJ means you agree to the [YouTube Terms of Service](https://www.youtube.com/t/terms), and Google handles YouTube data under the [Google Privacy Policy](https://policies.google.com/privacy). YouTube is optional: if it is off in Settings, none of this happens.
+
+- **Search.** What you type into YouTube search, plus the title and artist of catalog songs PocketDJ looks up for you, is sent to our YouTube search service, which asks the YouTube Data API. The service sees a random install id (for daily limits only, [§4.5](#45-identifiers-sent-with-cloud-requests)) and keeps no account or name. Search results are cached by query, shared by everyone, for at most 30 days. Which YouTube video matches a catalog song is kept as the video id only.
+- **Playback.** YouTube videos play in YouTube's own embedded player, which talks to YouTube directly. YouTube may set cookies or use similar storage in that player and collect information about your device and viewing under Google's privacy policy. PocketDJ does not read them. "Open in YouTube Music" hands the video id to the YouTube Music app or site.
+- **What PocketDJ stores on your device.** The YouTube songs you add (video id, title, channel, thumbnail link) so they work in your playlists, which YouTube video matches which catalog song (video ids only), and which of your YouTube playlists each PocketDJ playlist came from. Titles and thumbnails are refreshed from YouTube at least every 30 days, or removed.
+- **Signing in with Google (optional).** If you sign in, Google asks you to let PocketDJ manage your YouTube account (the `youtube` permission). PocketDJ uses it only to read your playlists and Liked Music so they can become PocketDJ playlists, to read your channel name to show which account is signed in, and, when you sync, to add songs you added to those playlists in PocketDJ back to the same YouTube playlists (or like them, for Liked Music). PocketDJ does not delete, upload, comment or subscribe on your behalf. Your sign-in goes straight from your device to Google and to YouTube; it never passes through our servers, and we cannot see your YouTube account. On iPhone, iPad, Mac and Vision Pro the sign-in token is kept in your device's Keychain; on Android it is held by Google Play services.
+- **No sharing or selling.** YouTube data is not sold, not used for advertising, and not shared with anyone except Google/YouTube as described here.
+- **Stopping and deleting.** "Sign out of YouTube" in Settings removes the sign-in from your device and asks Google to revoke it. You can also remove PocketDJ's access at any time in your Google account at [https://security.google.com/settings/security/permissions](https://security.google.com/settings/security/permissions). Turning YouTube off, resetting the app, or deleting your account ([§13](#13-deleting-your-data-and-your-account)) removes the YouTube data PocketDJ stored on your device. Playlists you already synced to YouTube stay in your YouTube account; delete them there if you like.
 
 ---
 
@@ -462,6 +477,9 @@ Read this as the one-page version of §3 through §9.
 | Audio sent to an import server | Only if one is configured | That server (ours, or yours) | Yes, if ours |
 | Discover search terms | **Yes** | Apple (Apple Music catalog, or iTunes Search through an import server) | No |
 | Online catalog search queries (opt-in) | **Yes** | Our managed search service | No |
+| YouTube search text and catalog song titles (YouTube on) | **Yes** | Our YouTube search service → YouTube Data API; results cached 30 days | No (install id for limits) |
+| YouTube playback | **Yes** | YouTube's embedded player, directly (YouTube may set cookies) | Under Google's policy |
+| YouTube sign-in, playlists, Liked Music (optional) | **Yes** | Google/YouTube directly from your device, never our servers | Yes (your Google account) |
 | Catalog, artwork, lyrics text downloads | Requests only | Our CDN (request logs) | No |
 | Diagnostics | Test builds only | PocketDJ cloud services, 14 days | Yes |
 | Android backup | If Android backup is on | Your own Google account | — |

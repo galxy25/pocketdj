@@ -149,9 +149,12 @@ struct SettingsView: View {
                     let r = try await YouTubeLibrary.importAll(auth: googleAuth, songs: youtubeSongs, collections: collections) { name in
                         youtubeImportStatus = "Importing \(name)…"
                     }
-                    s = r.playlists == 0 ? "Nothing to import yet." : "Imported \(r.songs) songs into \(r.playlists) playlists."
+                    var line = r.playlists == 0 ? "Nothing to import yet." : "Synced \(r.playlists) playlists (\(r.songs) songs from YouTube"
+                    if r.playlists > 0 { line += r.pushed > 0 ? ", \(r.pushed) sent to YouTube)." : ")." }
+                    if r.pushLeft > 0 { line += " \(r.pushLeft) more go up on the next sync." }
+                    s = line
                 }
-            } label: { Label("Import my playlists and Liked Music", systemImage: "square.and.arrow.down") }
+            } label: { Label("Sync my playlists and Liked Music", systemImage: "arrow.triangle.2.circlepath") }
             .disabled(youtubeBusy)
             .accessibilityIdentifier("settings-youtube-import")
             Button("Sign out of YouTube", role: .destructive) {

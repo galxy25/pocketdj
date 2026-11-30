@@ -2012,6 +2012,13 @@ struct PocketDJApp: App {
         cloudSync.register("youtube-songs", fileURL: youtubeSongs.syncFileURL) { [weak youtubeSongs] in
             youtubeSongs?.reloadFromDisk()
         }
+        // YouTube's 30-day limit on stored titles/thumbnails (privacy policy §6.1): refresh stale ones at launch.
+        if ProcessInfo.processInfo.environment["PDJ_USE_FIXTURE"] == nil {
+            Task { @MainActor [weak youtubeSongs] in
+                try? await Task.sleep(for: .seconds(20))   // off the launch path
+                if let youtubeSongs { await YouTubeRefresher.run(store: youtubeSongs) }
+            }
+        }
         cloudSync.register("imported-songs", fileURL: importedSongs.syncFileURL) { [weak importedSongs] in
             importedSongs?.reloadFromDisk()  // same doctrine — imports follow the Apple ID
         }

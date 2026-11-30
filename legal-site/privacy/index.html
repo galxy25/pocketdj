@@ -118,7 +118,7 @@ tbody tr:last-child td{border-bottom:none}
 
 <main class="page">
 <h1>Privacy Policy</h1>
-<p class="effective">Effective date: November 26, 2026</p>
+<p class="effective">Effective date: November 29, 2026</p>
 
 <details class="toc" open>
   <summary>Contents</summary>
@@ -147,7 +147,11 @@ tbody tr:last-child td{border-bottom:none}
         <li><a href="#53-song-recognition-shazamkit">5.3 Song recognition (ShazamKit)</a></li>
       </ul>
     </li>
-    <li><a href="#6-google-and-android">6. Google and Android</a></li>
+    <li><a href="#6-google-and-android">6. Google and Android</a>
+      <ul>
+        <li><a href="#61-youtube">6.1 YouTube</a></li>
+      </ul>
+    </li>
     <li><a href="#7-microphone">7. Microphone</a></li>
     <li><a href="#8-two-transcription-engines-and-why-the-difference-matters">8. Two transcription engines, and why the difference matters</a></li>
     <li><a href="#9-jukebox-hosting-and-the-guest-request-line">9. Jukebox hosting and the guest request line</a>
@@ -323,7 +327,7 @@ tbody tr:last-child td{border-bottom:none}
 <p>On Apple devices, when you use song recognition, your device listens through the microphone and computes an <strong>acoustic signature</strong>, a compact mathematical fingerprint. <strong>The signature is what gets sent to Apple's Shazam service. Your raw microphone audio is not transmitted</strong>, and no PocketDJ server is involved in the recognition itself. Governed by Apple's privacy policy. We keep the match result (title, artist, catalog id) locally. Song recognition is not available in the Android app.</p>
 <p><strong>Acting on a match is a separate step.</strong> If you choose to add a recognized song and have an import server process it, the title, artist, and Apple Music catalog id are sent to that server (<a href="#41-audio-you-ask-us-to-process">§4.1</a>).</p>
 <h2 id="6-google-and-android">6. Google and Android <a class="anchor" href="#6-google-and-android" aria-label="Permalink">#</a></h2>
-<p>These apply only to the Android app.</p>
+<p>The list below applies only to the Android app. <a href="#61-youtube">§6.1</a> (YouTube) applies on every platform.</p>
 <ul>
 <li><strong>Google Play.</strong> If you install PocketDJ from Google Play, Google handles the download, updates, and any reviews you leave, under <a href="https://policies.google.com/privacy">Google's privacy policy</a>. We receive the aggregate statistics Google Play provides to developers. The direct-download APK from pocket-dj.com does not involve Google Play.</li>
 <li><strong>Location.</strong> Places &amp; trips (<a href="#46-listening-history-recommendations-and-listening-pockets">§4.6</a>) gets location readings from Google Play services' location provider on your device. How Google handles location on your device is governed by your Android location settings and Google's privacy policy. PocketDJ does not send your location to Google or to us.</li>
@@ -332,6 +336,16 @@ tbody tr:last-child td{border-bottom:none}
 <li><strong>Camera.</strong> When you tap "Scan code" to join a Listen Together or Backseat session or to link a device, PocketDJ uses the camera to read the QR code. Each frame is decoded on your device and thrown away. No picture or video is stored or sent anywhere; only the code that was read is used.</li>
 <li><strong>Assistant actions.</strong> On Android 16 and later, Google's assistant (Gemini) can ask PocketDJ to do things such as play a collection, add the current song to a playlist, or start Auto-Mix. Android passes PocketDJ only the action and the names it needs (for example, a playlist or song name), and PocketDJ carries it out on your device. PocketDJ does not send these requests to us. What you say or type to the assistant is handled by Google under <a href="https://policies.google.com/privacy">Google's privacy policy</a>.</li>
 <li><strong>Permissions.</strong> PocketDJ asks for: location (only for places &amp; trips), microphone (only for Studio recording and dictation), notifications (playback controls and download progress), physical activity (only for the walking-and-running setting), camera (only to scan a QR code), and nearby devices over Bluetooth and Wi-Fi (only to connect MIDI controllers and for Listen Together and Backseat sessions with phones near you; PocketDJ does not use them to find your location). It also uses Android's standard permissions for network access and for playing and downloading in the background. You can revoke any of them in Android Settings.</li>
+</ul>
+<h3 id="61-youtube">6.1 YouTube <a class="anchor" href="#61-youtube" aria-label="Permalink">#</a></h3>
+<p>PocketDJ uses <strong>YouTube API Services</strong> to search YouTube, play YouTube videos, and (if you sign in) read and update your YouTube playlists. Using YouTube in PocketDJ means you agree to the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>, and Google handles YouTube data under the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>. YouTube is optional: if it is off in Settings, none of this happens.</p>
+<ul>
+<li><strong>Search.</strong> What you type into YouTube search, plus the title and artist of catalog songs PocketDJ looks up for you, is sent to our YouTube search service, which asks the YouTube Data API. The service sees a random install id (for daily limits only, <a href="#45-identifiers-sent-with-cloud-requests">§4.5</a>) and keeps no account or name. Search results are cached by query, shared by everyone, for at most 30 days. Which YouTube video matches a catalog song is kept as the video id only.</li>
+<li><strong>Playback.</strong> YouTube videos play in YouTube's own embedded player, which talks to YouTube directly. YouTube may set cookies or use similar storage in that player and collect information about your device and viewing under Google's privacy policy. PocketDJ does not read them. "Open in YouTube Music" hands the video id to the YouTube Music app or site.</li>
+<li><strong>What PocketDJ stores on your device.</strong> The YouTube songs you add (video id, title, channel, thumbnail link) so they work in your playlists, which YouTube video matches which catalog song (video ids only), and which of your YouTube playlists each PocketDJ playlist came from. Titles and thumbnails are refreshed from YouTube at least every 30 days, or removed.</li>
+<li><strong>Signing in with Google (optional).</strong> If you sign in, Google asks you to let PocketDJ manage your YouTube account (the <code>youtube</code> permission). PocketDJ uses it only to read your playlists and Liked Music so they can become PocketDJ playlists, to read your channel name to show which account is signed in, and, when you sync, to add songs you added to those playlists in PocketDJ back to the same YouTube playlists (or like them, for Liked Music). PocketDJ does not delete, upload, comment or subscribe on your behalf. Your sign-in goes straight from your device to Google and to YouTube; it never passes through our servers, and we cannot see your YouTube account. On iPhone, iPad, Mac and Vision Pro the sign-in token is kept in your device's Keychain; on Android it is held by Google Play services.</li>
+<li><strong>No sharing or selling.</strong> YouTube data is not sold, not used for advertising, and not shared with anyone except Google/YouTube as described here.</li>
+<li><strong>Stopping and deleting.</strong> "Sign out of YouTube" in Settings removes the sign-in from your device and asks Google to revoke it. You can also remove PocketDJ's access at any time in your Google account at <a href="https://security.google.com/settings/security/permissions"><span>https://security.google.com/settings/security/permissions</span></a>. Turning YouTube off, resetting the app, or deleting your account (<a href="#13-deleting-your-data-and-your-account">§13</a>) removes the YouTube data PocketDJ stored on your device. Playlists you already synced to YouTube stay in your YouTube account; delete them there if you like.</li>
 </ul>
 <h2 id="7-microphone">7. Microphone <a class="anchor" href="#7-microphone" aria-label="Permalink">#</a></h2>
 <p>PocketDJ asks for microphone access for these things, and only when you start them:</p>
@@ -670,6 +684,24 @@ tbody tr:last-child td{border-bottom:none}
 <td><strong>Yes</strong></td>
 <td>Our managed search service</td>
 <td>No</td>
+</tr>
+<tr>
+<td>YouTube search text and catalog song titles (YouTube on)</td>
+<td><strong>Yes</strong></td>
+<td>Our YouTube search service → YouTube Data API; results cached 30 days</td>
+<td>No (install id for limits)</td>
+</tr>
+<tr>
+<td>YouTube playback</td>
+<td><strong>Yes</strong></td>
+<td>YouTube's embedded player, directly (YouTube may set cookies)</td>
+<td>Under Google's policy</td>
+</tr>
+<tr>
+<td>YouTube sign-in, playlists, Liked Music (optional)</td>
+<td><strong>Yes</strong></td>
+<td>Google/YouTube directly from your device, never our servers</td>
+<td>Yes (your Google account)</td>
 </tr>
 <tr>
 <td>Catalog, artwork, lyrics text downloads</td>

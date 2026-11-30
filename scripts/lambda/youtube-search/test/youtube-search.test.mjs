@@ -145,6 +145,7 @@ test('/match caches by songId (hit and miss), so the second asker costs nothing'
   assert.equal(r.body.cached, false);
   const again = await call('/match', q, { device: 'device-dddd-4444' });
   assert.equal(again.body.cached, true);
+  assert.deepEqual(again.body.video, { videoId: 'aaaaaaaaaa1' }); // only the id outlives YouTube's 30 days
   assert.equal(calls.length, 2);
   const miss = await call('/match', { songId: 'am:999', artist: 'Nobody', title: 'Zzzz' });
   assert.equal(miss.body.video, null);

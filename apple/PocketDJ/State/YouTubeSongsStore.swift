@@ -103,11 +103,11 @@ final class YouTubeSongsStore {
     }
 
     /// Replace title / artist / thumb after an oEmbed refresh (keeps addedAtMs).
-    func refreshed(videoId: String, title: String, artist: String, thumb: String?, nowMs: Double) {
+    func refreshed(videoId: String, title: String, artist: String, thumb: String?, clearThumb: Bool = false, nowMs: Double) {
         guard let i = songs.firstIndex(where: { $0.videoId == videoId }) else { return }
         songs[i].title = title
         songs[i].artist = artist
-        if let thumb { songs[i].thumb = thumb }
+        if let thumb { songs[i].thumb = thumb } else if clearThumb { songs[i].thumb = nil }
         songs[i].refreshedAtMs = nowMs
         save()
     }

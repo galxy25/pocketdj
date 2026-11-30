@@ -270,7 +270,14 @@ class CollectionsGraph(private val app: AppGraph) : FeatureModule {
     val youtubeSongs: com.levi.pocketdj.data.youtube.YouTubeSongsStore by lazy {
         com.levi.pocketdj.data.youtube.YouTubeSongsStore(
             File(app.appContext.filesDir, com.levi.pocketdj.data.youtube.YouTubeSongsStore.FILE_NAME),
-        ).also { it.onChanged = { app.catalogRepository.remergeLocal() } }
+        ).also { store ->
+            store.onChanged = { app.catalogRepository.remergeLocal() }
+            // YouTube's 30-day limit on stored titles/thumbnails (privacy policy §6.1): refresh stale ones.
+            app.appScope.launch(Dispatchers.IO) {
+                kotlinx.coroutines.delay(20_000)
+                runCatching { com.levi.pocketdj.data.youtube.YouTubeRefresher.run(store) }
+            }
+        }
     }
 
     /** Provisional "Imported" catalog source (COL-15); lazy - reads its small doc on first touch. */
@@ -475,6 +482,7 @@ class CollectionsGraph(private val app: AppGraph) : FeatureModule {
                 com.levi.pocketdj.data.applemusic.PlaylistAppleMusicSync.LOOKUPS_FILE,
                 "youtube-matches.json",
                 com.levi.pocketdj.data.youtube.YouTubeLibrary.LINKS_FILE,
+                com.levi.pocketdj.data.youtube.YouTubeLibrary.SYNCED_FILE,
             )) runCatching { File(files, n).delete() }
             // Q115: restored catalog edits are APPLIED now, so a reset / account deletion must drop them too.
             runCatching { editsStore.clearAll() }

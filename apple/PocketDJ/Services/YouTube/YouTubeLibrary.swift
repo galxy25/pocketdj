@@ -88,9 +88,50 @@ enum YouTubeLibrary {
         return out
     }
 
+    // MARK: - Write-back (two-way sync)
+
+    /// What to push to a linked YouTube playlist: the playlist's YouTube songs here that YouTube doesn't have and that
+    /// weren't there at the last sync (a song removed on YouTube stays removed; only songs added here go up).
+    static func toPush(local: [String], remote: Set<String>, synced: Set<String>) -> [String] {
+        var seen = Set<String>()
+        return local.compactMap { YouTubeSongsStore.videoId(fromSongId: $0) }
+            .filter { !remote.contains($0) && !synced.contains($0) && seen.insert($0).inserted }
+    }
+
+    /// playlistItems.insert (50 quota units) or, for Liked Music, videos.rate like (50 units).
+    static func push(videoId: String, to playlistId: String, token: String,
+                     fetch: (URLRequest) async throws -> (Data, URLResponse)) async throws {
+        var r: URLRequest
+        if playlistId == "LM" || playlistId == "LL" {
+            var c = URLComponents(string: "https://www.googleapis.com/youtube/v3/videos/rate")!
+            c.queryItems = [.init(name: "id", value: videoId), .init(name: "rating", value: "like")]
+            r = URLRequest(url: c.url!)
+        } else {
+            r = URLRequest(url: URL(string: "https://www.googleapis.com/youtube/v3/playlistItems?part=snippet")!)
+            r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            r.httpBody = try JSONSerialization.data(withJSONObject: ["snippet": [
+                "playlistId": playlistId, "resourceId": ["kind": "youtube#video", "videoId": videoId]]])
+        }
+        r.httpMethod = "POST"
+        r.timeoutInterval = 20
+        r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let (_, resp) = try await fetch(r)
+        let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else { throw LibraryError.http(status) }
+    }
+
+    /// Most writes per sync (50 units each; the default daily quota is 10,000 and search needs most of it).
+    static let maxPushesPerSync = 40
+
     // MARK: - Import
 
-    struct Summary: Equatable { var playlists = 0; var songs = 0 }
+    struct Summary: Equatable { var playlists = 0; var songs = 0; var pushed = 0; var pushLeft = 0 }
+
+    /// The video ids each linked YouTube playlist had after the last sync (ids only; YouTube's terms allow those).
+    static var syncedURL: URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("youtube-playlist-synced.json")
+    }
 
     /// Which PocketDJ playlist each YouTube playlist imported into (re-imports update it in place).
     static var linksURL: URL? {
@@ -100,13 +141,16 @@ enum YouTubeLibrary {
 
     @MainActor
     static func importAll(auth: GoogleAuth, songs: YouTubeSongsStore, collections: CollectionsStore,
-                          linksURL: URL? = YouTubeLibrary.linksURL,
+                          linksURL: URL? = YouTubeLibrary.linksURL, syncedURL: URL? = YouTubeLibrary.syncedURL,
                           fetch: @escaping (URLRequest) async throws -> (Data, URLResponse) = { try await URLSession.shared.data(for: $0) },
                           progress: (String) -> Void = { _ in }) async throws -> Summary {
         let token = try await auth.accessToken()
         var links: [String: String] = linksURL.flatMap { try? Data(contentsOf: $0) }
             .flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
+        var synced: [String: [String]] = syncedURL.flatMap { try? Data(contentsOf: $0) }
+            .flatMap { try? JSONDecoder().decode([String: [String]].self, from: $0) } ?? [:]
         var summary = Summary()
+        var pushBudget = maxPushesPerSync, quotaHit = false
         var sources: [RemotePlaylist] = []
         progress("Liked Music")
         // Liked Music first (YouTube Music's likes), plain liked videos when the account has no LM list.
@@ -115,11 +159,12 @@ enum YouTubeLibrary {
         sources = try await playlists(token: token, fetch: fetch)
 
         func land(_ key: String, _ title: String, _ list: [Item]) {
-            guard !list.isEmpty else { return }
+            let linked = links[key].flatMap { collections.playlist($0) } != nil
+            guard !list.isEmpty || linked else { return }
             let now = Date().timeIntervalSince1970 * 1000
-            let ids = songs.add(list.map { $0.entry(nowMs: now) })
-            if let local = links[key], collections.playlist(local) != nil {
-                collections.addSongs(ids, to: AddTarget(kind: .playlist, id: local, sequenceId: nil))
+            let ids = list.isEmpty ? [] : songs.add(list.map { $0.entry(nowMs: now) })
+            if linked, let local = links[key] {
+                if !ids.isEmpty { collections.addSongs(ids, to: AddTarget(kind: .playlist, id: local, sequenceId: nil)) }
             } else {
                 links[key] = collections.createPlaylist(title, songIds: ids).id
             }
@@ -127,14 +172,41 @@ enum YouTubeLibrary {
             summary.songs += ids.count
         }
 
-        if let liked { land("LM", likedMusicTitle, liked) }
+        /// Songs added here since the last sync go up to YouTube.
+        func writeBack(_ key: String, remoteId: String, _ list: [Item]) async {
+            guard let local = links[key], collections.playlist(local) != nil else { return }
+            let remote = Set(list.map(\.videoId))
+            var done = remote
+            let pending = toPush(local: collections.songIds(forPlaylist: local), remote: remote,
+                                 synced: Set(synced[key] ?? []))
+            for v in pending {
+                guard pushBudget > 0, !quotaHit else { summary.pushLeft += 1; continue }
+                do {
+                    try await push(videoId: v, to: remoteId, token: token, fetch: fetch)
+                    done.insert(v); pushBudget -= 1; summary.pushed += 1
+                } catch LibraryError.http(403) { quotaHit = true; summary.pushLeft += 1 }
+                catch { summary.pushLeft += 1 }
+            }
+            synced[key] = done.sorted()
+        }
+
+        if let liked {
+            land("LM", likedMusicTitle, liked)
+            await writeBack("LM", remoteId: "LM", liked)
+        }
         for p in sources {
             progress(p.title)
-            land(p.id, p.title, try await items(playlistId: p.id, token: token, fetch: fetch))
+            let list = try await items(playlistId: p.id, token: token, fetch: fetch)
+            land(p.id, p.title, list)
+            await writeBack(p.id, remoteId: p.id, list)
         }
         if let linksURL, let d = try? JSONEncoder().encode(links) {
             try? FileManager.default.createDirectory(at: linksURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try? d.write(to: linksURL, options: .atomic)
+        }
+        if let syncedURL, let d = try? JSONEncoder().encode(synced) {
+            try? FileManager.default.createDirectory(at: syncedURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? d.write(to: syncedURL, options: .atomic)
         }
         return summary
     }

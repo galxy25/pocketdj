@@ -68,12 +68,16 @@ private fun YouTubeAccountRows(graph: com.levi.pocketdj.di.AppGraph) {
     var busy by remember { mutableStateOf(false) }
 
     suspend fun import(token: String) {
-        status = "Importing…"
+        status = "Syncing…"
         val r = YouTubeLibrary.importAll(
             token, graph.collectionsGraph.youtubeSongs, graph.collections,
             java.io.File(graph.appContext.filesDir, YouTubeLibrary.LINKS_FILE),
-        ) { name -> status = "Importing $name…" }
-        status = if (r.playlists == 0) "Nothing to import yet." else "Imported ${r.songs} songs into ${r.playlists} playlists."
+        ) { name -> status = "Syncing $name…" }
+        status = if (r.playlists == 0) "Nothing to import yet." else buildString {
+            append("Synced ${r.playlists} playlists (${r.songs} songs from YouTube")
+            append(if (r.pushed > 0) ", ${r.pushed} sent to YouTube)." else ").")
+            if (r.pushLeft > 0) append(" ${r.pushLeft} more go up on the next sync.")
+        }
     }
     fun run(work: suspend () -> Unit) {
         busy = true
@@ -101,7 +105,7 @@ private fun YouTubeAccountRows(graph: com.levi.pocketdj.di.AppGraph) {
                     is YouTubeAccount.Grant.NeedsConsent -> consent.launch(IntentSenderRequest.Builder(g.intent.intentSender).build())
                 }
             }
-        }, modifier = Modifier.testTag("settings-youtube-import")) { Text("Import my playlists and Liked Music") }
+        }, modifier = Modifier.testTag("settings-youtube-import")) { Text("Sync my playlists and Liked Music") }
         TextButton(onClick = { run { account.signOut(); status = null } }) { Text("Sign out of YouTube") }
     } else {
         OutlinedButton(enabled = !busy, onClick = { signIn() }, modifier = Modifier.testTag("settings-youtube-signin")) { Text("Sign in with Google") }

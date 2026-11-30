@@ -179,6 +179,20 @@ class YouTubeMusicHandOffTest {
 }
 
 class YouTubeLibraryTest {
+    @Test fun writeBackPushesOnlySongsAddedHere() {
+        val a = "dQw4w9WgXcQ"; val b = "9bZkp7q19f0"; val c = "kJQP7kiw5Fk"; val d = "JGwWNGJdvx8"
+        val local = listOf(a, b, c, d, b).map(YouTubeSongsStore::songId) + "am_123"
+        // a is on YouTube; b was synced before and removed on YouTube (stays removed); c and d are new here.
+        assertEquals(listOf(c, d), YouTubeLibrary.toPush(local, setOf(a), setOf(a, b)))
+    }
+    @Test fun pushRequestShapes() {
+        val (u1, b1) = YouTubeLibrary.pushRequest("dQw4w9WgXcQ", "PL1")
+        assertEquals("https://www.googleapis.com/youtube/v3/playlistItems?part=snippet", u1)
+        assertEquals("""{"snippet":{"playlistId":"PL1","resourceId":{"kind":"youtube#video","videoId":"dQw4w9WgXcQ"}}}""", b1)
+        val (u2, b2) = YouTubeLibrary.pushRequest("dQw4w9WgXcQ", "LM")
+        assertEquals("https://www.googleapis.com/youtube/v3/videos/rate?id=dQw4w9WgXcQ&rating=like", u2)
+        assertEquals(null, b2)
+    }
     @Test fun decodesPlaylistsAndItemsSkippingDeletedVideos() {
         val (pls, next) = YouTubeLibrary.decodePlaylists("""{"nextPageToken":"N","items":[{"id":"PL1","snippet":{"title":"Road trip"}}]}""")!!
         assertEquals(listOf(YouTubeLibrary.RemotePlaylist("PL1", "Road trip")), pls); assertEquals("N", next)
@@ -213,5 +227,27 @@ class YouTubeLibraryTest {
         YouTubeLibrary.importAll("t", songs, collections, links, get)
         assertEquals("re-import updates, never duplicates", 1, collections.playlists.count { it.name == "Mix" })
         assertTrue(collections.playlist(mix.id)!!.toString().contains("yt_ddddddddd44"))
+    }
+}
+
+class YouTubeRefresherTest {
+    @Test fun refreshesStaleAndBlanksGoneVideos() = kotlinx.coroutines.runBlocking {
+        val file = java.io.File.createTempFile("yt-refresh", ".json").also { it.delete(); it.deleteOnExit() }
+        val store = YouTubeSongsStore(file)
+        val now = YouTubeSongsStore.REFRESH_AFTER_MS + 10
+        fun e(v: String, at: Double) = YouTubeSongsStore.SongEntry(v, "Old", "Old", thumb = "t", refreshedAtMs = at)
+        store.add(listOf(e("dQw4w9WgXcQ", 0.0), e("9bZkp7q19f0", 0.0), e("kJQP7kiw5Fk", now)))
+        val n = YouTubeRefresher.run(store, nowMs = now) { url ->
+            if ("9bZkp7q19f0" in url) 404 to ""
+            else 200 to """{"title":"New Title","author_name":"Artist - Topic","thumbnail_url":"https://i.ytimg.com/x.jpg"}"""
+        }
+        assertEquals(2, n)
+        val by = store.songs().associateBy { it.videoId }
+        assertEquals("New Title", by["dQw4w9WgXcQ"]?.title)
+        assertEquals("Artist", by["dQw4w9WgXcQ"]?.artist)
+        assertEquals(YouTubeRefresher.UNAVAILABLE_TITLE, by["9bZkp7q19f0"]?.title)
+        assertEquals(null, by["9bZkp7q19f0"]?.thumb)
+        assertEquals("Old", by["kJQP7kiw5Fk"]?.title)
+        assertEquals(YouTubeRefresher.Outcome.Unknown, YouTubeRefresher.outcome(500, ""))
     }
 }

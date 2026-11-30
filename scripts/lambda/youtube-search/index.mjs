@@ -12,7 +12,7 @@
 // Quota (search.list = 100 units, videos.list = 1): uncached calls are capped per device per day
 // (DEVICE_DAILY_SEARCHES) and in total (DAILY_UNIT_BUDGET, kept under Google's 10,000 default).
 // Cache: search/<sha256(query)>.json for 30 days (YouTube's limit on keeping API data);
-// match/<songId>.json kept indefinitely (video ids may be stored; titles are refreshed by the apps).
+// match/<songId>.json kept indefinitely but holds the video id only (YouTube lets ids be kept; nothing else).
 // Env: YT_API_KEY, CACHE_BUCKET, DAILY_UNIT_BUDGET (default 9000), DEVICE_DAILY_SEARCHES (default 40).
 
 import { createHash } from 'node:crypto';
@@ -196,11 +196,11 @@ export async function handler(event, clock) {
       if (!SONG_RE.test(songId) || !title) return json(400, { error: 'songId and title required' });
       const st = await store(), key = `match/${sha(songId)}.json`;
       const hit = await st.get(key);
-      if (hit) return json(200, { video: hit.video, cached: true });
+      if (hit) { const id = hit.videoId !== undefined ? hit.videoId : hit.video?.videoId ?? null; return json(200, { video: id ? { videoId: id } : null, cached: true }); }
       const r = await cachedSearch(`${artist} ${title}`.trim(), device, now);
       if (r.limited) return json(429, { error: 'too many searches today', fallback: 'web' });
       const video = bestMatch(r.results, { artist, title, durationS: +qs.durationS || null });
-      await st.put(key, { at: now, video }); // a miss is remembered too, so nobody pays for it again
+      await st.put(key, { at: now, videoId: video?.videoId ?? null }); // a miss is remembered too, so nobody pays for it again
       return json(200, { video, cached: false });
     }
     return json(404, { error: 'not found' });

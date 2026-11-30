@@ -172,13 +172,19 @@ Without an extension, a few dozen users would use it up. Before a public release
    (`youtube-matches.json`, ids only; misses retried after 7 days, a busy server never cached), then `/match`.
    Account deletion removes the file.
 6. **Google sign-in + playlist import/write-back**, both platforms.
-   Built 2026-11-29 (sign-in + import; write-back next). OAuth consent screen "PocketDJ" in project
+   Built 2026-11-29 (sign-in, import, write-back). OAuth consent screen "PocketDJ" in project
    academic-ratio-516205-m1, Testing mode (test users only; refresh tokens last 7 days until verification).
    Clients: Apple `452398796003-euvr4s1r5u4hrie12vm0hco365gbb5du` (PKCE via ASWebAuthenticationSession, refresh
    token in the Keychain); Android `452398796003-t56aojrpiu01k5lsbiuaojh3v2j55lvt` (package + Play app-signing SHA-1
    8B:59:…:61:83; Play services AuthorizationClient, no stored token). `YouTubeLibrary.importAll`: LM (else LL)
    as "Liked Music (YouTube)", then every owned playlist; `youtube-playlist-links.json` maps each to its PocketDJ
    playlist so re-imports append in place.
+   Write-back (same "Sync my playlists and Liked Music" button, add-only): `youtube-playlist-synced.json` keeps
+   each linked playlist's video ids after the last sync; YouTube songs in the PocketDJ playlist that are neither
+   on YouTube now nor in that snapshot go up (`playlistItems.insert`, or `videos.rate like` for Liked Music), so
+   a song removed on YouTube stays removed. Capped at 40 writes (2,000 units) per sync; a 403 (quota) stops the
+   run and the rest go next time. Removes and reorders are not sent (deferred; deleting on someone's YouTube
+   account from a stale device is the riskier direction). Non-YouTube songs aren't pushed.
 7. **Release**: privacy policy, store labels, OAuth verification, quota extension request, release
    notes, App Store 1.0.6 / Play 1.2.0.
 

@@ -41,4 +41,55 @@ final class YouTubeAccountTests: XCTestCase {
         XCTAssertEqual(i.items.map(\.videoId), ["AE005nZeF-A"]); XCTAssertNil(i.next)
         XCTAssertEqual(i.items[0].entry(nowMs: 1).artist, "Frank Ocean")
     }
+
+    func testWriteBackPushesOnlySongsAddedHere() {
+        let a = "dQw4w9WgXcQ", b = "9bZkp7q19f0", c = "kJQP7kiw5Fk", d = "JGwWNGJdvx8"
+        let local = [a, b, c, d, b].map(YouTubeSongsStore.songId) + ["am_123"]
+        // a is on YouTube, b was synced before and removed on YouTube (stays removed), c and d are new here.
+        XCTAssertEqual(YouTubeLibrary.toPush(local: local, remote: [a], synced: [a, b]), [c, d])
+        XCTAssertEqual(YouTubeLibrary.toPush(local: [], remote: [], synced: []), [])
+    }
+
+    func testPushRequestShapes() async throws {
+        var seen: [URLRequest] = []
+        let ok: (URLRequest) async throws -> (Data, URLResponse) = { r in
+            seen.append(r)
+            return (Data("{}".utf8), HTTPURLResponse(url: r.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+        try await YouTubeLibrary.push(videoId: "dQw4w9WgXcQ", to: "PL1", token: "t", fetch: ok)
+        try await YouTubeLibrary.push(videoId: "dQw4w9WgXcQ", to: "LM", token: "t", fetch: ok)
+        XCTAssertEqual(seen[0].url?.path, "/youtube/v3/playlistItems")
+        XCTAssertEqual(seen[0].httpMethod, "POST")
+        let body = try XCTUnwrap(seen[0].httpBody.flatMap { try JSONSerialization.jsonObject(with: $0) as? [String: Any] })
+        let snip = try XCTUnwrap(body["snippet"] as? [String: Any])
+        XCTAssertEqual(snip["playlistId"] as? String, "PL1")
+        XCTAssertEqual((snip["resourceId"] as? [String: String])?["videoId"], "dQw4w9WgXcQ")
+        XCTAssertEqual(seen[1].url?.path, "/youtube/v3/videos/rate")
+        XCTAssertTrue(seen[1].url?.query?.contains("rating=like") ?? false)
+        XCTAssertEqual(seen[1].value(forHTTPHeaderField: "Authorization"), "Bearer t")
+    }
+
+    func testRefresherUpdatesStaleAndBlanksGoneVideos() async {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("yt-refresh-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let store = YouTubeSongsStore(fileURL: url)
+        let old: Double = 0, now = YouTubeSongsStore.refreshAfterMs + 10
+        func e(_ v: String, _ at: Double) -> YouTubeSongsStore.SongEntry {
+            .init(videoId: v, title: "Old", artist: "Old", channel: nil, thumb: "t", durationMs: nil, addedAtMs: 0, refreshedAtMs: at)
+        }
+        store.add([e("dQw4w9WgXcQ", old), e("9bZkp7q19f0", old), e("kJQP7kiw5Fk", now)])
+        let n = await YouTubeRefresher.run(store: store, nowMs: now) { r in
+            let gone = r.url!.absoluteString.contains("9bZkp7q19f0")
+            let body = Data(#"{"title":"New Title","author_name":"Artist - Topic","thumbnail_url":"https://i.ytimg.com/x.jpg"}"#.utf8)
+            return (gone ? Data() : body, HTTPURLResponse(url: r.url!, statusCode: gone ? 404 : 200, httpVersion: nil, headerFields: nil)!)
+        }
+        XCTAssertEqual(n, 2)
+        let by = Dictionary(uniqueKeysWithValues: store.songs.map { ($0.videoId, $0) })
+        XCTAssertEqual(by["dQw4w9WgXcQ"]?.title, "New Title")
+        XCTAssertEqual(by["dQw4w9WgXcQ"]?.artist, "Artist")
+        XCTAssertEqual(by["9bZkp7q19f0"]?.title, YouTubeRefresher.unavailableTitle)
+        XCTAssertNil(by["9bZkp7q19f0"]?.thumb)
+        XCTAssertEqual(by["kJQP7kiw5Fk"]?.title, "Old")   // not stale, not fetched
+        XCTAssertEqual(YouTubeRefresher.outcome(status: 500, data: Data()), .unknown)
+    }
 }
