@@ -620,6 +620,7 @@ final class NowPlayingDSP {
         loadedSongId = songId
         stemsAvailable = songId.map { stemsObtainable($0) } ?? false
         isEngaged = true
+        startProbe()
 
         // Bind the varying `player → inputMixer` link to the file's real format (only that link).
         engine.connect(player, to: inputMixer, format: f.processingFormat)
@@ -676,6 +677,7 @@ final class NowPlayingDSP {
         loadedSongId = songId
         stemsAvailable = songId.map { stemsObtainable($0) } ?? false
         isEngaged = true
+        startProbe()
         firstAudioOwed = true
         startRunwayOwed = atTrackStart
         applyRate(); applyPitch(); applyVolume()
@@ -759,6 +761,8 @@ final class NowPlayingDSP {
     @discardableResult
     func disengage() -> Double {
         let pos = currentTime
+        logProbe("end")          // the chain as the track LEAVES it — a stuck state shows here
+        stopProbe()
         // DJ Mode: skip / stop / a track change cut the tail and forget the arm (np-dj-mode §3).
         endDJRun(reason: "disengage")
         flushRetiringTails()
@@ -862,6 +866,7 @@ final class NowPlayingDSP {
         applyEffect(effect)
         listenerChangedUnderAutomation()
         onUserEffectChange?()
+        logProbe("fx-user")
     }
 
     func setEffectStrength(_ effect: MixEngine.Effect, _ strength: Double) {
@@ -871,6 +876,7 @@ final class NowPlayingDSP {
         applyEffect(effect)
         listenerChangedUnderAutomation()
         onUserEffectChange?()
+        logProbe("fx-user")
     }
 
     // MARK: - FX Lock seams (`SetlistPlayer` drives these — see `FXLock`)
@@ -2695,6 +2701,7 @@ final class NowPlayingDSP {
         }
         run.incomingEngaged = true
         djRun = run
+        logProbe("dj-fade-start")
         // The incoming's level lands over a few ms while its gain is still ~0 (the main chain's
         // reverb / flanger may still ring the outgoing's pre-handover audio — never a step).
         setLevel(db: inc.levelDb, ramp: true, seconds: Self.levelFadeStartSeconds)
@@ -2752,6 +2759,7 @@ final class NowPlayingDSP {
             for e in MixEngine.Effect.allCases { applyEffect(e) }
         }
         publishDJDisplay()
+        logProbe("dj-finish:\(how)")
         if let run { onDJTransitionEnded?(run.incomingEngaged ? run.spec.incoming.songId : nil, how) }
     }
 
@@ -3199,6 +3207,86 @@ final class NowPlayingDSP {
             self.publishLevelReadout()
         }
     }
+
+    // MARK: - Observability (remote debugging of "stuck" audio — LOG ONLY, never changes state)
+    //
+    // A track sometimes sounds muffled/muted in Mix Mode yet fine solo, with nothing lit in the UI. The UI
+    // shows INTENT; this reads back what the audio units are actually doing and writes it to the remote
+    // DiagLog (`dsp` lines; `dsp-anomaly` when the chain disagrees with the controller). See DSPProbe.swift.
+
+    @ObservationIgnored private var probeTask: Task<Void, Never>?
+    @ObservationIgnored private var probeThrottle = DSPProbeThrottle()
+
+    private func probeReadback() -> DSPReadback? {
+        guard built else { return nil }
+        let band = filter.bands.first
+        var r = DSPReadback(label: "np", songId: loadedSongId)
+        r.effects["filter"] = .init(audible: !filter.bypass && !(band?.bypass ?? true), param: Double(band?.frequency ?? 0))
+        r.effects["reverb"] = .init(audible: !reverb.bypass && reverb.wetDryMix > 0.5, param: Double(reverb.wetDryMix))
+        r.effects["flanger"] = .init(audible: !flanger.bypass && flanger.wetDryMix > 0.5, param: Double(flanger.wetDryMix))
+        r.effects["compressor"] = .init(audible: !comp.bypass, param: 0)
+        r.trimDb = Double(levelTrim.globalGain)
+        r.inputVolume = Double(inputMixer.outputVolume)
+        r.mainGain = Double(engine.mainMixerNode.outputVolume)
+        r.rate = Double(timePitch.rate)
+        r.pitchCents = Double(timePitch.pitch)
+        if _stemMode { for (n, node) in stemNodes { r.stemVolumes[n] = Double(node.volume) } }
+        return r
+    }
+
+    private func probeExpectation() -> DSPExpectation {
+        var e = DSPExpectation()
+        for fx in MixEngine.Effect.allCases { e.effectOn[fx.rawValue] = isEnabled(fx) }
+        e.trimDb = appliedLevelDb
+        e.inputVolume = Double(min(_volume, 1.0) * Double(djMainFade))
+        e.rate = effectiveRate
+        e.pitchCents = Self.clampPitchCents((_pitch + djPitchAdd) * 100)
+        if _stemMode {
+            for n in stemNodes.keys { e.stemVolumes[n] = _stemMuted.contains(n) ? 0 : (_stemVol[n] ?? 1.0) * Double(stemVoiceGain) }
+        }
+        // Values legitimately move during a DJ transition, an FX Lock ramp-in, a leveling ramp, a
+        // stem handover crossfade, or a hand-back ease.
+        e.transitionActive = djPhase != .idle || djEase != nil || effectRampInFlight || levelRampInFlight
+            || stemFade != nil || _stemHandover != nil || djReturn != nil
+        return e
+    }
+
+    /// Log one `dsp` state line (and a `dsp-anomaly` line when the chain disagrees with the controller).
+    /// `event` = an explicit moment (always logged); the periodic tick only logs on change / heartbeat.
+    func logProbe(_ reason: String, event: Bool = true) {
+        guard let r = probeReadback() else { return }
+        let anomalies = DSPProbe.anomalies(r, expected: probeExpectation())
+        let summary = DSPProbe.summary(r)
+        for v in probeThrottle.decide(summary: "\(r.songId ?? "-") \(summary)", anomalies: anomalies, event: event) {
+            let ctx = "song=\(r.songId ?? "-") playing=\(isPlaying) dj=\(djPhase.rawValue) tail=\(tail != nil) stems=\(_stemMode) lock=\(effectRampInFlight)"
+            switch v {
+            case .state:
+                DiagLog.shared.log("dsp", "[\(reason)] \(ctx) \(summary)")
+                NPLog.trace("dsp [\(reason)] \(summary)")
+            case .anomaly(let cleared):
+                if cleared { DiagLog.shared.log("dsp-anomaly", "[\(reason)] cleared song=\(r.songId ?? "-")") }
+                else { DiagLog.shared.log("dsp-anomaly", "[\(reason)] \(ctx) \(anomalies.joined(separator: " | ")) :: \(summary)") }
+            }
+        }
+    }
+
+    /// While engaged: one settled snapshot ~1.5 s after the engage, then every 5 s (logged on change /
+    /// every 60 s; anomalies on appearance + clearing).
+    private func startProbe() {
+        probeTask?.cancel()
+        probeThrottle = DSPProbeThrottle()
+        probeTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            self?.logProbe("settled")
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                guard !Task.isCancelled, let self, self.isEngaged else { return }
+                if self.isPlaying { self.logProbe("tick", event: false) }
+            }
+        }
+    }
+
+    private func stopProbe() { probeTask?.cancel(); probeTask = nil }
 
     // MARK: - Component descriptions + canonical format (local copies of MixEngine's privates)
 
