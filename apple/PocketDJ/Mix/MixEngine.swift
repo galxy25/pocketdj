@@ -7146,6 +7146,72 @@ final class MixEngine {
         DiagLog.shared.log("mix", "hb render=\(rendering ? 1 : 0) run=\(engine.isRunning ? 1 : 0) A=\(deck(.a)) B=\(deck(.b)) "
             + "tapAge=\(String(format: "%.2f", tapAge)) sigAge=\(String(format: "%.2f", sigAge)) "
             + "rp=\(remotePausedAt != nil ? 1 : 0) auto=\(autoMixing ? 1 : 0)/\(autoPaused ? 1 : 0)")
+        for d in Deck.allCases where state(d).isPlaying { logDeckProbe(d, reason: "hb", event: false) }
+    }
+
+    // MARK: - Observability (remote debugging of "stuck" audio — LOG ONLY, never changes state)
+    //
+    // Reads back what each deck's audio units are ACTUALLY doing (rack effects, trim, 3-band EQ, stem
+    // node volumes) and ships it to the remote DiagLog as `dsp` lines — plus `dsp-anomaly` when a rack
+    // effect is audible that no slot has on, the trim isn't the volume boost + leveling, or an EQ band
+    // isn't where the deck state says. See DSPProbe.swift; the Now Playing DSP has the same probe.
+    @ObservationIgnored private var deckProbeThrottle: [Deck: DSPProbeThrottle] = [:]
+
+    private func deckReadback(_ d: Deck) -> DSPReadback? {
+        guard built else { return nil }
+        var r = DSPReadback(label: "mix\(d.rawValue)", songId: state(d).loaded?.songId)
+        for kind in Effect.allCases { r.effects[kind.rawValue] = .init(audible: false, param: 0) }
+        for b in slotNodes[d] ?? [] {
+            func merge(_ kind: Effect, audible: Bool, param: Double) {
+                guard audible, var cur = r.effects[kind.rawValue] else { return }
+                cur.audible = true; cur.param = max(cur.param, param); r.effects[kind.rawValue] = cur
+            }
+            merge(.compressor, audible: !b.comp.bypass, param: 0)
+            merge(.filter, audible: !b.filter.bypass && !(b.filter.bands.first?.bypass ?? true), param: Double(b.filter.bands.first?.frequency ?? 0))
+            merge(.reverb, audible: !b.reverb.bypass && b.reverb.wetDryMix > 0.5, param: Double(b.reverb.wetDryMix))
+            merge(.flanger, audible: !b.mod.bypass && b.mod.wetDryMix > 0.5, param: Double(b.mod.wetDryMix))
+        }
+        r.trimDb = trims[d].map { Double($0.globalGain) }
+        r.inputVolume = nil
+        r.mainGain = mainGains[d].map { Double($0.outputVolume) }
+        r.rate = timePitches[d].map { Double($0.rate) }
+        r.pitchCents = timePitches[d].map { Double($0.pitch) }
+        if let eq = eqs[d] { r.eqDb = EQBand.allCases.map { Double(eq.bands[$0.bandIndex].gain) } }
+        if let sp = stemPlayers[d], sp.values.contains(where: { $0.isPlaying }) {
+            for (n, node) in sp { r.stemVolumes[n] = Double(node.volume) }
+        }
+        return r
+    }
+
+    private func deckExpectation(_ d: Deck) -> DSPExpectation {
+        var e = DSPExpectation()
+        for kind in Effect.allCases {
+            e.effectOn[kind.rawValue] = state(d).slots.contains { $0.enabled && $0.effect == kind }
+        }
+        e.trimDb = 20 * log10(max(state(d).volume, 1.0)) + (levelDb[d] ?? 0)
+        e.eqDb = EQBand.allCases.map { state(d).eqGain($0) }
+        // Auto-DJ glides FX / leveling / EQ on its own schedule: values legitimately move then.
+        e.transitionActive = autoMixing
+        return e
+    }
+
+    private func logDeckProbe(_ d: Deck, reason: String, event: Bool) {
+        guard let r = deckReadback(d) else { return }
+        let anomalies = DSPProbe.anomalies(r, expected: deckExpectation(d))
+        let summary = DSPProbe.summary(r)
+        let key = "\(r.songId ?? "-") \(summary)"
+        var throttle = deckProbeThrottle[d] ?? DSPProbeThrottle()
+        let verdicts = throttle.decide(summary: key, anomalies: anomalies, event: event)
+        deckProbeThrottle[d] = throttle
+        let ctx = "deck=\(d.rawValue) song=\(r.songId ?? "-") playing=\(state(d).isPlaying) auto=\(autoMixing)"
+        for v in verdicts {
+            switch v {
+            case .state: DiagLog.shared.log("dsp", "[\(reason)] \(ctx) \(summary)")
+            case .anomaly(let cleared):
+                if cleared { DiagLog.shared.log("dsp-anomaly", "[\(reason)] cleared \(ctx)") }
+                else { DiagLog.shared.log("dsp-anomaly", "[\(reason)] \(ctx) \(anomalies.joined(separator: " | ")) :: \(summary)") }
+            }
+        }
     }
 
     /// SILENT-PLAYING detector (plan §3 — detector only, no recovery ladder): at most once a
