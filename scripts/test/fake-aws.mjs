@@ -68,11 +68,27 @@ if (SQS_DIR && args[0] === 'sqs') {
   process.exit(0);
 }
 
+// aws s3 ls <url> [--recursive] → print FAKE_AWS_LS (a file of `aws s3 ls` lines) so orphan sweeps are testable.
+if (args[0] === 's3' && args[1] === 'ls') {
+  if (process.env.FAKE_AWS_LS && existsSync(process.env.FAKE_AWS_LS)) process.stdout.write(readFileSync(process.env.FAKE_AWS_LS, 'utf8'));
+  process.exit(0);
+}
+
 // aws s3 cp <src> <dst>
 if (args[0] === 's3' && args[1] === 'cp') {
   const src = args[2];
   const dst = args[3];
   // loadManifest reads the manifest to stdout (dst === '-')
+  // FAKE_AWS_LOAD_FAIL (a path): while that file exists the manifest READ fails like a dropped network.
+  if (dst === '-' && /\/rips\/manifest\.json$/.test(src || '') && process.env.FAKE_AWS_LOAD_FAIL && existsSync(process.env.FAKE_AWS_LOAD_FAIL)) {
+    process.stderr.write('Could not connect to the endpoint URL\n'); process.exit(1);
+  }
+  // beat-grid sidecars for adoption: served from FAKE_AWS_ANALYSIS_DIR/<id>.json when present
+  if (dst === '-' && /\/rips\/analysis\/[^/]+\.json$/.test(src || '') && process.env.FAKE_AWS_ANALYSIS_DIR) {
+    const f = join(process.env.FAKE_AWS_ANALYSIS_DIR, src.split('/').pop());
+    if (existsSync(f)) { process.stdout.write(readFileSync(f, 'utf8')); process.exit(0); }
+    process.stderr.write('NoSuchKey\n'); process.exit(1);
+  }
   if (dst === '-' && /\/rips\/manifest\.json$/.test(src || '')) {
     const seed = process.env.FAKE_AWS_MANIFEST;
     if (seed && existsSync(seed)) process.stdout.write(readFileSync(seed, 'utf8'));

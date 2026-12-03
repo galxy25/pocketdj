@@ -49,6 +49,9 @@ import { captureWithHeal, createHealGate, healMusic, WEDGED_REASON } from './lib
 import { foldCloudReindex } from './lib/cloud-reindex-fold.mjs';
 import { lengthGuardConfig, auditManifestLengths, repairTargetsFor, dropPreRepairRows } from './lib/rip-length-guard.mjs';
 import { AWS_ENV } from './lib/aws-env.mjs';
+import { parseS3Listing, findOrphans, buildAdoptions } from './lib/manifest-reconcile.mjs';
+import { shrinkVerdict, backupsToPrune, backupNameFor } from './lib/manifest-guard.mjs';
+import { buildStatus } from './lib/server-status.mjs';
 import { artifactRoot as amArtifactRoot, snapshotDir as amSnapshotDir,
          ensureDirs as ensureArtifactDirs, pruneArtifacts } from './lib/am-artifacts.mjs';
 const LYRICS_VERSION = 1;   // timed-lyrics sidecar version; keep in sync with LYRICS_VERSION in scripts/stem-worker.mjs
@@ -391,16 +394,60 @@ let manifest = {};
 function aws(args) {
   return new Promise((res, rej) => {
     execFile('aws', [...args, '--profile', CFG.profile, '--region', CFG.region], { maxBuffer: 64 * 1024 * 1024 }, (err, stdout, stderr) => {
-      if (err) rej(new Error(stderr || err.message)); else res(stdout);
+      if (err) { lastAwsError = { at: Date.now(), msg: String(stderr || err.message).split('\n')[0].slice(0, 200) }; rej(new Error(stderr || err.message)); } else res(stdout);
     });
   });
 }
+let lastAwsError = null; // surfaced by GET /status
+
+// MANIFEST LOAD IS FAIL-CLOSED (2026-12-02 incident): this used to `catch { manifest = {} }`, so ONE
+// transient aws failure at boot loaded an empty manifest, the server re-registered ~1.3k digital rows,
+// SAVED, and silently destroyed a 6,411-entry index (~4,650 rips stranded in S3). Now: retry, and if
+// it still fails, STAY UNLOADED — POST /rip is refused (503), saves are blocked, /status says
+// "action", and a timer keeps retrying until S3 answers. Only a genuinely absent object (a fresh
+// bucket) may start empty, and only when no high-water mark says it used to have entries.
+let manifestLoaded = false;
+let manifestLoadError = null;
+let manifestBlockedReason = null;
+const HIGHWATER_FILE = join(homedir(), '.pocketdj', 'manifest-highwater.json');
+function readHighWater() { try { return JSON.parse(readFileSync(HIGHWATER_FILE, 'utf8')).count || 0; } catch { return 0; } }
+function writeHighWater(count) {
+  try { if (count > readHighWater()) writeFileSync(HIGHWATER_FILE, JSON.stringify({ count, at: Date.now() })); } catch { /* best effort */ }
+}
 async function loadManifest() {
-  try {
-    const out = await aws(['s3', 'cp', `s3://${CFG.bucket}/rips/manifest.json`, '-']);
-    manifest = JSON.parse(out || '{}');
-  } catch { manifest = {}; }
-  console.error(`  manifest: ${Object.keys(manifest).length} songs cached`);
+  let lastErr = null;
+  for (let i = 0; i < 3; i++) {
+    try {
+      const out = await aws(['s3', 'cp', `s3://${CFG.bucket}/rips/manifest.json`, '-']);
+      const m = JSON.parse(out || '{}');
+      if (!m || typeof m !== 'object' || Array.isArray(m)) throw new Error('manifest is not an object');
+      manifest = m; manifestLoaded = true; manifestLoadError = null; manifestBlockedReason = null;
+      writeHighWater(Object.keys(manifest).length);
+      console.error(`  manifest: ${Object.keys(manifest).length} songs cached`);
+      return true;
+    } catch (e) {
+      lastErr = e;
+      if (/NoSuchKey|does not exist|404/i.test(String(e.message)) && readHighWater() < 100) {
+        manifest = {}; manifestLoaded = true; manifestLoadError = null;
+        console.error('  manifest: none in S3 yet — starting empty (no prior high-water mark)');
+        return true;
+      }
+      if (i < 2) await new Promise((r) => setTimeout(r, 400 * (i + 1)));
+    }
+  }
+  manifestLoaded = false;
+  manifestLoadError = String(lastErr?.message || lastErr).split('\n')[0].slice(0, 200);
+  console.error(`  ✗ MANIFEST LOAD FAILED (${manifestLoadError}) — rips paused + saves blocked until S3 answers; retrying every 60s`);
+  return false;
+}
+let manifestRetryTimer = null;
+function ensureManifestRetry() {
+  if (manifestRetryTimer) return;
+  manifestRetryTimer = setInterval(async () => {
+    if (manifestLoaded) { clearInterval(manifestRetryTimer); manifestRetryTimer = null; return; }
+    if (await loadManifest()) { clearInterval(manifestRetryTimer); manifestRetryTimer = null; console.error('  ✓ manifest recovered — rips resumed'); resumePending(); }
+  }, 60_000);
+  manifestRetryTimer.unref?.();
 }
 // Serialized so concurrent callers (a rip finishing while /ingest-digital or a backfill saves)
 // can't interleave: two writers sharing the one temp file + out-of-order S3 uploads would drop
@@ -411,12 +458,77 @@ async function loadManifest() {
 let saveChain = Promise.resolve();
 function saveManifest() {
   saveChain = saveChain.then(async () => {
+    if (!manifestLoaded) { console.error('  saveManifest refused: manifest never loaded (would overwrite S3 with a partial index)'); return false; }
+    const n = Object.keys(manifest).length;
+    const v = process.env.RIP_MANIFEST_SHRINK_OK === '1' ? { ok: true } : shrinkVerdict(readHighWater(), n);
+    if (!v.ok) { manifestBlockedReason = v.reason; console.error(`  ✗ saveManifest BLOCKED: ${v.reason}`); return false; }
+    manifestBlockedReason = null;
     const tmp = join(CFG.tmp, 'manifest.json');
     writeFileSync(tmp, JSON.stringify(manifest));
     await aws(['s3', 'cp', tmp, `s3://${CFG.bucket}/rips/manifest.json`, '--content-type', 'application/json']);
+    writeHighWater(n);
+    backupManifestDaily(tmp).catch(() => {});
     return true;
   }).catch((e) => { console.error('  saveManifest failed:', e.message); return false; });
   return saveChain;
+}
+
+// Daily S3 copy of the manifest (bucket versioning is off, so a bad save was unrecoverable). Keeps 14.
+let lastBackupDay = '';
+async function backupManifestDaily(tmp) {
+  const name = backupNameFor();
+  if (name === lastBackupDay) return;
+  lastBackupDay = name;
+  const dir = `s3://${CFG.bucket}/rips/manifest-backups/`;
+  await aws(['s3', 'cp', tmp, `${dir}${name}`, '--content-type', 'application/json']);
+  try {
+    const names = (await aws(['s3', 'ls', dir])).split('\n').map((l) => l.trim().split(/\s+/).pop()).filter(Boolean);
+    for (const n of backupsToPrune(names, 14)) await aws(['s3', 'rm', `${dir}${n}`]);
+  } catch { /* pruning is best effort */ }
+}
+
+// ORPHAN SWEEP: rips that exist in S3 but not in the manifest are invisible to every client (they
+// re-rip in real time). Lists the bucket, adopts length-valid orphans (same rule as /rip-repair), and
+// reports bad-length ones. Runs at boot, every 6h, and on demand (POST /repair reconcile-manifest).
+const orphanState = { sweptAt: 0, adoptable: 0, skipped: 0, adopted: 0, running: false };
+async function sweepOrphans({ apply = true } = {}) {
+  if (!manifestLoaded || orphanState.running) return orphanState;
+  orphanState.running = true;
+  try {
+    const files = parseS3Listing(await aws(['s3', 'ls', `s3://${CFG.bucket}/rips/`, '--recursive']));
+    const ids = findOrphans(files, manifest);
+    const analyses = new Map();
+    const probe = buildAdoptions(files, manifest, (id) => findSongOrVariant(id), { ids });
+    if (apply) {
+      const want = Object.keys(probe.add).filter((id) => files.has(`rips/analysis/${id}.json`));
+      for (let i = 0; i < want.length; i += 8) {
+        await Promise.all(want.slice(i, i + 8).map(async (id) => {
+          try { analyses.set(id, JSON.parse(await aws(['s3', 'cp', `s3://${CFG.bucket}/rips/analysis/${id}.json`, '-']))); } catch { /* adopt without grid */ }
+        }));
+      }
+    }
+    const r = apply ? buildAdoptions(files, manifest, (id) => findSongOrVariant(id), { ids, analyses }) : probe;
+    const skipped = r.skipped.short.length + r.skipped.long.length;
+    let adopted = 0;
+    if (apply && Object.keys(r.add).length) {
+      for (const [id, e] of Object.entries(r.add)) if (!manifest[id]) { manifest[id] = e; adopted++; }
+      if (!(await saveManifest())) { for (const id of Object.keys(r.add)) delete manifest[id]; adopted = 0; }
+    }
+    Object.assign(orphanState, { sweptAt: Date.now(), adoptable: apply ? 0 : Object.keys(r.add).length, skipped, adopted, noSong: r.skipped.noSong.length,
+      skippedIds: { short: r.skipped.short, long: r.skipped.long } });
+    if (ids.length) console.error(`  orphan sweep: ${ids.length} unlisted rip(s) → ${apply ? `adopted ${adopted}` : `${Object.keys(r.add).length} adoptable`}, ${r.skipped.short.length} short, ${r.skipped.long.length} long, ${r.skipped.noSong.length} not in catalog`);
+  } catch (e) { console.error('  orphan sweep failed:', e.message); }
+  finally { orphanState.running = false; }
+  return orphanState;
+}
+
+// Recent terminal rip outcomes (ring of 12) for /status. 'permanent' = not a capture-health signal.
+const recentOutcomes = [];
+function recordOutcome(job, phase) {
+  if (!job || !job.songId || job.canceled || (phase !== 'ready' && phase !== 'error')) return;
+  const reason = String(job.error || '');
+  recentOutcomes.push({ ok: phase === 'ready', reason: reason.slice(0, 120), permanent: /unplayable-row|unknown song|no analog/i.test(reason), at: Date.now() });
+  if (recentOutcomes.length > 12) recentOutcomes.shift();
 }
 
 // ---------------- jobs ----------------
@@ -629,6 +741,7 @@ async function runAmCheck(job) {
 
 function setPhase(job, phase, extra = {}) {
   Object.assign(job, { phase, ...extra, updatedAt: Date.now() });
+  recordOutcome(job, phase);
   try { writeFileSync(join(CFG.tmp, 'jobs', `${job.jobId}.json`), JSON.stringify(job)); } catch { /* ignore */ }
 }
 function jobView(job) {
@@ -2408,6 +2521,17 @@ function bearerOf(req) {
 // posture (CFG.public): a missing token denies rather than opens every endpoint to the
 // internet. Only a genuinely local/Tailnet-only deployment (CFG.public === false) keeps
 // the tokenless-dev convenience.
+function statusFacts() {
+  const now = Date.now();
+  const queued = queue.map((j) => j.createdAt || j.updatedAt || now).filter(Boolean);
+  return {
+    manifest: { loaded: manifestLoaded, loadError: manifestLoadError, blockedReason: manifestBlockedReason, count: Object.keys(manifest).length },
+    orphans: orphanState.sweptAt ? { sweptAt: orphanState.sweptAt, adoptable: orphanState.adoptable, skipped: orphanState.skipped } : null,
+    queue: { depth: queue.length, active: !!activeJobId, oldestQueuedAgeMs: queued.length ? now - Math.min(...queued) : null },
+    recent: recentOutcomes, aws: { lastErrorAt: lastAwsError?.at || null, lastError: lastAwsError?.msg || null },
+    timbre: timbreHealth(manifest),
+  };
+}
 function authed(req) {
   if (!CFG.token) return !CFG.public;
   const t = bearerOf(req);
@@ -2512,7 +2636,32 @@ const server = http.createServer(async (req, res) => {
       lengthGuard: LENGTH_GUARD,
       catalog: { songs: songById.size, albums: albumById.size }, cached: Object.keys(manifest).length, auth: !!CFG.token, public: CFG.public, rateLimit: CFG.rateLimit,
       // The FREEZE SIGNAL: a corpus that stops growing is invisible without a number that says so.
+      manifest: { loaded: manifestLoaded, blocked: !!manifestBlockedReason },
       timbre: { ...timbreHealth(manifest), offload: CFG.timbreOffload } });
+  }
+  // GET /status — user-facing health verdict for the app's Settings ▸ Rip server row: level
+  // ok|warn|action, per-check detail, and the `repairs` the app may trigger via POST /repair.
+  if (path === '/status' && req.method === 'GET') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    return send(res, 200, { ...buildStatus(statusFacts()), host: hostname(), version: RIP_PROTOCOL, uptimeSec: Math.round(process.uptime()) });
+  }
+  // POST /repair {action} — the SAFE, idempotent self-heal actions /status offers (no deletes):
+  //   reconcile-manifest  adopt rips present in S3 but missing from the manifest (length-checked)
+  //   reload-manifest     re-read the manifest from S3 (recovers a failed/blocked load)
+  if (path === '/repair' && req.method === 'POST') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    const body = await readJson(req).catch(() => ({}));
+    if (body.action === 'reload-manifest') {
+      const ok = await loadManifest();
+      if (ok) resumePending(); else ensureManifestRetry();
+      return send(res, ok ? 200 : 502, { ok, action: body.action, manifest: { loaded: manifestLoaded, count: Object.keys(manifest).length, error: manifestLoadError } });
+    }
+    if (body.action === 'reconcile-manifest') {
+      if (!manifestLoaded) return send(res, 503, { error: 'manifest not loaded — run reload-manifest first' });
+      const r = await sweepOrphans({ apply: true });
+      return send(res, 200, { ok: true, action: body.action, adopted: r.adopted, skipped: r.skipped, notInCatalog: r.noSong, skippedIds: r.skippedIds });
+    }
+    return send(res, 400, { error: 'unknown action', actions: ['reload-manifest', 'reconcile-manifest'] });
   }
   // GET /hls/<songId>/<index.m3u8|seg_N.ts> — live HLS (iOS-native). Same ?token= auth.
   const hm = path.match(/^\/hls\/([^/]+)\/([A-Za-z0-9_.-]+)$/);
@@ -2710,6 +2859,9 @@ const server = http.createServer(async (req, res) => {
   // fire-and-forget target: idempotent + durable + non-blocking). Response shape is
   // unchanged: it goes through acceptRip() but translates the result back to the
   // exact jobView/ready/404 contract the app's RipsStore.Job decoder expects.
+  if ((path === '/rip' || path === '/rip-collection') && req.method === 'POST' && !manifestLoaded) {
+    return send(res, 503, { error: 'rip index unavailable — the server is recovering; try again shortly', retryAfterSec: 60 });
+  }
   if (path === '/rip' && req.method === 'POST') {
     const { songId, ripFromCloud, title, artist, appleMusicId, lengthMs } = await readJson(req);
     // Studio artifacts are device-local — never rippable (see STUDIO_ID). 400, not 404:
@@ -3159,10 +3311,17 @@ const server = http.createServer(async (req, res) => {
 console.error('PocketDJ rip-server starting…');
 loadCatalog();
 warmLibIndex(); // parse the Apple Music library off the request path (cloud-rip probe)
-await loadManifest();
+if (!(await loadManifest())) ensureManifestRetry();
+if (manifestLoaded) {
 resumePending(); // re-enqueue any rip requests left pending by a previous run
 resumeAnalysis(); // analyze any ripped songs that don't have bpm/key/waveform yet
 resumeStems(); // re-drive any stem requests left pending by a previous run
+}
+// Index-vs-storage check: first pass shortly after boot, then every 6h (RIP_ORPHAN_SWEEP=0 disables).
+if (process.env.RIP_ORPHAN_SWEEP !== '0') {
+  setTimeout(() => sweepOrphans({ apply: process.env.RIP_ORPHAN_ADOPT !== '0' }), 90_000).unref?.();
+  setInterval(() => sweepOrphans({ apply: process.env.RIP_ORPHAN_ADOPT !== '0' }), 6 * 3600_000).unref?.();
+}
 if (CFG.stemOffload || CFG.analysisOffload || CFG.lyricsOffload) { pumpStemResults(); pumpStemDlq(); setInterval(reapStaleOffloadStems, 5 * 60_000).unref?.(); } // consume results + dead-letters; reap stuck jobs (any offload family keeps the fold alive)
 if (CFG.timbreOffload) {
   pumpTimbreResults(); pumpTimbreDlq();

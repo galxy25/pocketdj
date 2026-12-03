@@ -12,7 +12,7 @@
 //
 //   node scripts/test/rip-auth-e2e.mjs
 import { spawn } from 'node:child_process';
-import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { writeFileSync, mkdtempSync, rmSync, mkdirSync, chmodSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
@@ -36,10 +36,15 @@ writeFileSync(catalog, JSON.stringify({
   manifest: { sourceType: 'digital', sourceName: 'Test' },
   albums: [], songs: [],
 }));
+// Manifest load is FAIL-CLOSED now (a failed read no longer degrades to an empty manifest), so this
+// test gets the deterministic fake `aws` shim instead of relying on a failing real-S3 call.
+const shimDir = join(work, 'bin'); mkdirSync(shimDir, { recursive: true });
+writeFileSync(join(shimDir, 'aws'), `#!/bin/sh\nexec node ${JSON.stringify(join(REPO, 'scripts/test/fake-aws.mjs'))} "$@"\n`); chmodSync(join(shimDir, 'aws'), 0o755);
 const baseEnv = {
   ...process.env,
+  PATH: `${shimDir}:${process.env.PATH}`,
   RIP_PORT: String(PORT),
-  RIP_BUCKET: 'pocketdj-test-nonexistent-bucket-xyz', // loadManifest fails → empty manifest, no real S3
+  RIP_BUCKET: 'pocketdj-test-nonexistent-bucket-xyz', // fake aws shim → empty manifest, no real S3
   RIP_SOURCES: catalog,
   HOME: join(work, 'home'), // isolate ~/.pocketdj (incl. any real rip-server.env)
   RIP_RL_WINDOW_MS: '60000',
