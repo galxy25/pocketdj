@@ -23,6 +23,8 @@ struct SettingsView: View {
     @Environment(RecommendationService.self) private var recEngine: RecommendationService?
     @Environment(ListeningPocketsService.self) private var pockets: ListeningPocketsService?
     @State private var ripTesting = false
+    @State private var ripServerStatus: RipServerVerdict?
+    @State private var ripRepairing: String?
     @State private var ripStatus: RipStatus?
     @State private var jukeboxTesting = false
     @State private var jukeboxStatus: RipStatus?
@@ -514,6 +516,7 @@ struct SettingsView: View {
                 Spacer()
                 ripStatusView
             }
+            ripHealthDetail
         } header: {
             Text("Import server")
         } footer: {
@@ -531,6 +534,33 @@ struct SettingsView: View {
             //       (rip-server.mjs:1904) returns true whenever no token is configured, and
             //       /health reports auth:false. Needs enforced per-user authorization.
             Text("The server that prepares your own copy of music you already own in your cloud library — nothing else. Ask for a song you don't own and nothing comes back; it is never fetched from anywhere else to fill the gap. Only needed the first time: once a song is prepared it plays from your storage anywhere, with the server off. One job at a time, so a whole collection takes a while.")
+        }
+    }
+
+    /// The server's own health verdict (`GET /status`) under the connection test: a green/amber/red
+    /// summary, every check that isn't fine, and one button per repair the server says would fix it.
+    @ViewBuilder private var ripHealthDetail: some View {
+        if let st = ripServerStatus {
+            VStack(alignment: .leading, spacing: 6) {
+                Label(st.summary, systemImage: st.level == "ok" ? "checkmark.seal.fill"
+                      : st.level == "warn" ? "exclamationmark.triangle.fill" : "wrench.and.screwdriver.fill")
+                    .foregroundStyle(st.level == "ok" ? Color.green : st.level == "warn" ? Color.orange : Theme.danger)
+                    .font(.caption.weight(.semibold))
+                    .accessibilityIdentifier("settings-rip-health")
+                ForEach(st.checks.filter { $0.status != "ok" }) { c in
+                    Text("\(c.label)\(c.detail.map { " — \($0)" } ?? "")")
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+                ForEach(st.repairs, id: \.self) { r in
+                    Button {
+                        Task { await runRipRepair(r.action) }
+                    } label: {
+                        if ripRepairing == r.action { ProgressView() } else { Text(r.label) }
+                    }
+                    .disabled(ripRepairing != nil)
+                    .accessibilityIdentifier("settings-rip-repair-\(r.action)")
+                }
+            }
         }
     }
 
@@ -871,10 +901,27 @@ struct SettingsView: View {
             if h.hls == true { parts.append("HLS") }
             if let v = h.version, v < RipServerService.expectedVersion { parts.append("⚠︎ outdated") }
             ripStatus = .ok(parts.isEmpty ? "Online" : parts.joined(separator: " · "))
+            await refreshRipHealth()
         case .failure(let e):
             ripStatus = .bad((e as? URLError)?.code == .timedOut ? "Timed out" : "Unreachable")
+            ripServerStatus = nil
         }
         ripTesting = false
+    }
+
+    /// Ask the server for its own health verdict. An older server (no `/status`) just hides the block.
+    private func refreshRipHealth() async {
+        let r = await RipServerService.status(urlString: settings.ripServerURL,
+                                              token: settings.ripToken, profileId: profile.id)
+        if case .success(let st) = r { ripServerStatus = st } else { ripServerStatus = nil }
+    }
+
+    private func runRipRepair(_ action: String) async {
+        ripRepairing = action
+        _ = await RipServerService.repair(action: action, urlString: settings.ripServerURL,
+                                          token: settings.ripToken, profileId: profile.id)
+        await refreshRipHealth()
+        ripRepairing = nil
     }
 
     // MARK: Reset
