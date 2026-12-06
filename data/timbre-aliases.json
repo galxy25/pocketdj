@@ -1,9 +1,9 @@
 {
  "v": 1,
- "generatedAt": "2026-12-05T12:01:05.699Z",
+ "generatedAt": "2026-12-06T12:01:06.857Z",
  "counts": {
-  "audioBearing": 16536,
-  "candidates": 94687,
+  "audioBearing": 16538,
+  "candidates": 94685,
   "aliases": 3662,
   "rejectedLane1": 0
  },
