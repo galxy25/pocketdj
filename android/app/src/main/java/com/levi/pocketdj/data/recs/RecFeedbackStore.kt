@@ -274,6 +274,9 @@ class RecFeedbackStore(
 
     // ── Write ───────────────────────────────────────────────────────────────────────────
 
+    /** A live decision was recorded (Smart Shuffle's like / dislike signal). Fired OUTSIDE the lock; never for sync / import rows. */
+    @Volatile var onVerdict: ((songId: String, verdict: Verdict) -> Unit)? = null
+
     /** Append one row. Blank song/scope -> null (nothing recorded). */
     fun record(
         songId: String,
@@ -285,7 +288,7 @@ class RecFeedbackStore(
         atMs: Double = System.currentTimeMillis().toDouble(),
     ): Decision? {
         if (songId.isEmpty() || scope.isEmpty()) return null
-        synchronized(lock) {
+        val recorded = synchronized(lock) {
             nextSeq++
             val d = Decision(
                 id = newId(), at = atMs, songId = songId, scope = scope, verdict = verdict.raw,
@@ -299,8 +302,10 @@ class RecFeedbackStore(
             revisionCounter++
             publish()
             scheduleSave(debounce = true)
-            return d
+            d
         }
+        runCatching { onVerdict?.invoke(songId, verdict) }
+        return recorded
     }
 
     /** Tap the same verdict again to undo it (writes a CLEARED row). Returns the standing verdict or null. */

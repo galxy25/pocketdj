@@ -52,6 +52,8 @@ data class SessionRow(
     val djUserNext: Boolean? = null,
     /** iOS LEGACY (1.0.5 betas), read-only: maps to the pick only on the row after current. Never newly written. */
     val djPlaced: Boolean? = null,
+    /** iOS Smart Shuffle: this row is a sprinkled recommendation (absent = false). */
+    val smartRec: Boolean? = null,
     /** Row keys this build does not model (a newer iOS build's); re-emitted verbatim on encode. */
     @Transient val unknownKeys: JsonObject = JsonObject(emptyMap()),
 )
@@ -79,6 +81,8 @@ data class SessionSnapshot(
     val isPlaying: Boolean = false,
     val repeatMode: String? = null,
     val shuffleEnabled: Boolean? = null,
+    /** iOS Smart Shuffle: the three-state live mode ("off" / "shuffle" / "smart"); absent = the legacy [shuffleEnabled]. */
+    val shuffleMode: String? = null,
     val stemLock: SessionStemLock? = null,
     /** Epoch ms of the last write (informational). */
     val updatedAt: Double = 0.0,
@@ -88,6 +92,8 @@ data class SessionSnapshot(
     val fxLock: SessionFxLock? = null,
     /** iOS 1.0.5+: DJ Mode + the selector's raw planner state (absent = off). Restored HELD. */
     val djMode: SessionDjMode? = null,
+    /** iOS Smart Shuffle: the listening session (restored only while [shuffleMode] is smart). */
+    val smartShuffle: com.levi.pocketdj.playback.shuffle.SmartShuffleSession? = null,
     /** Top-level keys this build does not model (a newer iOS build's); re-emitted verbatim on encode. */
     @Transient val unknownKeys: JsonObject = JsonObject(emptyMap()),
 ) {
@@ -109,6 +115,7 @@ data class SessionSnapshot(
             plan = it.plan?.let { p -> PlanTag(p.runId, p.slot, p.collectionId, p.score, p.pinned) },
             // iOS parity: the next-up pick is only ever the row right after the current one (the legacy djPlaced maps the same way).
             djUserNext = i == index + 1 && (it.djUserNext ?: it.djPlaced ?: false),
+            smartRec = it.smartRec ?: false,
         )
         if (it.resolveId == null && !locked && redecide != null) {
             // Old / iOS file: forget the (unreliable) variant and let the decider say what plays now.
@@ -129,6 +136,11 @@ data class SessionSnapshot(
 
     fun repeat(): RepeatMode = RepeatMode.fromToken(repeatMode)
 
+    /** The live shuffle mode: the three-state token when present, else the legacy boolean (a plain shuffle). */
+    fun shuffle(): com.levi.pocketdj.playback.shuffle.ShuffleMode =
+        com.levi.pocketdj.playback.shuffle.ShuffleMode.fromRaw(shuffleMode)
+            ?: com.levi.pocketdj.playback.shuffle.ShuffleMode.of(shuffleEnabled == true)
+
     companion object {
         /** iOS edition id convention: `sng_x` + variant -> `sng_x_clean`. */
         fun variantStorageId(songId: String, variant: String): String =
@@ -147,6 +159,7 @@ data class SessionSnapshot(
             cleanOnlySkip = if (q.cleanOnlySkip) true else null,
             plan = q.plan?.let { SessionPlanTag(it.runId, it.slot, it.collectionId, it.score, it.pinned) },
             djUserNext = if (q.djUserNext) true else null,
+            smartRec = if (q.smartRec) true else null,
         )
 
         fun encode(s: SessionSnapshot): String {

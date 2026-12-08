@@ -48,6 +48,7 @@ class PlaybackSessionStore(
             val base = loaded ?: return
             val upd = base.copy(
                 npMixMode = extrasState.npMixMode, fxLock = extrasState.fxLock, djMode = extrasState.djMode,
+                smartShuffle = extrasState.smartShuffle,
                 unknownKeys = extrasState.unknownKeys, updatedAt = now.toDouble(),
             )
             loaded = upd
@@ -58,6 +59,7 @@ class PlaybackSessionStore(
         }
         current = snap.copy(
             npMixMode = extrasState.npMixMode, fxLock = extrasState.fxLock, djMode = extrasState.djMode,
+            smartShuffle = extrasState.smartShuffle,
             unknownKeys = extrasState.unknownKeys, updatedAt = now.toDouble(),
         )
         writeNow(now)

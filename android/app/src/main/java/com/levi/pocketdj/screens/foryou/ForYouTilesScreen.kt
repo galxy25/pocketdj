@@ -280,8 +280,12 @@ internal suspend fun playForYouIds(
     title: String,
     ids: List<String>,
     shuffle: Boolean,
+    smart: Boolean = false,
 ): Result<Unit> = runCatching {
-    graph.shellGraph.shellActions.playSongIds(ids, title, shuffle, PlayContext.SOURCE_BROWSER)
+    graph.shellGraph.shellActions.playSongIds(
+        ids, title, shuffle, PlayContext.SOURCE_BROWSER,
+        shuffleMode = if (smart) com.levi.pocketdj.playback.shuffle.ShuffleMode.SMART else null,
+    )
     feedback.beginPlayback(scope, ids)
 }
 
@@ -389,9 +393,9 @@ fun ForYouTilesScreen(
                         snapshot = snapshot,
                         stores = stores,
                         onOpen = { onOpenTile(tile.route) },
-                        onPlay = { ids, shuffle ->
+                        onPlay = { ids, shuffle, smart ->
                             scope.launch {
-                                playForYouIds(graph, stores.feedback, tile.route.feedbackContext, tile.title, ids, shuffle)
+                                playForYouIds(graph, stores.feedback, tile.route.feedbackContext, tile.title, ids, shuffle, smart)
                                     .onFailure { Toast.makeText(context, it.message ?: "Couldn't start playback", Toast.LENGTH_SHORT).show() }
                             }
                         },
@@ -444,7 +448,7 @@ private fun TileWithMenu(
     snapshot: ForYouFeedSnapshot,
     stores: ForYouStores,
     onOpen: () -> Unit,
-    onPlay: (ids: List<String>, shuffle: Boolean) -> Unit,
+    onPlay: (ids: List<String>, shuffle: Boolean, smart: Boolean) -> Unit,
     onRecsOff: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
@@ -469,15 +473,22 @@ private fun TileWithMenu(
                 text = { Text("Play") },
                 leadingIcon = { Icon(Icons.Filled.PlayArrow, null) },
                 enabled = live.isNotEmpty(),
-                onClick = { menu = false; onPlay(live, false) },
+                onClick = { menu = false; onPlay(live, false, false) },
                 modifier = Modifier.testTag("foryou-tile-${tile.id}-play"),
             )
             DropdownMenuItem(
                 text = { Text("Shuffle") },
                 leadingIcon = { Icon(Icons.Filled.Shuffle, null) },
                 enabled = live.isNotEmpty(),
-                onClick = { menu = false; onPlay(live, true) },
+                onClick = { menu = false; onPlay(live, true, false) },
                 modifier = Modifier.testTag("foryou-tile-${tile.id}-shuffle"),
+            )
+            DropdownMenuItem(
+                text = { Text("Smart Shuffle") },
+                leadingIcon = { Icon(Icons.Filled.AutoAwesome, null) },
+                enabled = live.isNotEmpty(),
+                onClick = { menu = false; onPlay(live, true, true) },
+                modifier = Modifier.testTag("foryou-tile-${tile.id}-smartshuffle"),
             )
             tile.route.collectionId?.let { cid ->
                 HorizontalDivider()

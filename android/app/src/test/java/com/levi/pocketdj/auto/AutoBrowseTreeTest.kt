@@ -77,12 +77,14 @@ class AutoBrowseTreeTest {
             songIdsByRef = mapOf(ref to listOf("c", "a", "b")) // DAG order is the store's; the tree must not re-sort
         }
         val kids = tree(d).children(AutoId.Collection(ref).encoded)!!
-        assertEquals(listOf("Play all", "Shuffle all", "Song c", "Song a", "Song b"), kids.map { it.title })
+        assertEquals(listOf("Play all", "Shuffle all", "Smart shuffle all", "Song c", "Song a", "Song b"), kids.map { it.title })
         assertEquals(AutoId.PlayAll(ref).encoded, kids[0].id)
         assertEquals(AutoId.ShuffleAll(ref).encoded, kids[1].id)
-        assertEquals(AutoId.Song(ref, "c").encoded, kids[2].id)
-        assertEquals("https://art/c.jpg", kids[2].artUrl)
-        assertTrue(kids[2].addToAction)
+        assertEquals(AutoId.SmartShuffleAll(ref).encoded, kids[2].id)
+        assertEquals(AutoId.SmartShuffleAll(ref), AutoId.decode(kids[2].id))
+        assertEquals(AutoId.Song(ref, "c").encoded, kids[3].id)
+        assertEquals("https://art/c.jpg", kids[3].artUrl)
+        assertTrue(kids[3].addToAction)
         assertFalse(kids[0].addToAction)
     }
 
@@ -94,7 +96,7 @@ class AutoBrowseTreeTest {
             songIdsByRef = mapOf(ref to ids)
         }
         val kids = tree(d, max = 200).children(AutoId.Collection(ref).encoded)!!
-        assertEquals(2 + 200, kids.size)
+        assertEquals(3 + 200, kids.size)
         assertEquals("Song s200", kids.last().title)
     }
 

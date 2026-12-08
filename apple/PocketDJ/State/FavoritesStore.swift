@@ -164,7 +164,12 @@ final class FavoritesStore {
         apply(entry)
         save()
         onChanged?(entry)
+        onUserFavorite?(songId, favorited)
     }
+
+    /// Smart Shuffle's signal tap: a USER-originated ♥ change (never a remote adoption). Separate
+    /// from `onChanged`, which the sync layer owns.
+    @ObservationIgnored var onUserFavorite: ((String, Bool) -> Void)?
 
     /// Mark an entry as successfully mirrored to Apple Music at `atMs`. Guarded on the
     /// toggle timestamp: if the user re-toggled while the push was in flight, the newer

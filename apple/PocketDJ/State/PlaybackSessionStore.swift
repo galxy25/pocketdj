@@ -96,6 +96,8 @@ final class PlaybackSessionStore {
         /// DJ Mode: the listener's NEXT-UP pick (`SetlistPlayer.Item.djUserNext`) — held next
         /// across a relaunch too. Additive-optional; nil = not a pick.
         var djUserNext: Bool? = nil
+        /// SMART SHUFFLE: a sprinkled recommendation row. Additive-optional; nil = a source row.
+        var smartRec: Bool? = nil
     }
 
     struct Snapshot: Codable, Equatable {
@@ -117,6 +119,13 @@ final class PlaybackSessionStore {
         /// Whether the running queue's upcoming tail is live-shuffled. Optional/defaulted so
         /// pre-existing snapshots still decode.
         var shuffleEnabled: Bool? = nil
+        /// The three-state shuffle mode (`ShuffleMode` rawValue). Additive-optional; `shuffleEnabled`
+        /// is still written so an older build restores the boolean. Restore reads
+        /// `shuffleMode ?? (shuffleEnabled ? "shuffle" : "off")`.
+        var shuffleMode: String? = nil
+        /// The listening session's learned skip / listen signals (SMART shuffle only), so a
+        /// relaunch inside the same session keeps them. Additive-optional.
+        var smartShuffle: SmartShuffleSession? = nil
         /// The session's Stem Lock + the stem set it carries (`StemLockState`). Optional/defaulted
         /// like the two above (nil = lock off), so no schema bump.
         var stemLock: StemLockState? = nil

@@ -29,6 +29,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.levi.pocketdj.playback.shuffle.ShuffleMode
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -94,6 +95,15 @@ class SetlistSequencer(
 
     /** Persist the sticky repeat mode. */
     @Volatile var onRepeatModeChanged: (RepeatMode) -> Unit = {}
+
+    /** The live shuffle mode a [play] of this source id starts in (the reserved Now Playing set carries `smart`). */
+    @Volatile var playShuffleModeProvider: (String?) -> ShuffleMode = { ShuffleMode.OFF }
+
+    /** The listener chose a shuffle mode (Now Playing / Auto / media button): persist it as the sticky `lastShuffleMode`. */
+    @Volatile var onShuffleModeChosen: (ShuffleMode) -> Unit = {}
+
+    /** What the boolean shuffle surfaces (lock screen, widget, voice) mean by "on": the last-chosen mode. */
+    @Volatile var stickyShuffleMode: () -> ShuffleMode = { ShuffleMode.SHUFFLE }
 
     /** Cascade-breaker seam: return false to HALT an automatic ([AdvanceCause.isAuto]) advance. */
     @Volatile var autoAdvanceGate: () -> Boolean = { true }
@@ -306,7 +316,9 @@ class SetlistSequencer(
     private var capturedContext: PlayContext? = null
     private var capturedOrigin: Pair<String, String>? = null
     private var repeatMode = initialRepeatMode
-    private var shuffleEnabled = false
+    private var shuffleMode = ShuffleMode.OFF
+    /** Any live shuffle (plain OR smart). */
+    private val shuffleEnabled: Boolean get() = shuffleMode.isOn
     private var canonicalOrder: List<String>? = null
     private var notice: String? = null
     private var playGeneration = 0L
@@ -432,6 +444,7 @@ class SetlistSequencer(
             capturedOrigin = capturedOrigin,
             repeatMode = repeatMode,
             shuffleEnabled = shuffleEnabled,
+            shuffleMode = shuffleMode,
             repeatForcedOff = isRepeatForcedOff,
             playbackNotice = notice,
             waitingForLive = waitingForLive,
@@ -534,6 +547,11 @@ class SetlistSequencer(
         atMs: Long? = null,
         /** External driver: park the new run on its row, HELD (the first ▶ starts it at [atMs]). */
         startPaused: Boolean = false,
+        /**
+         * The live shuffle mode the run starts in. Only [ShuffleMode.SMART] is honored (a plain one-shot Shuffle is the
+         * caller pre-shuffling the rows and leaves the live mode OFF); null = ask [playShuffleModeProvider].
+         */
+        shuffleMode: ShuffleMode? = null,
     ) {
         if (items.isEmpty()) return
         if (redirected(TransportRedirect.Play(items, startIndex))) return
@@ -558,7 +576,10 @@ class SetlistSequencer(
         substitutedUids.clear()
         queue.addAll(if (preStamped) items else stamp(items, sourceSetlistId))
         index = startIndex.coerceIn(0, items.lastIndex)
-        shuffleEnabled = false
+        // A SMART play starts on the (pre-shuffled) rows and plans the tail; a Pocket Wheel run never goes smart.
+        val smartRun = (shuffleMode ?: playShuffleModeProvider(sourceSetlistId)) == ShuffleMode.SMART &&
+            !repeatForcedOff(sourceSetlistId)
+        this.shuffleMode = if (smartRun) ShuffleMode.SMART else ShuffleMode.OFF
         canonicalOrder = null
         running = true
         held = false
@@ -585,6 +606,7 @@ class SetlistSequencer(
         }
         announceQueue(g)
         noteTransition(fromUid, TransitionCause.USER)
+        if (smartRun) hooks.emit { it.onShuffleModeChanged(ShuffleMode.SMART) }
         val cue = atMs?.takeIf { it > 0 }
         if (startPaused) {
             // Whatever the previous run was sounding (or starting) goes quiet; the new run is parked on its row.
@@ -617,6 +639,9 @@ class SetlistSequencer(
         if (!editionDecider.isActive() || !cleanOnlyProvider(sourceSetlistId)) return items
         return items.map { if (it.editionLocked) it else editionDecider.decide(it, true) }
     }
+
+    /** The edition policy every row of the CURRENT run gets (clean-only / prefer-explicit): Smart Shuffle's sprinkled recs use it. */
+    fun stampForRun(items: List<QueueItem>): List<QueueItem> = stamp(items, sourceSetlistId)
 
     /** Tear the run down (natural end included): cancels any in-flight resolve, clears the queue. */
     fun stop() = stopRun(SessionEndReason.STOPPED)
@@ -1352,6 +1377,9 @@ class SetlistSequencer(
             if (!queue[i].cleanOnlySkip) { found = true; break }
         }
         if (found) index = i
+        // Smart Shuffle: the song the listener just went back from is their next-up pick - hold it there, or the per-track
+        // re-plan files it away (it was just played, so it scores last).
+        if (shuffleMode == ShuffleMode.SMART && fromUid != null && queue.getOrNull(index + 1)?.uid == fromUid) setUserNext(index + 1)
         publish()
         noteTransition(fromUid, TransitionCause.USER)
         startPlayCurrent()
@@ -1392,8 +1420,14 @@ class SetlistSequencer(
                 index = 0
                 // Reshuffle the whole queue on a shuffle wrap so the next pass differs;
                 // canonicalOrder is untouched so shuffle-OFF still restores.
-                if (shuffleEnabled) reshuffleEntireQueue()
+                // Sprinkled recs are never part of the source list: a new pass drops them whatever the mode is NOW (smart was
+                // turned off mid-run -> the played ones must not replay).
+                dropUnplayedSmartRecs(all = true)
+                if (shuffleEnabled) {
+                    reshuffleEntireQueue()
+                }
                 queueEdited()
+                if (shuffleMode == ShuffleMode.SMART) hooks.emit { it.onShuffleWrapped() }
                 noteTransition(fromUid, cause.toTransitionCause())
                 if (noLoad != null) {
                     startWithoutLoad(noLoad)
@@ -1495,6 +1529,8 @@ class SetlistSequencer(
         shuffle: Boolean,
         resumeAtMs: Long?,
         canonicalOrder: List<String>? = null,
+        /** The persisted three-state mode; null = the legacy boolean [shuffle] (a plain shuffle). */
+        shuffleMode: ShuffleMode? = null,
         sessionId: String? = null,
         /** The persisted optional session state (Mix Mode / FX Lock / DJ Mode): delivered HELD to [sessionExtras]. */
         extras: com.levi.pocketdj.playback.durable.SnapshotExtras? = null,
@@ -1516,7 +1552,11 @@ class SetlistSequencer(
         capturedContext = context
         capturedOrigin = origin
         this.repeatMode = repeatMode
-        shuffleEnabled = shuffle
+        this.shuffleMode = (shuffleMode ?: ShuffleMode.of(shuffle)).let {
+            // Smart needs a non-Pocket-Wheel run; a stale smart snapshot of one restores as a plain shuffle.
+            if (it == ShuffleMode.SMART && repeatForcedOff(sourceSetlistId)) ShuffleMode.SHUFFLE else it
+        }
+        val shuffle = this.shuffleMode.isOn
         this.canonicalOrder = if (shuffle) (canonicalOrder ?: items.map { it.uid }) else null
         startedAnyRow = false
         lastLoadedId = null
@@ -1636,21 +1676,90 @@ class SetlistSequencer(
 
     fun toggleShuffle() = setShuffle(!shuffleEnabled)
 
+    /** The live shuffle mode right now. */
+    val liveShuffleMode: ShuffleMode get() = shuffleMode
+
     /**
-     * ON permutes the upcoming tail (remembering the pre-shuffle order the first time); OFF restores
-     * that relative order with later-added rows at the end. Never touches `queue[index]` or the head.
+     * Whether SMART shuffle can be chosen right now: a running set that is not a Pocket Wheel run (a run is exactly N
+     * derived songs - plain shuffle only, like repeat).
      */
-    fun setShuffle(on: Boolean) {
+    val smartShuffleAvailable: Boolean get() = running && !isRepeatForcedOff
+
+    /** The Now Playing / Auto / media-button shuffle control: off -> shuffle -> smart -> off. */
+    fun cycleShuffleMode() = setShuffleMode(shuffleMode.next(smartShuffleAvailable))
+
+    /**
+     * The BOOLEAN shuffle surfaces (lock screen, widget, voice, Remote mirror). ON means the sticky mode (smart only when
+     * available and [smartOK]); OFF restores the pre-shuffle order. A Remote mirror passes `smartOK = false`.
+     */
+    fun setShuffle(on: Boolean, smartOK: Boolean = true) {
         if (on == shuffleEnabled) return
-        shuffleEnabled = on
+        var m = ShuffleMode.OFF
         if (on) {
-            if (canonicalOrder == null) canonicalOrder = queue.map { it.uid }
-            shuffleUpcomingTail()
-        } else {
-            restoreUpcomingOrder()
+            m = if (smartOK) stickyShuffleMode() else ShuffleMode.SHUFFLE
+            if (m == ShuffleMode.OFF) m = ShuffleMode.SHUFFLE
+        }
+        setShuffleMode(m)
+    }
+
+    /**
+     * Set the live shuffle mode. SHUFFLE permutes the upcoming tail (remembering the pre-shuffle order the first
+     * time); SMART does that instantly, then the planner plans the tail (spacing / flow / freshness / session / recs) off-main;
+     * OFF restores the captured order and drops any not-yet-played recommendation. Never touches `queue[index]` or the head.
+     */
+    fun setShuffleMode(requested: ShuffleMode) {
+        var mode = requested
+        if (mode == ShuffleMode.SMART && !smartShuffleAvailable) mode = ShuffleMode.SHUFFLE
+        if (mode == shuffleMode) return
+        val was = shuffleMode
+        shuffleMode = mode
+        when (mode) {
+            ShuffleMode.OFF -> {
+                dropUnplayedSmartRecs()
+                restoreUpcomingOrder()
+            }
+            ShuffleMode.SHUFFLE -> {
+                dropUnplayedSmartRecs()
+                if (was == ShuffleMode.OFF) {
+                    if (canonicalOrder == null) canonicalOrder = queue.map { it.uid }
+                    shuffleUpcomingTail()
+                }
+            }
+            ShuffleMode.SMART -> {
+                if (was == ShuffleMode.OFF) {
+                    if (canonicalOrder == null) canonicalOrder = queue.map { it.uid }
+                    shuffleUpcomingTail()
+                }
+            }
         }
         setUserNext(null, keepingCurrentPick = true) // the pick may have been shuffled away from next
+        onShuffleModeChosen(mode)
         userQueueEdited()
+        hooks.emit { it.onShuffleModeChanged(mode) }
+    }
+
+    /** Drop the sprinkled recommendations that have not played (`all`: every one, the wrap case). */
+    private fun dropUnplayedSmartRecs(all: Boolean = false) {
+        if (!running) return
+        if (all) {
+            if (queue.none { it.smartRec }) return
+            val cur = queue.getOrNull(index)?.uid
+            queue.removeAll { it.smartRec && it.uid != cur }
+            index = if (cur == null) 0 else queue.indexOfFirst { it.uid == cur }.coerceAtLeast(0)
+            return
+        }
+        val from = index + 1
+        if (from >= queue.size || queue.subList(from, queue.size).none { it.smartRec }) return
+        val tail = queue.subList(from, queue.size).filterNot { it.smartRec }
+        replaceTail(tail)
+    }
+
+    /** The listener accepted the sprinkled rec [uid] into its origin: it becomes an ordinary row. */
+    fun acceptSmartRec(uid: String): Boolean {
+        val i = (index + 1 until queue.size).firstOrNull { queue[it].uid == uid && queue[it].smartRec } ?: return false
+        queue[i] = queue[i].copy(smartRec = false)
+        queueEdited()
+        return true
     }
 
     private fun shuffleUpcomingTail() {
@@ -1878,19 +1987,38 @@ class SetlistSequencer(
      * [fixed] slot keeps its row. A row placed LATER than before counts one deferral (aging) when [countDeferrals].
      * One queue mutation; returns its queue generation (the planner ignores its own), or null when refused.
      */
-    fun applyDjOrder(lo: Int, expected: List<String>, order: List<String>, fixed: List<Boolean>, countDeferrals: Boolean = true): Long? {
+    fun applyDjOrder(lo: Int, expected: List<String>, order: List<String>, fixed: List<Boolean>, countDeferrals: Boolean = true): Long? =
+        applyUpcomingOrder(lo, expected, order, fixed, countDeferrals = countDeferrals)
+
+    /**
+     * The shared uid-verified window re-order (DJ Mode and Smart Shuffle). [inserted] rows (smart recs, keyed by uid) may
+     * appear in [order]; [dropped] uids (rejected recs) may be absent from it. Every other uid of the window appears
+     * exactly once, and [fixed] rows keep their slot. One queue mutation; returns its queue generation, or null when refused.
+     */
+    fun applyUpcomingOrder(
+        lo: Int,
+        expected: List<String>,
+        order: List<String>,
+        fixed: List<Boolean>,
+        inserted: Map<String, QueueItem> = emptyMap(),
+        dropped: Set<String> = emptySet(),
+        countDeferrals: Boolean = false,
+    ): Long? {
         val hi = lo + expected.size
-        if (!running || lo <= index || hi > queue.size || order.size != expected.size || fixed.size != expected.size) return null
-        if (expected.toSet().size != expected.size || order.toSet() != expected.toSet()) return null
+        if (!running || lo <= index || hi > queue.size || fixed.size != expected.size) return null
+        if (expected.toSet().size != expected.size || order.toSet().size != order.size) return null
         for (k in expected.indices) if (queue[lo + k].uid != expected[k]) return null
-        for (k in expected.indices) if (fixed[k] && order[k] != expected[k]) return null
+        val kept = expected.toSet() - dropped
+        if (order.toSet() - inserted.keys != kept || order.size != kept.size + inserted.size) return null
+        for (k in expected.indices) if (fixed[k] && (k >= order.size || order[k] != expected[k])) return null
         val oldSlot = HashMap<String, Int>().also { m -> expected.forEachIndexed { k, u -> m[u] = k } }
         val byUid = HashMap<String, QueueItem>().also { m -> for (k in lo until hi) m[queue[k].uid] = queue[k] }
         val rows = order.mapIndexed { k, uid ->
-            val row = byUid[uid] ?: return null
+            val row = byUid[uid] ?: inserted[uid] ?: return null
             if (countDeferrals && k > (oldSlot[uid] ?: k)) row.copy(djDeferrals = row.djDeferrals + 1) else row
         }
-        for (k in rows.indices) queue[lo + k] = rows[k]
+        for (k in hi - 1 downTo lo) queue.removeAt(k)
+        queue.addAll(lo, rows)
         queueEdited()
         return queueGeneration
     }

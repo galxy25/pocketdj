@@ -61,6 +61,10 @@ final class SetlistPlayer {
         /// DJ Mode aging: how many plans pushed this row later (in-memory). At
         /// `SetlistPlayer.djMaxDeferrals` it holds its place. Excluded from equality.
         var djDeferrals = 0
+        /// SMART SHUFFLE: this row is a sprinkled RECOMMENDATION (not part of the source list) —
+        /// the Up Next list badges it and offers Add / Remove. Cleared when the listener adds it
+        /// to the origin collection. Excluded from equality like `plan`; rides the snapshot.
+        var smartRec = false
 
         /// This row's edition decision, reassembled for the storage + rip layers.
         var editionDecision: EditionPolicy.Decision {
@@ -198,6 +202,10 @@ final class SetlistPlayer {
     /// ~1 Hz position sample for the current track (rides the existing session ticker) —
     /// feeds `SkipTracker`'s high-water mark. Payload mirrors `onAdvanceAway`.
     @ObservationIgnored var onPositionSample: ((String, Int, Int?) -> Void)?
+    /// ~1 Hz, ONLY while audio is actually playing (not paused, not held) — the listening-session
+    /// idle clock (`SmartShuffleController.touch`). Separate from `onPositionSample`, which also
+    /// ticks while paused.
+    @ObservationIgnored var onAudiblePlayTick: (() -> Void)?
     /// Fired when the row at `index` starts FROM 0:00 — every sequencer-initiated start except
     /// a restore-resume (which re-enters mid-song). For a track change the payload is redundant
     /// (the play hooks record and re-arm the tracker); it is LOAD-BEARING for the replays that
@@ -319,12 +327,42 @@ final class SetlistPlayer {
     /// queue is presented in its given order — the one-shot `playNow(shuffle:)` handles initial
     /// randomization). Toggling ON permutes `queue[(index+1)...]`; OFF restores the tail's
     /// pre-shuffle order. Never touches the current/played region (the live-queue-edit contract).
-    private(set) var shuffleEnabled = false
+    private(set) var shuffleMode: ShuffleMode = .off
+    /// Any live shuffle (plain OR smart) — every legacy reader (widget, lock screen, Remote) keeps
+    /// this boolean view; `shuffleMode` is the three-state truth.
+    var shuffleEnabled: Bool { shuffleMode != .off }
     /// The original relative order (by `Item.uid`) captured the FIRST time shuffle is enabled in a
     /// run, so shuffle-OFF can restore the upcoming tail's pre-shuffle order. Session-only (uids are
     /// per-instance and not persisted) — a restored run whose shuffle was on keeps its shuffled
     /// order (which is what was playing) and can't recover a pre-shuffle order it never saw.
     @ObservationIgnored private var canonicalOrder: [UUID]?
+
+    // MARK: Smart shuffle state (see SmartShuffle/ and docs/design/smart-shuffle.md)
+    /// The app-scoped listening session + input builder (nil in tests that don't care).
+    @ObservationIgnored var smartShuffle: SmartShuffleController?
+    /// The Settings knobs, read at every plan (recs on/off, cadence, spacing).
+    @ObservationIgnored var smartShuffleSettings: () -> SmartShuffleSettings = { SmartShuffleSettings() }
+    /// What the boolean surfaces (lock screen, widget, Siri) mean by "on" — Settings' sticky mode.
+    @ObservationIgnored var stickyShuffleMode: () -> ShuffleMode = { .shuffle }
+    /// Fired when the listener picks a live mode, so Settings can make it the sticky one.
+    @ObservationIgnored var onShuffleModeChosen: ((ShuffleMode) -> Void)?
+    /// Add a sprinkled rec to its origin collection (kind, id, songId) → success.
+    @ObservationIgnored var addSmartRecToOrigin: ((PlayHistoryStore.PlaySource, String, String) -> Bool)?
+    @ObservationIgnored private var smartReplanTask: Task<Void, Never>?
+    @ObservationIgnored private var smartPendingReason: String?
+    /// The reason of the plan that is RUNNING now (set when its debounce ends, cleared when it lands
+    /// or is abandoned) — a later outcome must not downgrade a running full plan.
+    @ObservationIgnored private var smartInflightReason: String?
+    @ObservationIgnored private var smartTaskGeneration = 0
+    /// Varies the per-song jitter per run / repeat wrap (the session seed is stable).
+    @ObservationIgnored private var smartSalt: UInt64 = 0
+    @ObservationIgnored private var smartRetries = 0
+    @ObservationIgnored private var applyingSmartOrder = false
+    private static func randomSalt() -> UInt64 { var g = SystemRandomNumberGenerator(); return g.next() }
+    /// Smart plans landed so far (tests / diagnostics).
+    @ObservationIgnored private(set) var smartReplanCount = 0
+    /// The reason of the last smart plan that landed.
+    @ObservationIgnored private(set) var smartLastAppliedReason: String?
 
     private let player: PlayerEngine
     private let rips: RipsStore
@@ -707,7 +745,8 @@ final class SetlistPlayer {
     /// row at `startAtMs` (the restore discipline) and the first ▶ resumes it there — a Remote
     /// speaker joining a PAUSED session must not sound for even a moment.
     func play(_ items: [Item], sourceSetlistId: String? = nil, preStamped: Bool = false,
-              startIndex: Int = 0, startPaused: Bool = false, startAtMs: Int? = nil) {
+              startIndex: Int = 0, startPaused: Bool = false, startAtMs: Int? = nil,
+              shuffleMode requestedShuffle: ShuffleMode = .off) {
         guard !items.isEmpty else { return }
         let startIndex = max(0, min(startIndex, items.count - 1))
         // A Backseat CONTROLLER plays nothing: the set goes to the session instead.
@@ -737,7 +776,12 @@ final class SetlistPlayer {
         noteTransition(.user)
         // Live shuffle is per-run (repeat mode is sticky). The one-shot `playNow(shuffle:)` already
         // randomized the incoming order when requested; the live toggle starts OFF for the new queue.
-        shuffleEnabled = false
+        // A SMART play (`shuffleMode: .smart` — the Play menu's "Smart Shuffle") starts on the
+        // already-shuffled order and lights the live mode; a plain one-shot shuffle leaves it off.
+        cancelSmartReplan()
+        let smartRun = requestedShuffle == .smart && !isRepeatForcedOffFor(sourceSetlistId)
+        shuffleMode = smartRun ? .smart : .off
+        smartSalt = smartRun ? Self.randomSalt() : 0
         canonicalOrder = nil
         isRunning = true
         deviceQueueUnplayable = false   // fresh run — clear any prior banner signal
@@ -770,6 +814,8 @@ final class SetlistPlayer {
         }
         if let ms = startAtMs, ms > 0 { cueNextStart(songId: queue[index].id, atMs: ms) }
         startPlayCurrent()
+        // Smart play: the run starts instantly on the shuffled order; the plan lands on the tail.
+        if shuffleMode == .smart { scheduleSmartReplan(reason: "play", debounce: 0) }
     }
 
     // MARK: Edition selection (the ONE place the preference is applied to a queue)
@@ -1029,6 +1075,7 @@ final class SetlistPlayer {
         playGeneration &+= 1               // …and its post-await bookkeeping must stand down
         endMixEngagement()                 // F4: drop any DSP hand-off before tearing the run down
         isRunning = false
+        cancelSmartReplan()
         waitingForLive = false
         startStallTask?.cancel(); startStallTask = nil
         endStartWindow(reason: "stop")
@@ -1107,12 +1154,18 @@ final class SetlistPlayer {
         noteUserTransport()
         exitHoldIfNeeded()
         waitingForLive = false
+        let leftUid = index < queue.count ? queue[index].uid : nil
         if index == 0 {
             // Repeat-ALL wraps ⏮ from the top back to the last track; otherwise stay at 0
             // (⏮ on the first track restarts it — today's `max(0, index-1)` behaviour).
             if effectiveRepeatMode == .all, queue.count > 1 { index = queue.count - 1 }
         } else {
             index -= 1
+        }
+        // Smart Shuffle: the song the listener just went back from is their next-up pick — hold it
+        // there, or the per-track re-plan files it away (it was just played, so it scores last).
+        if shuffleMode == .smart, let leftUid, index + 1 < queue.count, queue[index + 1].uid == leftUid {
+            setUserNext(index + 1)
         }
         noteTransition(.user)
         persistSession(positionMs: 0)
@@ -1145,23 +1198,67 @@ final class SetlistPlayer {
         persistSession()
     }
 
-    /// Toggle live shuffle of the upcoming tail (the Now Playing / widget shuffle button).
+    /// Toggle live shuffle of the upcoming tail (the widget / lock-screen boolean shuffle surfaces):
+    /// off ⇄ the sticky mode (`stickyShuffleMode`, Settings' last-chosen).
     func toggleShuffle() { setShuffle(!shuffleEnabled) }
 
-    /// Enable/disable live shuffle of the UPCOMING tail (`queue[(index+1)...]`). ON permutes the
-    /// tail (remembering the pre-shuffle order the first time); OFF restores that order. Never
-    /// touches `queue[index]` or the played head — the same contract every live-queue edit honors.
-    /// The lock-screen / CarPlay changeShuffleMode command routes here.
-    func setShuffle(_ on: Bool) {
+    /// Whether SMART shuffle can be chosen right now: a running set that isn't a Pocket Wheel run
+    /// (a run is exactly 100 derived songs — plain shuffle only, like repeat).
+    var smartShuffleAvailable: Bool { isRunning && !isRepeatForcedOff }
+
+    private func isRepeatForcedOffFor(_ sourceId: String?) -> Bool {
+        sourceId?.hasPrefix(PocketWheelIds.runTagPrefix) == true
+    }
+
+    /// The Now Playing / CarPlay / tvOS shuffle button: off → shuffle → smart → off.
+    func cycleShuffleMode() { setShuffleMode(shuffleMode.next(smartAvailable: smartShuffleAvailable)) }
+
+    /// Enable/disable live shuffle of the UPCOMING tail (`queue[(index+1)...]`) as a BOOLEAN — the
+    /// lock-screen / CarPlay changeShuffleMode command and the widget route here. ON means the
+    /// sticky mode (smart only when available); OFF restores the pre-shuffle order.
+    /// `smartOK: false` (a Remote mirror) always means the plain shuffle.
+    func setShuffle(_ on: Bool, smartOK: Bool = true) {
         guard on != shuffleEnabled else { return }
-        shuffleEnabled = on
+        var m: ShuffleMode = .off
         if on {
-            if canonicalOrder == nil { canonicalOrder = queue.map(\.uid) }
-            shuffleUpcomingTail()
-        } else {
-            restoreUpcomingOrder()
+            m = smartOK ? stickyShuffleMode() : .shuffle
+            if m == .off { m = .shuffle }
         }
-        player.setRemoteShuffle(on)
+        setShuffleMode(m)
+    }
+
+    /// Set the live shuffle mode explicitly. `.shuffle` permutes the tail (remembering the
+    /// pre-shuffle order the first time); `.smart` does that instantly, then plans the tail
+    /// (spacing / flow / freshness / session / recs) off-main; `.off` restores the captured order
+    /// and drops any not-yet-played recommendation. Never touches `queue[index]` or the played
+    /// head — the same contract every live-queue edit honors.
+    func setShuffleMode(_ requested: ShuffleMode) {
+        var mode = requested
+        if mode == .smart, !smartShuffleAvailable { mode = .shuffle }
+        guard mode != shuffleMode else { return }
+        let was = shuffleMode
+        shuffleMode = mode
+        cancelSmartReplan()
+        switch mode {
+        case .off:
+            dropUnplayedSmartRecs()
+            restoreUpcomingOrder()
+        case .shuffle:
+            dropUnplayedSmartRecs()
+            if was == .off {
+                if canonicalOrder == nil { canonicalOrder = queue.map(\.uid) }
+                shuffleUpcomingTail()
+            }
+        case .smart:
+            if was == .off {
+                if canonicalOrder == nil { canonicalOrder = queue.map(\.uid) }
+                shuffleUpcomingTail()
+            }
+            smartSalt = Self.randomSalt()
+            scheduleSmartReplan(reason: "mode", debounce: 0)
+        }
+        onShuffleModeChosen?(mode)
+        player.setRemoteShuffle(mode != .off)
         persistSession()
     }
 
@@ -3428,27 +3525,241 @@ final class SetlistPlayer {
     @discardableResult
     private func applyDJOrder(_ order: [UUID], window: Range<Int>, expected: [UUID], fixed: [Bool],
                               countDeferrals: Bool = true) -> Bool {
-        guard window.upperBound <= queue.count, order.count == expected.count, fixed.count == expected.count,
-              Set(expected).count == expected.count, Set(order) == Set(expected),
+        applyUpcomingOrder(order, window: window, expected: expected, fixed: fixed,
+                           countDeferrals: countDeferrals, djApply: true)
+    }
+
+    /// The shared uid-verified window re-order (DJ Mode and Smart Shuffle). `inserted` rows (smart
+    /// recs) may appear in `order`; `dropped` uids (rejected recs) may be absent from it. Every
+    /// other uid of the window appears exactly once, and `fixed` rows keep their slot.
+    @discardableResult
+    private func applyUpcomingOrder(_ order: [UUID], window: Range<Int>, expected: [UUID], fixed: [Bool],
+                                    inserted: [UUID: Item] = [:], dropped: Set<UUID> = [],
+                                    countDeferrals: Bool = false, djApply: Bool = false) -> Bool {
+        // `window.lowerBound > index`: a plan computed asynchronously must never write over the row
+        // that is playing now (or one already played) if the cursor moved while it ran.
+        guard window.lowerBound > index, window.upperBound <= queue.count, fixed.count == expected.count,
+              Set(expected).count == expected.count, Set(order).count == order.count,
               queue[window].map(\.uid) == expected else { return false }
+        let kept = Set(expected).subtracting(dropped)
+        guard Set(order).subtracting(inserted.keys) == kept else { return false }
+        guard order.count == kept.count + inserted.count else { return false }
         for (k, uid) in expected.enumerated() where fixed[k] {
-            guard order[k] == uid else { return false }
+            guard k < order.count, order[k] == uid else { return false }
         }
         let oldSlot = Dictionary(expected.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
         let byUid = Dictionary(queue[window].map { ($0.uid, $0) }, uniquingKeysWith: { a, _ in a })
         var rows: [Item] = []
         rows.reserveCapacity(order.count)
         for (k, uid) in order.enumerated() {
-            guard var row = byUid[uid] else { return false }
+            guard var row = byUid[uid] ?? inserted[uid] else { return false }
             if countDeferrals, let was = oldSlot[uid], k > was { row.djDeferrals += 1 }
             rows.append(row)
         }
-        applyingDJOrder = true
+        if djApply { applyingDJOrder = true } else { applyingSmartOrder = true }
         queue.replaceSubrange(window, with: rows)
-        applyingDJOrder = false
+        if djApply { applyingDJOrder = false } else { applyingSmartOrder = false }
         if window.lowerBound <= index + Self.prefetchAhead { prefetchUpcoming() }
         persistSession()
         return true
+    }
+
+    // MARK: - Smart Shuffle (apple/PocketDJ/Playback/SmartShuffle, docs/design/smart-shuffle.md)
+
+    /// Drop the sprinkled recommendations that haven't played (`all`: every one, the wrap case).
+    private func dropUnplayedSmartRecs(all: Bool = false) {
+        let from = all ? 0 : index + 1
+        guard from < queue.count, queue[from...].contains(where: \.smartRec) else { return }
+        if all {
+            let keepIdx = index
+            queue.removeAll { $0.smartRec }
+            index = min(keepIdx, max(0, queue.count - 1))
+        } else {
+            var tail = Array(queue[from...])
+            tail.removeAll { $0.smartRec }
+            queue.replaceSubrange(from..., with: tail)
+        }
+    }
+
+    #if DEBUG
+    /// Tests: drop the plan `setShuffleMode(.smart)` / `play(shuffleMode:)` scheduled, so a test can
+    /// drive `smartReplanNow` itself deterministically.
+    func cancelPendingSmartReplanForTesting() { cancelSmartReplan() }
+    #endif
+
+    private func cancelSmartReplan() {
+        smartReplanTask?.cancel(); smartReplanTask = nil
+        smartTaskGeneration &+= 1
+        smartPendingReason = nil
+        smartInflightReason = nil
+        smartRetries = 0
+    }
+
+    /// Re-plan the smart tail after `debounce` seconds (a burst of skips plans once). Reasons
+    /// "mode" / "play" / "wrap" plan the WHOLE tail (and may sprinkle recs); anything else (a
+    /// skip / listen outcome) re-plans the next 500 rows only. No-op unless smart is live.
+    /// The controller's session changed (a signal landed / a reset) — persist it with the snapshot.
+    func smartSessionChanged() { if isRunning, shuffleMode == .smart { persistSession() } }
+
+    func scheduleSmartReplan(reason: String, debounce: Double = 1) {
+        guard shuffleMode == .smart, isRunning else { return }
+        // A FULL plan (mode / play / wrap) is never downgraded by a later skip / listen outcome —
+        // neither while it debounces (`smartPendingReason`) nor while it RUNS (`smartInflightReason`):
+        // the outcome cancels it, so the replacement carries the full reason forward.
+        let carried = smartPendingReason ?? smartInflightReason
+        let why = (carried.map { Self.smartFullReasons.contains($0) } ?? false) && !Self.smartFullReasons.contains(reason)
+            ? carried! : reason
+        smartReplanTask?.cancel()
+        smartTaskGeneration &+= 1
+        let gen = smartTaskGeneration
+        smartPendingReason = why
+        smartInflightReason = nil
+        smartReplanTask = Task { @MainActor [weak self] in
+            if debounce > 0 { try? await Task.sleep(nanoseconds: UInt64(debounce * 1_000_000_000)) }
+            guard !Task.isCancelled, let self else { return }
+            self.smartPendingReason = nil
+            self.smartInflightReason = why
+            await self.smartReplanNow(reason: why)
+            // Only the task that is still THE task clears the handles (a retry may have replaced it).
+            if self.smartTaskGeneration == gen {
+                self.smartReplanTask = nil
+                self.smartInflightReason = nil
+            }
+        }
+    }
+
+    private static let smartFullReasons: Set<String> = ["mode", "play", "wrap"]
+    /// Rows past `index` a skip re-plan covers.
+    static let smartReplanWindow = 500
+    /// How many leading upcoming rows get the (per-row costly) fixed-row check.
+    private static let smartFixedProbe = 12
+
+    /// The rows a smart plan may not move: the shared `djRowFixed` protections without the DJ-only
+    /// ones (aging, album-run) — the next-up pick, a rip / lane fetch / buffer stream in flight,
+    /// and the next row once local or with under 30 s of runway.
+    private func smartRowFixed(_ i: Int) -> Bool {
+        let it = queue[i]
+        if i == index + 1, it.djUserNext { return true }
+        if ripInFlight(it) { return true }
+        let lane = laneAudioId(it, isCurrent: false)
+        if prefetcher?.isFetchingSong(lane) == true { return true }
+        if let s = bufferStream?(playedResolveId(it)), !s.failed, !s.isComplete { return true }
+        guard i == index + 1 else { return false }
+        if dsp?.djTransitioning == true || rowWillPlayLocally(it) { return true }
+        guard let dur = currentDurationMs() else { return true }
+        return Double(dur - sessionPositionMs()) / 1000 < Self.replaceNextMinRunwaySeconds
+    }
+
+    /// Plan + apply now: one detached `SmartShuffle.order`, then ONE uid-verified queue write. A
+    /// stale plan (the queue moved while it ran) is dropped and re-planned (max twice).
+    func smartReplanNow(reason: String) async {
+        guard shuffleMode == .smart, let ctrl = smartShuffle, isRunning,
+              !isRepeatForcedOff, index < queue.count else { return }
+        let full = Self.smartFullReasons.contains(reason)
+        let lo = index + 1
+        let hi = full ? queue.count : min(queue.count, lo + Self.smartReplanWindow)
+        guard lo < hi else { return }
+        let st = smartShuffleSettings()
+        var cfg = SmartShuffle.Config()
+        cfg.artistSpacing = max(1, st.artistSpacing)
+        cfg.albumSpacing = max(0, st.albumSpacing)
+        cfg.recEvery = max(2, st.recEvery)
+        let probeEnd = min(hi, lo + Self.smartFixedProbe)
+        let fixed = (lo..<probeEnd).map { smartRowFixed($0) }
+        // Context = the rows the planner must honour on the LEFT: enough for both the artist window
+        // (`artistSpacing - 1` rows incl. the current one) and the album window (`albumSpacing`).
+        let planIndex = index
+        let ctxLo = max(0, index - max(0, max(cfg.artistSpacing - 1, cfg.albumSpacing) - 1))
+        func row(_ i: Int, fixed f: Bool = false) -> SmartShuffleController.Row {
+            SmartShuffleController.Row(uid: queue[i].uid, songId: queue[i].id, isRec: queue[i].smartRec, fixed: f)
+        }
+        let context = (ctxLo...index).map { row($0) }
+        let upcoming = (lo..<hi).map { row($0, fixed: $0 - lo < fixed.count ? fixed[$0 - lo] : false) }
+        // …and on the RIGHT: the first rows past the window (a 500-row skip window ends mid-queue).
+        let reach = max(cfg.artistSpacing - 1, cfg.albumSpacing)
+        let after = (hi..<min(queue.count, hi + max(0, reach))).map { row($0) }
+        let expected = upcoming.map(\.uid)
+        let fixedFlags = upcoming.map(\.fixed)
+        let origin = capturedOrigin
+        let recsAllowed = full && st.recs && Self.smartRecSource(origin?.kind)
+        // A rec must not repeat ANY row of the run (history included), not just the planned window.
+        let runSongIds = recsAllowed ? queue.map(\.id) : []
+        let input = await ctrl.makeInput(context: context, upcoming: upcoming, after: after, allowRecs: recsAllowed,
+                                         originId: origin?.id, runSongIds: runSongIds, config: cfg, salt: smartSalt)
+        if Task.isCancelled { return }
+        let out = await Task.detached(priority: .userInitiated) { SmartShuffle.order(input) }.value
+        // The mode / run may have changed while planning.
+        guard !Task.isCancelled, shuffleMode == .smart, isRunning, index < queue.count,
+              queue.indices.contains(hi - 1) else { return }
+        // The cursor moved while the plan ran (no outcome cancelled it): the window now overlaps the
+        // playing / played rows. Drop the plan and re-plan from the new position — never write it.
+        guard index == planIndex else { retrySmartReplan(reason); return }
+        var insertedItems: [UUID: Item] = [:]
+        if !out.insertedRecs.isEmpty {
+            let byUid = Dictionary(input.recs.map { ($0.uid, $0.songId) }, uniquingKeysWith: { a, _ in a })
+            for uid in out.insertedRecs {
+                guard let sid = byUid[uid] else { continue }
+                let names = catalogNames?(sid)
+                var item = Item(id: sid, title: names?.title ?? sid, artist: names?.artist ?? "")
+                item.smartRec = true
+                insertedItems[uid] = stampEditions([item], sourceSetlistId: sourceSetlistId).first ?? item
+                insertedItems[uid]?.smartRec = true
+            }
+        }
+        // A mid-plan drop of recs that have no stamped row is impossible; verify + apply.
+        let applied = applyUpcomingOrder(out.order, window: lo..<hi, expected: expected, fixed: fixedFlags,
+                                         inserted: insertedItems, dropped: Set(out.droppedRecs))
+        if applied {
+            smartRetries = 0
+            smartReplanCount &+= 1
+            smartLastAppliedReason = reason
+        } else {
+            retrySmartReplan(reason)
+        }
+    }
+
+    /// A stale / refused plan is re-planned after a beat (max twice per burst).
+    private func retrySmartReplan(_ reason: String) {
+        guard smartRetries < 2 else { return }
+        smartRetries += 1
+        smartReplanTask = nil
+        scheduleSmartReplan(reason: reason, debounce: 0.5)
+    }
+
+    /// Recs sprinkle into playlist / pocket / favorites sources only (a one-album or artist run is
+    /// the listener asking for exactly that).
+    private static func smartRecSource(_ kind: PlayHistoryStore.PlaySource?) -> Bool {
+        switch kind {
+        case .playlist?, .pocket?: return true
+        default: return false
+        }
+    }
+
+    // MARK: Recommended rows (Up Next actions)
+
+    /// 👍-style accept: add the sprinkled rec to its origin collection and make it an ordinary row.
+    @discardableResult
+    func acceptSmartRec(uid: UUID) -> Bool {
+        guard isRunning, let i = queue.indices.first(where: { $0 > index && queue[$0].uid == uid }),
+              queue[i].smartRec, let origin = capturedOrigin,
+              addSmartRecToOrigin?(origin.kind, origin.id, SongVariant.baseId(queue[i].id)) == true else { return false }
+        queue[i].smartRec = false
+        smartShuffle?.noteLike(songId: queue[i].id)
+        persistSession()
+        return true
+    }
+
+    /// Remove a sprinkled rec (a negative signal for similar songs).
+    func rejectSmartRec(uid: UUID) {
+        guard let row = upcoming.first(where: { $0.uid == uid }), row.smartRec else { return }
+        removeUpcoming(uids: [uid])
+        smartShuffle?.noteDislike(songId: row.id)
+    }
+
+    /// The origin collection a rec would be added to (Up Next's "Add to <name>" label), if any.
+    var smartRecOrigin: (kind: PlayHistoryStore.PlaySource, id: String, name: String?)? {
+        guard let o = capturedOrigin, Self.smartRecSource(o.kind) else { return nil }
+        return (o.kind, o.id, capturedHistoryContext?.name)
     }
 
     #if DEBUG
@@ -4575,7 +4886,16 @@ final class SetlistPlayer {
                 index = 0
                 // Reshuffle the whole queue on a shuffle wrap so the next pass differs (standard
                 // player behaviour); `canonicalOrder` is untouched so shuffle-OFF still restores.
-                if shuffleEnabled { reshuffleEntireQueue() }
+                // Sprinkled recs are never part of the source list: a new pass drops them whatever the
+                // mode is NOW (smart was turned off mid-run → the played ones must not replay).
+                dropUnplayedSmartRecs(all: true)
+                if shuffleEnabled {
+                    reshuffleEntireQueue()
+                    if shuffleMode == .smart {
+                        smartSalt = Self.randomSalt()
+                        scheduleSmartReplan(reason: "wrap", debounce: 0)
+                    }
+                }
                 persistSession(positionMs: 0)
                 startPlayCurrent(fresh: true)
                 return
@@ -5128,7 +5448,8 @@ final class SetlistPlayer {
                  lengthMs: r.lengthMs, repeatCount: r.repeatCount,
                  variant: r.variant.flatMap(SongVariant.init(rawValue:)),
                  editionLocked: r.editionLocked ?? false, plan: r.plan,
-                 djUserNext: i == nextPos && (r.djUserNext ?? r.djPlaced ?? false))
+                 djUserNext: i == nextPos && (r.djUserNext ?? r.djPlaced ?? false),
+                 smartRec: r.smartRec ?? false)
         }
         index = min(max(0, snap.index), queue.count - 1)
         // The snapshot's rows ARE the session projection — warm the memo with them (the queue
@@ -5164,7 +5485,10 @@ final class SetlistPlayer {
         // has a target (best-effort — the true pre-shuffle order isn't persisted). The lock-screen
         // command state is (re)pushed by `armEngineHooks` when real playback starts.
         repeatMode = RepeatMode(rawValue: snap.repeatMode ?? "") ?? .off
-        shuffleEnabled = snap.shuffleEnabled ?? false
+        // Three-state mode; a LEGACY boolean snapshot restores as the plain shuffle. Smart needs
+        // a non-Pocket-Wheel run (a restored run-tag is nil'd above, so that always holds here).
+        shuffleMode = ShuffleMode(persisted: snap.shuffleMode) ?? (snap.shuffleEnabled == true ? .shuffle : .off)
+        if shuffleMode == .smart { smartShuffle?.adopt(snap.smartShuffle) }
         // The session's Stem Lock (and the stem set it carries) rides the snapshot too: the
         // first ▶ (`resumeFromHold` → `playCurrent`) re-applies it to the resumed track.
         stemLock = snap.stemLock ?? StemLockState()
@@ -5185,6 +5509,7 @@ final class SetlistPlayer {
         djTextureRun = nil
         handOffOwedUid = nil
         canonicalOrder = shuffleEnabled ? queue.map(\.uid) : nil
+        smartSalt = 0
         currentPlaysRemaining = CollectionMembership.normalizedRepeat(queue[index].repeatCount)
         deviceQueueUnplayable = false
         deviceUnplayableSourceId = nil
@@ -5351,7 +5676,8 @@ final class SetlistPlayer {
                                      lengthMs: $0.lengthMs, repeatCount: $0.repeatCount,
                                      variant: $0.variant?.rawValue,
                                      editionLocked: $0.editionLocked ? true : nil,
-                                     plan: $0.plan, djUserNext: $0.djUserNext ? true : nil)
+                                     plan: $0.plan, djUserNext: $0.djUserNext ? true : nil,
+                                     smartRec: $0.smartRec ? true : nil)
         }
     }
 
@@ -5371,6 +5697,8 @@ final class SetlistPlayer {
             isPlaying: sessionIsPlaying(),
             repeatMode: repeatMode.rawValue,
             shuffleEnabled: shuffleEnabled,
+            shuffleMode: shuffleMode.rawValue,
+            smartShuffle: shuffleMode == .smart ? smartShuffle?.session : nil,
             stemLock: stemLock.enabled ? stemLock : nil,
             npMixMode: mixMode.enabled ? mixMode : nil,
             fxLock: fxLock.enabled ? fxLock : nil,
@@ -5458,16 +5786,31 @@ final class SetlistPlayer {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                 guard !Task.isCancelled, let self else { return }
                 guard self.isRunning, !self.isHeldForResume else { continue }
-                self.sampleAudible()
-                self.sessionStore?.updatePosition(ms: self.sessionPositionMs(),
-                                                  isPlaying: self.sessionIsPlaying())
-                if self.index < self.queue.count {
-                    self.onPositionSample?(self.queue[self.index].id, self.sessionPositionMs(),
-                                           self.currentDurationMs())
-                }
+                self.positionTick()
             }
         }
     }
+
+    /// One tick of the ~1 Hz sampler. `onAudiblePlayTick` fires ONLY while audio is playing — the
+    /// ticker also runs while paused, and the listening session's idle clock must not.
+    private func positionTick() {
+        sampleAudible()
+        let playing = sessionIsPlaying()
+        sessionStore?.updatePosition(ms: sessionPositionMs(), isPlaying: playing)
+        if playing { onAudiblePlayTick?() }
+        if index < queue.count {
+            onPositionSample?(queue[index].id, sessionPositionMs(), currentDurationMs())
+        }
+    }
+
+    #if DEBUG
+    func positionTickForTesting() { positionTick() }
+    /// Tests: drive the smart window apply directly (uid-verified, same guards).
+    @discardableResult
+    func applySmartOrderForTesting(_ order: [UUID], window: Range<Int>, expected: [UUID]) -> Bool {
+        applyUpcomingOrder(order, window: window, expected: expected, fixed: expected.map { _ in false })
+    }
+    #endif
 }
 
 // MARK: - Rip-ahead window + cascade breaker

@@ -42,15 +42,24 @@ object MediaButtonPrefs {
         /** `NowPlayingFeedback.currentTarget() != null`. */
         val hasRecTarget: Boolean = false,
         val verdict: RecFeedbackStore.Verdict? = null,
+        /** The three-state live shuffle (the [shuffle] boolean is "any"). */
+        val shuffleMode: com.levi.pocketdj.playback.shuffle.ShuffleMode = com.levi.pocketdj.playback.shuffle.ShuffleMode.of(shuffle),
     )
 
     /** One button, platform-free. [lit] is the on/filled state; [repeat] is set for [Kind.REPEAT]. */
-    data class Spec(val kind: Kind, val action: String, val lit: Boolean, val repeat: RepeatMode? = null)
+    data class Spec(
+        val kind: Kind,
+        val action: String,
+        val lit: Boolean,
+        val repeat: RepeatMode? = null,
+        /** Set for [Kind.SHUFFLE]: which of the three states the button shows. */
+        val shuffle: com.levi.pocketdj.playback.shuffle.ShuffleMode? = null,
+    )
 
     fun specs(i: Input): List<Spec> = buildList {
         if (i.favoriteVisible) add(Spec(Kind.FAVORITE, FavoriteCommand.ACTION, i.favoriteFilled))
         if (i.runActive) {
-            add(Spec(Kind.SHUFFLE, ACTION_SHUFFLE, i.shuffle))
+            add(Spec(Kind.SHUFFLE, ACTION_SHUFFLE, i.shuffleMode.isOn || i.shuffle, shuffle = i.shuffleMode))
             add(Spec(Kind.REPEAT, ACTION_REPEAT, i.repeat != RepeatMode.OFF, i.repeat))
         }
         if (i.hasRecTarget) {
@@ -66,7 +75,10 @@ object MediaButtonPrefs {
         if (s.kind == Kind.FAVORITE) return FavoriteCommand.button(s.lit)
         val (icon, label) = when (s.kind) {
             Kind.SHUFFLE -> (if (s.lit) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF) to
-                (if (s.lit) "Shuffle on" else "Shuffle off")
+                when (s.shuffle) {
+                    com.levi.pocketdj.playback.shuffle.ShuffleMode.SMART -> "Smart shuffle"
+                    else -> if (s.lit) "Shuffle on" else "Shuffle off"
+                }
             Kind.REPEAT -> when (s.repeat) {
                 RepeatMode.ALL -> CommandButton.ICON_REPEAT_ALL to "Repeat all"
                 RepeatMode.ONE -> CommandButton.ICON_REPEAT_ONE to "Repeat one"

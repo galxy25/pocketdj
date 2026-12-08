@@ -521,6 +521,8 @@ class PlaybackService : MediaLibraryService() {
         override var shuffleEnabled: Boolean
             get() = c?.shuffleEnabled == true
             set(v) { c?.shuffleEnabled = v }
+        override val shuffleMode get() = c?.shuffleMode ?: com.levi.pocketdj.playback.shuffle.ShuffleMode.OFF
+        override fun cycleShuffleMode() { c?.cycleShuffleMode() }
         override fun skipNext() { c?.skipNext() }
         override fun skipNextRemote() { c?.skipNextRemote() }
         override fun skipPrevious() { c?.skipPrevious() }
@@ -564,6 +566,7 @@ class PlaybackService : MediaLibraryService() {
             runActive = run,
             repeat = DeferredControl.repeatMode,
             shuffle = DeferredControl.shuffleEnabled,
+            shuffleMode = DeferredControl.shuffleMode,
             hasRecTarget = target != null,
             verdict = np?.currentVerdict(),
         )
@@ -708,7 +711,7 @@ class PlaybackService : MediaLibraryService() {
                     val engine = SessionSwitchboard.shared.current?.engine ?: "exo"
                     val ok = DeferredControl.isRunning && engine == "exo"
                     if (ok) {
-                        if (isShuffle) DeferredControl.shuffleEnabled = !DeferredControl.shuffleEnabled
+                        if (isShuffle) DeferredControl.cycleShuffleMode()
                         // Effective mode in, so a pocket run (forced off) stays inert: the sequencer refuses the set.
                         else DeferredControl.repeatMode = MediaButtonPrefs.nextRepeat(DeferredControl.repeatMode)
                     }

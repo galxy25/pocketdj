@@ -76,6 +76,10 @@ fun UpNextList(
     // P2-POC-8: rows a live pocket re-plan actually swapped wear "Re-tuned ✦" for ~4 s after the latest swap.
     val retuned by remember { com.levi.pocketdj.di.AppGraph.get(ctx).pocketsGraph.runStore.retunedUids }
         .collectAsState()
+    // Smart Shuffle: sprinkled recommendations wear a badge and can be added to the run's origin (or removed with a dislike).
+    val smartDriver = remember { com.levi.pocketdj.di.AppGraph.get(ctx).playbackGraph.smartShuffle.driver }
+    val recOrigin = smartDriver.recOrigin()
+    val originName = sequencer.state.value.capturedContext?.contextName
 
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -145,6 +149,14 @@ fun UpNextList(
                             item.artist?.let {
                                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
+                            if (item.smartRec) {
+                                Text(
+                                    RECOMMENDED_LABEL,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.testTag("np-recommended"),
+                                )
+                            }
                             if (item.uid in retuned) {
                                 Text(
                                     RETUNED_LABEL,
@@ -161,7 +173,20 @@ fun UpNextList(
                                 DropdownMenuItem(text = { Text("Play now") }, onClick = { menu = false; sequencer.jumpToUpcoming(item.uid) })
                                 DropdownMenuItem(text = { Text("Play next") }, onClick = { menu = false; sequencer.moveUpcomingNext(item.uid) })
                                 DropdownMenuItem(text = { Text("Move to end") }, onClick = { menu = false; sequencer.moveUpcomingToEnd(item.uid) })
-                                DropdownMenuItem(text = { Text("Remove") }, onClick = { menu = false; sequencer.removeUpcoming(setOf(item.uid)) })
+                                if (item.smartRec && recOrigin != null) {
+                                    DropdownMenuItem(
+                                        text = { Text("Add to ${originName ?: "playlist"}") },
+                                        modifier = Modifier.testTag("np-rec-add"),
+                                        onClick = { menu = false; smartDriver.acceptRec(item.uid) },
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text("Remove") },
+                                    onClick = {
+                                        menu = false
+                                        if (item.smartRec) smartDriver.rejectRec(item.uid) else sequencer.removeUpcoming(setOf(item.uid))
+                                    },
+                                )
                                 DropdownMenuItem(text = { Text("Song detail") }, onClick = { menu = false; onSongDetail(item) })
                             }
                         }
@@ -199,6 +224,9 @@ fun UpNextEmptyHint(modifier: Modifier = Modifier) {
         )
     }
 }
+
+/** The Up Next badge on rows Smart Shuffle sprinkled in (iOS "Recommended" + sparkles). */
+const val RECOMMENDED_LABEL = "\u2728 Recommended"
 
 /** The Up Next badge on rows a live pocket re-plan swapped in (iOS "Re-tuned ✦"). */
 const val RETUNED_LABEL = "Re-tuned \u2726"

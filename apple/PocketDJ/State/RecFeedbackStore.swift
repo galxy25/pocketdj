@@ -515,8 +515,12 @@ final class RecFeedbackStore {
         rebuildIndex()
         revision &+= 1
         scheduleSave()
+        onVerdict?(songId, verdict)
         return d
     }
+
+    /// Smart Shuffle's signal tap: every locally recorded 👍 / 👎 (a cleared verdict is no signal).
+    @ObservationIgnored var onVerdict: ((String, Verdict) -> Void)?
 
     /// THE CONTROL'S ACTUAL BEHAVIOUR: tapping 👎 on an already-👎 row CLEARS it; tapping 👍 on a
     /// 👎 row flips it. One function, so the lock screen, the car and the tile cannot disagree

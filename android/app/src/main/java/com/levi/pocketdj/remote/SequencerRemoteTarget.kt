@@ -113,7 +113,7 @@ class SequencerRemoteTarget(
     }
 
     override fun setRepeatMode(mode: RepeatMode) { seq.applyingExternal { seq.setRepeatMode(mode) } }
-    override fun setShuffle(on: Boolean) { seq.applyingExternal { seq.setShuffle(on) } }
+    override fun setShuffle(on: Boolean) { seq.applyingExternal { seq.setShuffle(on, smartOK = false) } }
 
     override fun silenceForController() {
         seq.silenceForController()

@@ -21,6 +21,11 @@ interface SequencerControl {
     val hasRun: Boolean
     var repeatMode: RepeatMode
     var shuffleEnabled: Boolean
+    /** The three-state live shuffle (off / shuffle / smart); the boolean above is "any". */
+    val shuffleMode: com.levi.pocketdj.playback.shuffle.ShuffleMode
+        get() = com.levi.pocketdj.playback.shuffle.ShuffleMode.of(shuffleEnabled)
+    /** The media-button / Auto shuffle tap: off -> shuffle -> smart -> off. */
+    fun cycleShuffleMode() { shuffleEnabled = !shuffleEnabled }
     fun skipNext()
     /** A REMOTE controller's next (lock screen, headset, Auto): DJ Mode mixes it over the 5 s sweep (P2-DJ-9). */
     fun skipNextRemote() = skipNext()
@@ -45,6 +50,8 @@ class SetlistSequencerControl(private val seq: SetlistSequencer) : SequencerCont
     override var shuffleEnabled: Boolean
         get() = seq.state.value.shuffleEnabled
         set(v) = seq.setShuffle(v)
+    override val shuffleMode get() = seq.state.value.shuffleMode
+    override fun cycleShuffleMode() = seq.cycleShuffleMode()
     override fun skipNext() = seq.skipNext()
     override fun skipNextRemote() = seq.skipNext(fast = true)
     override fun skipPrevious() = seq.skipPrevious()

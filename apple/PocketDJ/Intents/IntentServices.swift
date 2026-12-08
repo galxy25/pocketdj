@@ -201,6 +201,11 @@ final class IntentServices {
     /// Returns the playlist's display name for the spoken dialog.
     @discardableResult
     func playPlaylist(id: String, shuffle: Bool) async throws -> String {
+        try await playPlaylist(id: id, shuffle: ShuffleMode(booleanLiteral: shuffle))
+    }
+
+    @discardableResult
+    func playPlaylist(id: String, shuffle: ShuffleMode) async throws -> String {
         try vetoDuringOnboarding()
         await ensureReady()
         guard let playlist = collections.playlist(id) else { throw PocketDJIntentError.playlistNotFound }
@@ -214,6 +219,11 @@ final class IntentServices {
     /// ▶/🔀 a pocket (DAG-resolved order). Returns the pocket's name for the dialog.
     @discardableResult
     func playPocket(id: String, shuffle: Bool) async throws -> String {
+        try await playPocket(id: id, shuffle: ShuffleMode(booleanLiteral: shuffle))
+    }
+
+    @discardableResult
+    func playPocket(id: String, shuffle: ShuffleMode) async throws -> String {
         try vetoDuringOnboarding()
         await ensureReady()
         guard let pocket = collections.pocket(id) else { throw PocketDJIntentError.pocketNotFound }
@@ -247,7 +257,7 @@ final class IntentServices {
         await ensureReady()
         guard let album = app.albumsById[id] else { throw PocketDJIntentError.songNotFound }
         guard let set = collections.playNow(songIds: album.trackList, name: album.name,
-                                            shuffle: shuffle, source: .album),
+                                            shuffle: ShuffleMode(booleanLiteral: shuffle), source: .album),
               !set.tracks.isEmpty else { throw PocketDJIntentError.emptyCollection(album.name) }
         startNowPlaying(set)
         return album.name
@@ -282,7 +292,14 @@ final class IntentServices {
     /// Without it every CarPlay / menu play of a source playlist recorded no origin at all, and
     /// the Pocket Wheel could not colour the very collections it exists to show.
     @discardableResult
-    func playSongIds(_ ids: [String], name: String, shuffle: Bool = false,
+    func playSongIds(_ ids: [String], name: String, shuffle: Bool,
+                     source: PlayHistoryStore.PlaySource, originId: String? = nil) async throws -> String {
+        try await playSongIds(ids, name: name, shuffle: ShuffleMode(booleanLiteral: shuffle),
+                              source: source, originId: originId)
+    }
+
+    @discardableResult
+    func playSongIds(_ ids: [String], name: String, shuffle: ShuffleMode = .off,
                      source: PlayHistoryStore.PlaySource, originId: String? = nil) async throws -> String {
         try vetoDuringOnboarding()
         await ensureReady()
@@ -313,7 +330,7 @@ final class IntentServices {
         }
         guard !ids.isEmpty else { return 0 }
         let name = names.isEmpty ? "Mix crates" : names.joined(separator: " + ")
-        guard let set = collections.playNow(songIds: ids, name: name, shuffle: shuffle, source: .mix),
+        guard let set = collections.playNow(songIds: ids, name: name, shuffle: ShuffleMode(booleanLiteral: shuffle), source: .mix),
               !set.tracks.isEmpty else { return 0 }
         // ONE audio owner after the hand-off (review MUST 1+2):
         //  • the downloader's start-on-landing arm must die — otherwise the first song that
@@ -335,7 +352,8 @@ final class IntentServices {
             .filter { $0.isText != true && !$0.songId.isEmpty }
             .map { SetlistPlayer.Item(id: $0.songId, title: $0.name, artist: $0.artist,
                                       lengthMs: $0.shownMs, variant: $0.songVariant) }
-        setlistPlayer.play(items, sourceSetlistId: nowPlayingSetlistId)
+        setlistPlayer.play(items, sourceSetlistId: nowPlayingSetlistId,
+                           shuffleMode: collections.nowPlayingShuffleMode)
     }
 
     // MARK: - Auto-mix

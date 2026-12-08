@@ -121,7 +121,7 @@ final class CarPlayModel {
 
     // MARK: - Play (all through the one unified sequencer)
 
-    func playPlaylist(id: String, shuffle: Bool = false) async {
+    func playPlaylist(id: String, shuffle: ShuffleMode = .off) async {
         if let sp = sourcePlaylist(id) {
             // The source playlist's id rides as the play's origin (Pocket Wheel colour / pockets
             // × collections) — this path used to record no origin at all.
@@ -131,7 +131,7 @@ final class CarPlayModel {
             try? await services.playPlaylist(id: id, shuffle: shuffle)
         }
     }
-    func playPocket(id: String, shuffle: Bool = false) async { try? await services.playPocket(id: id, shuffle: shuffle) }
+    func playPocket(id: String, shuffle: ShuffleMode = .off) async { try? await services.playPocket(id: id, shuffle: shuffle) }
     func playSong(id: String) async { try? await services.playSong(id: id) }
 
     // MARK: - Add-to (pocket / playlist)
@@ -260,6 +260,9 @@ final class CarPlayModel {
     /// Live shuffle of the running queue's upcoming tail.
     func isShuffleOn() -> Bool { services.setlistPlayer.shuffleEnabled }
     func toggleShuffle() { services.setlistPlayer.toggleShuffle() }
+    /// The three-state shuffle (off / shuffle / smart) the CarPlay button shows and cycles.
+    func shuffleMode() -> ShuffleMode { services.setlistPlayer.shuffleMode }
+    func cycleShuffle() { services.setlistPlayer.cycleShuffleMode() }
     /// Whole-session repeat mode (off / all / one).
     /// The mode playback obeys (a Pocket Wheel run forces it off), which is what the glyph shows.
     func repeatMode() -> RepeatMode { services.setlistPlayer.effectiveRepeatMode }
