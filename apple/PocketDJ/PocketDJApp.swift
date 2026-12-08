@@ -794,10 +794,12 @@ struct PocketDJApp: App {
         setlistPlayer.onAdvanceAway = { [weak skipTracker] id, pos, dur in
             skipTracker?.noteAdvanceAway(songId: id, positionMs: pos, durationMs: dur)
         }
-        setlistPlayer.onPositionSample = { [weak skipTracker, weak smartShuffle] id, pos, dur in
+        setlistPlayer.onPositionSample = { [weak skipTracker] id, pos, dur in
             skipTracker?.samplePosition(songId: id, positionMs: pos, durationMs: dur)
-            smartShuffle?.touch()   // music is playing — keep the listening session alive
         }
+        // Keep the listening session alive ONLY while audio is actually playing (the position ticker
+        // also runs while paused — touching there would defeat the 30-minute no-music reset).
+        setlistPlayer.onAudiblePlayTick = { [weak smartShuffle] in smartShuffle?.touch() }
         // Replays that record NOTHING (repeat-one, per-track repeat, duplicate row, same-song
         // play-now — the rip path's same-id dedupe fires no onPlay) still restart from 0:00:
         // re-zero the tracker's high-water mark or pass 1's peak shields every ⏭ in pass 2.
@@ -1939,11 +1941,12 @@ struct PocketDJApp: App {
             guard let app else { return nil }
             return SmartShuffleFacts(songs: app.songsById, albums: app.albumsById).track(songId: id)
         }
+        let smartPlayMemo = SmartPlayFactsMemo()
         smartShuffle.factsProvider = { @MainActor [weak app, weak playCounts, weak rips, weak burns, weak coordinator] in
             guard let app else { return SmartShuffleFacts() }
             var f = SmartShuffleFacts(songs: app.songsById, albums: app.albumsById)
             f.timbre = wheelFixture ? [:] : await TimbreCatalog.shared.vectors()
-            if let pc = playCounts { f.lastPlayedMs = pc.lastPlayedSnapshot(); f.plays = pc.snapshot(); f.skips = pc.skipCounts() }
+            if let pc = playCounts { smartPlayMemo.fill(&f, from: pc) }
             f.availability = CollectorsPuzzleEngine.AudioAvailability(
                 ripManifest: rips?.manifest ?? [:], burnedIds: burns?.readyBurnedIds ?? [],
                 canStreamAppleMusic: coordinator?.canStreamAppleMusic ?? false)

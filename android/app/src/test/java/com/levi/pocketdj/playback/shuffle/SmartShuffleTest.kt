@@ -62,15 +62,69 @@ class SmartShuffleTest {
         }
     }
 
+    /** Seeds the greedy pass alone used to miss (two of one artist / album jammed at the tail); the swap-repair keeps them clean. */
+    private val formerlyBadDiverse = listOf(87, 415, 676, 737, 859)
+    private val formerlyBadAlbum = listOf(688, 1072, 1249, 1281, 1498)
+    private val formerlyBadTight = listOf(38, 60, 145, 157, 252)
+
     @Test fun artistSpacingWindowHoldsOnDiverseSet() {
         val up = diverse()
-        for (seed in 1..20) {
+        for (seed in (1..150) + formerlyBadDiverse) {
             val out = SmartShuffle.order(input(up, seed = seed.toULong()))
             val by = up.associate { it.uid to it.artistKeys[0] }
             val seq = out.order.map { by.getValue(it) }
             var violations = 0
             for (i in seq.indices) for (d in 1 until 4) if (i - d >= 0 && seq[i - d] == seq[i]) violations++
             assertEquals("seed $seed", 0, violations)
+        }
+    }
+
+    @Test fun tightArtistSetStaysSpacedAcrossManySeeds() {
+        // 8 artists x 5 songs, spacing 4: feasible, and tight at the tail.
+        val up = (0 until 40).map { track(it, artist = "a${it % 8}") }
+        for (seed in (1..150) + formerlyBadTight) {
+            val out = SmartShuffle.order(input(up, seed = seed.toULong()))
+            val by = up.associate { it.uid to it.artistKeys[0] }
+            val seq = out.order.map { by.getValue(it) }
+            for (i in seq.indices) for (d in 1 until 4) if (i - d >= 0) assertNotEquals("seed $seed slot $i", seq[i - d], seq[i])
+        }
+    }
+
+    @Test fun albumSpacingWiderThanArtistSpacingHoldsAcrossTheSeam() {
+        // albumSpacing 4 (5-slot album distance) with artistSpacing 2: the album window reaches PAST the artist context.
+        val cfg = SmartShuffle.Config(artistSpacing = 2, albumSpacing = 4)
+        val up = (0 until 40).map { track(it, artist = "x$it", album = "alb${it % 10}") }
+        val ctx = (0 until 4).map { track(900 + it, artist = "c$it", album = "alb${7 + it % 3}") }
+        for (seed in 1..40) {
+            val out = SmartShuffle.order(input(up, seed = seed.toULong(), context = ctx, config = cfg))
+            val by = up.associate { it.uid to it.albumId!! }
+            val seq = ctx.map { it.albumId!! } + out.order.map { by.getValue(it) }
+            for (i in ctx.size until seq.size) for (d in 1..4) if (i - d >= 0) assertNotEquals("seed $seed slot $i", seq[i - d], seq[i])
+        }
+    }
+
+    @Test fun rightContextRowsAreHonouredAtTheWindowEnd() {
+        val up = (0 until 30).map { track(it, artist = "a$it") }
+        val after = listOf(track(900, artist = "a5"), track(901, artist = "a6"), track(902, artist = "a7"))
+        for (seed in 1..60) {
+            val out = SmartShuffle.order(SmartShuffle.Input(emptyList(), up, emptyList(), null, SmartShuffle.Config(), now, seed.toULong(), after))
+            val by = up.associate { it.uid to it.artistKeys[0] }
+            val seq = out.order.map { by.getValue(it) }
+            for (k in after.indices) for (i in seq.indices) {
+                if ((seq.size - 1 - i) + k + 1 < 4) assertNotEquals("seed $seed: planned row $i vs after[$k]", seq[i], after[k].artistKeys[0])
+            }
+        }
+    }
+
+    @Test fun repairNeverMovesFixedRows() {
+        val up = (0 until 24).map { track(it, artist = "a${it % 12}") }.toMutableList()
+        up[4] = up[4].copy(fixed = true)
+        for (seed in 1..80) {
+            val out = SmartShuffle.order(input(up, seed = seed.toULong()))
+            assertEquals(up[4].uid, out.order[4])
+            val by = up.associate { it.uid to it.artistKeys[0] }
+            val seq = out.order.map { by.getValue(it) }
+            for (i in seq.indices) for (d in 1 until 4) if (i - d >= 0) assertNotEquals("seed $seed slot $i", seq[i - d], seq[i])
         }
     }
 
@@ -86,7 +140,7 @@ class SmartShuffleTest {
 
     @Test fun albumSpacingHolds() {
         val up = (0 until 60).map { track(it, artist = "x$it", album = "alb${it % 10}") }
-        for (seed in 1..20) {
+        for (seed in (1..150) + formerlyBadAlbum) {
             val out = SmartShuffle.order(input(up, seed = seed.toULong()))
             val by = up.associate { it.uid to it.albumId!! }
             val seq = out.order.map { by.getValue(it) }
@@ -205,6 +259,69 @@ class SmartShuffleTest {
     }
 
     // ---- fixed rows ----------------------------------------------------------------------------------------------
+
+    // ---- recs already in the queue ---------------------------------------------------------------------------------
+
+    private fun queued(rec: SmartShuffle.Track, at: Int, rows: List<SmartShuffle.Track>): List<SmartShuffle.Track> =
+        rows.toMutableList().also { it.add(at, rec.copy(isRec = true)) }
+
+    @Test fun aQueuedRecKeepsItsSlotOnEveryReplan() {
+        // A rec three rows in must NOT be sent back behind a fresh lead-in by a re-plan.
+        val src = (0 until 40).map { track(it, artist = "a$it") }
+        val rec = track(500, artist = "recA")
+        for (at in listOf(0, 1, 2, 3, 6, 11)) for (seed in 1..25) {
+            val up = queued(rec, at, src)
+            val out = SmartShuffle.order(input(up, recs = recPool(10), seed = seed.toULong()))
+            assertEquals("rec at $at seed $seed", at, out.order.indexOf(up[at].uid))
+            assertTrue(out.insertedRecs.isEmpty())
+        }
+    }
+
+    @Test fun aQueuedRecIsNeverDroppedForWantOfASeat() {
+        val src = (0 until 3).map { track(it, artist = "a$it") }
+        var up = queued(track(500, artist = "recA"), 1, src)
+        val out = SmartShuffle.order(input(up, seed = 4uL))
+        assertTrue(out.droppedRecs.isEmpty())
+        assertEquals(4, out.order.size)
+        assertEquals(up[1].uid, out.order[1])
+        up = queued(track(501, artist = "recB"), 3, src)
+        val out2 = SmartShuffle.order(input(up, seed = 4uL))
+        assertTrue(out2.droppedRecs.isEmpty())
+        assertEquals(up[3].uid, out2.order.last())
+    }
+
+    @Test fun aQueuedRecSlidesOffASameArtistNeighbourButIsKept() {
+        val src = (0 until 30).map { track(it, artist = "a${it % 15}") }
+        val rec = track(500, artist = "a1")
+        for (seed in 1..40) {
+            val up = queued(rec, 3, src)
+            val out = SmartShuffle.order(input(up, seed = seed.toULong()))
+            val at = out.order.indexOf(up[3].uid)
+            assertTrue("seed $seed rec at $at", at in 3..6)
+            assertTrue(out.droppedRecs.isEmpty())
+        }
+    }
+
+    @Test fun sprinkledRecNeverSitsBesideItsOwnArtistOrAlbumInTheSource() {
+        val src = (0 until 60).map { track(it, artist = "a${it % 30}", album = "alb${it % 20}") }
+        val pool = (0 until 20).map { track(1000 + it, artist = "a$it", album = "alb${it % 20}") }
+        for (seed in 1..40) {
+            val out = SmartShuffle.order(input(src, recs = pool, seed = seed.toULong()))
+            val all = (src + pool).associateBy { it.uid }
+            val seq = out.order.map { all.getValue(it) }
+            val recs = out.insertedRecs.toSet()
+            assertTrue(recs.isNotEmpty())
+            for ((i, t) in seq.withIndex()) {
+                if (t.uid !in recs) continue
+                for (d in 1..3) for (j in listOf(i - d, i + d)) if (j in seq.indices) {
+                    assertFalse("seed $seed artist @$i/$j", t.artistKeys.any { it in seq[j].artistKeys })
+                }
+                for (d in 1..2) for (j in listOf(i - d, i + d)) if (j in seq.indices) {
+                    assertNotEquals("seed $seed album @$i/$j", t.albumId, seq[j].albumId)
+                }
+            }
+        }
+    }
 
     @Test fun fixedRowsKeepTheirSlots() {
         val up = diverse().take(40).toMutableList()

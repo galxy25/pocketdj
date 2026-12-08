@@ -54,15 +54,76 @@ final class SmartShuffleTests: XCTestCase {
         }
     }
 
+    /// Seeds the greedy pass alone used to miss (two of one artist / album jammed at the tail), found by
+    /// sweeping 1...3000; the swap-repair pass must keep them clean.
+    private static let formerlyBadDiverse: [UInt64] = [87, 415, 676, 737, 859]
+    private static let formerlyBadAlbum: [UInt64] = [688, 1072, 1249, 1281, 1498]
+    private static let formerlyBadTight: [UInt64] = [38, 60, 145, 157, 252]
+
     func testArtistSpacingWindowHoldsOnDiverseSet() {
         let up = diverse()
-        for seed in UInt64(1)...20 {
+        for seed in Array(1...150) .map(UInt64.init) + Self.formerlyBadDiverse {
             let out = SmartShuffle.order(input(up, seed: seed))
             let by = Dictionary(uniqueKeysWithValues: up.map { ($0.uid, $0.artistKeys[0]) })
             let seq = out.order.map { by[$0]! }
             var violations = 0
             for i in 0..<seq.count { for d in 1..<4 where i - d >= 0 && seq[i - d] == seq[i] { violations += 1 } }
             XCTAssertEqual(violations, 0, "seed \(seed)")
+        }
+    }
+
+    func testTightArtistSetStaysSpacedAcrossManySeeds() {
+        // 8 artists x 5 songs, spacing 4: feasible, and tight at the tail.
+        let up = (0..<40).map { track($0, artist: "a\($0 % 8)") }
+        for seed in Array(1...150).map(UInt64.init) + Self.formerlyBadTight {
+            let out = SmartShuffle.order(input(up, seed: seed))
+            let by = Dictionary(uniqueKeysWithValues: up.map { ($0.uid, $0.artistKeys[0]) })
+            let seq = out.order.map { by[$0]! }
+            for i in 0..<seq.count { for d in 1..<4 where i - d >= 0 { XCTAssertNotEqual(seq[i - d], seq[i], "seed \(seed) slot \(i)") } }
+        }
+    }
+
+    func testAlbumSpacingWiderThanArtistSpacingHoldsAcrossTheSeam() {
+        // albumSpacing 4 (5-slot album distance) with artistSpacing 2: the album window reaches PAST the
+        // artist context, so the planner needs the last 4 played rows, not 1.
+        var cfg = SmartShuffle.Config(); cfg.artistSpacing = 2; cfg.albumSpacing = 4
+        let up = (0..<40).map { track($0, artist: "x\($0)", album: "alb\($0 % 10)") }
+        let ctx = (0..<4).map { track(900 + $0, artist: "c\($0)", album: "alb\(7 + $0 % 3)") }   // alb7 alb8 alb9 alb7
+        for seed in UInt64(1)...40 {
+            let out = SmartShuffle.order(input(up, seed: seed, context: ctx, config: cfg))
+            let by = Dictionary(uniqueKeysWithValues: up.map { ($0.uid, $0.albumId!) })
+            let seq = ctx.map { $0.albumId! } + out.order.map { by[$0]! }
+            for i in ctx.count..<seq.count { for d in 1...4 where i - d >= 0 { XCTAssertNotEqual(seq[i - d], seq[i], "seed \(seed) slot \(i)") } }
+        }
+    }
+
+    func testRightContextRowsAreHonouredAtTheWindowEnd() {
+        // The rows AFTER the planned window (the 500-row skip window ends mid-queue) are read-only
+        // neighbours: the last planned rows may not share an artist with them.
+        let up = (0..<30).map { track($0, artist: "a\($0)") }
+        let after = [track(900, artist: "a5"), track(901, artist: "a6"), track(902, artist: "a7")]
+        for seed in UInt64(1)...60 {
+            let out = SmartShuffle.order(SmartShuffle.Input(upcoming: up, after: after, config: .init(), nowMs: Self.now, seed: seed))
+            let by = Dictionary(uniqueKeysWithValues: up.map { ($0.uid, $0.artistKeys[0]) })
+            let seq = out.order.map { by[$0]! }
+            for k in 0..<after.count {
+                for i in 0..<seq.count where (seq.count - 1 - i) + k + 1 < 4 {
+                    XCTAssertNotEqual(seq[i], after[k].artistKeys[0], "seed \(seed): planned row \(i) vs after[\(k)]")
+                }
+            }
+        }
+    }
+
+    func testRepairNeverMovesFixedRowsOrContext() {
+        // A fixed slot row shares an artist with its free neighbours: the free rows must dodge it.
+        var up = (0..<24).map { track($0, artist: "a\($0 % 12)") }
+        up[4].fixed = true                       // artist a4 pinned at slot 4
+        for seed in UInt64(1)...80 {
+            let out = SmartShuffle.order(input(up, seed: seed))
+            XCTAssertEqual(out.order[4], up[4].uid)
+            let by = Dictionary(uniqueKeysWithValues: up.map { ($0.uid, $0.artistKeys[0]) })
+            let seq = out.order.map { by[$0]! }
+            for i in 0..<seq.count { for d in 1..<4 where i - d >= 0 { XCTAssertNotEqual(seq[i - d], seq[i], "seed \(seed) slot \(i)") } }
         }
     }
 
@@ -80,7 +141,7 @@ final class SmartShuffleTests: XCTestCase {
     func testAlbumSpacingHolds() {
         // 10 albums x 6 songs, every song its own artist, so only the album rule binds.
         let up = (0..<60).map { track($0, artist: "x\($0)", album: "alb\($0 % 10)") }
-        for seed in UInt64(1)...20 {
+        for seed in Array(1...150).map(UInt64.init) + Self.formerlyBadAlbum {
             let out = SmartShuffle.order(input(up, seed: seed))
             let by = Dictionary(uniqueKeysWithValues: up.map { ($0.uid, $0.albumId!) })
             let seq = out.order.map { by[$0]! }
@@ -205,6 +266,83 @@ final class SmartShuffleTests: XCTestCase {
         XCTAssertEqual(out.droppedRecs, [r.uid])
         XCTAssertFalse(out.order.contains(r.uid))
         XCTAssertEqual(Set(out.order), Set(up.dropFirst(0).filter { !$0.isRec }.map(\.uid)))
+    }
+
+    // MARK: Recs already in the queue
+
+    private func queued(_ rec: T, at i: Int, in rows: [T]) -> [T] {
+        var up = rows; var r = rec; r.isRec = true; up.insert(r, at: i); return up
+    }
+
+    func testAQueuedRecKeepsItsSlotOnEveryReplan() {
+        // A rec three rows in must NOT be sent back behind a fresh lead-in by a re-plan — the
+        // skip/listen re-plan after every song used to move it one row later each time, so it never played.
+        let src = (0..<40).map { track($0, artist: "a\($0)") }
+        let rec = track(500, artist: "recA")
+        for at in [0, 1, 2, 3, 6, 11] {
+            for seed in UInt64(1)...25 {
+                let out = SmartShuffle.order(input(queued(rec, at: at, in: src), recs: recPool(10), seed: seed))
+                XCTAssertEqual(out.order.firstIndex(of: queued(rec, at: at, in: src)[at].uid) ?? -1, at,
+                               "rec at \(at) seed \(seed)")
+                XCTAssertTrue(out.insertedRecs.isEmpty)
+            }
+        }
+    }
+
+    func testAQueuedRecIsNeverDroppedForWantOfASeat() {
+        // Few source rows remain after the rec: it keeps its seat (it used to land in droppedRecs).
+        let src = (0..<3).map { track($0, artist: "a\($0)") }
+        var up = queued(track(500, artist: "recA"), at: 1, in: src)
+        let out = SmartShuffle.order(input(up, seed: 4))
+        XCTAssertTrue(out.droppedRecs.isEmpty)
+        XCTAssertEqual(out.order.count, 4)
+        XCTAssertEqual(out.order[1], up[1].uid)
+        // …even at the very end of the window.
+        up = queued(track(501, artist: "recB"), at: 3, in: src)
+        let out2 = SmartShuffle.order(input(up, seed: 4))
+        XCTAssertTrue(out2.droppedRecs.isEmpty)
+        XCTAssertEqual(out2.order.last, up[3].uid)
+    }
+
+    func testAQueuedRecSlidesOffASameArtistNeighbourButIsKept() {
+        // The rec's artist is "a1": whichever source row lands at its slot's neighbours, a clash
+        // slides it at most a few rows later — never drops it, never moves it earlier.
+        let src = (0..<30).map { track($0, artist: "a\($0 % 15)") }
+        let rec = track(500, artist: "a1")
+        for seed in UInt64(1)...40 {
+            let up = queued(rec, at: 3, in: src)
+            let out = SmartShuffle.order(input(up, seed: seed))
+            let at = out.order.firstIndex(of: up[3].uid)!
+            XCTAssertTrue((3...6).contains(at), "seed \(seed) rec at \(at)")
+            XCTAssertTrue(out.droppedRecs.isEmpty)
+        }
+    }
+
+    func testSprinkledRecNeverSitsBesideItsOwnArtistOrAlbumInTheSource() {
+        // Recs by artists / albums that are ALSO in the source (a playlist's For You crate does
+        // this): none may land within the spacing window of a same-artist / same-album source row,
+        // before OR after it.
+        let src = (0..<60).map { track($0, artist: "a\($0 % 30)", album: "alb\($0 % 20)") }
+        let pool = (0..<20).map { track(1000 + $0, artist: "a\($0)", album: "alb\($0 % 20)") }
+        for seed in UInt64(1)...40 {
+            let out = SmartShuffle.order(input(src, recs: pool, seed: seed))
+            let all = Dictionary(uniqueKeysWithValues: (src + pool).map { ($0.uid, $0) })
+            let seq = out.order.map { all[$0]! }
+            let recs = Set(out.insertedRecs)
+            XCTAssertFalse(recs.isEmpty)
+            for (i, t) in seq.enumerated() where recs.contains(t.uid) {
+                for d in 1...3 {
+                    for j in [i - d, i + d] where seq.indices.contains(j) {
+                        XCTAssertFalse(t.artistKeys.contains(where: seq[j].artistKeys.contains), "seed \(seed) artist @\(i)/\(j)")
+                    }
+                }
+                for d in 1...2 {
+                    for j in [i - d, i + d] where seq.indices.contains(j) {
+                        XCTAssertNotEqual(t.albumId, seq[j].albumId, "seed \(seed) album @\(i)/\(j)")
+                    }
+                }
+            }
+        }
     }
 
     // MARK: Fixed rows

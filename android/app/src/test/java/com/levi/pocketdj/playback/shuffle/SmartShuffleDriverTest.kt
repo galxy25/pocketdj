@@ -47,10 +47,11 @@ class SmartShuffleDriverTest {
         (0 until 36).associate { "sng_$it" to song("sng_$it", "Artist ${it % 6}", 100.0 + (it % 6) * 8) } +
             (100 until 112).associate { "sng_$it" to song("sng_$it", "Rec $it", 120.0) }
 
-    private fun controller(songs: Map<String, IndexSong>, clock: () -> Double = { now }) =
+    private fun controller(songs: Map<String, IndexSong>, clock: () -> Double = { now }, factsDelayMs: Long = 0) =
         SmartShuffleController(clock = clock, computeContext = Dispatchers.Unconfined).also { c ->
             val facts = SmartShuffleFacts(songs = songs, availability = InThePocketAudio(ripIds = songs.keys))
-            c.factsProvider = { facts }
+            // A parked facts read keeps a plan "running" so a test can interleave with it (virtual time).
+            c.factsProvider = { if (factsDelayMs > 0) kotlinx.coroutines.delay(factsDelayMs); facts }
             c.trackLookup = { facts.track(songId = it) }
         }
 
@@ -61,7 +62,8 @@ class SmartShuffleDriverTest {
         var applyRefusals = 0
         override fun state(): SequencerState = h.seq.state.value
         override fun settings() = settings
-        override fun rowFixed(index: Int, item: QueueItem) = index in fixedIdx
+        // The real host's protections include the listener's held next-up pick.
+        override fun rowFixed(index: Int, item: QueueItem) = index in fixedIdx || (item.djUserNext && index == state().index + 1)
         override fun names(songId: String) = "Title $songId" to "Artist of $songId"
         override fun applyOrder(lo: Int, expected: List<String>, order: List<String>, fixed: List<Boolean>, inserted: Map<String, QueueItem>, dropped: Set<String>): Long? {
             if (applyRefusals > 0) { applyRefusals--; return null }
@@ -77,9 +79,9 @@ class SmartShuffleDriverTest {
         }
     }
 
-    private fun TestScope.rig(songs: Map<String, IndexSong> = catalog(), clock: () -> Double = { now }): Rig {
+    private fun TestScope.rig(songs: Map<String, IndexSong> = catalog(), clock: () -> Double = { now }, factsDelayMs: Long = 0): Rig {
         val h = SequencerHarness(this, backgroundScope, songs.keys)
-        return Rig(h, controller(songs, clock), backgroundScope)
+        return Rig(h, controller(songs, clock, factsDelayMs), backgroundScope)
     }
 
     private val ids36 = (0 until 36).map { "sng_$it" }
@@ -161,21 +163,26 @@ class SmartShuffleDriverTest {
     @Test fun replanNeverMovesPlayedOrCurrentRows_keepsEveryRow_andPushesTheSkippedArtistLater() = runTest {
         val r = rig(); r.start(origin = null)
         r.h.seq.setShuffleMode(ShuffleMode.SMART); r.h.settle()
+        fun mean(q: List<QueueItem>, artist: Int): Double {
+            val idx = q.drop(6).withIndex().filter { (it.value.id.removePrefix("sng_").toInt() % 6) == artist }.map { it.index.toDouble() }
+            return idx.sum() / idx.size
+        }
+        // A baseline plan with NO signal (same session seed + salt as the next one)...
+        r.driver.replanNow("skip")
+        assertEquals("skip", r.driver.lastAppliedReason)
         val before = r.h.q()
-        // A fast skip of an Artist 1 song, then a re-plan.
+        val baseline = mean(before, 1)
+        val n0 = r.driver.replanCount
+        // ...then a fast skip of an Artist 1 song and a re-plan: the plan MUST land and Artist 1 sinks.
         r.c.noteOutcome("sng_1", 0.05, true)
         r.driver.replanNow("skip")
+        assertEquals("the skip re-plan actually landed", n0 + 1, r.driver.replanCount)
         val after = r.h.q()
         assertEquals("played + current never move", before.take(6).map { it.uid }, after.take(6).map { it.uid })
         assertEquals("every source row exactly once", before.map { it.uid }.toSet(), after.map { it.uid }.toSet())
         assertEquals(before.size, after.size)
         assertEquals(5, r.h.index)
-        fun mean(q: List<QueueItem>, artist: Int): Double {
-            val idx = q.drop(6).withIndex().filter { (it.value.id.removePrefix("sng_").toInt() % 6) == artist }.map { it.index.toDouble() }
-            return idx.sum() / idx.size
-        }
-        assertTrue(mean(after, 1) > mean(after, 4) - 0.0001)
-        assertTrue(r.driver.replanCount >= 1)
+        assertTrue("the skipped artist moved later than the no-signal plan", mean(after, 1) > baseline)
     }
 
     @Test fun fixedRowsKeepTheirSlot_inTheLivePlan() = runTest {
@@ -443,5 +450,78 @@ class SmartShuffleDriverTest {
         assertFalse(SmartShuffleDriver.recSource(PlayContext.SOURCE_ALBUM))
         assertFalse(SmartShuffleDriver.recSource(PlayContext.SOURCE_ARTIST))
         assertFalse(SmartShuffleDriver.recSource(null))
+    }
+
+    // ---- review fixes: in-flight full plans, stale plans, skip-back, wrap, run history ----------------------------------
+
+    @Test fun aRunningFullPlanIsNotDowngradedByASkipOutcome() = runTest {
+        val r = rig(factsDelayMs = 300); r.start(origin = null)
+        r.h.seq.setShuffleMode(ShuffleMode.SMART)   // schedules the FULL "mode" plan, debounce 0
+        runCurrent(); advanceTimeBy(100)             // the plan is now RUNNING (parked in facts)
+        r.driver.scheduleReplan("listen", debounceMs = 10)   // an outcome lands mid-plan
+        advanceTimeBy(3_000); runCurrent()
+        assertTrue(r.driver.replanCount >= 1)
+        assertEquals("the outcome carried the full reason forward", "mode", r.driver.lastAppliedReason)
+    }
+
+    @Test fun aPendingFullPlanIsStillNotDowngraded() = runTest {
+        val r = rig(); r.start(origin = null)
+        r.h.seq.setShuffleMode(ShuffleMode.SMART); r.h.settle()
+        val n0 = r.driver.replanCount
+        r.driver.scheduleReplan("wrap", debounceMs = 200)
+        r.driver.scheduleReplan("skip", debounceMs = 10)
+        advanceTimeBy(1_000); runCurrent()
+        assertEquals(n0 + 1, r.driver.replanCount)
+        assertEquals("wrap", r.driver.lastAppliedReason)
+    }
+
+    @Test fun aStalePlanNeverWritesOverTheRowThatPlaysNow() = runTest {
+        val r = rig(factsDelayMs = 300); r.start(origin = null)
+        r.h.seq.setShuffleMode(ShuffleMode.SMART); runCurrent(); advanceTimeBy(400); runCurrent()
+        val plan = launch { r.driver.replanNow("skip") }
+        runCurrent(); advanceTimeBy(100)             // planning (parked in facts)
+        r.h.seq.skipNext(); r.h.settle(); r.h.seq.skipNext(); r.h.settle()   // the cursor moves with NO outcome to cancel it
+        val idx = r.h.index
+        assertTrue(idx >= 7)
+        val played = r.h.q().take(idx + 1).map { it.uid }
+        val n0 = r.driver.replanCount
+        advanceTimeBy(250); runCurrent()
+        plan.join()
+        assertEquals("the plan was dropped, not applied over played / playing rows", played, r.h.q().take(idx + 1).map { it.uid })
+        assertEquals("a dropped plan is not counted", n0, r.driver.replanCount)
+    }
+
+    @Test fun goingBackHoldsTheSongYouLeftAsNextAcrossAReplan() = runTest {
+        val r = rig(); r.start(origin = null)
+        r.h.seq.setShuffleMode(ShuffleMode.SMART); r.h.settle()
+        r.h.seq.skipNext(); r.h.settle()
+        val b = r.h.q()[r.h.index].uid
+        r.h.seq.skipPrevious(); r.h.settle()
+        assertEquals(5, r.h.index)
+        assertEquals("the song you went back from is next", b, r.h.q()[6].uid)
+        assertTrue("and it is HELD there", r.h.q()[6].djUserNext)
+        r.driver.replanNow("listen")
+        assertEquals("the per-track re-plan leaves it next", b, r.h.q()[6].uid)
+    }
+
+    @Test fun wrapDropsPlayedRecsEvenWhenSmartIsOffNow() = runTest {
+        val r = rig(); r.start(ids = ids36.take(6), startIndex = 0, origin = null)
+        r.h.seq.setRepeatMode(RepeatMode.ALL)
+        r.h.seq.appendToQueue(listOf(QueueItem("sng_100", "Rec", smartRec = true)))
+        assertEquals(ShuffleMode.OFF, r.h.seq.state.value.shuffleMode)
+        repeat(7) { r.h.seq.skipNext(); r.h.settle() }   // 6 rows + the rec
+        assertEquals("wrapped to the top", 0, r.h.index)
+        assertTrue("played recs never replay as source rows", r.h.q().none { it.smartRec })
+        assertEquals(6, r.h.q().size)
+    }
+
+    @Test fun recsNeverRepeatARowThatAlreadyPlayedThisRun() = runTest {
+        val r = rig(); r.start(startIndex = 12)
+        // The origin crate offers 12 songs that are ALREADY in this run (sng_0..11, mostly played) + fresh ones.
+        r.c.recIdsProvider = { (0 until 12).map { "sng_$it" } + (100 until 110).map { "sng_$it" } }
+        r.h.seq.setShuffleMode(ShuffleMode.SMART); r.h.settle()
+        val recs = r.h.q().filter { it.smartRec }
+        assertTrue("recs were sprinkled", recs.isNotEmpty())
+        assertTrue("no rec repeats a source row of this run: ${recs.map { it.id }}", recs.all { it.id.removePrefix("sng_").toInt() >= 100 })
     }
 }

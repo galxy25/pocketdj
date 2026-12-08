@@ -8,6 +8,8 @@ struct SmartShuffleFacts: Sendable {
     var albums: [String: IndexAlbum] = [:]
     var timbre: [String: SimilarityFamilies.TimbreVector] = [:]
     var lastPlayedMs: [String: Double] = [:]
+    /// Songs played in THIS app (small); the effective last-played is the later of the two maps.
+    var lastPlayedLocalMs: [String: Double] = [:]
     var plays: [String: Int] = [:]
     var skips: [String: Int] = [:]
     var availability = CollectorsPuzzleEngine.AudioAvailability()
@@ -16,7 +18,12 @@ struct SmartShuffleFacts: Sendable {
     func track(uid: UUID = UUID(), songId: String, isRec: Bool = false, fixed: Bool = false) -> SmartShuffle.Track {
         let base = SongVariant.baseId(songId)
         var t = SmartShuffle.Track(uid: uid, songId: base, isRec: isRec, fixed: fixed)
-        t.lastPlayedMs = lastPlayedMs[base]
+        switch (lastPlayedMs[base], lastPlayedLocalMs[base]) {
+        case let (a?, b?): t.lastPlayedMs = max(a, b)
+        case let (a?, nil): t.lastPlayedMs = a
+        case let (nil, b?): t.lastPlayedMs = b
+        case (nil, nil): t.lastPlayedMs = nil
+        }
         t.plays = plays[base] ?? 0
         t.skips = skips[base] ?? 0
         t.timbre = timbre[base]
@@ -40,6 +47,31 @@ struct SmartShuffleFacts: Sendable {
         guard let s = songs[id] else { return false }
         if availability.ripManifest[id] != nil || availability.burnedIds.contains(id) { return true }
         return availability.canStreamAppleMusic && s.appleMusicId != nil
+    }
+}
+
+/// The play-history maps a plan reads, built so a plan never pays a ~56k-entry dictionary build on
+/// the main actor: the Apple Music baseline's last-played map (the big one) is memoized on the
+/// BASELINE's own revision (it moves only on an Apple Music capture, not on every play), the local
+/// last-played / skip maps are small (songs played in this app) and ride separately, and play
+/// counts come from `PlayCountService.snapshot()` (already memoized per revision for the badges).
+@MainActor
+final class SmartPlayFactsMemo {
+    private var baselineRevision: Int?
+    private var baselineLastPlayed: [String: Double] = [:]
+    /// How many times the baseline map was actually rebuilt (tests).
+    private(set) var baselineRebuilds = 0
+
+    func fill(_ facts: inout SmartShuffleFacts, from pc: PlayCountService) {
+        if baselineRevision != pc.baseline.revision {
+            baselineLastPlayed = pc.baseline.lastPlayedSnapshot()
+            baselineRevision = pc.baseline.revision
+            baselineRebuilds += 1
+        }
+        facts.lastPlayedMs = baselineLastPlayed
+        facts.lastPlayedLocalMs = pc.localLastPlayedSnapshot()
+        facts.plays = pc.snapshot()
+        facts.skips = pc.skipCounts()
     }
 }
 
@@ -156,24 +188,28 @@ final class SmartShuffleController {
     /// Build the pure input off the main actor from `context` (last played rows + current, oldest
     /// first) and `upcoming`. `allowRecs` turns the sprinkle candidates on (caller already
     /// checked the setting and the source kind); `salt` varies the jitter per run / wrap.
-    func makeInput(context: [Row], upcoming: [Row], allowRecs: Bool, originId: String?,
-                   config: SmartShuffle.Config, salt: UInt64 = 0) async -> SmartShuffle.Input {
+    /// `after` = the first rows past the window (read-only right context). `runSongIds` = every row
+    /// of the run (played ones too): a recommendation never repeats one of them.
+    func makeInput(context: [Row], upcoming: [Row], after: [Row] = [], allowRecs: Bool, originId: String?,
+                   runSongIds: [String] = [], config: SmartShuffle.Config, salt: UInt64 = 0) async -> SmartShuffle.Input {
         let s = ensureSession()
         let now = clock()
         let facts = await factsProvider?() ?? SmartShuffleFacts()
         let recIds = allowRecs ? (recIdsProvider?(originId) ?? []) : []
-        let exclude = Set((context + upcoming).map { SongVariant.baseId($0.songId) })
         let signals: SmartShuffleSession? = s.events.isEmpty ? nil : s
         let seed = s.seed &+ salt
         return await Task.detached(priority: .userInitiated) {
             let ctx = context.map { facts.track(uid: $0.uid, songId: $0.songId, isRec: $0.isRec) }
             let up = upcoming.map { facts.track(uid: $0.uid, songId: $0.songId, isRec: $0.isRec, fixed: $0.fixed) }
+            let aft = after.map { facts.track(uid: $0.uid, songId: $0.songId, isRec: $0.isRec) }
+            var exclude = Set((context + upcoming + after).map { SongVariant.baseId($0.songId) })
+            for id in runSongIds { exclude.insert(SongVariant.baseId(id)) }
             var recs: [SmartShuffle.Track] = []
             for id in recIds where !exclude.contains(id) && facts.isPlayable(id) {
                 recs.append(facts.track(songId: id, isRec: true))
                 if recs.count >= 120 { break }
             }
-            return SmartShuffle.Input(context: ctx, upcoming: up, recs: recs, signals: signals,
+            return SmartShuffle.Input(context: ctx, upcoming: up, after: aft, recs: recs, signals: signals,
                                       config: config, nowMs: now, seed: seed)
         }.value
     }

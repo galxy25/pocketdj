@@ -78,6 +78,9 @@ enum SmartShuffle {
         /// The last `artistSpacing - 1` PLAYED rows + the current one (oldest first). Read-only.
         var context: [Track]
         var upcoming: [Track]
+        /// The first rows AFTER the planned window (read-only), so the last planned rows are
+        /// spacing-checked against what follows them. Empty when the window ends the queue.
+        var after: [Track]
         /// Recommendation candidates (best first). Empty ⇒ no sprinkle.
         var recs: [Track]
         var signals: SmartShuffleSession?
@@ -85,9 +88,9 @@ enum SmartShuffle {
         var nowMs: Double
         var seed: UInt64
 
-        init(context: [Track] = [], upcoming: [Track], recs: [Track] = [], signals: SmartShuffleSession? = nil,
-             config: Config = Config(), nowMs: Double, seed: UInt64) {
-            self.context = context; self.upcoming = upcoming; self.recs = recs; self.signals = signals
+        init(context: [Track] = [], upcoming: [Track], after: [Track] = [], recs: [Track] = [],
+             signals: SmartShuffleSession? = nil, config: Config = Config(), nowMs: Double, seed: UInt64) {
+            self.context = context; self.upcoming = upcoming; self.after = after; self.recs = recs; self.signals = signals
             self.config = config; self.nowMs = nowMs; self.seed = seed
         }
     }
@@ -188,7 +191,10 @@ enum SmartShuffle {
         // Rows before the last fixed one keep their slot count: a free rec in that zone is
         // pinned too (only recs AFTER it may be dropped / re-seated).
         let lastFixed = up.lastIndex(where: \.fixed) ?? -1
-        var keptRecs: [Track] = []
+        // A rec that is already in the queue keeps its place: `srcBefore` = how many source rows
+        // precede it (a re-plan never pushes it back behind a lead-in).
+        var keptRecs: [(t: Track, srcBefore: Int)] = []
+        var removedBefore = 0
         var dropped: [UUID] = []
         var slotRows: [Track?] = Array(repeating: nil, count: max(0, lastFixed + 1))   // fixed rows at their slot
         var free: [(t: Track, rank: Int, base: Double)] = []
@@ -201,34 +207,39 @@ enum SmartShuffle {
                 continue
             }
             if t.isRec {
-                if affinity(t) <= cfg.recDropAffinity { dropped.append(t.uid) } else { keptRecs.append(t) }
+                if affinity(t) <= cfg.recDropAffinity { dropped.append(t.uid) } else { keptRecs.append((t, i - removedBefore)) }
+                removedBefore += 1
                 continue
             }
             free.append((t, i, baseScore(t, rank: i, n: n, affinity: affinity(t), input: input)))
         }
         // `fixed` rows beyond lastFixed can't exist (lastFixed is the last), so slotRows covers them all.
-        let seq = place(free: free.sorted { a, b in
+        var seq = place(free: free.sorted { a, b in
             a.base != b.base ? a.base > b.base : (a.t.songId != b.t.songId ? a.t.songId < b.t.songId : a.rank < b.rank)
         }, slotRows: slotRows, input: input)
+        // The greedy pass can still end a tail with two of one artist / album jammed together:
+        // swap-repair it (pinned slot rows and the read-only context / `after` rows never move).
+        repair(&seq, pinned: (0..<seq.count).map { $0 < slotRows.count && slotRows[$0] != nil },
+               left: input.context, right: input.after, cfg: cfg)
 
         // ── Sprinkle ────────────────────────────────────────────────────────────────────────
-        var recPool: [Track] = []
-        var fresh = false
         if hadRecs {
-            recPool = keptRecs
-        } else if !input.recs.isEmpty, cfg.recEvery > 0 {
+            let out = reseat(keptRecs, in: seq, context: input.context, cfg: cfg)
+            return Output(order: out.map(\.uid), insertedRecs: [], droppedRecs: dropped)
+        }
+        var recPool: [Track] = []
+        if !input.recs.isEmpty, cfg.recEvery > 0 {
             var seen = Set(seq.map { SongVariant.baseId($0.songId) })
             for t in input.context { seen.insert(SongVariant.baseId(t.songId)) }
             for r in input.recs {
                 let b = SongVariant.baseId(r.songId)
                 if seen.insert(b).inserted { var x = r; x.isRec = true; x.fixed = false; recPool.append(x) }
             }
-            fresh = true
         }
         guard !recPool.isEmpty, cfg.recEvery > 0 else {
             return Output(order: seq.map(\.uid), insertedRecs: [], droppedRecs: dropped)
         }
-        let cap = fresh ? min(cfg.maxRecs, seq.count / max(1, cfg.recEvery)) : recPool.count
+        let cap = min(cfg.maxRecs, seq.count / max(1, cfg.recEvery))
         var out: [Track] = []
         out.reserveCapacity(seq.count + min(cap, recPool.count))
         var inserted: [UUID] = []
@@ -236,29 +247,70 @@ enum SmartShuffle {
         var sinceRec = 0
         let minInsert = lastFixed + 1
         let leadIn = max(1, cfg.recLeadIn), every = max(1, cfg.recEvery)
+        let reach = max(cfg.artistSpacing - 1, cfg.albumSpacing, 0)
         for (k, t) in seq.enumerated() {
             out.append(t)
             sinceRec += 1
             let threshold = placedRecs == 0 ? leadIn : every
             guard sinceRec >= threshold, out.count >= max(minInsert, leadIn), k < seq.count - 1,
                   placedRecs < cap, !recPool.isEmpty,
-                  let pick = pickRec(&recPool, after: out, context: input.context, cfg: cfg) else { continue }
+                  let pick = pickRec(&recPool, after: out, ahead: seq[(k + 1)..<min(seq.count, k + 1 + reach)],
+                                     context: input.context, cfg: cfg) else { continue }
             out.append(pick)
-            if fresh { inserted.append(pick.uid) }
+            inserted.append(pick.uid)
             placedRecs += 1
             sinceRec = 0
         }
-        if !fresh { dropped.append(contentsOf: recPool.map(\.uid)) }   // kept recs that found no seat
         return Output(order: out.map(\.uid), insertedRecs: inserted, droppedRecs: dropped)
     }
 
+    // MARK: - Recs
+
+    /// Does `r` break the artist / album spacing against the `back` rows before it or the `ahead`
+    /// rows after it (nearest first on both sides)?
+    private static func recClashes(_ r: Track, back: [Track], ahead: ArraySlice<Track>, cfg: Config) -> Bool {
+        let aN = max(0, cfg.artistSpacing - 1), bN = max(0, cfg.albumSpacing)
+        func hits(_ t: Track, _ d: Int) -> Bool {
+            if d <= aN, !r.artistKeys.isEmpty, t.artistKeys.contains(where: r.artistKeys.contains) { return true }
+            if d <= bN, let a = r.albumId, a == t.albumId { return true }
+            return false
+        }
+        for (d, t) in back.suffix(max(aN, bN)).reversed().enumerated() where hits(t, d + 1) { return true }
+        for (d, t) in ahead.prefix(max(aN, bN)).enumerated() where hits(t, d + 1) { return true }
+        return false
+    }
+
+    /// Put the recs that are ALREADY in the queue back at the same source-row offset they had (a
+    /// re-plan never sends one behind a fresh lead-in, and never drops one for want of a seat). A
+    /// rec whose slot now clashes with its neighbours slides up to three rows later.
+    private static func reseat(_ recs: [(t: Track, srcBefore: Int)], in seq: [Track], context: [Track],
+                               cfg: Config) -> [Track] {
+        guard !recs.isEmpty else { return seq }
+        let reach = max(cfg.artistSpacing - 1, cfg.albumSpacing, 0)
+        var out: [Track] = []
+        out.reserveCapacity(seq.count + recs.count)
+        var ri = 0, waited = 0
+        for k in 0...seq.count {
+            while ri < recs.count, recs[ri].srcBefore <= k {
+                let back = (context + out).suffix(reach)
+                let clash = k < seq.count
+                    && recClashes(recs[ri].t, back: Array(back), ahead: seq[k..<min(seq.count, k + reach)], cfg: cfg)
+                if clash, waited < 3 { waited += 1; break }
+                out.append(recs[ri].t); ri += 1; waited = 0
+            }
+            if k < seq.count { out.append(seq[k]) }
+        }
+        return out
+    }
+
     /// The best flow fit among the first four spacing-eligible candidates (removed from the pool).
-    private static func pickRec(_ pool: inout [Track], after out: [Track], context: [Track], cfg: Config) -> Track? {
-        let hist = context + out
-        let window = Set(hist.suffix(max(0, cfg.artistSpacing - 1)).flatMap(\.artistKeys))
+    private static func pickRec(_ pool: inout [Track], after out: [Track], ahead: ArraySlice<Track>,
+                                context: [Track], cfg: Config) -> Track? {
+        let reach = max(cfg.artistSpacing - 1, cfg.albumSpacing, 0)
+        let back = Array((context + out).suffix(reach))
         var cands: [Int] = []
         for (i, r) in pool.enumerated() {
-            if !r.artistKeys.isEmpty, r.artistKeys.contains(where: window.contains) { continue }
+            if recClashes(r, back: back, ahead: ahead, cfg: cfg) { continue }
             cands.append(i)
             if cands.count == 4 { break }
         }
@@ -269,6 +321,81 @@ enum SmartShuffle {
             return fa != fb ? fa < fb : pool[a].songId > pool[b].songId
         }!
         return pool.remove(at: best)
+    }
+
+    // MARK: - Repair
+
+    /// Swap-repair a placed sequence: while some movable row sits inside another's artist / album
+    /// spacing, try to swap it with the nearest other movable row that STRICTLY lowers the weighted
+    /// violation count (pinned rows, `left` context and `right` rows never move). Monotone, so it
+    /// terminates; bounded by a work budget and a search radius so an infeasible 26k-row queue stays
+    /// cheap. A set the spacing can satisfy therefore ends clean — the greedy's tail-end misses are
+    /// fixed here.
+    private static func repair(_ seq: inout [Track], pinned: [Bool], left: [Track], right: [Track], cfg: Config) {
+        let aDist = max(1, cfg.artistSpacing), bDist = max(1, cfg.albumSpacing + 1)
+        let reach = max(aDist, bDist)
+        let n = seq.count, L = left.count
+        guard reach >= 2, n >= 2 else { return }
+        // Compact integer keys (one pass) so the swap search never touches a Track.
+        var artistIds: [String: Int32] = [:], albumIds: [String: Int32] = [:]
+        func ints(_ t: Track) -> (artists: [Int32], album: Int32) {
+            let a = t.artistKeys.map { k -> Int32 in
+                if let v = artistIds[k] { return v }
+                let v = Int32(artistIds.count); artistIds[k] = v; return v
+            }
+            var b: Int32 = -1
+            if let al = t.albumId {
+                if let v = albumIds[al] { b = v } else { b = Int32(albumIds.count); albumIds[al] = b }
+            }
+            return (a, b)
+        }
+        let rows = left + seq + right
+        let keyed = rows.map(ints)
+        var perm = Array(0..<rows.count)             // position -> row index (swapped, never the rows)
+        let hiMovable = L + n
+        func movable(_ i: Int) -> Bool { i >= L && i < hiMovable && !pinned[i - L] }
+        @inline(__always) func clash(_ x: Int, _ y: Int) -> Int {
+            let a = keyed[perm[x]], b = keyed[perm[y]]
+            let d = abs(x - y)
+            var w = 0
+            if d < aDist, !a.artists.isEmpty, !b.artists.isEmpty, a.artists.contains(where: b.artists.contains) { w += aDist - d }
+            if d < bDist, a.album >= 0, a.album == b.album { w += bDist - d }
+            return w
+        }
+        /// Violations touching position `x`, skipping the pair with `skip`.
+        func touch(_ x: Int, skip: Int) -> Int {
+            var c = 0
+            let lo = max(0, x - reach + 1), hi = min(rows.count - 1, x + reach - 1)
+            if lo <= hi { for y in lo...hi where y != x && y != skip { c += clash(x, y) } }
+            return c
+        }
+        var budget = 150_000
+        let radius = 2_000
+        var changed = false
+        for _ in 0..<6 {
+            changed = false
+            var i = L
+            while i < hiMovable, budget > 0 {
+                defer { i += 1 }
+                guard movable(i) else { continue }
+                let before0 = touch(i, skip: -1)
+                guard before0 > 0 else { continue }
+                var off = 1
+                search: while off <= radius, budget > 0, i - off >= L || i + off < hiMovable {
+                    for q in [i - off, i + off] where movable(q) {
+                        budget -= 1
+                        let before = before0 + touch(q, skip: i)
+                        perm.swapAt(i, q)
+                        let after = touch(i, skip: -1) + touch(q, skip: i)
+                        if after < before { changed = true; break search }
+                        perm.swapAt(i, q)
+                    }
+                    off += 1
+                }
+            }
+            if !changed { break }
+        }
+        if changed || perm != Array(0..<rows.count) { seq = (L..<hiMovable).map { rows[perm[$0]] } }
     }
 
     /// Greedy placement of the free rows (already sorted by base, best first) into the slots the

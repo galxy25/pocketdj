@@ -187,24 +187,33 @@ class SmartShuffleController(
         originId: String?,
         config: SmartShuffle.Config,
         salt: ULong = 0uL,
+        /** The first rows past the window (read-only right context). */
+        after: List<Row> = emptyList(),
+        /** Every row of the run (played ones too): a recommendation never repeats one of them. */
+        runSongIds: List<String> = emptyList(),
     ): SmartShuffle.Input {
         val s = ensureSession()
         val now = clock()
         val facts = factsProvider?.invoke() ?: SmartShuffleFacts()
         val recIds = if (allowRecs) recIdsProvider?.invoke(originId).orEmpty() else emptyList()
-        val exclude = HashSet<String>().also { ex -> (context + upcoming).forEach { ex.add(SongVariant.baseId(it.songId)) } }
         val signals = s.events.takeIf { it.isNotEmpty() }?.let { s }
         val seed = s.seed + salt
         return withContext(computeContext) {
             val ctx = context.map { facts.track(it.uid, it.songId, it.isRec) }
             val up = upcoming.map { facts.track(it.uid, it.songId, it.isRec, it.fixed) }
+            val aft = after.map { facts.track(it.uid, it.songId, it.isRec) }
+            val exclude = HashSet<String>()
+            for (r in context) exclude.add(SongVariant.baseId(r.songId))
+            for (r in upcoming) exclude.add(SongVariant.baseId(r.songId))
+            for (r in after) exclude.add(SongVariant.baseId(r.songId))
+            for (id in runSongIds) exclude.add(SongVariant.baseId(id))
             val recs = ArrayList<SmartShuffle.Track>()
             for (id in recIds) {
                 if (id in exclude || !facts.isPlayable(id)) continue
                 recs.add(facts.track(songId = id, isRec = true))
                 if (recs.size >= 120) break
             }
-            SmartShuffle.Input(ctx, up, recs, signals, config, now, seed)
+            SmartShuffle.Input(ctx, up, recs, signals, config, now, seed, aft)
         }
     }
 }

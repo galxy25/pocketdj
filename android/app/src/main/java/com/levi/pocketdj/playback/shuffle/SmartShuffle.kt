@@ -81,6 +81,11 @@ object SmartShuffle {
         val config: Config = Config(),
         val nowMs: Double,
         val seed: ULong,
+        /**
+         * The first rows AFTER the planned window (read-only), so the last planned rows are spacing-checked against
+         * what follows them. Empty when the window ends the queue.
+         */
+        val after: List<Track> = emptyList(),
     )
 
     data class Output(
@@ -182,7 +187,10 @@ object SmartShuffle {
         // Rows before the last fixed one keep their slot count: a free rec in that zone is pinned too
         // (only recs AFTER it may be dropped / re-seated).
         val lastFixed = up.indexOfLast { it.fixed }
-        val keptRecs = ArrayList<Track>()
+        // A rec that is already in the queue keeps its place: srcBefore = how many source rows precede it (a re-plan never
+        // pushes it back behind a lead-in).
+        val keptRecs = ArrayList<Pair<Track, Int>>()
+        var removedBefore = 0
         val dropped = ArrayList<String>()
         val slotRows = arrayOfNulls<Track>(max(0, lastFixed + 1))
         val free = ArrayList<Free>(n)
@@ -194,7 +202,8 @@ object SmartShuffle {
                 continue
             }
             if (t.isRec) {
-                if (affinity(t) <= cfg.recDropAffinity) dropped.add(t.uid) else keptRecs.add(t)
+                if (affinity(t) <= cfg.recDropAffinity) dropped.add(t.uid) else keptRecs.add(Pair(t, i - removedBefore))
+                removedBefore++
                 continue
             }
             free.add(Free(t, i, baseScore(t, i, n, affinity(t), input)))
@@ -207,25 +216,23 @@ object SmartShuffle {
             }
         }
         val seq = place(free, slotRows, input)
+        // The greedy pass can still end a tail with two of one artist / album jammed together: swap-repair it (pinned slot
+        // rows and the read-only context / `after` rows never move).
+        repair(seq, BooleanArray(seq.size) { it < slotRows.size && slotRows[it] != null }, input.context, input.after, cfg)
 
         // ---- sprinkle ----------------------------------------------------------------------------------------------
-        var recPool = ArrayList<Track>()
-        var fresh = false
-        if (hadRecs) {
-            recPool.addAll(keptRecs)
-        } else if (input.recs.isNotEmpty() && cfg.recEvery > 0) {
+        if (hadRecs) return Output(reseat(keptRecs, seq, input.context, cfg).map { it.uid }, emptyList(), dropped)
+        val recPool = ArrayList<Track>()
+        if (input.recs.isNotEmpty() && cfg.recEvery > 0) {
             val seen = HashSet<String>()
             for (t in seq) seen.add(SongVariant.baseId(t.songId))
             for (t in input.context) seen.add(SongVariant.baseId(t.songId))
             for (r in input.recs) {
                 if (seen.add(SongVariant.baseId(r.songId))) recPool.add(r.copy(isRec = true, fixed = false))
             }
-            fresh = true
         }
-        if (recPool.isEmpty() || cfg.recEvery <= 0) {
-            return Output(seq.map { it.uid }, emptyList(), dropped)
-        }
-        val cap = if (fresh) min(cfg.maxRecs, seq.size / max(1, cfg.recEvery)) else recPool.size
+        if (recPool.isEmpty() || cfg.recEvery <= 0) return Output(seq.map { it.uid }, emptyList(), dropped)
+        val cap = min(cfg.maxRecs, seq.size / max(1, cfg.recEvery))
         val out = ArrayList<Track>(seq.size + min(cap, recPool.size))
         val inserted = ArrayList<String>()
         var placedRecs = 0
@@ -233,6 +240,7 @@ object SmartShuffle {
         val minInsert = lastFixed + 1
         val leadIn = max(1, cfg.recLeadIn)
         val every = max(1, cfg.recEvery)
+        val reach = max(max(cfg.artistSpacing - 1, cfg.albumSpacing), 0)
         for ((k, t) in seq.withIndex()) {
             out.add(t)
             sinceRec++
@@ -240,24 +248,62 @@ object SmartShuffle {
             if (sinceRec < threshold || out.size < max(minInsert, leadIn) || k >= seq.size - 1 ||
                 placedRecs >= cap || recPool.isEmpty()
             ) continue
-            val pick = pickRec(recPool, out, input.context, cfg) ?: continue
+            val pick = pickRec(recPool, out, seq.subList(k + 1, min(seq.size, k + 1 + reach)), input.context, cfg) ?: continue
             out.add(pick)
-            if (fresh) inserted.add(pick.uid)
+            inserted.add(pick.uid)
             placedRecs++
             sinceRec = 0
         }
-        if (!fresh) dropped.addAll(recPool.map { it.uid }) // kept recs that found no seat
         return Output(out.map { it.uid }, inserted, dropped)
     }
 
+    // ---- recs ----------------------------------------------------------------------------------------------------
+
+    /** Does [r] break the artist / album spacing against the [back] rows before it or the [ahead] rows after it (nearest first)? */
+    private fun recClashes(r: Track, back: List<Track>, ahead: List<Track>, cfg: Config): Boolean {
+        val aN = max(0, cfg.artistSpacing - 1)
+        val bN = max(0, cfg.albumSpacing)
+        val n = max(aN, bN)
+        fun hits(t: Track, d: Int): Boolean {
+            if (d <= aN && r.artistKeys.isNotEmpty() && t.artistKeys.any { it in r.artistKeys }) return true
+            val a = r.albumId
+            return d <= bN && a != null && a == t.albumId
+        }
+        for ((d, t) in back.takeLast(n).asReversed().withIndex()) if (hits(t, d + 1)) return true
+        for ((d, t) in ahead.take(n).withIndex()) if (hits(t, d + 1)) return true
+        return false
+    }
+
+    /**
+     * Put the recs that are ALREADY in the queue back at the same source-row offset they had (a re-plan never sends one
+     * behind a fresh lead-in, and never drops one for want of a seat). A rec whose slot now clashes with its neighbours
+     * slides up to three rows later.
+     */
+    private fun reseat(recs: List<Pair<Track, Int>>, seq: List<Track>, context: List<Track>, cfg: Config): List<Track> {
+        if (recs.isEmpty()) return seq
+        val reach = max(max(cfg.artistSpacing - 1, cfg.albumSpacing), 0)
+        val out = ArrayList<Track>(seq.size + recs.size)
+        var ri = 0
+        var waited = 0
+        for (k in 0..seq.size) {
+            while (ri < recs.size && recs[ri].second <= k) {
+                val back = (context + out).takeLast(reach)
+                val clash = k < seq.size && recClashes(recs[ri].first, back, seq.subList(k, min(seq.size, k + reach)), cfg)
+                if (clash && waited < 3) { waited++; break }
+                out.add(recs[ri].first); ri++; waited = 0
+            }
+            if (k < seq.size) out.add(seq[k])
+        }
+        return out
+    }
+
     /** The best flow fit among the first four spacing-eligible candidates (removed from the pool). */
-    private fun pickRec(pool: MutableList<Track>, out: List<Track>, context: List<Track>, cfg: Config): Track? {
-        val hist = context + out
-        val window = HashSet<String>()
-        for (t in hist.takeLast(max(0, cfg.artistSpacing - 1))) window.addAll(t.artistKeys)
+    private fun pickRec(pool: MutableList<Track>, out: List<Track>, ahead: List<Track>, context: List<Track>, cfg: Config): Track? {
+        val reach = max(max(cfg.artistSpacing - 1, cfg.albumSpacing), 0)
+        val back = (context + out).takeLast(reach)
         val cands = ArrayList<Int>(4)
         for ((i, r) in pool.withIndex()) {
-            if (r.artistKeys.isNotEmpty() && r.artistKeys.any { it in window }) continue
+            if (recClashes(r, back, ahead, cfg)) continue
             cands.add(i)
             if (cands.size == 4) break
         }
@@ -274,11 +320,83 @@ object SmartShuffle {
         return pool.removeAt(best)
     }
 
+    // ---- repair --------------------------------------------------------------------------------------------------
+
+    /**
+     * Swap-repair a placed sequence (iOS `repair`): while some movable row sits inside another's artist / album spacing,
+     * swap it with the nearest other movable row that STRICTLY lowers the weighted violation count (pinned rows, [left]
+     * context and [right] rows never move). Monotone, so it terminates; bounded by a work budget and a search radius so an
+     * infeasible 26k-row queue stays cheap. [seq] is rewritten in place.
+     */
+    private fun repair(seq: MutableList<Track>, pinned: BooleanArray, left: List<Track>, right: List<Track>, cfg: Config) {
+        val aDist = max(1, cfg.artistSpacing)
+        val bDist = max(1, cfg.albumSpacing + 1)
+        val reach = max(aDist, bDist)
+        val n = seq.size
+        val l = left.size
+        if (reach < 2 || n < 2) return
+        // Compact integer keys (one pass) so the swap search never touches a Track.
+        val artistIds = HashMap<String, Int>()
+        val albumIds = HashMap<String, Int>()
+        val rows = ArrayList<Track>(l + n + right.size).also { it.addAll(left); it.addAll(seq); it.addAll(right) }
+        val artists = Array(rows.size) { i -> IntArray(rows[i].artistKeys.size) { k -> artistIds.getOrPut(rows[i].artistKeys[k]) { artistIds.size } } }
+        val albums = IntArray(rows.size) { i -> rows[i].albumId?.let { albumIds.getOrPut(it) { albumIds.size } } ?: -1 }
+        val perm = IntArray(rows.size) { it }   // position -> row index (swapped, never the rows)
+        val hiMovable = l + n
+        fun movable(i: Int) = i >= l && i < hiMovable && !pinned[i - l]
+        fun clash(x: Int, y: Int): Int {
+            val a = perm[x]
+            val b = perm[y]
+            val d = abs(x - y)
+            var w = 0
+            if (d < aDist && artists[a].isNotEmpty() && artists[b].isNotEmpty() && artists[a].any { it in artists[b] }) w += aDist - d
+            if (d < bDist && albums[a] >= 0 && albums[a] == albums[b]) w += bDist - d
+            return w
+        }
+        /** Violations touching position [x], skipping the pair with [skip]. */
+        fun touch(x: Int, skip: Int): Int {
+            var c = 0
+            val lo = max(0, x - reach + 1)
+            val hi = min(rows.size - 1, x + reach - 1)
+            for (y in lo..hi) if (y != x && y != skip) c += clash(x, y)
+            return c
+        }
+        fun swap(i: Int, j: Int) { val t = perm[i]; perm[i] = perm[j]; perm[j] = t }
+        var budget = 150_000
+        val radius = 2_000
+        var anySwap = false
+        for (pass in 0 until 6) {
+            var changed = false
+            var i = l
+            while (i < hiMovable && budget > 0) {
+                val cur = i++
+                if (!movable(cur)) continue
+                val before0 = touch(cur, -1)
+                if (before0 == 0) continue
+                var off = 1
+                search@ while (off <= radius && budget > 0 && (cur - off >= l || cur + off < hiMovable)) {
+                    for (q in intArrayOf(cur - off, cur + off)) {
+                        if (!movable(q)) continue
+                        budget--
+                        val before = before0 + touch(q, cur)
+                        swap(cur, q)
+                        val after = touch(cur, -1) + touch(q, cur)
+                        if (after < before) { changed = true; anySwap = true; break@search }
+                        swap(cur, q)
+                    }
+                    off++
+                }
+            }
+            if (!changed) break
+        }
+        if (anySwap) for (k in 0 until n) seq[k] = rows[perm[l + k]]
+    }
+
     /**
      * Greedy placement of the free rows (already sorted by base, best first) into the slots the fixed rows leave open.
      * Returns the full source sequence (fixed rows at their slots).
      */
-    private fun place(sorted: List<Free>, slotRows: Array<Track?>, input: Input): List<Track> {
+    private fun place(sorted: List<Free>, slotRows: Array<Track?>, input: Input): MutableList<Track> {
         val cfg = input.config
         val nilSlots = slotRows.count { it == null }
         val total = slotRows.size + max(0, sorted.size - nilSlots)

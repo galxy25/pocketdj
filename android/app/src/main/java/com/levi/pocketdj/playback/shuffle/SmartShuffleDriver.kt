@@ -72,11 +72,18 @@ class SmartShuffleDriver(
 
     private var replanTask: Job? = null
     private var pendingReason: String? = null
+
+    /** The reason of the plan that is RUNNING now (set when its debounce ends, cleared when it lands or is abandoned). */
+    private var inflightReason: String? = null
     private var salt: ULong = 0uL
     private var retries = 0
 
     /** Smart plans landed so far (tests / diagnostics). */
     var replanCount = 0
+        private set
+
+    /** The reason of the last smart plan that landed (tests / diagnostics). */
+    var lastAppliedReason: String? = null
         private set
 
     val replanPending: Boolean get() = replanTask != null
@@ -130,27 +137,33 @@ class SmartShuffleDriver(
     private fun cancelReplan() {
         replanTask?.cancel(); replanTask = null
         pendingReason = null
+        inflightReason = null
         retries = 0
     }
 
     /**
      * Re-plan the smart tail after [debounceMs] (a burst of skips plans once). Reasons "mode" / "play" / "wrap" plan the
      * WHOLE tail (and may sprinkle recs); anything else re-plans the next [REPLAN_WINDOW] rows only. No-op unless smart is live.
+     *
+     * A FULL plan is never downgraded by a later skip / listen outcome - neither while it debounces ([pendingReason]) nor
+     * while it RUNS ([inflightReason]): the outcome cancels it, so the replacement carries the full reason forward.
      */
     fun scheduleReplan(reason: String, debounceMs: Long = this.debounceMs) {
         val st = host.state()
         if (st.shuffleMode != ShuffleMode.SMART || !st.isRunning) return
-        // A pending FULL plan is never downgraded by a later skip outcome.
-        val pendingFull = pendingReason?.let { it in FULL_REASONS } ?: false
+        val carried = pendingReason ?: inflightReason
+        val why = if (carried != null && carried in FULL_REASONS && reason !in FULL_REASONS) carried else reason
         replanTask?.cancel()
-        if (!(pendingFull && reason !in FULL_REASONS)) pendingReason = reason
-        val why = pendingReason ?: reason
+        pendingReason = why
+        inflightReason = null
         lateinit var self: Job
         self = scope.launch(start = CoroutineStart.LAZY) {
             if (debounceMs > 0) delay(debounceMs)
             pendingReason = null
+            inflightReason = why
             replanNow(why)
-            if (replanTask === self) replanTask = null
+            // Only the task that is still THE task clears the handles (a retry may have replaced it).
+            if (replanTask === self) { replanTask = null; inflightReason = null }
         }
         replanTask = self
         self.start()
@@ -172,19 +185,28 @@ class SmartShuffleDriver(
         val cfg = set.planConfig().copy(recEvery = maxOf(2, set.recEvery))
         val probeEnd = minOf(hi, lo + FIXED_PROBE)
         val fixed = (lo until probeEnd).map { host.rowFixed(it, queue[it]) }
-        val ctxLo = maxOf(0, index - maxOf(0, cfg.artistSpacing - 2))
+        // Context = the rows the planner must honour on the LEFT: enough for both the artist window (artistSpacing - 1 rows
+        // incl. the current one) and the album window (albumSpacing).
+        val ctxLo = maxOf(0, index - maxOf(0, maxOf(cfg.artistSpacing - 1, cfg.albumSpacing) - 1))
         fun row(i: Int, fixedFlag: Boolean = false) = SmartShuffleController.Row(queue[i].uid, queue[i].id, queue[i].smartRec, fixedFlag)
         val context = (ctxLo..index).map { row(it) }
         val upcoming = (lo until hi).map { row(it, it - lo < fixed.size && fixed[it - lo]) }
+        // ... and on the RIGHT: the first rows past the window (a 500-row skip window ends mid-queue).
+        val reach = maxOf(cfg.artistSpacing - 1, cfg.albumSpacing)
+        val after = (hi until minOf(queue.size, hi + maxOf(0, reach))).map { row(it) }
         val expected = upcoming.map { it.uid }
         val fixedFlags = upcoming.map { it.fixed }
         val origin = st.capturedOrigin
         val recsAllowed = full && set.recs && recSource(origin?.first)
-        val input = controller.makeInput(context, upcoming, recsAllowed, origin?.second, cfg, salt)
+        // A rec must not repeat ANY row of the run (history included), not just the planned window.
+        val runSongIds = if (recsAllowed) queue.map { it.id } else emptyList()
+        val input = controller.makeInput(context, upcoming, recsAllowed, origin?.second, cfg, salt, after, runSongIds)
         val out = withContext(computeDispatcher) { SmartShuffle.order(input) }
         // The mode / run may have changed while planning.
         val now = host.state()
         if (now.shuffleMode != ShuffleMode.SMART || !now.isRunning || now.index >= now.queue.size || hi > now.queue.size) return
+        // The cursor moved while the plan ran (no outcome cancelled it): drop the plan and re-plan from the new position.
+        if (now.index != index) { retry(reason); return }
         val inserted = HashMap<String, QueueItem>()
         if (out.insertedRecs.isNotEmpty()) {
             val songOf = input.recs.associate { it.uid to it.songId }
@@ -199,12 +221,19 @@ class SmartShuffleDriver(
         if (gen != null) {
             retries = 0
             replanCount++
+            lastAppliedReason = reason
             host.log("smart replan reason=$reason rows=${expected.size} recs=${inserted.size} dropped=${out.droppedRecs.size}")
-        } else if (retries < 2) {
-            retries++
-            replanTask = null
-            scheduleReplan(reason, debounceMs = 500)
+        } else {
+            retry(reason)
         }
+    }
+
+    /** A stale / refused plan is re-planned after a beat (max twice per burst). */
+    private fun retry(reason: String) {
+        if (retries >= 2) return
+        retries++
+        replanTask = null
+        scheduleReplan(reason, debounceMs = 500)
     }
 
     // ---- recommended rows (Up Next actions) --------------------------------------------------------------------------

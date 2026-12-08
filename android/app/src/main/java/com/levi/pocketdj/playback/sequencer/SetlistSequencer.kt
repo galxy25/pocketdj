@@ -1377,6 +1377,9 @@ class SetlistSequencer(
             if (!queue[i].cleanOnlySkip) { found = true; break }
         }
         if (found) index = i
+        // Smart Shuffle: the song the listener just went back from is their next-up pick - hold it there, or the per-track
+        // re-plan files it away (it was just played, so it scores last).
+        if (shuffleMode == ShuffleMode.SMART && fromUid != null && queue.getOrNull(index + 1)?.uid == fromUid) setUserNext(index + 1)
         publish()
         noteTransition(fromUid, TransitionCause.USER)
         startPlayCurrent()
@@ -1417,8 +1420,10 @@ class SetlistSequencer(
                 index = 0
                 // Reshuffle the whole queue on a shuffle wrap so the next pass differs;
                 // canonicalOrder is untouched so shuffle-OFF still restores.
+                // Sprinkled recs are never part of the source list: a new pass drops them whatever the mode is NOW (smart was
+                // turned off mid-run -> the played ones must not replay).
+                dropUnplayedSmartRecs(all = true)
                 if (shuffleEnabled) {
-                    dropUnplayedSmartRecs(all = true)
                     reshuffleEntireQueue()
                 }
                 queueEdited()
