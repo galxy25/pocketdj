@@ -43,6 +43,8 @@ data class MixSettings(
     val mixVolumeGlide: Boolean = false,
     /** Now Playing DJ Mode part toggles (iOS `dj*`); every part defaults on. They only MASK parts off. */
     val dj: DJModeSettings = DJModeSettings(),
+    /** SCRATCH FX (iOS `scratchEnabled`): drag the Now Playing record / a Mix deck waveform to scratch. OFF by default. */
+    val scratchEnabled: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_LEAD = 15.0
@@ -77,6 +79,9 @@ object MixSettingsKeys {
     val DJ_VOLUME_LEVELING = PrefKey.boolean("djVolumeLeveling", true)
     val DJ_TEMPO_WAVES = PrefKey.boolean("djTempoWaves", true)
     val DJ_POCKETS = PrefKey.boolean("djPockets", true)
+
+    /** SCRATCH FX opt-in; FROZEN name = the iOS field. */
+    val SCRATCH = PrefKey.boolean("scratchEnabled", false)
 }
 
 /** Stepper clamps (iOS Settings ▸ Mix ranges), applied on write AND on read. */
@@ -133,7 +138,7 @@ fun AppSettingsStore.mixSettingsFlow(): Flow<MixSettings> = combine(
         flow(MixSettingsKeys.DJ_TRANSITIONS), flow(MixSettingsKeys.DJ_EFFECT_SWEEPS),
         flow(MixSettingsKeys.DJ_TEMPO_MATCH), flow(MixSettingsKeys.DJ_KEY_MATCH),
         flow(MixSettingsKeys.DJ_VOLUME_LEVELING), flow(MixSettingsKeys.DJ_TEMPO_WAVES),
-        flow(MixSettingsKeys.DJ_POCKETS),
+        flow(MixSettingsKeys.DJ_POCKETS), flow(MixSettingsKeys.SCRATCH),
     ),
 ) { v ->
     MixSettingsRules.clamp(
@@ -152,6 +157,7 @@ fun AppSettingsStore.mixSettingsFlow(): Flow<MixSettings> = combine(
                 keyMatch = v[12] as Boolean, volumeLeveling = v[13] as Boolean, tempoWaves = v[14] as Boolean,
                 pockets = v[15] as Boolean,
             ),
+            scratchEnabled = v[16] as Boolean,
         ),
     )
 }.distinctUntilChanged()
@@ -167,6 +173,7 @@ suspend fun AppSettingsStore.setMixCueChannel(c: CueChannel) = set(MixSettingsKe
 suspend fun AppSettingsStore.setMixBeatPulse(on: Boolean) = set(MixSettingsKeys.BEAT_PULSE, on)
 suspend fun AppSettingsStore.setMixDeckLayout(l: DeckLayout) = set(MixSettingsKeys.DECK_LAYOUT, l.raw)
 suspend fun AppSettingsStore.setMixVolumeGlide(on: Boolean) = set(MixSettingsKeys.VOLUME_GLIDE, on)
+suspend fun AppSettingsStore.setMixScratch(on: Boolean) = set(MixSettingsKeys.SCRATCH, on)
 suspend fun AppSettingsStore.setDjTransitions(on: Boolean) = set(MixSettingsKeys.DJ_TRANSITIONS, on)
 suspend fun AppSettingsStore.setDjEffectSweeps(on: Boolean) = set(MixSettingsKeys.DJ_EFFECT_SWEEPS, on)
 suspend fun AppSettingsStore.setDjTempoMatch(on: Boolean) = set(MixSettingsKeys.DJ_TEMPO_MATCH, on)

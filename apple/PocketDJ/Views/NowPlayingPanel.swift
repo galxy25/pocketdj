@@ -620,6 +620,9 @@ struct NowPlayingDeckCluster: View {
     @Environment(PlayerEngine.self) private var player
     @Environment(PlaybackCoordinator.self) private var coordinator
     @Environment(BurnStore.self) private var burns
+    @Environment(MixEngine.self) private var mix
+    @Environment(NowPlayingDSP.self) private var dsp
+    @Environment(SettingsStore.self) private var settings: SettingsStore?
     /// The ⟲ played-section preference — same key as the panel's, so the toggle
     /// reads/writes ONE truth from either surface.
     @AppStorage("nowPlayingShowPlayed") private var showPlayed = false
@@ -636,8 +639,20 @@ struct NowPlayingDeckCluster: View {
             if !hideRecord {
                 RecordPlayerView(album: currentAlbum, artworkURL: currentArtworkURL,
                                  studioId: currentItem?.id, bpm: currentBpm,
-                                 spinning: currentItemAudible, progress: playProgress)
+                                 spinning: currentItemAudible && !sequencer.isScratching, progress: playProgress,
+                                 scratching: sequencer.isScratching,
+                                 scratchSeconds: { dsp.scratchDisplacement })
                     .frame(width: recordSize, height: recordSize * 0.82)
+                    #if !os(tvOS)
+                    // SCRATCH FX (Settings ▸ Mixing ▸ Scratch; OFF ⇒ masked out, behaviour unchanged).
+                    .scratchGesture(
+                        enabled: settings?.scratchEnabled == true,
+                        mapping: .platter(centerFraction: CGPoint(x: 0.44, y: 0.5),
+                                          secondsPerRev: 1 / RecordPlayerView.revsPerSecond(bpm: currentBpm)),
+                        onBegin: { sequencer.beginScratch(mixActive: mix.isRunning || mix.autoMixing) },
+                        onDelta: { sequencer.scratchMove(deltaSeconds: $0) },
+                        onEnd: { sequencer.endScratch() })
+                    #endif
                     // The record is the door to the current track's metadata:
                     // long-press on iOS opens the detail DIRECTLY; macOS gets
                     // the natural right-click menu.
@@ -657,6 +672,13 @@ struct NowPlayingDeckCluster: View {
                     }
             }
             transport
+            if let notice = sequencer.scratchNotice {
+                Text(notice)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("np-scratch-notice")
+            }
             if let notice = sequencer.playbackNotice {
                 // Why the deck stopped by itself (an interrupted Apple Music stream, or the
                 // cascade breaker) — so a silent deck never looks like a frozen app.
@@ -1114,6 +1136,11 @@ struct RecordPlayerView: View {
     /// real stylus. A closure (not a value) so the panel body doesn't re-render per
     /// tick: the arm samples it on its own throttled timeline below.
     var progress: () -> Double = { 0 }
+    /// SCRATCH FX: a scratch is in progress — the disc stops auto-spinning and instead follows
+    /// `scratchSeconds()` (the audio displacement since the scratch began; one revolution =
+    /// 1/revsPerSecond s, the same constant as the spin, so the grooves stay under the finger).
+    var scratching: Bool = false
+    var scratchSeconds: () -> Double = { 0 }
 
     /// Rotation accumulated up to the last pause (degrees).
     @State private var baseAngle: Double = 0
@@ -1121,14 +1148,17 @@ struct RecordPlayerView: View {
     @State private var spinStart: Date?
 
     /// Revolutions per second: bpm/4 revolutions per minute, or 33⅓ RPM fallback.
-    private var revsPerSecond: Double {
+    private var revsPerSecond: Double { Self.revsPerSecond(bpm: bpm) }
+
+    static func revsPerSecond(bpm: Double?) -> Double {
         let rpm = bpm.map { max(8, min(120, $0 / 4)) } ?? (100.0 / 3)
         return rpm / 60
     }
 
     private func angle(at date: Date) -> Double {
         let running = spinStart.map { date.timeIntervalSince($0) * revsPerSecond * 360 } ?? 0
-        return (baseAngle + running).truncatingRemainder(dividingBy: 360)
+        let scratch = scratching ? scratchSeconds() * revsPerSecond * 360 : 0
+        return (baseAngle + running + scratch).truncatingRemainder(dividingBy: 360)
     }
 
     var body: some View {
@@ -1143,7 +1173,7 @@ struct RecordPlayerView: View {
                     .strokeBorder(Theme.accent, lineWidth: 2)
 
                 // The spinning gold record (platter left-of-center, like a deck).
-                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !spinning)) { timeline in
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !(spinning || scratching))) { timeline in
                     goldRecord(diameter: disc)
                         .rotationEffect(.degrees(angle(at: timeline.date)))
                 }
@@ -1166,6 +1196,11 @@ struct RecordPlayerView: View {
                 baseAngle = angle(at: Date())         // freeze in place
                 spinStart = nil
             }
+        }
+        .onChange(of: scratching) { was, now in
+            // The scratch is over: bake its final displacement into the resting angle (the engine
+            // keeps it until the next scratch begins) so the disc doesn't snap back.
+            if was, !now { baseAngle = (baseAngle + scratchSeconds() * revsPerSecond * 360).truncatingRemainder(dividingBy: 360) }
         }
         .accessibilityIdentifier("np-record")
     }

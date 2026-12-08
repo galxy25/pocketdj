@@ -4,7 +4,7 @@ The Mix decks' `AVAudioEngine` graph as built by `MixEngine.ensureEngine()`
 (`apple/PocketDJ/Mix/MixEngine.swift`). Built **once**, never rewired at runtime — the FX rack
 changes sounds by flipping node bypass flags, never by reconnecting (see
 `mix-sessions-and-controls-spec.md` §1a). A slick SVG rendering of this diagram lives beside this
-file (`mix-audio-graph.svg`).
+file (`mix-audio-graph.svg`; NOTE the SVG is STALE: it predates `scratchMix` - the stage table below is authoritative).
 
 **Build vs start (playback-bulletproof P0-3).** `ensureEngine(startNow:)` builds the graph below
 (attach, connect, `prepare()`, taps, observers, remote targets). `startNow: false` — used by a
@@ -73,6 +73,7 @@ Topology is identical either way.
 | **player** | `AVAudioPlayerNode` | Plays the deck's single burned file — or, in STREAMING mode, the same file while it is still downloading (`MixStreamLoader` → `loadStreaming`/`pumpStream`): segments up to the byte frontier, each appended from a fresh `AVAudioFile` open of the growing mp3 (bit-identical to one segment), with the playhead HELD at the frontier on an underrun. `player → inputMixer` is the ONLY link ever reconnected (per load — for a stream, when its header first lands — at the file's real format), so a mono / 48 kHz / odd file never reconfigures a live AU downstream — which AVAudioEngine asserts-and-crashes on. |
 | **stem players ×4** | `AVAudioPlayerNode` | vocals / drums / bass / other, summing into the SAME `inputMixer` so stems ride the deck's whole chain (tempo, pitch, FX, fader, cue) exactly like the main file. Idle unless stem mode wires real files — burned stems, or (STREAMING) four growing part files from `MixStreamLoader.openStems`, appended in lockstep (the same seconds range on every part) up to the shortest part's frontier. Each node's `volume` = per-stem balance × the handover voice gain. |
 | **inputMixer** | `AVAudioMixerNode` | The format normalizer: up/down-mixes and resamples whatever arrives into canonical 44.1 kHz stereo. Everything downstream is pinned at canonical FOR LIFE. |
+| **scratchMix** (+ **scratchSource**) | `AVAudioMixerNode` + `AVAudioSourceNode` | SCRATCH FX (`scratch-fx.md`, opt-in). `timePitch -> scratchMix -> slot 0`; the deck's `scratchSource` (a per-deck `ScratchVoice`, canonical 44.1 kHz stereo, a 24 s preallocated window) sums into `scratchMix`. AFTER the time-stretch so a scratch is never stretched; BEFORE the rack / EQ / trim / fader so the deck's whole channel strip, cue and the recording tap still apply. Built once with the rest of the graph, never rewired; the source renders silence (and the mixer passes the stretched deck through at unity) unless a scratch is armed. While armed the deck's normal voices are silenced (gain 0 + stopped) and the scratch voice owns the audio. |
 | **timePitch** | `AVAudioUnitTimePitch` | Tempo (0.5–2.0×, pitch preserved) and pitch (±12 st, tempo preserved). The last pre-FX point in the chain — the natural place for a pre-FX analysis tap. |
 | **slots 0–3** | 4 × `SlotNodes` | The FX rack. Each slot pre-allocates one node of every effect type — `comp` (DynamicsProcessor AU), `filter` (1-band `AVAudioUnitEQ`), `reverb` (`AVAudioUnitReverb`), `mod` (`AVAudioUnitDelay`) — wired in series with at most ONE un-bypassed. Swapping a slot's effect = bypass flips only. Duplicates across slots are legal (two filters, etc.). 16 FX nodes per deck. |
 | **eq3** | `AVAudioUnitEQ` (3 bands) | The always-active channel-strip EQ (Low shelf 320 Hz / Mid peak 1 kHz / High shelf 3.2 kHz, ±12 dB knobs under the pitch slider). Not part of the rack — never bypassed, never swapped. |
@@ -211,7 +212,7 @@ Buffering…, and a Skip landed on the next buffering song (2026-10-12).
 
 The Now Playing mix mini-panel's engine (`apple/PocketDJ/Playback/NowPlayingDSP.swift`) is a
 single-deck fork of this deck chain — `player` + 4 stem nodes → `inputMixer` → TimePitch →
-comp → EQ → reverb → flanger → `levelTrim` (DJ Mode leveling, 0 dB otherwise) → limiter — plus,
+`scratchMix` (SCRATCH FX, see below) → comp → EQ → reverb → flanger → `levelTrim` (DJ Mode leveling, 0 dB otherwise) → limiter — plus,
 only while a DJ Mode transition runs, a short-lived TAIL deck (see "Now Playing DJ Mode" below).
 Its stems toggle follows the same zero-dead-air handover (`advanceStemHandover` / `cutToStems` /
 `cutToFullMix`, built on `StemSync`):
@@ -583,6 +584,27 @@ the deck model (`Deck { a, b }`) is unchanged.
 - **Hand-over.** When the host leaves, the Remote controller elects the lowest id; its mirror is
   re-anchored from the old host's timeline onto its own clock, departed owners' decks are freed,
   the sequence continues, and a fresh snapshot goes out. Everyone else keeps their deck.
+
+## Scratch FX — the scratch voice (`docs/design/scratch-fx.md`, opt-in)
+
+Both Apple engines (the Mix decks and `NowPlayingDSP`) and Android's `DeckChain` gain ONE new graph element
+per deck: a scratch voice summed in right after the time-stretch (`timePitch -> scratchMix`; on Android
+`scratch.mixInto(sum, frames)` between the stretcher pull and the slot nodes). The graph is still built once
+and never rewired; the voice is silent unless a scratch is armed.
+
+- Source: `AVAudioSourceNode` (`ScratchVoice.makeNode`), canonical 44.1 kHz stereo into `scratchMix`. The
+  buffer is 1,152,000 frames x 2 channels (24 s) allocated once; touch-down decodes +-12 s around the
+  playhead into it off the main thread, then hands it to the render thread.
+- Thread handshake: `Synchronization.Atomic` `active` / `gen` / `seenGen` (Android: `@Volatile`). The control
+  side `quiesce()`s (clear `active`, bump `gen`, wait for the render thread to publish `seenGen`) before it
+  writes the buffer, so there is never a torn read. The render thread never allocates or locks.
+- Hand-over (no dead air): the normal voices keep playing during the decode; at arm they are set to gain 0
+  and stopped; on lift the scratch voice runs a 120 ms spin-up to 1x while the normal voices are restarted
+  at head + lead + stretcher latency at gain 0, then a 30 ms cross, then the scratch voice is disarmed.
+- Exclusions: while a deck is scratching its tick / heal / silent-check / stem handover are skipped (the
+  voices are parked on purpose) and every other transport action cancels the scratch first.
+- Nothing downstream changes: FX rack, EQ, trim, fader, cue split, limiter, taps and the recording tap see
+  the scratch audio exactly like a normal deck signal.
 
 ## Known limitations
 

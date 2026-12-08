@@ -608,6 +608,16 @@ final class MixEngine {
     /// waveform re-reads once the file is complete). Written only on change.
     private(set) var bufferingDecks: Set<Deck> = []
     private(set) var streamingDecks: Set<Deck> = []
+    /// SCRATCH FX (docs/design/scratch-fx.md): decks with a scratch gesture in progress (OBSERVED —
+    /// the deck UI freezes its auto-scroll cues) and the transient decline caption.
+    private(set) var scratchingDecks: Set<Deck> = []
+    private(set) var scratchNotice: String?
+    @ObservationIgnored private var scratchNoticeTask: Task<Void, Never>?
+    @ObservationIgnored let scratchVoices: [Deck: ScratchVoice] = [.a: ScratchVoice(), .b: ScratchVoice()]
+    @ObservationIgnored private var scratchMixes: [Deck: AVAudioMixerNode] = [:]
+    @ObservationIgnored private var scratchNodes: [Deck: AVAudioSourceNode] = [:]
+    @ObservationIgnored private var scratchSessions: [Deck: ScratchSession] = [:]
+    @ObservationIgnored private var scratchReleasing: Set<Deck> = []
     private func publishStreamState() {
         // A hold with no full-mix stream is a deck waiting on its STEMS' bytes (`mainUnderrun` /
         // `stemUnderrun`) — still Buffering…
@@ -1214,14 +1224,20 @@ final class MixEngine {
             let mainGain = AVAudioMixerNode()      // deck → main/house channel (crossfade factor)
             let cueGain = AVAudioMixerNode()       // deck → cue channel (full, only while cued)
             let rackNodes = rack.flatMap(\.ordered)
-            for n in [player, inputMixer, tp] + rackNodes + [eq3, trim, mainGain, cueGain] as [AVAudioNode] {
+            // SCRATCH FX: `tp → scratchMix → rack`; the deck's scratch voice sums in AFTER the
+            // time-stretch (never pitch-corrected) and rides everything downstream.
+            let scratchMix = AVAudioMixerNode()
+            let scratchNode = (scratchVoices[d] ?? ScratchVoice()).makeNode()
+            for n in [player, inputMixer, tp, scratchMix, scratchNode] + rackNodes + [eq3, trim, mainGain, cueGain] as [AVAudioNode] {
                 engine.attach(n)
             }
             // `player → inputMixer` carries the file's real format (set per load); the mixer converts
             // it into canonical stereo. The effect chain below it is pinned at canonical FOR LIFE, so
             // loading a mono / 48 kHz / odd file never reconfigures (and crashes) a live AU.
             engine.connect(player, to: inputMixer, format: canonical)
-            connectChain(d, nodes: [inputMixer, tp] + rackNodes + [eq3, trim])
+            connectChain(d, nodes: [inputMixer, tp, scratchMix] + rackNodes + [eq3, trim])
+            engine.connect(scratchNode, to: scratchMix, format: canonical)
+            scratchMixes[d] = scratchMix; scratchNodes[d] = scratchNode
             // Split the deck's post-FX output (trim) into the main + cue buses, both → master. The
             // crossfade/cue levels + pans live on these two mixers (see `applyCueRouting`); the chain
             // above is untouched so stems (which merge at `inputMixer`) ride the split for free.
@@ -1570,6 +1586,7 @@ final class MixEngine {
         if !isRestoringMixSession { pendingMixRestore = nil }
         notePostSessionLoad()
         ensureEngine()
+        cancelScratch(deck)                // a new track ends the old one's scratch (before it is re-scheduled)
         guard let player = players[deck], let inputMixer = inputMixers[deck] else { release?(); return }
         guard let file = try? AVAudioFile(forReading: url) else { release?(); return }   // unreadable / corrupt
         masterPausedDecks.remove(deck)   // a NEW track was never silenced by the pause — lock ▶ must not blast it
@@ -1673,6 +1690,7 @@ final class MixEngine {
         if !isRestoringMixSession { pendingMixRestore = nil }
         notePostSessionLoad()
         ensureEngine()
+        cancelScratch(deck)
         guard let player = players[deck], let streamer,
               let stream = streamer.open(songId, title: meta.title, artist: meta.artist) else { return }
         masterPausedDecks.remove(deck)
@@ -2154,7 +2172,7 @@ final class MixEngine {
     /// intent first, and seek/restart stop+re-play inside one main-actor turn the tick can't
     /// interleave). Callers must ensure the engine is RUNNING (play() on a dead engine traps).
     private func healParkedPlayers() {
-        for d in Deck.allCases where state(d).isPlaying && !streamHeld(d) && stemFade[d] == nil {   // held = parked ON PURPOSE
+        for d in Deck.allCases where state(d).isPlaying && !streamHeld(d) && stemFade[d] == nil && scratchHead(d) == nil {   // held / scratching = parked ON PURPOSE
             if stemActive(d) {
                 if let nodes = stemPlayers[d], nodes.values.contains(where: { !$0.isPlaying }) {
                     dlog("heal: re-kick STEMS deck \(d.rawValue)")
@@ -2570,6 +2588,7 @@ final class MixEngine {
     /// Seek to an absolute SOURCE position (seconds from the song's start). Sample-accurate, bounded
     /// to the song's window so an analog fallback can't scrub past its slice into the next song.
     func seek(_ deck: Deck, toSeconds sec: Double) {
+        if !scratchReleasing.contains(deck) { cancelScratch(deck) }   // a seek ends a scratch
         let clamped = min(max(0, sec), duration(deck))
         let was = state(deck).isPlaying
         // Scrubbing while LOOPED moves the loop to where you dropped the playhead (rather than
@@ -2636,6 +2655,208 @@ final class MixEngine {
         updateSystemNowPlaying()      // new elapsed on the lock-screen scrubber
         persistMixDeckSession(debounced: true)   // scrub surface — one write per burst
     }
+
+    // MARK: - Scratch FX (docs/design/scratch-fx.md)
+    //
+    // Drag a deck's waveform: the deck's audio follows the finger like vinyl (right = forward,
+    // left = reverse, finger still = held record). Touch-down decodes a ±12 s PCM window around the
+    // playhead into the deck's `ScratchVoice` (off the main thread; the deck keeps sounding until
+    // it is ready), then parks the file + stem voices under it. Lift = a 120 ms spin-up to 1×,
+    // then the ordinary `seek` (one `.seek` event; a looped deck re-anchors; Auto-DJ re-times) and a
+    // 30 ms cross from the scratch voice to the normal voices. The graph is never rewired.
+
+    private struct ScratchSession {
+        var gen: Int
+        var model = ScratchModel()
+        var wasPlaying: Bool
+        var live = false
+        var origin = 0.0
+        var task: Task<Void, Never>?
+    }
+
+    func isScratching(_ deck: Deck) -> Bool { scratchingDecks.contains(deck) }
+
+    /// The head (source seconds) while a scratch owns the deck's audio, else nil.
+    private func scratchHead(_ deck: Deck) -> Double? {
+        guard scratchSessions[deck]?.live == true, let v = scratchVoices[deck] else { return nil }
+        return min(max(0, v.head), duration(deck))
+    }
+
+    private func declineScratch(_ deck: Deck, _ reason: String, caption: Bool = true) {
+        DiagLog.shared.log("scratch", "declined \(reason) deck=\(deck.rawValue)")
+        guard caption else { return }
+        scratchNotice = reason == "stems-muted" ? "Scratch plays the full mix — un-mute the stems first"
+                                                : "Scratch needs a downloaded copy — turn on Mix Mode"
+        scratchNoticeTask?.cancel()
+        scratchNoticeTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            guard !Task.isCancelled else { return }
+            self?.scratchNotice = nil
+        }
+    }
+
+    /// Touch-down on `deck`'s waveform. False (nothing touched) when the deck can't be scratched.
+    func beginScratch(_ deck: Deck) -> Bool {
+        guard scratchSessions[deck] == nil else { return false }
+        guard state(deck).loaded != nil else { return false }
+        if redirectedToRemote(.localStart) { return false }          // a Backseat controller never sounds
+        guard deckStreams[deck] == nil, !streamHeld(deck) else { declineScratch(deck, "streaming"); return false }
+        guard let sr = sampleRates[deck], sr > 0, let start = startFrames[deck], let end = endFrames[deck],
+              let path = paths[deck], let voice = scratchVoices[deck] else {
+            declineScratch(deck, "no-file"); return false
+        }
+        if stemActive(deck), !state(deck).stemMuted.isEmpty || state(deck).stemVol.values.contains(where: { $0 < 0.99 }) {
+            declineScratch(deck, "stems-muted"); return false        // the scratch buffer is the full-mix file
+        }
+        ensureEngine()
+        guard built, scratchNodes[deck] != nil else { return false }
+        let dur = duration(deck)
+        guard dur > 0.5 else { return false }
+        settleStemFade(deck)
+        deckGestureGeneration &+= 1
+        let p = truePlayhead(deck) ?? position(deck)
+        scratchGenCounter &+= 1
+        let gen = scratchGenCounter
+        var session = ScratchSession(gen: gen, wasPlaying: state(deck).isPlaying)
+        session.model.begin(atSongSeconds: p, window: 0...dur, now: CACurrentMediaTime())
+        scratchSessions[deck] = session
+        scratchingDecks.insert(deck)
+        let center = start + AVAudioFramePosition(p * sr)
+        let url = URL(fileURLWithPath: path)
+        let running = engine.isRunning
+        scratchSessions[deck]?.task = Task { @MainActor [weak self] in
+            await voice.quiesce(engineRunning: running)
+            let fill = await voice.fill(url: url, centerFrame: center, sliceStart: start, sliceEnd: end, frontier: nil)
+            guard let self, !Task.isCancelled, self.scratchSessions[deck]?.gen == gen else { return }
+            guard let fill else {
+                self.declineScratch(deck, "decode-failed")
+                self.scratchSessions[deck] = nil
+                self.scratchingDecks.remove(deck)
+                return
+            }
+            self.armScratch(deck, fill)
+        }
+        return true
+    }
+
+    @ObservationIgnored private var scratchGenCounter = 0
+
+    private func armScratch(_ deck: Deck, _ fill: ScratchVoice.Fill) {
+        guard let voice = scratchVoices[deck], scratchSessions[deck] != nil else { return }
+        let now = truePlayhead(deck) ?? position(deck)    // the deck kept sounding while we decoded
+        guard let window = voice.arm(fill, headSeconds: now, songLength: duration(deck)) else {
+            scratchSessions[deck] = nil; scratchingDecks.remove(deck); return
+        }
+        // Silence + park the normal voices under the scratch (gain 0 first: a stray re-kick by the
+        // heal paths then stays inaudible). `fileScheduled` false ⇒ any later `ensureDeckScheduled`
+        // re-arms from `position`, which now tracks the head.
+        setVoiceGains(deck, main: 0, stems: 0)
+        players[deck]?.stop()
+        for n in (stemPlayers[deck] ?? [:]).values { n.stop() }
+        fileScheduled[deck] = false
+        stemsScheduled[deck] = false
+        setPosition(deck, now)
+        scratchSessions[deck]?.live = true
+        scratchSessions[deck]?.origin = now
+        scratchSessions[deck]?.model.rebase(anchorSeconds: now, window: window)
+        scratchSessions[deck]?.model.armed()
+        voice.target = scratchSessions[deck]?.model.target ?? now
+        DiagLog.shared.log("scratch", "armed deck=\(deck.rawValue) @\(String(format: "%.2f", now))s playing=\(scratchSessions[deck]?.wasPlaying == true)")
+    }
+
+    /// `deltaSeconds` = total audio displacement since touch-down (right > 0).
+    func scratchMove(_ deck: Deck, deltaSeconds: Double) {
+        guard scratchSessions[deck] != nil else { return }
+        guard let t = scratchSessions[deck]?.model.drag(deltaSeconds: deltaSeconds, now: CACurrentMediaTime()) else { return }
+        if scratchSessions[deck]?.live == true, let v = scratchVoices[deck] {
+            v.target = t
+            setPosition(deck, min(max(0, v.head), duration(deck)))   // the playhead follows the head at finger rate
+        }
+    }
+
+    /// Finger lifted.
+    func endScratch(_ deck: Deck) {
+        guard var session = scratchSessions[deck] else { return }
+        session.model.end()
+        scratchSessions[deck] = session
+        guard session.live, let voice = scratchVoices[deck] else {      // lifted before the window was ready
+            session.task?.cancel()
+            scratchSessions[deck] = nil
+            scratchingDecks.remove(deck)
+            return
+        }
+        let gen = session.gen
+        let wasPlaying = session.wasPlaying
+        func current() -> Bool { scratchSessions[deck]?.gen == gen }
+        scratchSessions[deck]?.task = Task { @MainActor [weak self] in
+            guard let self else { return }
+            guard wasPlaying, self.state(deck).isPlaying else {
+                // Paused before (or paused meanwhile): fade out in place; stay paused at the head.
+                voice.target = voice.head
+                voice.gain = 0
+                try? await Task.sleep(nanoseconds: 60_000_000)
+                guard current() else { return }
+                let h = min(max(0, voice.head), self.duration(deck))
+                self.finishScratch(deck)
+                self.scratchReleasing.insert(deck); defer { self.scratchReleasing.remove(deck) }
+                self.seek(deck, toSeconds: h)
+                return
+            }
+            voice.mode = .release
+            try? await Task.sleep(nanoseconds: UInt64(ScratchKernel.releaseSeconds * 1_000_000_000))
+            guard current() else { return }
+            // The normal voice lands `lead` after `seek`: aim it where the scratch (still running
+            // at 1×) will be by then. `seek` re-anchors a loop, re-times Auto-DJ, records one `.seek`.
+            let tpLatency = min(0.2, max(0, self.timePitches[deck]?.auAudioUnit.latency ?? 0))
+            let lead = 0.03 + tpLatency
+            let h = min(self.duration(deck), voice.head + lead)
+            self.setVoiceGains(deck, main: 0, stems: 0)
+            self.scratchReleasing.insert(deck)
+            self.seek(deck, toSeconds: h)
+            self.scratchReleasing.remove(deck)
+            try? await Task.sleep(nanoseconds: UInt64(lead * 1_000_000_000))
+            let steps = 6                                   // 30 ms linear cross
+            for i in 1...steps {
+                guard current() else { return }
+                let g = Float(i) / Float(steps)
+                voice.gain = Double(1 - g)
+                self.setVoiceGains(deck, main: g, stems: g)
+                try? await Task.sleep(nanoseconds: 5_000_000)
+            }
+            guard current() else { return }
+            self.finishScratch(deck)
+            self.persistMixDeckSession(debounced: true)
+        }
+    }
+
+    /// Retire the deck's scratch voice; the normal voices (or the parked position) own the deck.
+    private func finishScratch(_ deck: Deck) {
+        scratchVoices[deck]?.disarm()
+        scratchSessions[deck]?.task = nil
+        scratchSessions[deck] = nil
+        scratchingDecks.remove(deck)
+        setVoiceGains(deck, main: 1, stems: 1)
+    }
+
+    /// HARD stop (pause / eject / load / engine stop): silent at once, position = the head, the
+    /// normal voices stay parked for the caller (who re-schedules from `position`). No-op when idle.
+    private func cancelScratch(_ deck: Deck) {
+        guard let s = scratchSessions[deck] else { return }
+        let head = s.live ? scratchHead(deck) : nil
+        s.task?.cancel()
+        scratchVoices[deck]?.disarm()
+        scratchSessions[deck] = nil
+        scratchingDecks.remove(deck)
+        guard let head else { return }                      // never took the voices: they still sound
+        setVoiceGains(deck, main: 1, stems: 1)
+        setPosition(deck, head)
+        fileScheduled[deck] = false
+        stemsScheduled[deck] = false
+    }
+
+    // TEST SEAMS
+    func scratchLiveForTesting(_ deck: Deck) -> Bool { scratchSessions[deck]?.live == true }
+    func scratchHeadForTesting(_ deck: Deck) -> Double? { scratchHead(deck) }
 
     // MARK: - Multiplayer Mix (SharePlay) seams — docs/design/mix-audio-graph.md § Multiplayer Mix
     //
@@ -5691,6 +5912,7 @@ final class MixEngine {
 
     /// Pause a deck's ACTIVE voices (the single file + any stems) keeping their scheduled position.
     private func pauseActiveNodes(_ deck: Deck) {
+        cancelScratch(deck)                // parks at the scratch head
         settleStemFade(deck)               // never park a half-faded handover
         players[deck]?.pause()
         for n in (stemPlayers[deck] ?? [:]).values { n.pause() }
@@ -5698,6 +5920,7 @@ final class MixEngine {
 
     /// Stop a deck's ACTIVE voices (resets their scheduled position).
     private func stopActiveNodes(_ deck: Deck) {
+        cancelScratch(deck)
         settleStemFade(deck)
         players[deck]?.stop()
         for n in (stemPlayers[deck] ?? [:]).values { n.stop() }
@@ -6264,6 +6487,7 @@ final class MixEngine {
     /// seconds at any tempo. nil while not rendering (just-loaded / paused-after-seek / stem mode) →
     /// callers fall back to `position`.
     func truePlayhead(_ deck: Deck) -> Double? {
+        if let h = scratchHead(deck) { return h }       // SCRATCH: the head is what you hear
         guard !stemActive(deck),
               let player = players[deck], let nodeTime = player.lastRenderTime,
               let pt = player.playerTime(forNodeTime: nodeTime),
@@ -7015,6 +7239,11 @@ final class MixEngine {
             }
             healParkedPlayers()      // macOS device switch: engine renders on, player nodes parked
             for d in Deck.allCases where state(d).isPlaying {
+                if let h = scratchHead(d) {      // SCRATCH: the playhead is the scratch head; the auto clock waits
+                    setPosition(d, h)
+                    if autoMixing, let t = autoDeckEndsAt[d] { autoDeckEndsAt[d] = t.addingTimeInterval(dt) }
+                    continue
+                }
                 let dur = duration(d)
                 guard dur > 0 else {             // nothing / zero-length loaded — don't run the playhead forever
                     if !autoMixing { caused(.engine) { setPlaying(d, false) }; stopActiveNodes(d) }
@@ -7226,7 +7455,7 @@ final class MixEngine {
         guard lastSilentCheckAt.map({ now.timeIntervalSince($0) >= 1 }) ?? true else { return }
         lastSilentCheckAt = now
         let suspects = Deck.allCases.filter { d in
-            state(d).isPlaying && !streamHeld(d) && loopWindow(d) == nil
+            state(d).isPlaying && !streamHeld(d) && loopWindow(d) == nil && scratchHead(d) == nil
                 && userGain(d) > 0.01 && crossfadeFactor(d) > 0.01
                 && !(stemActive(d) && state(d).stemMuted.count >= Self.stemNames.count)
         }
@@ -7262,6 +7491,7 @@ final class MixEngine {
     /// retrying about once a second until the session comes back.
     private func recoverFromEngineStop() {
         guard built else { return }
+        for d in Deck.allCases { cancelScratch(d) }     // the engine restarts below from each deck's position
         // Deliberately parked with SILENT decks (lock-screen ⏸ / interruption .began): restarting
         // the engine would render real silence at full rate into an open take — only an explicit
         // resume unparks. But a deck the user HAND-STARTED during the park (autoPaused
@@ -7508,6 +7738,7 @@ final class MixEngine {
     /// and the Mix tab isn't dead until relaunch.
     private func rebuildAfterMediaReset() {
         guard built else { return }
+        for d in Deck.allCases { cancelScratch(d) }
         onRecordingFailed?()                   // recorder auto-stops + files the partial take
         if isRecording { stopRecording() }     // recorder not wired (tests) → still finalize + drop scope
         endAutoLoop()

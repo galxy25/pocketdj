@@ -217,4 +217,33 @@ class MixGraphRenderTest {
         assertEquals(0.5f, peak(h.render(8192), 4000), 2e-3f)
     }
     private val sr44 = 44_100
+
+    // ---- SCRATCH FX: the scratch voice joins each deck chain AFTER the time-stretch, BEFORE the slots / EQ / fader
+
+    @Test fun inactiveScratchVoiceLeavesTheDeckOutputBitIdentical() {
+        val a = single(0.5f).render(4096)
+        val h = single(0.5f)
+        assertTrue(!h.graph.deck(Deck.A).scratch.isActive)
+        val b = h.render(4096)
+        // same graph, same source: an idle scratch voice is a no-op
+        assertEquals(peak(a, 1000), peak(b, 1000), 1e-6f)
+    }
+
+    @Test fun anArmedScratchVoiceSoundsThroughTheDeckFaderAndIsGatedByIt() {
+        val h = single(0.0f)                              // the normal voice is silent; only the scratch can sound
+        val v = h.graph.deck(Deck.A).scratch
+        val n = 24 * 44_100
+        val pcm = FloatArray(n * 2) { i -> (0.5 * Math.sin(2 * PI * 441.0 * (i / 2) / 44_100.0)).toFloat() }
+        val fill = v.load(pcm, n, 44_100.0, 0.0)!!
+        v.arm(fill, 5.0, 100.0)
+        v.release = true                                  // plays on at 1x
+        h.render(2048)                                    // spin-up
+        var out = h.render(8192)
+        assertTrue("scratch voice is audible through the chain", peak(out, 1000) > 0.2f)
+        h.composer.setVolume(Deck.A, 0.0)
+        h.render(4096)
+        out = h.render(4096)
+        assertEquals("the deck fader gates it", 0f, peak(out, 1000), 2e-3f)
+        v.disarm()
+    }
 }

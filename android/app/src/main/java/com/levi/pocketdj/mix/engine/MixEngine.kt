@@ -78,6 +78,7 @@ class MixEngine(
         DeckController(Deck.A, graph, runner), DeckController(Deck.B, graph, runner),
     )
     private val tick = MixTick(this, tickDriver)
+    private val scratchDriver: TickDriver = tickDriver
     val hooks = MixRecordingHooks().also { it.isRestoring = { isRestoringMixSession } }
 
     // ---- Volume Glide (P2-MIX-2): Auto-DJ loudness leveling on the deck trims
@@ -296,6 +297,7 @@ class MixEngine(
 
     /** Tick watchdog entry: the sink died under a live mix; bring it back and re-kick intent-playing decks. */
     internal fun watchdogRecover() {
+        for (d in Deck.entries) cancelScratch(d)   // the sink restarts below from each deck's position
         autoDj?.parkEngineStall()   // the machine's clocks must not burn a runway while the sink is down
         val ok = startEngineIfNeeded()
         diag("watchdog restart sink ok=$ok")
@@ -542,6 +544,7 @@ class MixEngine(
 
     private fun install(deck: Deck, voice: Voice, w: LoadWindow.Frames, meta: LoadedTrack, startMs: Int?, file: java.io.File? = null) {
         masterPausedDecks = masterPausedDecks - deck   // a NEW track was never silenced by the pause
+        cancelScratch(deck)                            // the old track's scratch ends BEFORE its voice goes
         onStemsReset?.invoke(deck)                     // BEFORE the swap: landing a fade stops the player
         controller(deck).open(voice, w)
         commitLoad(deck, meta, startMs, w.count.toDouble() / graph.sampleRate, file)
@@ -634,6 +637,7 @@ class MixEngine(
 
     /** Stop a deck's voice WITHOUT ending an auto mix (the auto machine's own retire step). */
     fun silence(deck: Deck) {
+        cancelScratch(deck)                  // parks at the scratch head
         controller(deck).pause()
         setPlaying(deck, false)
         refreshTransport()
@@ -749,6 +753,7 @@ class MixEngine(
         reportDeckEnded(deck, MixTrackEndReason.REPLACED)   // the listen ends here
         resetLoadCycle(deck)
         setPlaying(deck, false)                            // emits .pause BEFORE we forget the track
+        cancelScratch(deck)
         onStemsReset?.invoke(deck)
         onLoopInvalidated?.invoke(deck)
         controller(deck).release()
@@ -775,6 +780,7 @@ class MixEngine(
 
     /** Seek to an absolute SOURCE position, bounded to the song's window. */
     override fun seek(deck: Deck, sec: Double) {
+        if (!scratchLanding[deck.ordinal]) cancelScratch(deck)   // a seek ends a scratch (the release's own lands it)
         val clamped = sec.coerceIn(0.0, duration(deck))
         val c = controller(deck)
         if (!c.isOpen && !streamHeld(deck)) return   // (a held stream has no voice before its first bytes)
@@ -787,6 +793,113 @@ class MixEngine(
         rec(MixEventKind.Seek, deck, value = clamped)
         onNowPlayingChanged?.invoke()
         persist(debounced = true)     // scrub surface: one write per burst
+    }
+
+
+    // ------------------------------------------------------------------------------ SCRATCH FX (docs/design/scratch-fx.md)
+
+    /**
+     * Off-main work runner for the +-12 s window decode (production: IO then Main; null = inline, which is what the JVM
+     * tests use). Same shape as [loadOffload].
+     */
+    var scratchOffload: ((work: () -> com.levi.pocketdj.audio.core.ScratchVoice.Fill?, commit: (com.levi.pocketdj.audio.core.ScratchVoice.Fill?) -> Unit) -> Unit)? = null
+
+    /** The decline caption ("Scratch needs a downloaded copy"), cleared after ~2.5 s. */
+    private val _scratchNotice = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    val scratchNotice: kotlinx.coroutines.flow.StateFlow<String?> = _scratchNotice
+    private var scratchNoticeTimer: AutoCloseable? = null
+    private val scratchLanding = BooleanArray(2)
+
+    private val scratchers: Array<ScratchController> = Array(2) { i ->
+        ScratchController(
+            host = MixScratchHost(Deck.entries[i]),
+            offload = { work, commit -> scratchOffload?.invoke(work, commit) ?: commit(work()) },
+            after = { ms, block -> scratchDriver.start(ms) { block(); false } },
+        )
+    }
+
+    fun isScratching(deck: Deck): Boolean = scratchers[deck.ordinal].isScratching
+
+    /** The scratch head (source seconds) while a scratch owns [deck]'s audio, else null. */
+    fun scratchHead(deck: Deck): Double? = scratchers[deck.ordinal].head
+
+    /** Touch-down on [deck]'s waveform. False (nothing touched) when the deck can't be scratched. */
+    fun beginScratch(deck: Deck): Boolean {
+        val ok = scratchers[deck.ordinal].begin()
+        if (!ok && scratchers[deck.ordinal].lastDecline.let { it != null && it != "empty" }) postScratchNotice(scratchers[deck.ordinal].lastDecline)
+        if (ok) deckGestureGeneration++
+        return ok
+    }
+
+    /** [deltaSeconds] = TOTAL audio displacement since touch-down (right > 0). */
+    fun scratchMove(deck: Deck, deltaSeconds: Double) {
+        val c = scratchers[deck.ordinal]
+        c.move(deltaSeconds)
+        c.head?.let { setPosition(deck, it.coerceIn(0.0, duration(deck))) }   // the playhead follows the head at finger rate
+    }
+
+    fun endScratch(deck: Deck) = scratchers[deck.ordinal].end()
+
+    private fun cancelScratch(deck: Deck) = scratchers[deck.ordinal].cancel()
+
+    internal fun scratcherForTest(deck: Deck): ScratchController = scratchers[deck.ordinal]
+
+    private fun postScratchNotice(why: String?) {
+        _scratchNotice.value = if (why == "stems-muted") "Scratch plays the full mix - un-mute the stems first"
+                               else "Scratch needs a downloaded copy - turn on Mix Mode"
+        scratchNoticeTimer?.close()
+        scratchNoticeTimer = scratchDriver.start(2500) { _scratchNotice.value = null; false }
+    }
+
+    private inner class MixScratchHost(private val deck: Deck) : ScratchHost {
+        override val scratchVoice get() = graph.deck(deck).scratch
+        override fun scratchDecline(): String? {
+            val s = st(deck)
+            if (s.loaded == null) return "empty"
+            if (streamingDecks[deck.ordinal] || streamHeld(deck)) return "streaming"
+            if (deckFiles[deck.ordinal] == null) return "no-file"
+            if (s.stemMode && (s.stemMuted.isNotEmpty() || s.stemVol.values.any { it < 0.99 })) return "stems-muted"
+            return null
+        }
+        override fun scratchPlayhead(): Double = (truePlayhead(deck) ?: position(deck)).coerceIn(0.0, duration(deck))
+        override fun scratchSongLength(): Double = duration(deck)
+        override fun scratchWasPlaying(): Boolean = st(deck).isPlaying
+        override fun scratchRendering(): Boolean = isRendering
+        override fun scratchEnsureRendering() { ensureEngine(); startEngineIfNeeded() }
+        override fun scratchFill(centerSec: Double): com.levi.pocketdj.audio.core.ScratchVoice.Fill? {
+            val f = deckFiles[deck.ordinal] ?: return null
+            val fileStart = (st(deck).startMs ?: 0) / 1000.0
+            return scratchVoice.fill(f.path, fileStart, centerSec, duration(deck))
+        }
+        override fun scratchPark() {
+            val c = controller(deck)
+            c.voice?.setGain(0f); c.stems?.voices?.forEach { it.setGain(0f) }
+            c.pause()
+            setPosition(deck, scratchVoice.head.coerceIn(0.0, duration(deck)))
+        }
+        override fun scratchReposition(sec: Double) {
+            val h = sec.coerceIn(0.0, duration(deck))
+            controller(deck).seekSeconds(h)
+            setPosition(deck, h)
+            onNowPlayingChanged?.invoke()
+            persist(debounced = true)
+        }
+        override fun scratchLand(sec: Double, leadSeconds: Double) {
+            scratchLanding[deck.ordinal] = true
+            try {
+                seek(deck, sec)                                    // one recorded .seek; loop re-anchor; Auto-DJ re-time
+            } finally { scratchLanding[deck.ordinal] = false }
+            if (st(deck).isPlaying) controller(deck).playAfter(leadSeconds)
+        }
+        override fun scratchSetGain(g: Float) {
+            val c = controller(deck)
+            c.voice?.setGain(g); c.stems?.voices?.forEach { it.setGain(g) }
+        }
+        override fun scratchVoicesReady(): Boolean =
+            controller(deck).let { c -> (if (c.onStems) c.stems?.voices?.getOrNull(0) else c.voice)?.status == Voice.Status.PLAYING }
+        override fun scratchLagSeconds(): Double = audibleLagSeconds(deck)
+        override fun scratchChanged(active: Boolean) { updateDeck(deck) { it.copy(scratching = active) } }
+        override fun scratchLog(line: String) = diag("scratch deck=${deck.name} $line")
     }
 
     // ------------------------------------------------------------------------------ params
@@ -1042,7 +1155,7 @@ class MixEngine(
     fun audibleLagSeconds(deck: Deck): Double = lagSecondsOverride?.invoke(deck) ?: graph.audibleLagSeconds(deck)
     internal var lagSecondsOverride: ((Deck) -> Double)? = null
 
-    fun truePlayhead(deck: Deck): Double? = controller(deck).trueSeconds()
+    fun truePlayhead(deck: Deck): Double? = scratchers[deck.ordinal].head ?: controller(deck).trueSeconds()
 
     /** Uncompensated voice position (runway math). */
     fun voicePlayhead(deck: Deck): Double? = controller(deck).voiceSeconds()

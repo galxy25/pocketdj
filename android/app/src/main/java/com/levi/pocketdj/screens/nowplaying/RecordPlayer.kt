@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.platform.testTag
+import com.levi.pocketdj.ui.ScratchMapping
+import com.levi.pocketdj.ui.scratchGesture
 import com.levi.pocketdj.ui.theme.PdjAccent
 import com.levi.pocketdj.ui.theme.PdjOnAccent
 import com.levi.pocketdj.ui.theme.PdjBackground
@@ -41,6 +43,18 @@ private val GoldDark = Color(0xFF8A6A12)
  * angle lives in a remembered accumulator so a pause freezes it in place and resume continues
  * from the same angle. [progress] (0..1, 1 Hz) sweeps the tonearm outer edge -> center.
  */
+/** SCRATCH FX wiring for the record (null / [enabled] false = the record behaves exactly as before). */
+class RecordScratch(
+    val enabled: Boolean,
+    val onBegin: () -> Boolean,
+    val onDelta: (Double) -> Unit,
+    val onEnd: () -> Unit,
+    /** A scratch gesture is live (the platter follows the finger instead of spinning). */
+    val isScratching: () -> Boolean,
+    /** Audio seconds the platter is rotated by since touch-down (finger while down, final head position after). */
+    val displacement: () -> Double,
+)
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun RecordPlayer(
@@ -55,10 +69,30 @@ fun RecordPlayer(
     /** Long-press menu (iOS record context menu): "Song details" when set, plus the "Mix Mode" toggle (np-menu-mix-mode). */
     onDetails: (() -> Unit)? = null,
     showMixModeMenu: Boolean = false,
+    scratch: RecordScratch? = null,
 ) {
     var angle by androidx.compose.runtime.saveable.rememberSaveable { mutableFloatStateOf(0f) }
     val spinningNow by rememberUpdatedState(spinning)
     val bpmNow by rememberUpdatedState(bpm)
+    val scratchNow by rememberUpdatedState(scratch)
+    // SCRATCH FX: while a scratch is live the platter is the finger/head, not the beat-grid spin. One revolution = 1 / revs-per-second
+    // of audio (the same mapping the gesture uses), so the disc under the finger stays under the finger.
+    LaunchedEffect(scratch?.enabled) {
+        if (scratch?.enabled != true) return@LaunchedEffect
+        var base = 0f
+        var was = false
+        while (true) {
+            withFrameNanosCompat()
+            val sc = scratchNow ?: continue
+            val on = sc.isScratching()
+            if (on && !was) base = angle
+            if (on) {
+                val rev = RecordMath.revsPerSecond(bpmNow)
+                angle = (((base + (sc.displacement() * rev * 360.0)) % 360.0 + 360.0) % 360.0).toFloat()
+            }
+            was = on
+        }
+    }
     LaunchedEffect(spinning) {
         if (!spinning) return@LaunchedEffect
         var last = withFrameNanosCompat()
@@ -66,6 +100,7 @@ fun RecordPlayer(
             val now = withFrameNanosCompat()
             val dt = (now - last) / 1_000_000_000.0
             last = now
+            if (scratchNow?.isScratching() == true) continue
             angle = RecordMath.advance(angle.toDouble(), dt, spinningNow, bpmNow).toFloat()
         }
     }
@@ -76,6 +111,14 @@ fun RecordPlayer(
     androidx.compose.foundation.layout.BoxWithConstraints(
         modifier.fillMaxWidth().aspectRatio(1f).padding(8.dp).testTag("np-record").let { m ->
             if (menuEnabled) m.combinedClickable(onClick = {}, onLongClick = { menuOpen = true }) else m
+        }.let { m ->
+            if (scratch == null) m else m.scratchGesture(
+                enabled = scratch.enabled && hasTrack,
+                mapping = ScratchMapping.Platter(0.5f, 0.5f) { 1.0 / RecordMath.revsPerSecond(bpmNow) },
+                onBegin = { scratchNow?.onBegin?.invoke() ?: false },
+                onDelta = { d -> scratchNow?.onDelta?.invoke(d) },
+                onEnd = { scratchNow?.onEnd?.invoke() },
+            )
         },
     ) {
         if (menuApp != null) {

@@ -1,5 +1,6 @@
 package com.levi.pocketdj.mix.graph
 
+import com.levi.pocketdj.audio.core.ScratchVoice
 import com.levi.pocketdj.audio.core.Voice
 import com.levi.pocketdj.audio.core.VoiceGroup
 import com.levi.pocketdj.audio.dsp.Eq3
@@ -20,7 +21,7 @@ import kotlin.math.roundToInt
  *
  * ```
  * main voice ---+
- * stem x4 ------+-> inputSum -> TimePitch -> slot0..3 -> Eq3 -> Trim -+-> mainGain -> [out]
+ * stem x4 ------+-> inputSum -> TimePitch -> (+ scratch voice) -> slot0..3 -> Eq3 -> Trim -+-> mainGain -> [out]
  *   (env tap on inputSum)                      pre VU after Trim -----+-> cueGain  -> [cueOut]
  * ```
  *
@@ -36,6 +37,12 @@ class DeckChain(val deck: Deck, val sampleRate: Int = 44_100, val maxBlock: Int 
 
     @Volatile var main: Voice? = null
     @Volatile var stems: VoiceGroup? = null
+
+    /**
+     * SCRATCH FX (docs/design/scratch-fx.md): sums in AFTER the time-stretcher (so it is never pitch-corrected) and
+     * before the FX slots / EQ / trim / faders. Zero cost while inactive; the engine parks [main] / [stems] while it is live.
+     */
+    val scratch = ScratchVoice(sampleRate, maxBlock)
 
     val levels = MixDeckLevels()
     val envelope = EnvelopeFollower(sampleRate.toFloat())
@@ -118,6 +125,9 @@ class DeckChain(val deck: Deck, val sampleRate: Int = 44_100, val maxBlock: Int 
             val got = timePitch.pull(sum, frames)
             if (got < frames) java.util.Arrays.fill(sum, got * 2, frames * 2, 0f)
         }
+
+        // SCRATCH FX: the scratch voice joins the time-stretched mix here (no-op unless a scratch is live)
+        scratch.mixInto(sum, frames)
 
         // sum is the time-stretched mix; the FX/EQ/trim run in place on it
         for (i in 0 until FxRack.SLOT_COUNT) slotNodes[i].process(sum, frames)

@@ -13,6 +13,9 @@ struct MixingSettingsView: View {
             djModeSection
             #endif
             mixTabSection
+            #if !os(tvOS)
+            scratchSection
+            #endif
         }
         .formStyle(.grouped)
         .navigationTitle("Mixing")
@@ -127,4 +130,20 @@ struct MixingSettingsView: View {
         #endif
         return s
     }
+
+    #if !os(tvOS)
+    // MARK: Scratch FX (docs/design/scratch-fx.md)
+
+    private var scratchSection: some View {
+        Section {
+            Toggle("Scratch on platter & waveform", isOn: $settings.scratchEnabled)
+                .accessibilityIdentifier("settings-scratch-enabled")
+                .onChange(of: settings.scratchEnabled) { settings.persist() }
+        } header: {
+            Text("Scratch")
+        } footer: {
+            Text("Drag the Now Playing record or a Mix deck's waveform to scratch: right / clockwise plays forward, left / counter-clockwise plays in reverse. Keep your finger down to hold the record; lift to drop back in. Needs a downloaded copy of the song (Mix Mode); Apple Music streams can't be scratched. Off by default.")
+        }
+    }
+    #endif
 }
