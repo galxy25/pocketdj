@@ -89,6 +89,14 @@ class ScratchModel {
             return d / (2 * PI) * secondsPerRev
         }
 
+        /**
+         * Where the normal voices must START so they are in step with the scratch when their first sample is HEARD: the scratch
+         * keeps running at the deck's [rate] for [lead] more seconds (start lead + the stretcher's delay), so aim `head + lead x rate`,
+         * never past [duration].
+         */
+        fun landingSeconds(head: Double, lead: Double, rate: Double, duration: Double): Double =
+            minOf(maxOf(0.0, duration), head + lead * rate)
+
         /** Audio seconds for a horizontal drag of [dx] (right = forward). */
         fun waveformDelta(dx: Double, unitsPerSecond: Double = WAVEFORM_DP_PER_SECOND): Double =
             if (unitsPerSecond > 0) dx / unitsPerSecond else 0.0

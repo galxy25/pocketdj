@@ -78,7 +78,10 @@ class MixEngine(
         DeckController(Deck.A, graph, runner), DeckController(Deck.B, graph, runner),
     )
     private val tick = MixTick(this, tickDriver)
-    private val scratchDriver: TickDriver = tickDriver
+    /** One-shot timers for the scratch release (the tick driver in production; tests inject their own). */
+    internal var scratchDriver: TickDriver = tickDriver
+    /** Test seam: supplies the scratch window instead of decoding the deck's file (the JVM has no MediaExtractor). */
+    internal var scratchFillOverride: ((Deck, Double) -> com.levi.pocketdj.audio.core.ScratchVoice.Fill?)? = null
     val hooks = MixRecordingHooks().also { it.isRestoring = { isRestoringMixSession } }
 
     // ---- Volume Glide (P2-MIX-2): Auto-DJ loudness leveling on the deck trims
@@ -615,6 +618,7 @@ class MixEngine(
 
     fun play(deck: Deck) {
         if (st(deck).loaded == null) return   // never run an empty deck's playhead
+        cancelScratch(deck)                   // a play under a live scratch would start the voices at gain 0 beneath it
         deckGestureGeneration++
         autoEndedExhausted = false
         masterPausedDecks = emptySet()
@@ -667,7 +671,7 @@ class MixEngine(
         masterPausedDecks = Deck.entries.filter { st(it).isPlaying }.toSet()   // what the lock-screen play resumes
         if (autoMixing && !autoPaused) autoDj?.endAutoLoop()   // a manual master Pause ends a RUNNING Auto-DJ
         suppressStickyUpdates = true
-        try { for (d in Deck.entries) { controller(d).pause(); setPlaying(d, false) } }
+        try { for (d in Deck.entries) { cancelScratch(d); controller(d).pause(); setPlaying(d, false) } }
         finally { suppressStickyUpdates = false }
         refreshTransport()
     }
@@ -699,6 +703,7 @@ class MixEngine(
 
     /** Rewind to 0:00, keeping the transport state. */
     fun restart(deck: Deck) {
+        cancelScratch(deck)   // a live scratch would swallow the rewind (the voices restart under it at gain 0)
         val was = st(deck).isPlaying
         onLoopInvalidated?.invoke(deck)   // rewinding past a window would leave a stale loop half-armed
         val c = controller(deck)
@@ -867,6 +872,7 @@ class MixEngine(
         override fun scratchRendering(): Boolean = isRendering
         override fun scratchEnsureRendering() { ensureEngine(); startEngineIfNeeded() }
         override fun scratchFill(centerSec: Double): com.levi.pocketdj.audio.core.ScratchVoice.Fill? {
+            scratchFillOverride?.let { return it(deck, centerSec) }
             val f = deckFiles[deck.ordinal] ?: return null
             val fileStart = (st(deck).startMs ?: 0) / 1000.0
             return scratchVoice.fill(f.path, fileStart, centerSec, duration(deck))
@@ -884,6 +890,11 @@ class MixEngine(
             onNowPlayingChanged?.invoke()
             persist(debounced = true)
         }
+        override fun scratchSettle(sec: Double) {
+            // A paused release: the ordinary seek side effects (one recorded .seek, loop re-anchor, Auto-DJ re-time, onSeeked).
+            scratchLanding[deck.ordinal] = true
+            try { seek(deck, sec.coerceIn(0.0, duration(deck))) } finally { scratchLanding[deck.ordinal] = false }
+        }
         override fun scratchLand(sec: Double, leadSeconds: Double) {
             scratchLanding[deck.ordinal] = true
             try {
@@ -898,6 +909,7 @@ class MixEngine(
         override fun scratchVoicesReady(): Boolean =
             controller(deck).let { c -> (if (c.onStems) c.stems?.voices?.getOrNull(0) else c.voice)?.status == Voice.Status.PLAYING }
         override fun scratchLagSeconds(): Double = audibleLagSeconds(deck)
+        override fun scratchRate(): Double = effectiveRate(deck)
         override fun scratchChanged(active: Boolean) { updateDeck(deck) { it.copy(scratching = active) } }
         override fun scratchLog(line: String) = diag("scratch deck=${deck.name} $line")
     }

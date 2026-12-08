@@ -46,6 +46,9 @@ final class ScratchVoice: @unchecked Sendable {
     var target: Double = 0
     /// Main → render.
     var mode: ScratchKernel.Mode = .scratch
+    /// Main → render: the speed `.release` spins up to — the deck's effective tempo (1 unless synced), so the tail runs at the
+    /// speed the normal voices take over at.
+    var releaseRate: Double = 1
     /// Main → render: output gain (the 30 ms release cross ramps this 1 → 0 while the main voice
     /// ramps 0 → 1). Applied as a per-block linear ramp from the last value.
     var gain: Double = 1
@@ -97,7 +100,7 @@ final class ScratchVoice: @unchecked Sendable {
         }
         let r = list.count >= 2 ? (list[1].mData?.assumingMemoryBound(to: Float.self) ?? l) : l
         let n = min(frames, Int(list[0].mDataByteSize) / MemoryLayout<Float>.size)
-        let h = kernel.render(left: l, right: r, frames: n, outRate: Self.canonicalRate, target: target, mode: mode)
+        let h = kernel.render(left: l, right: r, frames: n, outRate: Self.canonicalRate, target: target, mode: mode, releaseRate: releaseRate)
         head = h
         let g1 = gain
         if g1 != 1 || lastGain != 1 {
@@ -188,6 +191,7 @@ final class ScratchVoice: @unchecked Sendable {
         head = kernel.headSeconds
         target = head
         mode = .scratch
+        releaseRate = 1
         gain = 1; lastGain = 1
         currentRate = 0
         peakAbsRate = 0
@@ -208,6 +212,10 @@ final class ScratchVoice: @unchecked Sendable {
         guard !isActive, bufferLock.try() else { return }
         defer { bufferLock.unlock() }
         guard !isActive else { return }
+        // `disarm()` does not wait for the render thread: a callback that loaded `active == true` just before it may still be
+        // inside `kernel.render` reading these buffers. Only free once the render thread has acknowledged the latest generation
+        // (it then provably touches neither the buffers nor the kernel until the next arm); otherwise skip this warning.
+        guard seenGen.load(ordering: .acquiring) >= genCounter.load(ordering: .acquiring) else { return }
         bufL?.deallocate(); bufR?.deallocate()
         bufL = nil; bufR = nil
         kernel = ScratchKernel()    // its pointers dangle otherwise

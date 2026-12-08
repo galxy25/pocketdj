@@ -592,6 +592,7 @@ class NowPlayingDspEngine(
         override fun scratchVoicesReady(): Boolean =
             (if (stemOnSide()) stemGroup?.voices?.getOrNull(0) else main)?.status == Voice.Status.PLAYING
         override fun scratchLagSeconds(): Double = graph.audibleLagSeconds(deck)
+        override fun scratchRate(): Double = glidedRate(rate, ownOv)
         override fun scratchChanged(active: Boolean) { onChanged?.invoke() }
         override fun scratchLog(line: String) { onScratchLog?.invoke(line) }
     }
@@ -623,8 +624,8 @@ class NowPlayingDspEngine(
 
     /** Touch-down. Declined (false) when the song can't be scratched; a decline posts the caption. */
     fun beginScratch(): Boolean {
-        dj.onSeek()                                         // like a seek: a scratch cuts a DJ transition in flight
         val ok = scratch.begin()
+        if (ok) dj.onSeek()                                 // like a seek: an ACCEPTED scratch cuts a DJ transition in flight (a decline is inert)
         val why = scratch.lastDecline
         if (!ok && why != null) {
             postScratchDecline(why)
@@ -647,6 +648,7 @@ class NowPlayingDspEngine(
     var onScratchLog: ((String) -> Unit)? = null
 
     internal fun scratchControllerForTest(): ScratchController = scratch
+    internal fun scratchHeadForTest(): Double? = scratch.head
 
     // ================================================================ heartbeat
 

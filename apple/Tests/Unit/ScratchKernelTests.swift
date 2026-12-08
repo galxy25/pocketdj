@@ -29,7 +29,7 @@ final class ScratchKernelTests: XCTestCase {
     private let outRate = 44_100.0
     private let block = 441            // 10 ms
 
-    private func run(_ k: inout ScratchKernel, blocks: Int, target: (Int) -> Double, mode: ScratchKernel.Mode = .scratch)
+    private func run(_ k: inout ScratchKernel, blocks: Int, target: (Int) -> Double, mode: ScratchKernel.Mode = .scratch, releaseRate: Double = 1)
         -> [Float] {
         var out: [Float] = []
         var l = [Float](repeating: 0, count: block), r = l
@@ -37,7 +37,7 @@ final class ScratchKernelTests: XCTestCase {
             l.withUnsafeMutableBufferPointer { lp in
                 r.withUnsafeMutableBufferPointer { rp in
                     _ = k.render(left: lp.baseAddress!, right: rp.baseAddress!, frames: block,
-                                 outRate: outRate, target: target(b), mode: mode)
+                                 outRate: outRate, target: target(b), mode: mode, releaseRate: releaseRate)
                 }
             }
             out += l
@@ -111,6 +111,25 @@ final class ScratchKernelTests: XCTestCase {
         XCTAssertLessThan(k2.rate, -3.9)
         _ = run(&k2, blocks: 12, target: { _ in 0 }, mode: .release)
         XCTAssertEqual(k2.rate, 1.0, accuracy: 0.01)
+    }
+
+    /// A deck synced to 0.94× (or +8 %) hands over to normal voices running at THAT speed: the tail must not spin to 1×.
+    func testReleaseSpinsToTheDecksOwnRate() {
+        let w = Window(seconds: 40, rate: 44_100)
+        for rate in [0.94, 1.08] {
+            var k = w.kernel(head: 10)
+            _ = run(&k, blocks: 40, target: { _ in 30 })           // at 4×
+            _ = run(&k, blocks: 12, target: { _ in 0 }, mode: .release, releaseRate: rate)
+            XCTAssertEqual(k.rate, rate, accuracy: 0.01, "release settles at the deck's effective tempo")
+            let before = k.headSeconds
+            _ = run(&k, blocks: 100, target: { _ in 0 }, mode: .release, releaseRate: rate)   // 1 s
+            XCTAssertEqual(k.headSeconds - before, rate, accuracy: 0.01)
+        }
+        // From a reverse scratch too.
+        var k = w.kernel(head: 30)
+        _ = run(&k, blocks: 40, target: { _ in 5 })
+        _ = run(&k, blocks: 12, target: { _ in 0 }, mode: .release, releaseRate: 0.94)
+        XCTAssertEqual(k.rate, 0.94, accuracy: 0.01)
     }
 
     func testReleaseIgnoresTheTargetAndPlaysOn() {

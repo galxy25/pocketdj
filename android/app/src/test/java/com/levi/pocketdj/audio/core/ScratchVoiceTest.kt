@@ -1,6 +1,7 @@
 package com.levi.pocketdj.audio.core
 
 import kotlin.math.abs
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -25,11 +26,11 @@ class ScratchVoiceTest {
     }
 
     /** Render [blocks] blocks; returns the LEFT channel. */
-    private fun run(k: ScratchKernel, blocks: Int, release: Boolean = false, target: (Int) -> Double): FloatArray {
+    private fun run(k: ScratchKernel, blocks: Int, release: Boolean = false, releaseRate: Double = 1.0, target: (Int) -> Double): FloatArray {
         val out = FloatArray(blocks * block)
         val buf = FloatArray(block * 2)
         for (b in 0 until blocks) {
-            k.render(buf, block, outRate, target(b), release)
+            k.render(buf, block, outRate, target(b), release, releaseRate)
             for (i in 0 until block) out[b * block + i] = buf[2 * i]
         }
         return out
@@ -89,6 +90,19 @@ class ScratchVoiceTest {
         assertTrue(k2.rate < -3.9)
         run(k2, 12, release = true) { 0.0 }
         assertEquals(1.0, k2.rate, 0.01)
+    }
+
+    /** A deck synced to 0.94x hands over to normal voices running at THAT speed: the tail must not spin to 1x. */
+    @Test fun releaseSpinsToTheDecksOwnRate() {
+        for (rate in listOf(0.94, 1.08)) {
+            val k = kernel(40.0, 44_100.0, 10.0)
+            run(k, 40) { 30.0 }
+            run(k, 12, release = true, releaseRate = rate) { 0.0 }
+            assertEquals(rate, k.rate, 0.01)
+            val before = k.headSeconds
+            run(k, 100, release = true, releaseRate = rate) { 0.0 }       // 1 s
+            assertEquals(rate, k.headSeconds - before, 0.01)
+        }
     }
 
     @Test fun releaseIgnoresTheTargetAndPlaysOn() {
@@ -189,11 +203,33 @@ class ScratchVoiceTest {
 
     @Test fun quiesceWaitsForTheRenderThreadToLetGo() {
         val v = voiceWith(24.0, 10.0)
-        val t = Thread { Thread.sleep(30); v.mixInto(FloatArray(1024), 512) }
+        val ranAt = java.util.concurrent.atomic.AtomicLong(0)
+        val t = Thread { Thread.sleep(30); ranAt.set(System.nanoTime()); v.mixInto(FloatArray(1024), 512) }
+        val t0 = System.nanoTime()
         t.start()
         v.quiesce(rendering = true, timeoutMs = 1000)
+        val returnedAt = System.nanoTime()
         assertFalse(v.isActive)
         t.join()
+        assertTrue("quiesce returned before the render thread acknowledged", ranAt.get() != 0L && returnedAt >= ranAt.get())
+        assertTrue("quiesce did not block", (returnedAt - t0) / 1e6 >= 25)
+    }
+
+    @Test fun quiesceGivesUpAfterTheTimeoutWhenNoRenderEverComes() {
+        val v = voiceWith(24.0, 10.0)
+        val t0 = System.nanoTime()
+        v.quiesce(rendering = true, timeoutMs = 60)
+        val ms = (System.nanoTime() - t0) / 1e6
+        assertTrue("waited the timeout ($ms ms)", ms >= 55 && ms < 500)
+        assertFalse(v.isActive)
+    }
+
+    @Test fun inactiveMixIntoLeavesTheDestinationUntouched() {
+        val v = ScratchVoice(44_100, 2048)
+        val dst = FloatArray(1024) { 0.1f * (it % 5) }
+        val before = dst.copyOf()
+        v.mixInto(dst, 512)
+        assertArrayEquals(before, dst, 0f)
     }
 
     @Test fun gainRampIsContinuous() {

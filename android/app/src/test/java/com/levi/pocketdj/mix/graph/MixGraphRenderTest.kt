@@ -220,13 +220,33 @@ class MixGraphRenderTest {
 
     // ---- SCRATCH FX: the scratch voice joins each deck chain AFTER the time-stretch, BEFORE the slots / EQ / fader
 
-    @Test fun inactiveScratchVoiceLeavesTheDeckOutputBitIdentical() {
-        val a = single(0.5f).render(4096)
+    @Test fun inactiveScratchVoiceKeepsTheChainAtTheGoldenSourceLevel() {
         val h = single(0.5f)
         assertTrue(!h.graph.deck(Deck.A).scratch.isActive)
-        val b = h.render(4096)
-        // same graph, same source: an idle scratch voice is a no-op
-        assertEquals(peak(a, 1000), peak(b, 1000), 1e-6f)
+        // golden: the source level through the whole chain (see deckAThroughTheWholeChain...), not a graph compared to itself
+        assertEquals(0.5f, peak(h.render(4096), 1000), 2e-3f)
+        // and the voice itself adds nothing, sample for sample
+        val dst = FloatArray(1024) { 0.25f * ((it % 7) - 3) }
+        val before = dst.copyOf()
+        h.graph.deck(Deck.A).scratch.mixInto(dst, 512)
+        assertArrayEquals(before, dst, 0f)
+    }
+
+    @Test fun theScratchSitsAfterTheStretcherSoTempoAndKeyDoNotWarpIt() {
+        val h = single(0.0f)                              // a silent normal voice keeps the stretcher running
+        h.composer.setTempoPitch(Deck.A, 0.8, 3.0)        // a deck synced slower and keyed up
+        h.render(8192)
+        val v = h.graph.deck(Deck.A).scratch
+        val n = 24 * 44_100
+        val pcm = FloatArray(n * 2) { i -> (0.5 * Math.sin(2 * PI * 441.0 * (i / 2) / 44_100.0)).toFloat() }
+        v.arm(v.load(pcm, n, 44_100.0, 0.0)!!, 5.0, 100.0)
+        v.release = true                                  // plays on at 1x
+        h.render(8192)                                    // spin-up
+        val out = h.render(8820)                          // 0.2 s = 88.2 cycles of a 441 Hz tone
+        var crossings = 0
+        for (i in 1 until 8820) if (out[2 * (i - 1)] <= 0f && out[2 * i] > 0f) crossings++
+        assertTrue("a 441 Hz tone keeps its pitch through a tempo/key-shifted deck (crossings=$crossings)", crossings in 87..89)
+        v.disarm()
     }
 
     @Test fun anArmedScratchVoiceSoundsThroughTheDeckFaderAndIsGatedByIt() {

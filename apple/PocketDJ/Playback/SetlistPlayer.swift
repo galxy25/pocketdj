@@ -1621,6 +1621,9 @@ final class SetlistPlayer {
 
     private func declineScratch(_ reason: String) {
         DiagLog.shared.log("scratch", "declined \(reason)")
+        // Not a "needs a downloaded copy" case: a touch that can't take the record (mid-release at a window edge) or an engine that
+        // wouldn't start says nothing misleading — the gesture is just inert.
+        guard reason != "already-scratching", reason != "engine" else { return }
         scratchNotice = reason == "stems-muted" ? Self.scratchStemsNotice : Self.scratchNeedsLocalNotice
         scratchNoticeTask?.cancel()
         scratchNoticeTask = Task { @MainActor [weak self] in

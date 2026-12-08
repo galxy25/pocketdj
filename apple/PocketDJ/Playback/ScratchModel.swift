@@ -72,6 +72,13 @@ struct ScratchModel: Equatable {
         return target
     }
 
+    /// Where the normal voices must START so they are in step with the scratch when their first sample is HEARD: the scratch keeps
+    /// running at the deck's `rate` for `lead` more seconds (start lead + stretcher latency), so aim `head + lead × rate`. Backed off
+    /// the very end by `endGuard` (a start at/after the end schedules nothing — `seek` clamps the same way).
+    static func landingSeconds(head: Double, lead: Double, rate: Double, duration: Double, endGuard: Double = 0) -> Double {
+        min(max(0, duration - endGuard), head + lead * rate)
+    }
+
     /// The UI phase at `now`: `.held` once a live scratch has been (nearly) still for
     /// `heldAfter`. UI-only — it freezes the platter's visual; the audio gates itself.
     func phase(at now: Double) -> Phase {
@@ -174,7 +181,7 @@ struct ScratchKernel {
     /// `target` (song seconds) is ignored in `.release`, which slews the speed to 1× over 120 ms
     /// and plays on from wherever the head is.
     mutating func render(left: UnsafeMutablePointer<Float>, right: UnsafeMutablePointer<Float>, frames: Int,
-                         outRate: Double, target: Double, mode: Mode) -> Double {
+                         outRate: Double, target: Double, mode: Mode, releaseRate: Double = 1) -> Double {
         guard let sl = srcL, let sr = srcR, frames > 0, outRate > 0, validHi > validLo else {
             for i in 0..<max(0, frames) { left[i] = 0; right[i] = 0 }
             return headSeconds
@@ -190,9 +197,10 @@ struct ScratchKernel {
             let maxStep = Self.slewPerSecond * dt
             r1 = r0 + min(max(want - r0, -maxStep), maxStep)
         case .release:
+            // Spin back to the deck's own speed (1× unless it is tempo-synced), the speed its normal voices run at.
             if releaseFrom == nil { releaseFrom = r0 }
-            let step = abs(1 - (releaseFrom ?? r0)) / Self.releaseSeconds * dt
-            r1 = r0 + min(max(1 - r0, -step), step)
+            let step = abs(releaseRate - (releaseFrom ?? r0)) / Self.releaseSeconds * dt
+            r1 = r0 + min(max(releaseRate - r0, -step), step)
         }
         r1 = min(max(r1, -Self.maxRate), Self.maxRate)
         let ratio = srcRate / outRate

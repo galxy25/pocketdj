@@ -34,10 +34,19 @@ struct ScratchGestureModifier: ViewModifier {
     @GestureState private var touching = false
 
     func body(content: Content) -> some View {
-        content
-            .onGeometryChange(for: CGSize.self, of: { $0.size }, action: { size = $0 })
-            .gesture(drag, including: enabled ? .all : .subviews)
+        attach(content.onGeometryChange(for: CGSize.self, of: { $0.size }, action: { size = $0 }))
             .onChange(of: touching) { _, now in if !now { finish() } }   // a cancelled drag never calls onEnded
+    }
+
+    /// The waveform sits in scrolling decks: its drag runs SIMULTANEOUSLY with the enclosing scroll view's pan, and only a
+    /// horizontal-dominant drag begins a scratch (see `onChanged`) — a vertical scroll that starts on a waveform neither parks
+    /// the deck nor is blocked. The platter owns its touch outright.
+    @ViewBuilder private func attach(_ content: some View) -> some View {
+        if case .waveform = mapping {
+            content.simultaneousGesture(drag, including: enabled ? .all : .subviews)
+        } else {
+            content.gesture(drag, including: enabled ? .all : .subviews)
+        }
     }
 
     private var drag: some Gesture {
@@ -46,6 +55,10 @@ struct ScratchGestureModifier: ViewModifier {
             .onChanged { value in
                 if !began {
                     began = true
+                    if case .waveform = mapping, abs(value.translation.width) <= abs(value.translation.height) {
+                        accepted = false         // vertical-dominant: a scroll, not a scratch (the deck is left alone)
+                        return
+                    }
                     accepted = onBegin()
                     accumulated = 0
                     lastPoint = value.startLocation

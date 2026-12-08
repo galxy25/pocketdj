@@ -76,6 +76,13 @@ internal class MixTick(private val e: MixEngine, private val driver: TickDriver)
     }
 
     private fun advance(d: Deck, dt: Double) {
+        // SCRATCH FX: a live scratch owns the playhead (a held record is silent and frozen). Position = the scratch head; the
+        // Auto-DJ's wall clock parks (a held deck neither runs out nor starts a crossfade under the finger).
+        e.scratchHead(d)?.let { head ->
+            e.setPosition(d, head.coerceIn(0.0, e.duration(d)))
+            e.autoDj?.onDeckHeld(d, dt)
+            return
+        }
         val st = e.deckState(d)
         val dur = e.duration(d)
         if (dur <= 0) {                 // nothing / zero-length loaded: don't run the playhead forever

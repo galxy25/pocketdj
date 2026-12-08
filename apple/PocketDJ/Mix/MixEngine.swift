@@ -2235,6 +2235,7 @@ final class MixEngine {
     func play(_ deck: Deck) {
         guard state(deck).loaded != nil else { return }   // never run an empty deck's playhead
         if redirectedToRemote(.localStart) { return }      // a Backseat controller never sounds
+        cancelScratch(deck)                // a play under a live scratch would start the voices at gain 0 beneath it
         dlog("ui: play(\(deck.rawValue)) run=\(engine.isRunning ? 1 : 0) node=\((players[deck]?.isPlaying ?? false) ? 1 : 0)")
         deckGestureGeneration &+= 1
         autoEndedExhausted = false   // a manual start disarms the exhausted pickup (see `load`)
@@ -2480,6 +2481,7 @@ final class MixEngine {
 
     /// Return a deck to the BEGINNING (its window's start frame) and resume if it was playing.
     func restart(_ deck: Deck) {
+        cancelScratch(deck)                // a live scratch would swallow the rewind (the voices restart under it at gain 0)
         settleStemFade(deck)
         let was = state(deck).isPlaying
         clearLoopState(deck)   // rewinding past the window would leave a stale loop half-armed
@@ -2671,8 +2673,12 @@ final class MixEngine {
         var wasPlaying: Bool
         var live = false
         var origin = 0.0
+        var window: ClosedRange<Double>?
         var task: Task<Void, Never>?
     }
+
+    /// A re-touch keeps the decoded window unless the head is closer than this to a window edge that isn't a song edge.
+    private static let scratchEdgeSeconds = 2.0
 
     func isScratching(_ deck: Deck) -> Bool { scratchingDecks.contains(deck) }
 
@@ -2697,7 +2703,16 @@ final class MixEngine {
 
     /// Touch-down on `deck`'s waveform. False (nothing touched) when the deck can't be scratched.
     func beginScratch(_ deck: Deck) -> Bool {
-        guard scratchSessions[deck] == nil else { return false }
+        if scratchSessions[deck] != nil {
+            // "Lift and re-touch to scratch more": a touch in the previous release's window takes the record back.
+            if scratchSessions[deck]?.live == true, scratchSessions[deck]?.model.phase == .releasing {
+                if takeOverScratchRelease(deck) { return true }
+                cancelScratch(deck)          // near the window's edge: end the old release hard, arm a fresh window below
+                players[deck]?.stop()
+                for n in (stemPlayers[deck] ?? [:]).values { n.stop() }
+            }
+            guard scratchSessions[deck] == nil else { return false }
+        }
         guard state(deck).loaded != nil else { return false }
         if redirectedToRemote(.localStart) { return false }          // a Backseat controller never sounds
         guard deckStreams[deck] == nil, !streamHeld(deck) else { declineScratch(deck, "streaming"); return false }
@@ -2710,6 +2725,10 @@ final class MixEngine {
         }
         ensureEngine()
         guard built, scratchNodes[deck] != nil else { return false }
+        // `ensureEngine()` only BUILDS the graph. A paused deck's engine may be stopped (inert restore, `arbiterDisplaced` →
+        // pause): the scratch source is only pulled by a running engine, so without this a scratch would be silent with a
+        // frozen head. Start it (decline if it can't), like the Android host's `scratchEnsureRendering`.
+        guard startEngineIfNeeded(by: "mix.scratch") else { declineScratch(deck, "engine", caption: false); return false }
         let dur = duration(deck)
         guard dur > 0.5 else { return false }
         settleStemFade(deck)
@@ -2758,10 +2777,40 @@ final class MixEngine {
         setPosition(deck, now)
         scratchSessions[deck]?.live = true
         scratchSessions[deck]?.origin = now
+        scratchSessions[deck]?.window = window
         scratchSessions[deck]?.model.rebase(anchorSeconds: now, window: window)
         scratchSessions[deck]?.model.armed()
         voice.target = scratchSessions[deck]?.model.target ?? now
         DiagLog.shared.log("scratch", "armed deck=\(deck.rawValue) @\(String(format: "%.2f", now))s playing=\(scratchSessions[deck]?.wasPlaying == true)")
+    }
+
+    /// Re-touch during the release: the window is still decoded and the scratch voice still armed, so the grab is instant. Cancel
+    /// the release task, re-park whatever it already started, and chase the finger from the current head. False near a window edge.
+    private func takeOverScratchRelease(_ deck: Deck) -> Bool {
+        guard let voice = scratchVoices[deck], let w = scratchSessions[deck]?.window else { return false }
+        let h = voice.head
+        let dur = duration(deck)
+        if w.lowerBound > 0.01, h - w.lowerBound < Self.scratchEdgeSeconds { return false }
+        if w.upperBound < dur - 0.01, w.upperBound - h < Self.scratchEdgeSeconds { return false }
+        scratchSessions[deck]?.task?.cancel()
+        scratchGenCounter &+= 1
+        let gen = scratchGenCounter                         // the release task (spin-up / seek / cross) goes stale
+        setVoiceGains(deck, main: 0, stems: 0)
+        players[deck]?.stop()                               // the release may already have started the normal voices
+        for n in (stemPlayers[deck] ?? [:]).values { n.stop() }
+        fileScheduled[deck] = false
+        stemsScheduled[deck] = false
+        voice.mode = .scratch
+        voice.gain = 1
+        voice.target = h
+        setPosition(deck, h)
+        scratchSessions[deck]?.gen = gen
+        scratchSessions[deck]?.origin = h
+        scratchSessions[deck]?.model.begin(atSongSeconds: h, window: w, now: CACurrentMediaTime())
+        scratchSessions[deck]?.model.armed()
+        scratchSessions[deck]?.task = nil
+        DiagLog.shared.log("scratch", "re-grabbed deck=\(deck.rawValue) @\(String(format: "%.2f", h))s")
+        return true
     }
 
     /// `deltaSeconds` = total audio displacement since touch-down (right > 0).
@@ -2802,14 +2851,17 @@ final class MixEngine {
                 self.seek(deck, toSeconds: h)
                 return
             }
+            let rate = self.effectiveRate(deck)
+            voice.releaseRate = rate                        // spin back to the deck's own speed (synced tempo), not 1×
             voice.mode = .release
             try? await Task.sleep(nanoseconds: UInt64(ScratchKernel.releaseSeconds * 1_000_000_000))
             guard current() else { return }
-            // The normal voice lands `lead` after `seek`: aim it where the scratch (still running
-            // at 1×) will be by then. `seek` re-anchors a loop, re-times Auto-DJ, records one `.seek`.
+            // `seek` plays the voices at once (no start time), so the normal voice's first sample is HEARD `tpLatency` later — by
+            // then the scratch (still running, post-stretcher, at the deck's speed) has moved lead × rate. Aim there. `seek`
+            // re-anchors a loop, re-times Auto-DJ, records one `.seek`.
             let tpLatency = min(0.2, max(0, self.timePitches[deck]?.auAudioUnit.latency ?? 0))
-            let lead = 0.03 + tpLatency
-            let h = min(self.duration(deck), voice.head + lead)
+            let lead = tpLatency
+            let h = ScratchModel.landingSeconds(head: voice.head, lead: lead, rate: rate, duration: self.duration(deck))
             self.setVoiceGains(deck, main: 0, stems: 0)
             self.scratchReleasing.insert(deck)
             self.seek(deck, toSeconds: h)

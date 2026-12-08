@@ -178,6 +178,93 @@ final class ScratchEngineTests: XCTestCase {
         d.disengage()
     }
 
+    /// A release that lands at (or within the start lead of) the song's end ENDS the track: `onReachedEnd` fires once so the
+    /// set advances, instead of parking paused at the end in silence.
+    func testReleaseNearTheEndOfTheSongReportsTheEnd() async throws {
+        let d = try makeDSP()
+        let url = try makeSineWAV(seconds: 10)
+        var ended = 0
+        d.onReachedEnd = { ended += 1 }
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 6, songId: "x", play: true)
+        try XCTSkipUnless(d.isReady, "no audio device on this test host")
+        XCTAssertTrue(d.beginScratch())
+        await wait("armed") { d.scratchHead != nil }
+        d.scratchMove(deltaSeconds: 8)                          // the target clamps to the song's end
+        await wait("head reaches the end") { (d.scratchHead ?? 0) > 9.97 }
+        d.endScratch()
+        await wait("the end is reported") { ended >= 1 }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(ended, 1, "exactly one natural end")
+        XCTAssertFalse(d.isPlaying)
+        d.disengage()
+    }
+
+    /// ▶ (lock screen / headset / CarPlay) while a paused deck is held under the finger ends the scratch at the head; the song
+    /// then plays for real (it must not start silently under the scratch and be left audibly playing while "paused").
+    func testResumeMidPausedScratchCancelsIt() async throws {
+        let d = try makeDSP()
+        let url = try makeSineWAV(seconds: 10)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 4, songId: "x", play: false)
+        try XCTSkipUnless(d.isReady, "no audio device on this test host")
+        XCTAssertTrue(d.beginScratch())
+        await wait("armed") { d.scratchHead != nil }
+        d.scratchMove(deltaSeconds: 2)
+        await wait("head") { abs((d.scratchHead ?? 0) - 6) < 0.1 }
+        d.resume()
+        XCTAssertFalse(d.isScratching, "resume ends the scratch")
+        XCTAssertFalse(d.scratchVoiceActiveForTesting)
+        XCTAssertTrue(d.isPlaying)
+        XCTAssertEqual(d.currentTime, 6, accuracy: 0.4, "plays from the scratch head")
+        d.endScratch()                                           // the late lift is harmless
+        XCTAssertTrue(d.isPlaying, "a lift after the cancel must not park a playing deck")
+        d.disengage()
+    }
+
+    /// "Lift and re-touch to scratch more": a touch landing during the previous release takes the record back.
+    func testReTouchDuringTheReleaseTakesTheRecordBack() async throws {
+        let d = try makeDSP()
+        let url = try makeSineWAV(seconds: 20)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 10, songId: "x", play: true)
+        try XCTSkipUnless(d.isReady, "no audio device on this test host")
+        XCTAssertTrue(d.beginScratch())
+        await wait("armed") { d.scratchHead != nil }
+        d.scratchMove(deltaSeconds: 1.0)
+        await wait("head") { abs((d.scratchHead ?? 0) - 11) < 0.1 }
+        d.endScratch()
+        try await Task.sleep(nanoseconds: 60_000_000)            // mid spin-up
+        XCTAssertTrue(d.isScratching, "the release is still running")
+        XCTAssertTrue(d.beginScratch(), "the re-touch is accepted, not refused")
+        XCTAssertNil(d.lastScratchDecline)
+        let h0 = d.scratchHead ?? -1
+        d.scratchMove(deltaSeconds: -1.5)
+        await wait("second stroke moves the audio") { (d.scratchHead ?? 99) < h0 - 1.0 }
+        d.endScratch()
+        await wait("lands") { !d.isScratching }
+        XCTAssertTrue(d.isPlaying)
+        XCTAssertFalse(d.scratchVoiceActiveForTesting)
+        d.disengage()
+    }
+
+    /// Scratching a paused deck after the DSP was disengaged once (disengage stops the engine): the scratch must still sound and
+    /// move the head (the engine is started by the scratch itself).
+    func testPausedScratchAfterADisengageStillMovesTheHead() async throws {
+        let d = try makeDSP()
+        let url = try makeSineWAV(seconds: 10)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 2, songId: "a", play: true)
+        try XCTSkipUnless(d.isReady, "no audio device on this test host")
+        d.disengage()                                            // engine.stop()
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 4, songId: "b", play: false)
+        XCTAssertTrue(d.beginScratch())
+        await wait("armed") { d.scratchHead != nil }
+        d.scratchMove(deltaSeconds: 2)
+        await wait("the render thread pulls the scratch (head follows the finger)") { abs((d.scratchHead ?? 0) - 6) < 0.15 }
+        d.endScratch()
+        await wait("parked") { !d.isScratching }
+        XCTAssertFalse(d.isPlaying)
+        XCTAssertEqual(d.currentTime, 6, accuracy: 0.2)
+        d.disengage()
+    }
+
     func testBeginIsDeclinedWhenNothingIsEngaged() throws {
         let d = try makeDSP()
         XCTAssertFalse(d.beginScratch())
@@ -256,6 +343,68 @@ final class ScratchEngineTests: XCTestCase {
         e.clearDeck(.a)
     }
 
+    /// A re-touch during the release takes the deck's record back (Mix twin).
+    func testMixReTouchDuringTheReleaseTakesTheRecordBack() async throws {
+        let e = try makeMix()
+        e.ensureEngine()
+        try XCTSkipUnless(e.isReady, "no audio device on this test host")
+        let url = try makeSineWAV(seconds: 20)
+        e.loadFile(url, release: nil, startMs: nil, meta: meta("a"), on: .a)
+        e.seek(.a, toSeconds: 10)
+        e.play(.a)
+        try await Task.sleep(nanoseconds: 150_000_000)
+        XCTAssertTrue(e.beginScratch(.a))
+        await wait("armed") { e.scratchLiveForTesting(.a) }
+        e.scratchMove(.a, deltaSeconds: 1)
+        await wait("head") { abs((e.scratchHeadForTesting(.a) ?? 0) - 11) < 0.15 }
+        e.endScratch(.a)
+        try await Task.sleep(nanoseconds: 60_000_000)
+        XCTAssertTrue(e.beginScratch(.a), "re-touch mid-release is accepted")
+        XCTAssertTrue(e.isScratching(.a))
+        let h0 = e.scratchHeadForTesting(.a) ?? -1
+        e.scratchMove(.a, deltaSeconds: -1.5)
+        await wait("second stroke") { (e.scratchHeadForTesting(.a) ?? 99) < h0 - 1.0 }
+        e.endScratch(.a)
+        await wait("landed") { !e.isScratching(.a) }
+        XCTAssertTrue(e.isPlaying(.a))
+        e.clearDeck(.a)
+    }
+
+    /// A paused deck on a never-started engine (inert restore / arbiter pause): the scratch starts the engine, so it sounds.
+    func testMixScratchOnAPausedDeckStartsAStoppedEngine() async throws {
+        let e = try makeMix()
+        e.ensureEngine(startNow: false)                          // built, NOT running
+        try XCTSkipUnless(e.isReady, "no audio device on this test host")
+        let url = try makeSineWAV(seconds: 10)
+        e.loadFile(url, release: nil, startMs: nil, meta: meta("a"), on: .a)
+        e.seek(.a, toSeconds: 4)
+        XCTAssertTrue(e.beginScratch(.a))
+        await wait("armed") { e.scratchLiveForTesting(.a) }
+        e.scratchMove(.a, deltaSeconds: 2)
+        await wait("the head follows the finger (the sink is being pulled)") { abs((e.scratchHeadForTesting(.a) ?? 0) - 6) < 0.15 }
+        e.endScratch(.a)
+        await wait("landed") { !e.isScratching(.a) }
+        XCTAssertEqual(e.position(.a), 6, accuracy: 0.2)
+        e.clearDeck(.a)
+    }
+
+    /// Auto-DJ's `restart(incoming)` must not be swallowed by a scratch on that cued deck.
+    func testMixRestartMidScratchEndsItAndRewinds() async throws {
+        let e = try makeMix()
+        e.ensureEngine()
+        try XCTSkipUnless(e.isReady, "no audio device on this test host")
+        let url = try makeSineWAV(seconds: 10)
+        e.loadFile(url, release: nil, startMs: nil, meta: meta("a"), on: .a)
+        e.seek(.a, toSeconds: 5)
+        XCTAssertTrue(e.beginScratch(.a))
+        await wait("armed") { e.scratchLiveForTesting(.a) }
+        e.restart(.a)
+        XCTAssertFalse(e.isScratching(.a))
+        XCTAssertFalse(e.scratchVoices[.a]?.isActive ?? true)
+        XCTAssertEqual(e.position(.a), 0, accuracy: 0.01)
+        e.clearDeck(.a)
+    }
+
     func testMixScratchDeclinesWhenNothingLoaded() throws {
         let e = try makeMix()
         XCTAssertFalse(e.beginScratch(.a))
@@ -303,6 +452,9 @@ final class ScratchEngineTests: XCTestCase {
         try await Task.sleep(nanoseconds: 200_000_000)
         e.endScratch(.a)
         await wait("landed") { !e.isScratching(.a) }
+        // NOTE: the capture tap sits BEFORE the scratch source (it records the normal voices only), so it can't see the
+        // scratch -> voices hand-over itself. The hand-over's timing is covered by `ScratchModelTests.testLandingLead…`
+        // (the maths) and needs a device for the audible check; this guards the steady playback the cross hands over to.
         let cap = e.captureForTesting(.a)
         cap.start()
         try await Task.sleep(nanoseconds: 400_000_000)
@@ -360,6 +512,24 @@ final class ScratchEngineTests: XCTestCase {
         XCTAssertEqual(voice.head - before, 86 * 512 / 44_100.0, accuracy: 0.01)
         voice.disarm()
         XCTAssertTrue(voice.renderForTesting(frames: 256).silent)
+    }
+
+    /// `freeIfIdle` (the memory-warning observer) must not free buffers a render callback that loaded `active == true` just before
+    /// `disarm()` may still be reading: it waits for the render thread to acknowledge the latest generation.
+    func testFreeIfIdleWaitsForTheRenderThreadToLetGo() async throws {
+        let url = try makeSineWAV(seconds: 30)
+        let voice = ScratchVoice()
+        await voice.quiesce(engineRunning: false)
+        let file = try AVAudioFile(forReading: url)
+        let fill = await voice.fill(url: url, centerFrame: 15 * 44_100, sliceStart: 0, sliceEnd: file.length, frontier: nil)
+        _ = voice.arm(try XCTUnwrap(fill), headSeconds: 15, songLength: 30)
+        _ = voice.renderForTesting(frames: 256)
+        voice.disarm()                                           // main thread done; the render thread has NOT acknowledged yet
+        voice.freeIfIdle()
+        XCTAssertTrue(voice.hasBuffer, "a possibly in-flight render callback keeps the buffer alive")
+        _ = voice.renderForTesting(frames: 256)                  // the next callback sees the new generation
+        voice.freeIfIdle()
+        XCTAssertFalse(voice.hasBuffer, "once acknowledged, idle memory is returned")
     }
 
     func testFillClampsToTheSliceAndTheFrontier() async throws {

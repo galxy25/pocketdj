@@ -848,6 +848,7 @@ final class NowPlayingDSP {
 
     func resume() {
         guard isEngaged, !isPlaying else { return }
+        cancelScratch()                          // a ▶ under a paused-deck scratch ends it at the head (else the song would start under it)
         if djPhase != .idle, tail != nil { djResume(); return }
         startAudio(fromSongSeconds: currentTime >= duration ? 0 : currentTime)
         advanceStemHandover()                    // a pending handover may be ready now it plays
@@ -884,6 +885,10 @@ final class NowPlayingDSP {
         scratchLive && scratchModel.phase != .releasing ? scratchModel.target - scratchOrigin : scratchFinalDisplacement
     }
     @ObservationIgnored private var scratchOrigin: Double = 0
+    /// The head's valid song-second span (the armed window ∩ the song) — a re-grab keeps it while the head is clear of its edges.
+    @ObservationIgnored private var scratchWindow: ClosedRange<Double>?
+    /// A re-touch keeps the decoded window unless the head is closer than this to a window edge that isn't a song edge.
+    private static let scratchEdgeSeconds = 2.0
     @ObservationIgnored private(set) var lastScratchDecline: String?
 
     /// The scratch's UI phase (`.held` = the finger is down and (nearly) still).
@@ -903,7 +908,18 @@ final class NowPlayingDSP {
             return false
         }
         guard built, isEngaged, let f = file, sampleRate > 0, scratchSource != nil else { return decline("not-engaged") }
-        guard !isScratching else { return decline("already-scratching") }
+        if isScratching {
+            // "Lift and re-touch to scratch more": a touch landing in the previous release's window (spin-up, land, cross) takes
+            // the record back instead of being refused.
+            if scratchLive, scratchModel.phase == .releasing {
+                if takeOverScratchRelease() { return true }
+                // Near the window's edge: end the old release hard (the head is the playhead, voices stopped) and arm a fresh window.
+                cancelScratch()
+                stopVoices(main: true, stems: true)
+                playAnchor = nil
+            }
+            guard !isScratching else { return decline("already-scratching") }
+        }
         guard !isBuffering else { return decline("buffering") }
         guard duration > 0.5 else { return decline("too-short") }
         if _stemMode, !_stemMuted.isEmpty || _stemVol.values.contains(where: { $0 < 0.99 }) {
@@ -914,6 +930,10 @@ final class NowPlayingDSP {
         if djPhase != .idle { djCut(reason: "scratch") }
         settleDJEase()
         settleStemFade()
+        // A paused deck's engine may be stopped (disengage → engine.stop(), the arbiter, an inert restore): the scratch source is only
+        // pulled by a running engine, so a scratch would be silent and the head frozen. Start it (decline if it can't).
+        configureSession()
+        guard startEngineIfNeeded() else { return decline("engine") }
 
         isScratching = true
         scratchWasPlaying = isPlaying
@@ -957,11 +977,38 @@ final class NowPlayingDSP {
         scratchOrigin = now
         scratchFinalDisplacement = 0
         scratchLive = true
+        scratchWindow = window
         scratchModel.rebase(anchorSeconds: now, window: window)
         scratchModel.armed()
         scratchVoice.target = scratchModel.target
         refreshStemMonitor()
         NPLog.trace("npdsp scratch armed @\(String(format: "%.2f", now))s window=\(String(format: "%.1f", window.lowerBound))…\(String(format: "%.1f", window.upperBound))s playing=\(scratchWasPlaying)")
+    }
+
+    /// Re-touch during the release: the window is still decoded and the scratch voice still armed, so the grab is instant. Cancel
+    /// the release task, re-park whatever it already started, and chase the finger from the head. False when the head is close to
+    /// a window edge (the caller refills a fresh window).
+    private func takeOverScratchRelease() -> Bool {
+        guard let w = scratchWindow else { return false }
+        let h = scratchVoice.head
+        if w.lowerBound > 0.01, h - w.lowerBound < Self.scratchEdgeSeconds { return false }
+        if w.upperBound < duration - 0.01, w.upperBound - h < Self.scratchEdgeSeconds { return false }
+        scratchGen &+= 1                          // the release task (spin-up / land / cross) goes stale
+        scratchTask?.cancel(); scratchTask = nil
+        setVoiceGains(main: 0, stems: 0)
+        stopVoices(main: true, stems: true)       // the release may already have started the normal voices
+        pausedAt = h
+        playAnchor = nil
+        scratchVoice.mode = .scratch
+        scratchVoice.gain = 1
+        scratchVoice.target = h
+        scratchOrigin = h
+        scratchFinalDisplacement = 0
+        scratchModel.begin(atSongSeconds: h, window: w, now: CACurrentMediaTime())
+        scratchModel.armed()
+        refreshStemMonitor()
+        NPLog.trace("npdsp scratch re-grabbed @\(String(format: "%.2f", h))s")
+        return true
     }
 
     /// Finger moved: `deltaSeconds` = total audio displacement since touch-down (right/clockwise > 0).
@@ -997,15 +1044,21 @@ final class NowPlayingDSP {
                 self.finishScratch(parkAt: h)
                 return
             }
+            self.scratchVoice.releaseRate = self.effectiveRate
             self.scratchVoice.mode = .release
             try? await Task.sleep(nanoseconds: UInt64(ScratchKernel.releaseSeconds * 1_000_000_000))
             guard self.scratchGen == gen, self.isScratching else { return }
-            // The main voice starts `startLead` (+ the stretcher's latency) from now: aim it where
-            // the scratch (still running at 1×) will be by then.
+            // The main voice starts `startLead` (+ the stretcher's latency) from now: aim it where the scratch (still running at the
+            // deck's speed) will be by then. Backed off the very end like `seek` (a head at the end schedules nothing, and a
+            // fake "paused at the end" would stall the set): a tail of ≥ 50 ms plays out and reports the natural end.
             let lead = StemSync.startLead + min(0.2, max(0, self.timePitch.auAudioUnit.latency))
-            let h = min(self.duration, self.scratchVoice.head + lead)
+            let h = ScratchModel.landingSeconds(head: self.scratchVoice.head, lead: lead, rate: self.effectiveRate, duration: self.duration, endGuard: 0.05)
             self.startAudio(fromSongSeconds: h)  // gains are 0: it starts silent under the scratch
-            guard self.isPlaying else { self.finishScratch(parkAt: h); return }   // nothing schedulable there
+            guard self.isPlaying else {          // nothing schedulable there
+                self.finishScratch(parkAt: h)
+                if h >= self.duration - 0.06, self.scratchWasPlaying { self.reportEndDeferred(true) }   // …because the song is over
+                return
+            }
             if self.isBuffering { self.landScratch(); return }   // a growing file ran dry: the hold carries on
             try? await Task.sleep(nanoseconds: UInt64(lead * 1_000_000_000))
             // 30 ms linear cross: scratch out, voices in.

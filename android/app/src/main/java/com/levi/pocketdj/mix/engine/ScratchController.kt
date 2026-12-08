@@ -24,6 +24,8 @@ interface ScratchHost {
     fun scratchPark()
     /** Reposition the normal voices at [sec], PAUSED (a hard cancel / a paused release). Light: no gesture side effects. */
     fun scratchReposition(sec: Double)
+    /** A PAUSED deck's release parks at [sec] with the ordinary seek side effects (recorded .seek, loop re-anchor). Default: light reposition. */
+    fun scratchSettle(sec: Double) = scratchReposition(sec)
     /**
      * The release: reposition the normal voices at [sec] with the ordinary seek side effects and START them on the input clock
      * [leadSeconds] from now, at voice gain 0 (the controller crosses them in).
@@ -33,6 +35,8 @@ interface ScratchHost {
     fun scratchSetGain(g: Float)
     /** Are the normal voices producing audio yet (the cross waits for it)? */
     fun scratchVoicesReady(): Boolean
+    /** The deck's effective tempo: the release spins back to it and the landing is predicted at it (1.0 unless tempo-synced). */
+    fun scratchRate(): Double = 1.0
     /** Stretcher delay (seconds) between a voice's frame counter and the speaker. */
     fun scratchLagSeconds(): Double
     /** The platter / waveform may follow the head; also the UI's "scratching" flag. */
@@ -64,6 +68,7 @@ class ScratchController(
     private var timer: AutoCloseable? = null
     private var origin = 0.0
     private var finalDisplacement = 0.0
+    private var window: ClosedFloatingPointRange<Double>? = null
 
     /** A gesture is in progress (touch-down until the voices are back). */
     var isScratching = false; private set
@@ -80,7 +85,7 @@ class ScratchController(
 
     fun begin(): Boolean {
         lastDecline = null
-        if (isScratching) return false
+        if (isScratching) return takeOverRelease()
         host.scratchDecline()?.let { lastDecline = it; host.scratchLog("declined $it"); return false }
         host.scratchEnsureRendering()
         isScratching = true
@@ -100,6 +105,40 @@ class ScratchController(
         return true
     }
 
+    /**
+     * "Lift and re-touch to scratch more": a touch that lands while the previous release is still running (spin-up, the land
+     * wait, the cross) takes the record back. The window is still decoded and the scratch voice still armed, so the grab is
+     * instant: cancel the release, re-park whatever the release already started, and chase the finger from the current head.
+     * Near a window edge the old release is ended hard instead and a fresh window is decoded.
+     */
+    private fun takeOverRelease(): Boolean {
+        if (!live || model.phase != ScratchModel.Phase.RELEASING) return false
+        val voice = host.scratchVoice
+        val h = voice.head
+        val len = host.scratchSongLength()
+        val w = window
+        val nearEdge = w == null || (w.start > 0.01 && h - w.start < EDGE_SECONDS) || (w.endInclusive < len - 0.01 && w.endInclusive - h < EDGE_SECONDS)
+        if (nearEdge) {
+            cancel()                                         // settle at the head, then arm a fresh window below
+            if (isScratching) return false
+            return begin()
+        }
+        gen++
+        timer?.close(); timer = null
+        host.scratchSetGain(0f)
+        host.scratchPark()                                   // the release may already have landed + started the normal voices
+        voice.release = false
+        voice.gain = 1.0
+        voice.target = h
+        origin = h
+        finalDisplacement = 0.0
+        model.begin(h, w, clockSeconds())
+        model.armed()
+        host.scratchChanged(true)
+        host.scratchLog("re-grabbed @${"%.2f".format(java.util.Locale.US, h)}s")
+        return true
+    }
+
     private fun abort() {
         isScratching = false
         live = false
@@ -115,6 +154,7 @@ class ScratchController(
         origin = now
         finalDisplacement = 0.0
         live = true
+        this.window = window
         model.rebase(now, window)
         model.armed()
         voice.target = model.target
@@ -149,17 +189,18 @@ class ScratchController(
                 if (g != gen || !isScratching) return@after
                 val h = voice.head
                 retire()
-                host.scratchReposition(h)
+                host.scratchSettle(h)
             }
             return
         }
+        voice.releaseRate = host.scratchRate()
         voice.release = true
         timer = after((ScratchKernel.RELEASE_SECONDS * 1000).toLong()) {
             if (g != gen || !isScratching) return@after
             // The normal voices start LEAD from now on the input clock; the scratch (still at 1x, post-stretcher) keeps going
             // meanwhile, so aim them where it will be when their first sample is HEARD (lead + the stretcher's delay).
             val lead = LAND_LEAD
-            val h = (voice.head + lead + host.scratchLagSeconds()).coerceAtMost(host.scratchSongLength())
+            val h = ScratchModel.landingSeconds(voice.head, lead + host.scratchLagSeconds(), host.scratchRate(), host.scratchSongLength())
             host.scratchSetGain(0f)
             host.scratchLand(h, lead)
             waitThenCross(g, 0)
@@ -171,8 +212,11 @@ class ScratchController(
             if (g != gen || !isScratching) return@after
             val ready = host.scratchVoicesReady()
             if (!ready && waitedMs < MAX_READY_WAIT_MS) { waitThenCross(g, waitedMs + 10); return@after }
-            if (!ready) host.scratchLog("voices not ready after ${waitedMs}ms - crossing anyway")
-            cross(g, 1)
+            if (!ready) { host.scratchLog("voices not ready after ${waitedMs}ms - crossing anyway"); cross(g, 1); return@after }
+            // PLAYING flips when the voice is first read on the deck's INPUT clock, upstream of the always-on stretcher, which
+            // only emits that first sample a lag later: hold the scratch until the normal voice is actually HEARD.
+            val lagMs = (host.scratchLagSeconds() * 1000).toLong().coerceIn(0L, MAX_READY_WAIT_MS)
+            if (lagMs <= 0) cross(g, 1) else timer = after(lagMs) { cross(g, 1) }
         }
     }
 
@@ -226,5 +270,7 @@ class ScratchController(
         const val CROSS_STEP_MS = 5L
         const val PAUSED_FADE_MS = 60L
         const val MAX_READY_WAIT_MS = 400L
+        /** A re-touch keeps the decoded window unless the head is closer than this to a window edge that isn't a song edge. */
+        const val EDGE_SECONDS = 2.0
     }
 }

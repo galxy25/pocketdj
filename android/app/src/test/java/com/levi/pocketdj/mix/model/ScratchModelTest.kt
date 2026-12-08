@@ -99,4 +99,10 @@ class ScratchModelTest {
         m.armed(); m.end()
         assertEquals(Phase.RELEASING, m.phaseAt(100.0))
     }
+
+    @Test fun landingAimsWhereTheScratchWillBeWhenTheVoiceIsHeard() {
+        assertEquals(10.2, ScratchModel.landingSeconds(10.0, 0.2, 1.0, 100.0), 1e-12)
+        assertEquals(10.188, ScratchModel.landingSeconds(10.0, 0.2, 0.94, 100.0), 1e-12)   // a synced deck advances lead x rate
+        assertEquals(100.0, ScratchModel.landingSeconds(99.95, 0.2, 1.0, 100.0), 1e-12)    // never past the song
+    }
 }

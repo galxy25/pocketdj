@@ -29,6 +29,10 @@ class ScratchControllerTest {
         var repositionedAt: Double? = null
         var gains = mutableListOf<Float>()
         var active = false
+        var headAtLand: Double? = null
+        var settledAt: Double? = null
+        var lag = 0.05
+        var rate = 1.0
         override fun scratchDecline() = decline
         override fun scratchPlayhead() = playhead
         override fun scratchSongLength() = 1000.0
@@ -42,11 +46,15 @@ class ScratchControllerTest {
             return scratchVoice.load(s, n, 44_100.0, bufferStart = centerSec - 12)
         }
         override fun scratchPark() { calls += "park" }
+        override fun scratchSettle(sec: Double) { settledAt = sec; repositionedAt = sec; calls += "settle" }
         override fun scratchReposition(sec: Double) { repositionedAt = sec; calls += "reposition" }
-        override fun scratchLand(sec: Double, leadSeconds: Double) { landedAt = sec; landedLead = leadSeconds; calls += "land" }
+        override fun scratchLand(sec: Double, leadSeconds: Double) {
+            landedAt = sec; landedLead = leadSeconds; headAtLand = scratchVoice.head; playhead = sec; calls += "land"   // the engine's seek moves the playhead
+        }
         override fun scratchSetGain(g: Float) { gains += g }
         override fun scratchVoicesReady() = voicesReady
-        override fun scratchLagSeconds() = 0.05
+        override fun scratchLagSeconds() = lag
+        override fun scratchRate() = rate
         override fun scratchChanged(active: Boolean) { this.active = active; calls += "changed:$active" }
         override fun scratchLog(line: String) { calls += "log:$line" }
     }
@@ -61,9 +69,21 @@ class ScratchControllerTest {
             val end = now + ms
             while (true) {
                 val t = timers.filter { !it.cancelled && it.at <= end }.minByOrNull { it.at } ?: break
-                timers.remove(t); now = maxOf(now, t.at); t.block()
+                timers.remove(t); renderTo(t.at); now = maxOf(now, t.at); t.block()
             }
+            renderTo(end)
             now = end
+        }
+
+        private var renderedTo = 0L
+        private val sink = FloatArray(4096)
+        /** The render thread: the scratch voice is pulled in <= 10 ms blocks, so its head really moves. */
+        private fun renderTo(t: Long) {
+            while (renderedTo < t) {
+                val step = minOf(10L, t - renderedTo)
+                host.scratchVoice.mixInto(sink, (step * 44.1).toInt().coerceAtLeast(1))
+                renderedTo += step
+            }
         }
     }
 
@@ -115,7 +135,7 @@ class ScratchControllerTest {
 
     @Test fun releaseLandsTheVoicesAheadOfTheHeadThenCrossesAndRetires() {
         val r = Rig(); r.c.begin(); r.c.move(1.0)
-        r.advance(300)
+        r.advance(1000)
         r.c.end()
         assertTrue(r.host.scratchVoice.release)
         r.advance(119)
@@ -123,6 +143,10 @@ class ScratchControllerTest {
         r.advance(2)
         assertNotNull(r.host.landedAt)
         assertEquals(ScratchController.LAND_LEAD, r.host.landedLead!!, 0.0)
+        // the voices land where the scratch will be when their first sample is HEARD: head + lead + stretcher lag, and the head
+        // is the scratch head (here well past the touch-down point), not the touch-down origin
+        assertTrue(r.host.headAtLand!! > 100.5)
+        assertEquals(r.host.headAtLand!! + ScratchController.LAND_LEAD + r.host.lag, r.host.landedAt!!, 1e-9)
         assertTrue(r.host.gains.first() == 0f)          // voices land silent...
         r.advance(200)
         assertEquals(1f, r.host.gains.last(), 0f)       // ...cross in...
@@ -133,19 +157,23 @@ class ScratchControllerTest {
 
     @Test fun pausedDeckParksAtTheHeadWithoutLanding() {
         val r = Rig(); r.host.playing = false
-        r.c.begin(); r.c.move(2.0)
-        r.advance(300)
+        r.c.begin(); r.c.move(-2.0)                     // REVERSE: the head ends clearly away from the touch-down origin
+        r.advance(2000)
+        val h = r.host.scratchVoice.head
+        assertTrue(h < 99.0)
         r.c.end()
         r.advance(200)
         assertNull(r.host.landedAt)
-        assertNotNull(r.host.repositionedAt)
+        assertEquals(h, r.host.settledAt!!, 0.02)       // parks at the scratch head via the seek-side-effect path
+        assertEquals(r.host.settledAt!!, r.host.repositionedAt!!, 0.0)
         assertFalse(r.c.isScratching)
     }
 
     @Test fun cancelIsHardAndRepositionsAtTheHead() {
-        val r = Rig(); r.c.begin(); r.c.move(1.0)
-        r.advance(300)
+        val r = Rig(); r.c.begin(); r.c.move(-2.0)
+        r.advance(2000)
         val h = r.host.scratchVoice.head
+        assertTrue(h < 99.0)                            // head != the touch-down origin, so a wrong anchor would show
         r.c.cancel()
         assertFalse(r.c.isScratching); assertFalse(r.host.scratchVoice.isActive)
         assertEquals(h, r.host.repositionedAt!!, 1e-9)
@@ -188,5 +216,90 @@ class ScratchControllerTest {
         assertEquals(ScratchModel.Phase.SCRATCHING, r.c.phaseAt())
         r.advance(100)
         assertEquals(ScratchModel.Phase.HELD, r.c.phaseAt())
+    }
+
+    // ---- the release cross waits until the normal voice is HEARD (voice PLAYING + the stretcher's lag)
+
+    @Test fun crossWaitsForTheStretcherLagAfterTheVoicesAreReady() {
+        val r = Rig(); r.host.lag = 0.1                 // voices report PLAYING at once, but are heard 100 ms later
+        r.c.begin(); r.c.move(1.0); r.advance(1000)
+        r.c.end()
+        r.advance(120 + 10)                             // land (120 ms) + the first ready poll (10 ms)
+        assertNotNull(r.host.landedAt)
+        r.advance(90)                                   // 90 ms into the 100 ms lag: still the scratch alone
+        assertEquals(0f, r.host.gains.last(), 0f)
+        assertTrue(r.c.isScratching)
+        r.advance(15)                                   // lag over: the cross starts
+        assertTrue(r.host.gains.last() > 0f)
+        r.advance(100)
+        assertFalse(r.c.isScratching)
+    }
+
+    @Test fun aSyncedDeckReleasesAndLandsAtItsOwnTempo() {
+        val r = Rig(); r.host.rate = 0.9
+        r.c.begin(); r.c.move(1.0); r.advance(1000)
+        r.c.end()
+        assertEquals(0.9, r.host.scratchVoice.releaseRate, 0.0)
+        r.advance(125)
+        assertEquals(r.host.headAtLand!! + (ScratchController.LAND_LEAD + r.host.lag) * 0.9, r.host.landedAt!!, 1e-9)
+    }
+
+    // ---- accumulation across gestures: the second begin anchors at where the first release left the playhead
+
+    @Test fun secondGestureAnchorsWhereTheFirstReleaseLanded() {
+        val r = Rig(); r.c.begin(); r.c.move(-2.0); r.advance(2000)
+        r.c.end(); r.advance(1000)
+        assertFalse(r.c.isScratching)
+        val landed = r.host.landedAt!!
+        assertTrue(landed < 99.0)                       // the first gesture moved the playhead backward
+        assertEquals(landed, r.host.playhead, 0.0)
+        assertTrue(r.c.begin())
+        assertEquals(landed, r.c.head!!, 1e-6)
+    }
+
+    // ---- lift and re-touch while the previous release is still running
+
+    @Test fun reTouchDuringTheSpinUpTakesTheRecordBack() {
+        val r = Rig(); r.c.begin(); r.c.move(2.0); r.advance(1000)
+        r.c.end(); r.advance(60)                        // mid spin-up
+        assertTrue(r.host.scratchVoice.release)
+        assertTrue(r.c.begin())                         // accepted, not refused
+        assertNull(r.c.lastDecline)
+        assertFalse(r.host.scratchVoice.release)
+        assertTrue(r.c.isLive && r.c.isScratching)
+        assertEquals(r.host.scratchVoice.head, r.host.scratchVoice.target, 1e-9)   // chases the finger from the current head
+        val h0 = r.host.scratchVoice.head
+        r.c.move(-1.0); r.advance(1500)
+        assertTrue(r.host.scratchVoice.head < h0 - 0.5)  // the second stroke moves the audio
+        assertNull(r.host.landedAt)                     // the cancelled release never landed
+        r.c.end(); r.advance(1000)
+        assertNotNull(r.host.landedAt)
+        assertFalse(r.c.isScratching)
+    }
+
+    @Test fun reTouchDuringTheCrossReparksTheVoicesThatAlreadyLanded() {
+        val r = Rig(); r.c.begin(); r.c.move(1.0); r.advance(1000)
+        r.c.end(); r.advance(125)                       // landed, waiting for the voices to be heard
+        assertNotNull(r.host.landedAt)
+        val parks = r.host.calls.count { it == "park" }
+        assertTrue(r.c.begin())
+        assertEquals(parks + 1, r.host.calls.count { it == "park" })
+        assertEquals(0f, r.host.gains.last(), 0f)
+        assertEquals(1.0, r.host.scratchVoice.gain, 0.0)
+        r.advance(1000)                                 // the dead release must not cross or retire
+        assertTrue(r.c.isScratching && r.c.isLive)
+    }
+
+    @Test fun reTouchNearTheWindowEdgeRefillsAFreshWindow() {
+        val r = Rig(); r.c.begin(); r.c.move(10.5); r.advance(3000)   // head ~110.5; window is 88..112
+        r.c.end(); r.advance(40)
+        assertTrue(r.c.begin())
+        assertTrue(r.host.calls.any { it == "reposition" })           // the old release ended hard at the head...
+        assertTrue(r.c.isScratching)                                   // ...and a fresh gesture is armed
+    }
+
+    @Test fun reTouchWhileTheFingerIsStillDownIsRefused() {
+        val r = Rig(); r.c.begin(); r.advance(100)
+        assertFalse(r.c.begin())
     }
 }

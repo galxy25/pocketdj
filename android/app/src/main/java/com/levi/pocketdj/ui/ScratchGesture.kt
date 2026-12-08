@@ -1,6 +1,7 @@
 package com.levi.pocketdj.ui
 
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -54,34 +55,43 @@ private fun Modifier.composed2(
     var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     this
         .onSizeChanged { size = it }
-        .pointerInput(Unit) {
+        .pointerInput(mapping is ScratchMapping.Waveform) {
             var accepted = false
             var last = Offset.Zero
             var start = Offset.Zero
             var acc = 0.0
             fun finish() { if (accepted) { accepted = false; end() } }
-            detectDragGestures(
-                onDragStart = { p ->
-                    accepted = begin()
-                    acc = 0.0; last = p; start = p
-                },
-                onDrag = { change, _ ->
-                    if (accepted) {
-                        val p = change.position
-                        when (val m = map) {
-                            is ScratchMapping.Waveform -> acc = ScratchModel.waveformDelta(((p.x - start.x) / density).toDouble())
-                            is ScratchMapping.Platter -> {
-                                val c = Offset(size.width * m.cx, size.height * m.cy)
-                                acc += ScratchModel.platterDelta(last.x.toDouble(), last.y.toDouble(), p.x.toDouble(), p.y.toDouble(), c.x.toDouble(), c.y.toDouble(), m.secondsPerRev())
-                            }
-                        }
-                        last = p
-                        delta(acc)
-                        change.consume()
+            fun onStart(p: Offset) { accepted = begin(); acc = 0.0; last = p; start = p }
+            fun onMove(change: androidx.compose.ui.input.pointer.PointerInputChange) {
+                if (!accepted) return
+                val p = change.position
+                when (val m = map) {
+                    is ScratchMapping.Waveform -> acc = ScratchModel.waveformDelta(((p.x - start.x) / density).toDouble())
+                    is ScratchMapping.Platter -> {
+                        val c = Offset(size.width * m.cx, size.height * m.cy)
+                        acc += ScratchModel.platterDelta(last.x.toDouble(), last.y.toDouble(), p.x.toDouble(), p.y.toDouble(), c.x.toDouble(), c.y.toDouble(), m.secondsPerRev())
                     }
-                },
-                onDragEnd = { finish() },
-                onDragCancel = { finish() },
-            )
+                }
+                last = p
+                delta(acc)
+                change.consume()
+            }
+            if (map is ScratchMapping.Waveform) {
+                // Horizontal only: a vertical drag that starts on a deck waveform stays a scroll (it neither claims the touch nor
+                // parks the deck).
+                detectHorizontalDragGestures(
+                    onDragStart = { onStart(it) },
+                    onHorizontalDrag = { change, _ -> onMove(change) },
+                    onDragEnd = { finish() },
+                    onDragCancel = { finish() },
+                )
+            } else {
+                detectDragGestures(
+                    onDragStart = { onStart(it) },
+                    onDrag = { change, _ -> onMove(change) },
+                    onDragEnd = { finish() },
+                    onDragCancel = { finish() },
+                )
+            }
         }
 }

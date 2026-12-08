@@ -114,4 +114,23 @@ final class ScratchModelTests: XCTestCase {
         m.armed(); m.end()
         XCTAssertEqual(m.phase(at: 100), .releasing)
     }
+
+    // MARK: Landing
+
+    func testLandingLeadAimsWhereTheScratchWillBeWhenTheVoiceIsHeard() {
+        // 1× deck: head + lead.
+        XCTAssertEqual(ScratchModel.landingSeconds(head: 10, lead: 0.06, rate: 1, duration: 100), 10.06, accuracy: 1e-12)
+        // A synced 0.94× deck: the scratch advances lead × rate in the lead window, not lead.
+        XCTAssertEqual(ScratchModel.landingSeconds(head: 10, lead: 0.2, rate: 0.94, duration: 100), 10.188, accuracy: 1e-12)
+        // The Mix twin has no extra 30 ms of headroom: lead = the stretcher latency alone.
+        XCTAssertEqual(ScratchModel.landingSeconds(head: 10, lead: 0.05, rate: 1, duration: 100), 10.05, accuracy: 1e-12)
+    }
+
+    func testLandingNearTheEndIsBackedOffSoATailStillSchedules() {
+        // A head at the very end (a forward scratch clamps to the window top = duration) must not land AT the end.
+        XCTAssertEqual(ScratchModel.landingSeconds(head: 99.99, lead: 0.1, rate: 1, duration: 100, endGuard: 0.05), 99.95, accuracy: 1e-12)
+        XCTAssertEqual(ScratchModel.landingSeconds(head: 100, lead: 0.1, rate: 1, duration: 100, endGuard: 0.05), 99.95, accuracy: 1e-12)
+        XCTAssertEqual(ScratchModel.landingSeconds(head: 0, lead: 0.1, rate: 1, duration: 0.02, endGuard: 0.05), 0, accuracy: 1e-12)
+        XCTAssertEqual(ScratchModel.landingSeconds(head: 100, lead: 0.1, rate: 1, duration: 100), 100, accuracy: 1e-12)
+    }
 }

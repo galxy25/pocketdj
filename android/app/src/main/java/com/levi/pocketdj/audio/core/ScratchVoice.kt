@@ -44,9 +44,9 @@ class ScratchKernel {
 
     /**
      * Fill [frames] interleaved stereo frames of [out] at [outRate] Hz; returns the head (song seconds). [target] is
-     * ignored when [release]: the speed slews to 1x over 120 ms and plays on from the head.
+     * ignored when [release]: the speed slews to [releaseRate] (1x unless the deck is tempo-synced) over 120 ms and plays on from the head.
      */
-    fun render(out: FloatArray, frames: Int, outRate: Double, target: Double, release: Boolean): Double {
+    fun render(out: FloatArray, frames: Int, outRate: Double, target: Double, release: Boolean, releaseRate: Double = 1.0): Double {
         if (frames <= 0 || outRate <= 0 || validHi <= validLo) {
             java.util.Arrays.fill(out, 0, max(0, frames) * 2, 0f)
             return headSeconds
@@ -61,9 +61,10 @@ class ScratchKernel {
             val maxStep = SLEW_PER_SECOND * dt
             r1 = r0 + (want - r0).coerceIn(-maxStep, maxStep)
         } else {
+            // Spin back to the deck's own speed (1x unless it is tempo-synced), the speed its normal voices run at.
             if (releaseFrom.isNaN()) releaseFrom = r0
-            val step = abs(1 - releaseFrom) / RELEASE_SECONDS * dt
-            r1 = r0 + (1 - r0).coerceIn(-step, step)
+            val step = abs(releaseRate - releaseFrom) / RELEASE_SECONDS * dt
+            r1 = r0 + (releaseRate - r0).coerceIn(-step, step)
         }
         r1 = r1.coerceIn(-MAX_RATE, MAX_RATE)
         val ratio = srcRate / outRate
@@ -135,6 +136,8 @@ class ScratchVoice(val sampleRate: Int = 44_100, maxBlock: Int = 2048) {
     @Volatile var target = 0.0
     /** Control -> render: true = release (spin back to 1x, ignore the target). */
     @Volatile var release = false
+    /** Control -> render: the speed a release spins up to (the deck's effective tempo; 1 unless synced). */
+    @Volatile var releaseRate = 1.0
     /** Control -> render: output gain (the 30 ms release cross ramps this 1 -> 0). Per-block linear ramp. */
     @Volatile var gain = 1.0
     private var lastGain = 1.0
@@ -187,6 +190,7 @@ class ScratchVoice(val sampleRate: Int = 44_100, maxBlock: Int = 2048) {
         head = kernel.headSeconds
         target = head
         release = false
+        releaseRate = 1.0
         gain = 1.0; lastGain = 1.0
         currentRate = 0.0; peakAbsRate = 0.0
         active = true
@@ -201,7 +205,7 @@ class ScratchVoice(val sampleRate: Int = 44_100, maxBlock: Int = 2048) {
     fun mixInto(dst: FloatArray, frames: Int) {
         seenGen = gen
         if (!active) return
-        head = kernel.render(blk, frames, sampleRate.toDouble(), target, release)
+        head = kernel.render(blk, frames, sampleRate.toDouble(), target, release, releaseRate)
         currentRate = kernel.rate
         peakAbsRate = kernel.peakAbsRate
         val g0 = lastGain.toFloat(); val g1 = gain.toFloat()
