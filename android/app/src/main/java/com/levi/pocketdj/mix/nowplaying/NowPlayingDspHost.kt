@@ -3,6 +3,7 @@ package com.levi.pocketdj.mix.nowplaying
 import com.levi.pocketdj.mix.engine.ResolvedTrack
 import com.levi.pocketdj.mix.engine.StemHandover
 import com.levi.pocketdj.mix.model.Effect
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -74,6 +75,8 @@ data class DspUiState(
     val fxLock: FxLockState = FxLockState(),
     val fxIndicator: FxLock.Indicator = FxLock.Indicator.OFF,
     val tick: Int = 0,
+    /** SCRATCH FX: a scratch gesture is in progress (the platter stops spinning and follows the finger). */
+    val scratching: Boolean = false,
 )
 
 /**
@@ -114,6 +117,7 @@ class NowPlayingDspHost(
 
     init {
         engine.onChanged = { publish() }
+        engine.onScratchLog = { ports.log("npdsp scratch $it") }
         engine.onUserStemChange = { stemControlsChangedByUser() }
         engine.onUserEffectChange = { effectsChangedByUser() }
         engine.onStemsOnAir = { id -> StemLock.log("handover song=$id full mix -> stems @${"%.2f".format(java.util.Locale.US, engine.currentTimeSec)}s") ; publish() }
@@ -191,6 +195,34 @@ class NowPlayingDspHost(
         publish()
         return true
     }
+
+    // ---------------------------------------------------------------- SCRATCH FX (docs/design/scratch-fx.md)
+    private var scratchGen = 0
+    private var scratchEnded = false
+    private var scratchLastDelta = 0.0
+
+    /**
+     * Touch-down on the platter. The first scratch IS a mix touch: it hands the track off ExoPlayer into the DSP
+     * ([engage]) exactly like the panel's first control, then arms the scratch (the drag and the lift that arrive meanwhile
+     * are held and replayed). False (gesture inert, caption posted) when the row can't be mixed at all (Apple Music / a
+     * stream that isn't hand-off ready, a Mix-tab session); a later engage refusal posts the caption too.
+     */
+    fun scratchTouchDown(scope: kotlinx.coroutines.CoroutineScope): Boolean {
+        if (!available()) { engine.postScratchDecline("not-mixable"); return false }
+        val g = ++scratchGen
+        scratchEnded = false; scratchLastDelta = 0.0
+        scope.launch {
+            if (!engage()) { if (g == scratchGen) engine.postScratchDecline("engage-refused"); return@launch }
+            if (g != scratchGen || scratchEnded) return@launch
+            if (engine.beginScratch()) engine.scratchMove(scratchLastDelta)
+        }
+        return true
+    }
+
+    /** [deltaSeconds] = TOTAL audio displacement since touch-down. */
+    fun scratchDrag(deltaSeconds: Double) { scratchLastDelta = deltaSeconds; engine.scratchMove(deltaSeconds) }
+
+    fun scratchLift() { scratchEnded = true; engine.endScratch() }
 
     /** The panel's control wrappers: engage first, then apply. */
     suspend fun withEngaged(block: (NowPlayingDspEngine) -> Unit) { if (engage()) block(engine) }
@@ -403,6 +435,7 @@ class NowPlayingDspHost(
             stemsObtainable = id != null && (engine.isEngaged || ports.resolve(id) != null) && stemsObtainable(id),
             muted = engine.mutedStems, volumes = engine.stemVolumes,
             lock = lock.current, indicator = indicator(), fxLock = fxLock.current, fxIndicator = fxIndicator(), tick = ++version,
+            scratching = engine.isScratching,
         )
     }
 

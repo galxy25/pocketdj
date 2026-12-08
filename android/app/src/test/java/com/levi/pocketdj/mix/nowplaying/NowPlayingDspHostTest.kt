@@ -104,6 +104,31 @@ class NowPlayingDspHostTest {
         assertEquals(v, r.voices.toList())
     }
 
+    // ---- SCRATCH FX touch-down (the record's first touch IS a mix touch: engage, then scratch)
+
+    @Test fun scratchTouchDownOnANonLocalRowIsInertAndExplainsWhy() {
+        val r = Rig()
+        r.ports.song = "stream"                           // no local copy
+        assertFalse(r.host.scratchTouchDown(r.scope))
+        r.scope.testScheduler.runCurrent()
+        assertFalse(r.engine.isEngaged)
+        assertFalse(r.engine.isScratching)
+        assertEquals("Scratch needs a downloaded copy - turn on Mix Mode", r.engine.scratchNotice.value)
+    }
+
+    @Test fun scratchTouchDownEngagesTheTrackAndALiftBeforeItLandsNeverArms() {
+        val r = Rig(); r.give("a", false)
+        r.ports.song = "a"
+        assertTrue(r.host.scratchTouchDown(r.scope))      // accepted: the engage runs asynchronously
+        assertFalse(r.engine.isEngaged)
+        r.host.scratchDrag(1.0)                           // the drag and the lift arrive before the engage finishes
+        r.host.scratchLift()
+        r.scope.testScheduler.runCurrent()
+        assertTrue("the touch still handed the track to the DSP", r.engine.isEngaged)
+        assertFalse("a lift that beat the engage never arms a scratch", r.engine.isScratching)
+        assertNull(r.engine.scratchHeadForTest())
+    }
+
     @Test fun panelIsHiddenForNonLocalRowsAndWhileAMixSessionRuns() {
         val r = Rig(); r.give("local", false)
         r.ports.song = "stream"

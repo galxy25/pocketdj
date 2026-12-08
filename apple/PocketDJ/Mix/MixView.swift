@@ -990,6 +990,24 @@ private struct DeckView: View {
                 .frame(height: 44)
                 .frame(maxWidth: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                #if !os(tvOS)
+                // SCRATCH FX (Settings ▸ Mixing ▸ Scratch; OFF ⇒ masked out, behaviour unchanged):
+                // drag the waveform — 120 pt = 1 s; right = forward, left = reverse. On the
+                // waveform only: the header's tap-to-load and context menu are untouched.
+                .scratchGesture(enabled: settings.scratchEnabled, mapping: .waveform,
+                                onBegin: { engine.beginScratch(deck) },
+                                onDelta: { engine.scratchMove(deck, deltaSeconds: $0) },
+                                onEnd: { engine.endScratch(deck) })
+                .overlay(alignment: .bottom) {
+                    if let notice = engine.scratchNotice {
+                        Text(notice).font(.caption2).foregroundStyle(Theme.fg)
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(.black.opacity(0.6), in: Capsule())
+                            .padding(.bottom, 2).allowsHitTesting(false)
+                            .accessibilityIdentifier("\(a11y)-scratch-notice")
+                    }
+                }
+                #endif
             HStack(spacing: 8) {
                 artwork.frame(width: 46, height: 46)
                 if let loaded {

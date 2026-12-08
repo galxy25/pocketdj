@@ -368,6 +368,12 @@ class MixGraph(private val app: AppGraph) : FeatureModule {
                     commit(prep)
                 }
             }
+            it.scratchOffload = { work, commit ->
+                main.launch {
+                    val p = withContext(Dispatchers.IO) { work() }
+                    commit(p)
+                }
+            }
             it.launchReadInFlight = { launchReadPending }
             autoDjInst?.let { dj -> installTransportOwner(it, dj, audio) }
         }

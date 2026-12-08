@@ -1608,6 +1608,57 @@ final class SetlistPlayer {
         persistSession()
     }
 
+    // MARK: - Scratch FX (the Now Playing platter — docs/design/scratch-fx.md)
+
+    /// A transient caption when a scratch is declined ("Scratch needs a downloaded copy…").
+    private(set) var scratchNotice: String?
+    @ObservationIgnored private var scratchNoticeTask: Task<Void, Never>?
+    static let scratchNeedsLocalNotice = "Scratch needs a downloaded copy — turn on Mix Mode"
+    static let scratchStemsNotice = "Scratch plays the full mix — un-mute the stems first"
+
+    /// A scratch is in progress on the Now Playing DSP (the platter stops its spin).
+    var isScratching: Bool { dsp?.isScratching ?? false }
+
+    private func declineScratch(_ reason: String) {
+        DiagLog.shared.log("scratch", "declined \(reason)")
+        // Not a "needs a downloaded copy" case: a touch that can't take the record (mid-release at a window edge) or an engine that
+        // wouldn't start says nothing misleading — the gesture is just inert.
+        guard reason != "already-scratching", reason != "engine" else { return }
+        scratchNotice = reason == "stems-muted" ? Self.scratchStemsNotice : Self.scratchNeedsLocalNotice
+        scratchNoticeTask?.cancel()
+        scratchNoticeTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 2_500_000_000)
+            guard !Task.isCancelled else { return }
+            self?.scratchNotice = nil
+        }
+    }
+
+    /// Touch-down on the platter. The first scratch IS a mix touch: it hands the track off to the
+    /// DSP (`engageMix`) exactly like the panel's first control. Returns false — gesture inert — when
+    /// the row can't be scratched (Apple Music / a stream that isn't hand-off ready, a Mix-tab
+    /// session, a Backseat controller, a held row).
+    func beginScratch(mixActive: Bool) -> Bool {
+        guard isRunning, index < queue.count, let dsp else { return false }
+        if redirectedToRemote(.localStart) { DiagLog.shared.log("scratch", "declined remote-controller"); return false }
+        guard mixAvailable(mixActive: mixActive) else { declineScratch(mixActive ? "mix-session" : "not-mixable"); return false }
+        if !mixEngaged { engageMix() }
+        guard mixEngaged else { declineScratch("engage-refused"); return false }
+        guard dsp.beginScratch() else {
+            declineScratch(dsp.lastScratchDecline ?? "dsp-declined")
+            return false
+        }
+        player.refreshExternalNowPlaying()
+        return true
+    }
+
+    func scratchMove(deltaSeconds: Double) { dsp?.scratchMove(deltaSeconds: deltaSeconds) }
+
+    func endScratch() {
+        guard let dsp, dsp.isScratching else { return }
+        dsp.endScratch()
+        player.refreshExternalNowPlaying()
+    }
+
     /// The DSP's slice reached its natural end (while it owns the audio) — mirror `handleEnded`: honor
     /// the per-track repeat count, else advance. Either way the DSP is torn down first so the next
     /// track (or the repeat) plays cleanly through the AVPlayer.

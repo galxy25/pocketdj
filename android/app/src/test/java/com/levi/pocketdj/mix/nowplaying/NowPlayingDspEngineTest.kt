@@ -396,4 +396,26 @@ class NowPlayingDspEngineTest {
         r.engine.disengage(); r.engine.resetControls()
         assertNull(r.engine.stemHandover); assertFalse(r.engine.stemMode)
     }
+
+    // ---------------------------------------------------------------- SCRATCH FX declines are inert
+
+    @Test fun aDeclinedScratchDoesNotCutAnInFlightDjTransition() {
+        val r = Rig(); r.addAllParts()
+        r.engine.engage(file, 0, 0, 0.0, true); r.engine.bindSong("s")
+        r.render(sr / 2)
+        val spec = DjTransitionSpec(
+            com.levi.pocketdj.playback.dj.AutoTransition.Plan(false, 0.0, 1.0, 0.0, null), com.levi.pocketdj.playback.dj.AutoTransition.identityGlide, null,
+            com.levi.pocketdj.playback.dj.AutoTransition.BeatRef(null),
+            DjIncoming("n", File("next.mp3"), beat = com.levi.pocketdj.playback.dj.AutoTransition.BeatRef(null), levelDb = 0.0),
+        )
+        r.engine.dj.onFadeStart = { true }
+        assertNull(r.engine.dj.beginTransition(spec))
+        r.engine.setStemMode(true)                       // stems turned on mid-fade (a FADING transition survives the toggle)
+        r.engine.setStemMuted("drums", true)             // a muted stem declines the scratch (the buffer is the full mix)
+        val phase = r.engine.dj.phase
+        assertTrue("a transition is in flight", phase != DjPhase.IDLE)
+        assertFalse(r.engine.beginScratch())
+        assertEquals("stems-muted", r.engine.scratchDecline)
+        assertEquals("the declined gesture is inert: the transition is untouched", phase, r.engine.dj.phase)
+    }
 }

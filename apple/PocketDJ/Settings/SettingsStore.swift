@@ -184,6 +184,9 @@ final class SettingsStore {
     var cueOutputChannel: CueChannel
     /// Mix decks flash a ring on each beat when ON; OFF (default) ⇒ no pulse. See `BeatPulseView`.
     var beatPulseEnabled: Bool
+    /// SCRATCH FX (docs/design/scratch-fx.md): drag the Now Playing platter / a Mix deck's waveform to
+    /// scratch. OFF (default) ⇒ no gesture is attached and behaviour is identical to before.
+    var scratchEnabled: Bool
     /// iOS-only "view mode": how the two Mix decks are laid out — side-by-side, stacked (the
     /// default, best in portrait), or one-at-a-time with ‹ › switchers. macOS ignores it (always
     /// side-by-side). See `MixDeckLayout` + `MixView.deckArea`.
@@ -575,6 +578,7 @@ final class SettingsStore {
         self.mixAutoHidePlayed = data.mixAutoHidePlayed ?? true
         self.cueOutputChannel = data.cueOutputChannel.flatMap(CueChannel.init(rawValue:)) ?? .right
         self.beatPulseEnabled = data.beatPulseEnabled ?? false
+        self.scratchEnabled = data.scratchEnabled ?? false
         self.mixDeckLayout = data.mixDeckLayout.flatMap(MixDeckLayout.init(rawValue:)) ?? .stacked
         self.collectionSort = data.collectionSort.flatMap(CollectionSortOrder.init(rawValue:)) ?? .name
         self.newReleaseKindFilter = NewReleaseKindFilter.from(data.newReleaseKindFilter)
@@ -786,6 +790,7 @@ final class SettingsStore {
             mixAutoHidePlayed: mixAutoHidePlayed,
             cueOutputChannel: cueOutputChannel.rawValue,
             beatPulseEnabled: beatPulseEnabled,
+            scratchEnabled: scratchEnabled,
             mixDeckLayout: mixDeckLayout.rawValue,
             collectionSort: collectionSort.rawValue,
             newReleaseKindFilter: newReleaseKindFilter.rawValue,
@@ -887,6 +892,7 @@ final class SettingsStore {
         mixAutoHidePlayed = d.mixAutoHidePlayed ?? true
         cueOutputChannel = d.cueOutputChannel.flatMap(CueChannel.init(rawValue:)) ?? .right
         beatPulseEnabled = d.beatPulseEnabled ?? false
+        scratchEnabled = d.scratchEnabled ?? false
         mixDeckLayout = d.mixDeckLayout.flatMap(MixDeckLayout.init(rawValue:)) ?? .stacked
         collectionSort = d.collectionSort.flatMap(CollectionSortOrder.init(rawValue:)) ?? .name
         newReleaseKindFilter = NewReleaseKindFilter.from(d.newReleaseKindFilter)
@@ -1008,6 +1014,8 @@ struct SettingsData: Codable {
     var cueOutputChannel: String?
     /// Optional so older blobs still decode (coalesced to false at the read sites).
     var beatPulseEnabled: Bool?
+    /// Optional so older blobs still decode (coalesced to false at the read sites).
+    var scratchEnabled: Bool?
     /// Optional so older blobs still decode — the iOS Mix deck-layout "view mode". Stored as the
     /// enum's raw string; coalesced to `.stacked` at the read sites.
     var mixDeckLayout: String?
@@ -1171,6 +1179,7 @@ struct SettingsData: Codable {
         mixAutoHidePlayed: true,
         cueOutputChannel: CueChannel.right.rawValue,
         beatPulseEnabled: false,
+        scratchEnabled: nil,
         mixDeckLayout: MixDeckLayout.stacked.rawValue,
         collectionSort: nil,
         newReleaseKindFilter: nil,

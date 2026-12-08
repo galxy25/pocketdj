@@ -31,6 +31,8 @@ data class DeckState(
     /** CUE / PFL send; cueVol is the independent monitor level. Both survive a deck reset. */
     val cued: Boolean = false,
     val cueVol: Double = 1.0,
+    /** SCRATCH FX: a scratch gesture is in progress on this deck (UI only; never persisted). */
+    val scratching: Boolean = false,
     val loopOn: Boolean = false,
     val loopUnits: Double = 2.0,
     val eqLow: Double = 0.0,

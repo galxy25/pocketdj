@@ -45,6 +45,7 @@ import com.levi.pocketdj.mix.setMixDeckLayout
 import com.levi.pocketdj.mix.setMixFadeSeconds
 import com.levi.pocketdj.mix.setMixGlideSeconds
 import com.levi.pocketdj.mix.setMixLeadSeconds
+import com.levi.pocketdj.mix.setMixScratch
 import com.levi.pocketdj.mix.setMixSkipFadeSeconds
 import com.levi.pocketdj.mix.setMixVolumeGlide
 import com.levi.pocketdj.screens.mix.DeckLayout
@@ -67,6 +68,8 @@ internal const val DJ_FOOTER =
         "collection."
 
 internal const val MIX_TAB_FOOTER =
+    "Scratch FX (off by default): drag the Now Playing record, or a Mix deck's waveform, to scratch — right is forward, left is reverse, " +
+        "holding still holds the record, and lifting resumes playback from where you left it. Needs a downloaded copy of the song.\n\n" +
     "Volume glide (off by default) levels every song the Auto-DJ plays to one loudness (−14 LUFS, at most " +
         "−12…+6 dB, ramped over 2 s) on each deck's own trim — your Vol faders are never moved — and shows the " +
         "trim under each deck's Vol. Hand-mixing is never leveled.\n\nA mix session records what you play until " +
@@ -131,6 +134,7 @@ fun MixingSettingsScreen(modifier: Modifier = Modifier) {
         ChoiceRow("Deck layout", "settings-mix-deck-layout", DeckLayout.entries, s.mixDeckLayout, ::deckLayoutLabel) {
             scope.launch { store.setMixDeckLayout(it) }
         }
+        SwitchRow("Scratch FX", s.scratchEnabled, "settings-mix-scratch") { scope.launch { store.setMixScratch(it) } }
         SettingsCaption(MIX_TAB_FOOTER)
         Spacer(Modifier.height(24.dp))
     }

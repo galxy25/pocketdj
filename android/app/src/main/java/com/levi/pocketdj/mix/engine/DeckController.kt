@@ -111,6 +111,16 @@ class DeckController(
         } else voice?.play()
     }
 
+    /**
+     * Start the voice(s) [leadSeconds] from now on the deck's input clock (SCRATCH FX release: the lead gives the decoder
+     * time to refill after the reposition, and lets the scratch voice keep playing until the first sample lands).
+     */
+    fun playAfter(leadSeconds: Double) {
+        val at = graph.deck(deck).inputFrameAfter(leadSeconds)
+        val g = stems
+        if (g != null && graph.isOnStems(deck)) g.startAt(at) else voice?.play(at)
+    }
+
     fun pause() { voice?.pause(); stems?.pauseAll() }
 
     /** Reposition to [sec] source seconds into the window (clamped); transport state is untouched. */
