@@ -28,6 +28,9 @@ import androidx.compose.ui.unit.dp
 import com.levi.pocketdj.playback.PlaybackMode
 import com.levi.pocketdj.playback.PlaybackPrefKeys
 import com.levi.pocketdj.playback.PlaybackSettings
+import com.levi.pocketdj.playback.shuffle.SmartShuffleKeys
+import com.levi.pocketdj.playback.shuffle.SmartShuffleSettings
+import com.levi.pocketdj.playback.shuffle.smartShuffleSettingsFlow
 import com.levi.pocketdj.screens.settings.SettingsCaption
 import com.levi.pocketdj.screens.settings.SettingsHeader
 import com.levi.pocketdj.shell.SettingsSection
@@ -76,6 +79,17 @@ object PlaybackSectionModel {
     const val MIX_CAPTION =
         "Mix Mode buffers the playing song and the ones after it on this phone so the Mix controls work on any track. " +
             "Buffered files are temporary; Settings ▸ Storage controls how long they are kept."
+
+    // ---- Smart Shuffle rows (iOS Settings copy, verbatim) ----
+    const val SMART_HEADER = "Smart Shuffle"
+    const val SMART_RECS_TITLE = "Recommend songs"
+    val SMART_EVERY_RANGE = 3..10
+    val SMART_ARTIST_RANGE = 1..6
+    val SMART_ALBUM_RANGE = 0..4
+    const val SMART_CAPTION =
+        "Smart Shuffle keeps the same artist and album apart, orders songs so neighbours flow (tempo, key, energy), " +
+            "surfaces songs you haven't heard lately first, and learns from what you skip or finish during a listening session " +
+            "(it resets at a new place, or after 30 idle minutes). Recommendations are marked in Up Next and only use songs you can play."
 
     /** Persisted token -> mode (unknown/missing => Cloud, the shipped default). */
     fun modeOf(token: String?): PlaybackMode = PlaybackMode.fromToken(token)
@@ -137,4 +151,45 @@ internal fun playbackSection() = SettingsSection(PLAYBACK_SECTION_ID, PLAYBACK_S
     }
     SettingsCaption(PlaybackSectionModel.mixCellularCaption(mix.cellular))
     SettingsCaption(PlaybackSectionModel.MIX_CAPTION)
+
+    // ---- Smart Shuffle (iOS Settings > Playback > Smart Shuffle) ----
+    val smart by remember { host.graph.settings.smartShuffleSettingsFlow() }
+        .collectAsState(initial = SmartShuffleSettings())
+    Spacer(Modifier.height(12.dp))
+    SettingsHeader(PlaybackSectionModel.SMART_HEADER)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(PlaybackSectionModel.SMART_RECS_TITLE, Modifier.weight(1f))
+        Switch(
+            checked = smart.recs,
+            onCheckedChange = { on -> host.scope.launch { host.graph.settings.set(SmartShuffleKeys.RECS, on) } },
+            modifier = Modifier.testTag("settings-smartshuffle-recs"),
+        )
+    }
+    SmartShuffleChips("One recommendation every N songs", PlaybackSectionModel.SMART_EVERY_RANGE, smart.recEvery, smart.recs, "settings-smartshuffle-every") { n ->
+        host.scope.launch { host.graph.settings.set(SmartShuffleKeys.REC_EVERY, n) }
+    }
+    SmartShuffleChips("Artist spacing: songs apart", PlaybackSectionModel.SMART_ARTIST_RANGE, smart.artistSpacing, true, "settings-smartshuffle-artist") { n ->
+        host.scope.launch { host.graph.settings.set(SmartShuffleKeys.ARTIST_SPACING, n) }
+    }
+    SmartShuffleChips("Album spacing: songs apart", PlaybackSectionModel.SMART_ALBUM_RANGE, smart.albumSpacing, true, "settings-smartshuffle-album") { n ->
+        host.scope.launch { host.graph.settings.set(SmartShuffleKeys.ALBUM_SPACING, n) }
+    }
+    SettingsCaption(PlaybackSectionModel.SMART_CAPTION)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@androidx.compose.runtime.Composable
+private fun SmartShuffleChips(title: String, range: IntRange, value: Int, enabled: Boolean, tagPrefix: String, onPick: (Int) -> Unit) {
+    Text(title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        range.forEach { n ->
+            FilterChip(
+                selected = n == value,
+                enabled = enabled,
+                onClick = { onPick(n) },
+                label = { Text("$n") },
+                modifier = Modifier.testTag("$tagPrefix-$n"),
+            )
+        }
+    }
 }

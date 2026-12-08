@@ -47,7 +47,8 @@ class SessionRestorer(
             context = snap.toContext(),
             origin = snap.toOrigin(),
             repeatMode = snap.repeat(),
-            shuffle = snap.shuffleEnabled == true,
+            shuffle = snap.shuffle().isOn,
+            shuffleMode = snap.shuffle(),
             resumeAtMs = snap.positionMs.takeIf { it > 0 },
             sessionId = snap.sessionId,
             extras = SnapshotExtras.of(snap), // P2-PB-2: Mix Mode / FX Lock / DJ Mode reach their features HELD

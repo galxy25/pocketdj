@@ -892,6 +892,13 @@ struct IndexPlaylistDetailView: View {
                 Button { shufflePlay() } label: { Label("Shuffle", systemImage: "shuffle") }
                     .disabled(source.songIds.isEmpty)
                     .accessibilityIdentifier("indexplaylist-shuffle")
+                    .contextMenu {
+                        Button { shufflePlay(.smart) } label: { Label("Smart Shuffle", systemImage: "sparkles") }
+                            .accessibilityIdentifier("indexplaylist-smartshuffle")
+                    }
+                Button { shufflePlay(.smart) } label: { Label("Smart Shuffle", systemImage: "sparkles") }
+                    .disabled(source.songIds.isEmpty)
+                    .accessibilityIdentifier("indexplaylist-smartshuffle-row")
                 // One duplicate per source, always: when a copy already exists (made here or
                 // automatically by an "Add to…" into this playlist) this OPENS it rather
                 // than minting a rival that follows the same source.
@@ -1009,11 +1016,11 @@ struct IndexPlaylistDetailView: View {
     /// Shuffle-play this read-only source playlist (e.g. an Apple Music user playlist) IN PLACE —
     /// no longer requires duplicating it into an editable playlist first. Reuses the same
     /// reserved Now-Playing setlist + autoplay path the editable playlist's Shuffle button uses.
-    private func shufflePlay() {
+    private func shufflePlay(_ mode: ShuffleMode = .shuffle) {
         MainThreadStallWatchdog.shared.marker("shuffle-tapped IndexPlaylistDetailView")
         let ids = source.songIds, name = source.name, originId = source.id
         Task {
-            await collections.playNowAsync(songIds: ids, name: name, shuffle: true,
+            await collections.playNowAsync(songIds: ids, name: name, shuffle: mode,
                                            source: .playlist, originId: originId)
             pushNowPlayingIfAppropriate()
         }
@@ -1453,15 +1460,15 @@ struct PlaylistDetailView: View {
     /// setlist (literal order, or shuffled) and open it autostarting. CRITIC-B: if the nav
     /// stack ALREADY ends at the Now Playing setlist, don't push a second copy — just call
     /// playNow and let the on-screen restart (CRITIC-I) fire.
-    private func play(shuffle: Bool) {
-        MainThreadStallWatchdog.shared.marker(shuffle ? "shuffle-tapped PlaylistDetailView"
+    private func play(shuffle: ShuffleMode) {
+        MainThreadStallWatchdog.shared.marker(shuffle.isOn ? "shuffle-tapped PlaylistDetailView"
                                                       : "play-tapped PlaylistDetailView")
         Task {
             // The 26k-track build runs detached (see `playNowAsync`); everything after it
             // needs the committed setlist, so it stays in this task, in order.
             await collections.playNowAsync(playlistId: playlistId, shuffle: shuffle)
             // Donate the equivalent App Intent so Siri/Spotlight learn this habit.
-            IntentDonations.playedPlaylist(collections.playlist(playlistId), shuffle: shuffle)
+            IntentDonations.playedPlaylist(collections.playlist(playlistId), shuffle: shuffle.isOn)
             if isOnScreen, !nowPlayingPushed {
                 nowPlayingPushed = true
                 path.append(SetlistLaunch(setlistId: nowPlayingSetlistId, autoplay: true))

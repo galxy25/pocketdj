@@ -102,6 +102,14 @@ class PlaybackGraph(private val app: AppGraph) : FeatureModule {
     /** P2-MM-5: Now Playing Mix Mode (session state, lane driving, swap-on-land hand-off). Installed by [wire]. */
     val npMix: com.levi.pocketdj.playback.npmix.NpMixWiring by lazy { com.levi.pocketdj.playback.npmix.NpMixWiring(app) }
 
+    /** Smart Shuffle: the listening session, the planner driver and the data seams. Installed by [wire]. */
+    val smartShuffle: com.levi.pocketdj.playback.shuffle.SmartShuffleWiring by lazy { com.levi.pocketdj.playback.shuffle.SmartShuffleWiring(app) }
+
+    /** Smart Shuffle learns from every playback outcome (skips, listens); the wiring is built on first use. */
+    override val playOutcomeListeners: List<com.levi.pocketdj.shell.PlayOutcomeListener> = listOf(
+        com.levi.pocketdj.shell.PlayOutcomeListener { id, skipped, fraction -> runCatching { smartShuffle.driver.onOutcome(id, skipped, fraction) } },
+    )
+
     /** P2-DJ-6: DJ Mode's session shell (controller, suspensions). Installed by [wire] right after Mix Mode. */
     val djMode: com.levi.pocketdj.playback.dj.DjModeWiring by lazy { com.levi.pocketdj.playback.dj.DjModeWiring(app) }
 
@@ -207,6 +215,11 @@ class PlaybackGraph(private val app: AppGraph) : FeatureModule {
             com.levi.pocketdj.data.edition.EditionSettings.flow(app.settings).collect { preferExplicitMirror = it; preferExplicitLoaded = true }
         }
         seq.outcomes = outcomes
+        // Smart Shuffle: the three-state live shuffle (the reserved Now Playing set carries `smart` from the Play menu).
+        seq.playShuffleModeProvider = { id ->
+            if (id == com.levi.pocketdj.data.collections.NOW_PLAYING_SETLIST_ID) app.collections.nowPlayingShuffleMode
+            else com.levi.pocketdj.playback.shuffle.ShuffleMode.OFF
+        }
         // PB-5: the History choke point arms the tracker; the sequencer feeds samples + advance-aways.
         seq.skipTracker = skipTracker
         // Q89c: Browse singles / album queues (not sequencer-owned) feed the same tracker.
@@ -229,7 +242,9 @@ class PlaybackGraph(private val app: AppGraph) : FeatureModule {
             }
         }
         // P2-MM-5: Mix Mode registers on the sequencer BEFORE the held restore below delivers its stored `npMixMode`.
-        app.appScope.launch(kotlinx.coroutines.Dispatchers.Main) { runCatching { npMix.install() }; runCatching { djMode.install() } }
+        app.appScope.launch(kotlinx.coroutines.Dispatchers.Main) {
+            runCatching { npMix.install() }; runCatching { djMode.install() }; runCatching { smartShuffle.install() }
+        }
         // PB-4: held restore FIRST (before the writer observes: a restore is not a write), then the
         // real-time writer + 1 Hz position tick.
         app.appScope.launch(kotlinx.coroutines.Dispatchers.Main) {
@@ -242,6 +257,8 @@ class PlaybackGraph(private val app: AppGraph) : FeatureModule {
                 while (running) {
                     delay(1_000)
                     runCatching { sessionWriter.tick() }
+                    // Music is playing: keep Smart Shuffle's listening session alive (cheap, at most one write a second).
+                    if (seq.engine?.isPlaying == true) runCatching { smartShuffle.controller.touch() }
                 }
             }
         }

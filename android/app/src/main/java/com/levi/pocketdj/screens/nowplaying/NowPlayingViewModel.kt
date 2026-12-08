@@ -58,6 +58,8 @@ data class NowPlayingUiState(
     val runActive: Boolean = false,
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val shuffleEnabled: Boolean = false,
+    /** Off / plain shuffle / smart shuffle: the button's three states. */
+    val shuffleMode: com.levi.pocketdj.playback.shuffle.ShuffleMode = com.levi.pocketdj.playback.shuffle.ShuffleMode.OFF,
     val notice: String? = null,
     val isPlaying: Boolean = false,
     val isLive: Boolean = false,
@@ -116,6 +118,7 @@ object NowPlayingModel {
             runActive = seq.isRunning,
             repeatMode = seq.repeatMode,
             shuffleEnabled = seq.shuffleEnabled,
+            shuffleMode = seq.shuffleMode,
             notice = seq.playbackNotice?.takeIf { it.isNotBlank() },
             isPlaying = playing,
             isLive = audible?.isLive == true,
@@ -211,4 +214,7 @@ class NowPlayingViewModel(
     fun previous() { scope.launch { controller.previous() } }
     fun cycleRepeat() = sequencer.cycleRepeatMode()
     fun toggleShuffle() = sequencer.toggleShuffle()
+
+    /** The shuffle button: off -> shuffle -> smart -> off (smart is skipped when unavailable, e.g. a Pocket Wheel run). */
+    fun cycleShuffle() = sequencer.cycleShuffleMode()
 }

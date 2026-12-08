@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -38,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.levi.pocketdj.data.collections.NOW_PLAYING_SETLIST_ID
 import com.levi.pocketdj.data.rips.PlayResolver
@@ -228,6 +230,22 @@ fun SourcePlaylistDetailScreen(
                     )
                     if (set != null) onOpenSetlist(NOW_PLAYING_SETLIST_ID, true)
                 }
+                ActionRow(
+                    icon = Icons.Filled.AutoAwesome,
+                    label = "Smart Shuffle",
+                    enabled = resolvedCount > 0,
+                    modifier = Modifier.testTag("sourceplaylist-smartshuffle"),
+                ) {
+                    val set = store.playNow(
+                        songIds = songIds,
+                        name = source.playlist.name,
+                        shuffle = true,
+                        sourceToken = PlayContext.SOURCE_PLAYLIST,
+                        originId = source.playlist.id,
+                        shuffleMode = com.levi.pocketdj.playback.shuffle.ShuffleMode.SMART,
+                    )
+                    if (set != null) onOpenSetlist(NOW_PLAYING_SETLIST_ID, true)
+                }
                 if (existingCopy != null) {
                     ActionRow(
                         icon = Icons.Filled.OpenInNew,
@@ -326,12 +344,13 @@ private fun ActionRow(
     icon: ImageVector,
     label: String,
     enabled: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val alpha = if (enabled) 1f else 0.45f
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
+        modifier = modifier
             .let { if (enabled) it.clickable(onClick = onClick) else it }
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 10.dp),

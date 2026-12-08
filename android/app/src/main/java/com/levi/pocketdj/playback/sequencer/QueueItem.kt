@@ -44,6 +44,11 @@ data class QueueItem(
      * snapshot), like iOS. Excluded from equality.
      */
     val djDeferrals: Int = 0,
+    /**
+     * SMART SHUFFLE: this row is a sprinkled RECOMMENDATION (not part of the source list). Rides the snapshot
+     * (`Row.smartRec`); cleared when the listener accepts it into the origin collection. Excluded from equality like [plan].
+     */
+    val smartRec: Boolean = false,
 ) {
     /** The listener has since moved this run row (iOS `plan.pinned`): a re-plan never touches it. */
     val pinned: Boolean get() = plan?.pinned == true

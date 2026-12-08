@@ -1856,6 +1856,8 @@ class CollectionsStore(
         repeats: Map<String, Int> = emptyMap(),
         originId: String? = null,
         random: Random = Random,
+        /** The live shuffle mode the run starts in (null = [shuffle] decides; only SMART is carried to the sequencer). */
+        shuffleMode: com.levi.pocketdj.playback.shuffle.ShuffleMode? = null,
     ): Setlist? = synchronized(lock) {
         val merged = catalogProvider?.invoke() ?: return null
         val tracks = songIds.mapNotNull { id ->
@@ -1874,7 +1876,7 @@ class CollectionsStore(
                 repeatCount = rep,
             )
         }
-        return publishNowPlaying(tracks, name, shuffle, sourceToken, originId, random)
+        return publishNowPlaying(tracks, name, shuffle, sourceToken, originId, random, shuffleMode)
     }
 
     /**
@@ -1888,7 +1890,8 @@ class CollectionsStore(
         sourceToken: String? = null,
         originId: String? = null,
         random: Random = Random,
-    ): Setlist? = synchronized(lock) { publishNowPlaying(rows, name, shuffle, sourceToken, originId, random) }
+        shuffleMode: com.levi.pocketdj.playback.shuffle.ShuffleMode? = null,
+    ): Setlist? = synchronized(lock) { publishNowPlaying(rows, name, shuffle, sourceToken, originId, random, shuffleMode) }
 
     private fun publishNowPlaying(
         rows: List<SetlistTrack>,
@@ -1897,8 +1900,12 @@ class CollectionsStore(
         sourceToken: String?,
         originId: String?,
         random: Random,
+        shuffleMode: com.levi.pocketdj.playback.shuffle.ShuffleMode? = null,
     ): Setlist {
-        val tracks = if (shuffle) rows.shuffled(random) else rows
+        // A smart play starts on a shuffled order (the planner then lands on the tail); a plain Shuffle is one-shot.
+        nowPlayingShuffleMode = if (shuffleMode == com.levi.pocketdj.playback.shuffle.ShuffleMode.SMART)
+            com.levi.pocketdj.playback.shuffle.ShuffleMode.SMART else com.levi.pocketdj.playback.shuffle.ShuffleMode.OFF
+        val tracks = if (shuffle || (shuffleMode?.isOn == true)) rows.shuffled(random) else rows
         val totalMs = tracks.sumOf { it.shownMs }
         val set = Setlist(
             id = NOW_PLAYING_SETLIST_ID,
@@ -1924,6 +1931,12 @@ class CollectionsStore(
         runCatching { onPlaybackReplaced?.invoke() }
         return set
     }
+
+    /**
+     * The live shuffle mode the reserved Now Playing set was last published with: SMART for a "Smart Shuffle" play, else OFF.
+     * The sequencer reads it (via `playShuffleModeProvider`) when it starts the Now Playing run. Session scratch: not persisted.
+     */
+    @Volatile var nowPlayingShuffleMode: com.levi.pocketdj.playback.shuffle.ShuffleMode = com.levi.pocketdj.playback.shuffle.ShuffleMode.OFF
 
     /** Fired (under the store lock, after the save) whenever the reserved Now Playing set is replaced. */
     @Volatile var onPlaybackReplaced: (() -> Unit)? = null
@@ -2040,7 +2053,12 @@ class CollectionsStore(
     }
 
     /** ▶ Play a playlist (literal resolved order) — stamps `lastPlayedAt` first. */
-    fun playNowPlaylist(playlistId: String, shuffle: Boolean = false, random: Random = Random): Setlist? {
+    fun playNowPlaylist(
+        playlistId: String,
+        shuffle: Boolean = false,
+        random: Random = Random,
+        shuffleMode: com.levi.pocketdj.playback.shuffle.ShuffleMode? = null,
+    ): Setlist? {
         markPlaylistPlayed(playlistId)
         return playNow(
             songIds = playableIdsForPlaylist(playlistId),
@@ -2050,11 +2068,17 @@ class CollectionsStore(
             repeats = playlistRepeatMap(playlistId),
             originId = playlistId,
             random = random,
+            shuffleMode = shuffleMode,
         )
     }
 
     /** ▶ Play a pocket (DAG-resolved order) — stamps `lastPlayedAt` first. */
-    fun playNowPocket(pocketId: String, shuffle: Boolean = false, random: Random = Random): Setlist? {
+    fun playNowPocket(
+        pocketId: String,
+        shuffle: Boolean = false,
+        random: Random = Random,
+        shuffleMode: com.levi.pocketdj.playback.shuffle.ShuffleMode? = null,
+    ): Setlist? {
         markPocketPlayed(pocketId)
         return playNow(
             songIds = playableIdsForPocket(pocketId),
@@ -2064,6 +2088,7 @@ class CollectionsStore(
             repeats = pocket(pocketId)?.songRepeats ?: emptyMap(),
             originId = pocketId,
             random = random,
+            shuffleMode = shuffleMode,
         )
     }
 

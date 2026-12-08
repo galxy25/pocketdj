@@ -174,12 +174,12 @@ extension CarPlayModel {
     /// that came back with no tracks, onboarding not finished) — the scene says so rather than
     /// leaving a tap that silently did nothing.
     @discardableResult
-    func playForYouTile(_ tileId: String, shuffle: Bool = false,
+    func playForYouTile(_ tileId: String, shuffle: ShuffleMode = .off,
                         nowMs: Double = Date().timeIntervalSince1970 * 1000) async -> Bool {
         guard let tile = forYouTile(tileId, nowMs: nowMs) else { return false }
         if tile.route.kind == .new {
             return await playReleases(newReleaseItems(nowMs: nowMs).compactMap(\.entry.releaseId),
-                                      shuffle: shuffle)
+                                      shuffle: shuffle.isOn)
         }
         return await playSuggestions(forYouSongIds(tile: tile, nowMs: nowMs), tile: tile,
                                      shuffle: shuffle)
@@ -214,7 +214,7 @@ extension CarPlayModel {
     /// ORDER IS LOAD-BEARING: `playSongIds` → `CollectionsStore.playNow` → `onPlaybackReplaced` →
     /// `endPlaybackScope`. Stamping first would have the new scope wiped by the very play that
     /// created it. (Same ordering `CollectionPlayback.start`'s `onStarted` relies on.)
-    private func playSuggestions(_ ids: [String], tile: ForYouTile, shuffle: Bool) async -> Bool {
+    private func playSuggestions(_ ids: [String], tile: ForYouTile, shuffle: ShuffleMode) async -> Bool {
         guard !ids.isEmpty else { return false }
         guard (try? await services.playSongIds(ids, name: tile.title, shuffle: shuffle,
                                                source: .browser)) != nil else { return false }

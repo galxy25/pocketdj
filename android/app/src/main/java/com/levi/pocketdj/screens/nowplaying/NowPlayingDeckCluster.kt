@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -212,12 +213,27 @@ fun NowPlayingTransportRow(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val smart = state.shuffleMode == com.levi.pocketdj.playback.shuffle.ShuffleMode.SMART
                 IconButton(onClick = onShuffle, modifier = Modifier.testTag("np-shuffle")) {
-                    Icon(
-                        Icons.Filled.Shuffle,
-                        if (state.shuffleEnabled) "Shuffle on" else "Shuffle off",
-                        tint = if (state.shuffleEnabled) accent else dim,
-                    )
+                    // Three states (off / shuffle / smart); smart carries a sparkle badge. The value rides the description.
+                    Box(contentAlignment = Alignment.TopEnd) {
+                        Icon(
+                            Icons.Filled.Shuffle,
+                            when {
+                                smart -> "Smart shuffle on"
+                                state.shuffleEnabled -> "Shuffle on"
+                                else -> "Shuffle off"
+                            },
+                            tint = if (state.shuffleEnabled) accent else dim,
+                        )
+                        if (smart) {
+                            Icon(
+                                Icons.Filled.AutoAwesome, null,
+                                Modifier.size(11.dp).testTag("np-shuffle-smart-badge"),
+                                tint = accent,
+                            )
+                        }
+                    }
                 }
                 IconButton(onClick = onRepeat, modifier = Modifier.testTag("np-repeat")) {
                     Icon(

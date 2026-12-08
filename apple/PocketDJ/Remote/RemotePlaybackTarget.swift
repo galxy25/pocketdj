@@ -159,7 +159,7 @@ final class SetlistPlayerRemoteTarget: RemotePlaybackTarget {
     }
 
     func setRepeatMode(_ mode: RepeatMode) { sequencer.applyingRemote { sequencer.setRepeatMode(mode) } }
-    func setShuffle(_ on: Bool) { sequencer.applyingRemote { sequencer.setShuffle(on) } }
+    func setShuffle(_ on: Bool) { sequencer.applyingRemote { sequencer.setShuffle(on, smartOK: false) } }
     func silenceForController() { sequencer.holdSilentForRemote() }
 }
 

@@ -410,9 +410,11 @@ struct NowPlayingPanel: View {
                         Text(item.artist).font(.caption2).foregroundStyle(Theme.fgDim).lineLimit(1)
                     }
                     Spacer(minLength: 4)
+                    if item.smartRec { RecommendedBadge() }
                     RetunedBadge(uid: item.uid)
                     Button {
-                        sequencer.removeUpcoming(uids: [item.uid])
+                        if item.smartRec { sequencer.rejectSmartRec(uid: item.uid) }
+                        else { sequencer.removeUpcoming(uids: [item.uid]) }
                     } label: {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.fgDim)
                     }
@@ -423,6 +425,7 @@ struct NowPlayingPanel: View {
                 // Long-press (iOS) / right-click (macOS): re-slot the row without a
                 // drag — top = right after the current track, bottom = end of queue.
                 .contextMenu {
+                    RecommendedActions(sequencer: sequencer, item: item)
                     Button { sequencer.moveUpcomingNext(uid: item.uid) } label: {
                         Label("Move to top", systemImage: "arrow.up.to.line")
                     }
@@ -436,7 +439,8 @@ struct NowPlayingPanel: View {
                     AddToPlaylistMenu(item: .song(item.id))
                     Divider()
                     Button(role: .destructive) {
-                        sequencer.removeUpcoming(uids: [item.uid])
+                        if item.smartRec { sequencer.rejectSmartRec(uid: item.uid) }
+                        else { sequencer.removeUpcoming(uids: [item.uid]) }
                     } label: {
                         Label("Remove", systemImage: "xmark")
                     }
@@ -750,6 +754,7 @@ struct NowPlayingDeckCluster: View {
             Text(currentItem?.artist ?? "")
                 .font(.subheadline).foregroundStyle(Theme.fgDim).lineLimit(1)
                 .accessibilityIdentifier("np-artist")
+            if currentItem?.smartRec == true { RecommendedBadge() }
         }
         .padding(.horizontal, 12)
     }
@@ -839,17 +844,43 @@ struct NowPlayingDeckCluster: View {
         }
     }
 
+    /// Three states: off (dim) → shuffle (accent) → smart (accent + ✦ sparkles). A tap cycles; the
+    /// context menu offers the three explicit choices. Smart is hidden from the cycle while a
+    /// Pocket Wheel run owns the queue.
     private var shuffleToggle: some View {
-        Button { sequencer.toggleShuffle() } label: {
+        Button { sequencer.cycleShuffleMode() } label: {
             Image(systemName: "shuffle")
                 .font(.subheadline)
-                .foregroundStyle(sequencer.shuffleEnabled ? Theme.accent : Theme.fgDim)
+                .foregroundStyle(sequencer.shuffleMode == .off ? Theme.fgDim : Theme.accent)
+                .overlay(alignment: .topTrailing) {
+                    if sequencer.shuffleMode == .smart {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 7, weight: .bold))
+                            .foregroundStyle(Theme.accent)
+                            .offset(x: 5, y: -4)
+                    }
+                }
         }
         .buttonStyle(.plain)
-        .help("Shuffle")
+        .help("Shuffle: off, on, smart")
         .accessibilityLabel("Shuffle")
-        .accessibilityValue(sequencer.shuffleEnabled ? "On" : "Off")
+        .accessibilityValue(Self.shuffleValue(sequencer.shuffleMode))
+        .accessibilityHint("Cycles off, shuffle, smart shuffle")
         .accessibilityIdentifier("np-shuffle")
+        .contextMenu {
+            Button { sequencer.setShuffleMode(.off) } label: { Label("Shuffle off", systemImage: "arrow.right") }
+                .accessibilityIdentifier("np-shuffle-off")
+            Button { sequencer.setShuffleMode(.shuffle) } label: { Label("Shuffle", systemImage: "shuffle") }
+                .accessibilityIdentifier("np-shuffle-on")
+            if sequencer.smartShuffleAvailable {
+                Button { sequencer.setShuffleMode(.smart) } label: { Label("Smart Shuffle", systemImage: "sparkles") }
+                    .accessibilityIdentifier("np-shuffle-smart")
+            }
+        }
+    }
+
+    static func shuffleValue(_ m: ShuffleMode) -> String {
+        switch m { case .off: return "Off"; case .shuffle: return "On"; case .smart: return "Smart" }
     }
 
     private var repeatToggle: some View {
@@ -1272,6 +1303,41 @@ enum NowPlayingSearch {
             .sorted { $0.score != $1.score ? $0.score > $1.score : $0.order < $1.order }
             .prefix(cap)
             .map(\.item)
+    }
+}
+
+// MARK: - Smart Shuffle "Recommended" badge + actions
+
+/// The "✦ Recommended" chip on a Smart Shuffle sprinkled row (Up Next, and the Now Playing title
+/// while one plays). Modeled on `RetunedBadge`.
+struct RecommendedBadge: View {
+    var body: some View {
+        Label("Recommended", systemImage: "sparkles")
+            .labelStyle(.titleAndIcon)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(Theme.accent)
+            .lineLimit(1)
+            .fixedSize()
+            .accessibilityLabel("Recommended by Smart Shuffle")
+            .accessibilityIdentifier("np-recommended")
+    }
+}
+
+/// "Add to <origin>" for a recommended row (the Remove action is the row's own ✕ / Remove).
+struct RecommendedActions: View {
+    let sequencer: SetlistPlayer
+    let item: SetlistPlayer.Item
+
+    var body: some View {
+        if item.smartRec {
+            if let origin = sequencer.smartRecOrigin {
+                Button { sequencer.acceptSmartRec(uid: item.uid) } label: {
+                    Label("Add to \(origin.name ?? "playlist")", systemImage: "plus.circle")
+                }
+                .accessibilityIdentifier("np-rec-add")
+            }
+            Divider()
+        }
     }
 }
 

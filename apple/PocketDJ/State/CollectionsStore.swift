@@ -41,6 +41,10 @@ final class CollectionsStore {
     /// album/artist per `nowPlayingSource`) — what the Up Next header's collection button
     /// re-opens. nil for browser singles / direct songIds plays with no origin threaded.
     private(set) var nowPlayingOriginId: String?
+    /// The shuffle mode the reserved Now Playing setlist was built with. `.smart` rides to
+    /// `SetlistPlayer.play(shuffleMode:)` (the tracks themselves are already shuffled for both
+    /// `.shuffle` and `.smart`); everything else starts the live mode OFF, exactly as before.
+    private(set) var nowPlayingShuffleMode: ShuffleMode = .off
     private let fileURL: URL
     /// The off-main encode+write pipeline behind `save()` — see `CollectionsDocumentWriter`.
     @ObservationIgnored private let writer = CollectionsDocumentWriter()
@@ -2243,7 +2247,7 @@ final class CollectionsStore {
     /// reserved setlist (last-writer-wins) and bumps the monotonic restart token so an
     /// on-screen detail view re-snapshots the new order. Returns nil if the catalog isn't wired.
     @discardableResult
-    func playNow(songIds: [String], name: String = "Now Playing", shuffle: Bool = false,
+    func playNow(songIds: [String], name: String = "Now Playing", shuffle: ShuffleMode = .off,
                  source: PlayHistoryStore.PlaySource? = nil, repeats: [String: Int] = [:],
                  originId: String? = nil, variants: [String: SongVariant] = [:]) -> Setlist? {
         // THE ONE FUNNEL every "start playing this set" path in the app goes through, which makes
@@ -2263,9 +2267,9 @@ final class CollectionsStore {
         let (tracks, totalMs) = Self.buildNowPlayingTracks(
             songIds: songIds, songsById: app.songsById, repeats: repeats, variants: variants,
             studioInfo: studioInfoSnapshot(for: songIds), studioArtist: studioArtist,
-            shuffle: shuffle)
+            shuffle: shuffle.isOn)
         return playNowPrepared(tracks, totalMs: totalMs, name: name, source: source,
-                               originId: originId)
+                               originId: originId, shuffleMode: shuffle)
     }
 
     /// ASYNC twin of `playNow(songIds:…)` for the interactive detail-view ▶/🔀 taps: the 26,821-
@@ -2274,7 +2278,7 @@ final class CollectionsStore {
     /// `playNowPrepared` commit touch the main actor. Same inputs → same document as the sync
     /// path (the sync funnel stays for CarPlay/Siri/tests, built by the same pure builder).
     @discardableResult
-    func playNowAsync(songIds: [String], name: String = "Now Playing", shuffle: Bool = false,
+    func playNowAsync(songIds: [String], name: String = "Now Playing", shuffle: ShuffleMode = .off,
                       source: PlayHistoryStore.PlaySource? = nil, repeats: [String: Int] = [:],
                       originId: String? = nil,
                       variants: [String: SongVariant] = [:]) async -> Setlist? {
@@ -2286,10 +2290,10 @@ final class CollectionsStore {
         let (tracks, totalMs) = await Task.detached(priority: .userInitiated) {
             Self.buildNowPlayingTracks(songIds: songIds, songsById: songsById, repeats: repeats,
                                        variants: variants, studioInfo: studioInfo,
-                                       studioArtist: artist, shuffle: shuffle)
+                                       studioArtist: artist, shuffle: shuffle.isOn)
         }.value
         return playNowPrepared(tracks, totalMs: totalMs, name: name, source: source,
-                               originId: originId)
+                               originId: originId, shuffleMode: shuffle)
     }
 
     /// ASYNC twin of `playNow(playlistId:)` — same funnel semantics (markPlayed + CleanOnly at
@@ -2302,7 +2306,7 @@ final class CollectionsStore {
     /// (`referencedStudioIds` — prefix checks, no catalog lookups) and carried into the
     /// detached `CollectionCatalog` as plain values.
     @discardableResult
-    func playNowAsync(playlistId: String, shuffle: Bool = false) async -> Setlist? {
+    func playNowAsync(playlistId: String, shuffle: ShuffleMode = .off) async -> Setlist? {
         markPlayed(playlistId: playlistId)
         guard let app, let pl = playlist(playlistId) else {
             // Playlist gone / catalog unwired: the songIds twin reproduces the sync funnel's
@@ -2332,16 +2336,16 @@ final class CollectionsStore {
             return Self.buildNowPlayingTracks(songIds: ids, songsById: songsById,
                                               repeats: Self.repeatMap(for: pl),
                                               variants: variants, studioInfo: studioInfo,
-                                              studioArtist: artist, shuffle: shuffle)
+                                              studioArtist: artist, shuffle: shuffle.isOn)
         }.value
         return playNowPrepared(tracks, totalMs: totalMs, name: pl.name, source: .playlist,
-                               originId: playlistId)
+                               originId: playlistId, shuffleMode: shuffle)
     }
 
     /// ASYNC twin of `playNow(pocketId:)` — same one-detached-hop shape as the playlist twin
     /// above (the pocket DAG walk + CleanOnly + build all leave the main actor).
     @discardableResult
-    func playNowAsync(pocketId: String, shuffle: Bool = false) async -> Setlist? {
+    func playNowAsync(pocketId: String, shuffle: ShuffleMode = .off) async -> Setlist? {
         markPlayed(pocketId: pocketId)
         guard let app, let p = pocket(pocketId) else {
             return await playNowAsync(songIds: [], name: "Now Playing", shuffle: shuffle,
@@ -2370,10 +2374,10 @@ final class CollectionsStore {
             return Self.buildNowPlayingTracks(songIds: ids, songsById: songsById,
                                               repeats: repeats, variants: variants,
                                               studioInfo: studioInfo, studioArtist: artist,
-                                              shuffle: shuffle)
+                                              shuffle: shuffle.isOn)
         }.value
         return playNowPrepared(tracks, totalMs: totalMs, name: p.name, source: .pocket,
-                               originId: pocketId)
+                               originId: pocketId, shuffleMode: shuffle)
     }
 
     /// Studio-shaped ids REFERENCED by a collection — an ID-ONLY walk (prefix checks over the
@@ -2462,9 +2466,11 @@ final class CollectionsStore {
     @discardableResult
     func playNowPrepared(_ tracks: [SetlistTrack], totalMs: Int, name: String,
                          source: PlayHistoryStore.PlaySource? = nil,
-                         originId: String? = nil) -> Setlist {
+                         originId: String? = nil,
+                         shuffleMode: ShuffleMode = .off) -> Setlist {
         nowPlayingSource = source
         nowPlayingOriginId = originId
+        nowPlayingShuffleMode = shuffleMode
         nowPlayingRevision &+= 1   // monotonic; survives rapid taps (never epoch-ms collision)
         let set = Setlist(id: nowPlayingSetlistId, playlistId: nowPlayingPlaylistId, name: name,
                           seed: "now-playing", generatedAt: now, totalMs: totalMs, tracks: tracks)
@@ -2515,7 +2521,7 @@ final class CollectionsStore {
     /// Resolves via `playableIds` — studio rows are PLAYABLE and belong in Now Playing
     /// (spec §8), unlike the rip/CSV-facing `songIds(forPlaylist:)`.
     @discardableResult
-    func playNow(playlistId: String, shuffle: Bool = false) -> Setlist? {
+    func playNow(playlistId: String, shuffle: ShuffleMode = .off) -> Setlist? {
         // Stamp "recently played" here — the single funnel every collection-play entry point
         // (detail views, CarPlay, Siri/App Intents via IntentServices.playPlaylist) routes through.
         markPlayed(playlistId: playlistId)
@@ -2535,7 +2541,7 @@ final class CollectionsStore {
     /// ▶ Play a pocket into the reusable Now Playing setlist (DAG-resolved order).
     /// `playableIds` for the same reason as the playlist variant above.
     @discardableResult
-    func playNow(pocketId: String, shuffle: Bool = false) -> Setlist? {
+    func playNow(pocketId: String, shuffle: ShuffleMode = .off) -> Setlist? {
         // Stamp "recently played" here — the single funnel every pocket-play entry point
         // (PocketsView, CarPlay, Siri/App Intents via IntentServices.playPocket) routes through.
         markPlayed(pocketId: pocketId)

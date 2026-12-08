@@ -547,14 +547,14 @@ struct PocketDetailView: View {
 
     /// ▶ Play / 🔀 Shuffle: snapshot the pocket's resolved (DAG) songs into the reusable
     /// "Now Playing" setlist and open it autostarting. CRITIC-B no-duplicate-push guard.
-    private func play(shuffle: Bool) {
-        MainThreadStallWatchdog.shared.marker(shuffle ? "shuffle-tapped PocketDetailView"
+    private func play(shuffle: ShuffleMode) {
+        MainThreadStallWatchdog.shared.marker(shuffle.isOn ? "shuffle-tapped PocketDetailView"
                                                       : "play-tapped PocketDetailView")
         Task {
             // The track build runs detached (see `playNowAsync`); the push waits for the commit.
             await collections.playNowAsync(pocketId: pocketId, shuffle: shuffle)
             // Donate the equivalent App Intent so Siri/Spotlight learn this habit.
-            IntentDonations.playedPocket(collections.pocket(pocketId), shuffle: shuffle)
+            IntentDonations.playedPocket(collections.pocket(pocketId), shuffle: shuffle.isOn)
             if isOnScreen, !nowPlayingPushed {
                 nowPlayingPushed = true
                 path.append(SetlistLaunch(setlistId: nowPlayingSetlistId, autoplay: true))

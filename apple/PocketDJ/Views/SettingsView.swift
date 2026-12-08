@@ -58,6 +58,7 @@ struct SettingsView: View {
             identitySection
             sourcesSection
             collectionsSection
+            smartShuffleSection
             appleMusicSection
             searchSection
             ripSection
@@ -455,6 +456,35 @@ struct SettingsView: View {
             Text("Collections")
         } footer: {
             Text("How many items the “Recently added” playlist shows — the last N songs you added to your library (Apple Music adds, ＋Add, imports, and custom audio).")
+        }
+    }
+
+    /// Settings ▸ Playback ▸ Smart Shuffle — the recommendation sprinkle and the spacing it keeps.
+    private var smartShuffleSection: some View {
+        Section {
+            Toggle("Recommend songs", isOn: $settings.smartShuffleRecs)
+                .accessibilityIdentifier("settings-smartshuffle-recs")
+                .onChange(of: settings.smartShuffleRecs) { settings.persist() }
+            Stepper(value: $settings.smartShuffleRecEvery, in: 3...10) {
+                Text("One recommendation every \(settings.smartShuffleRecEvery) songs")
+            }
+            .disabled(!settings.smartShuffleRecs)
+            .accessibilityIdentifier("settings-smartshuffle-every")
+            .onChange(of: settings.smartShuffleRecEvery) { settings.persist() }
+            Stepper(value: $settings.smartShuffleArtistSpacing, in: 1...6) {
+                Text("Artist spacing: \(settings.smartShuffleArtistSpacing) songs apart")
+            }
+            .accessibilityIdentifier("settings-smartshuffle-artist")
+            .onChange(of: settings.smartShuffleArtistSpacing) { settings.persist() }
+            Stepper(value: $settings.smartShuffleAlbumSpacing, in: 0...4) {
+                Text("Album spacing: \(settings.smartShuffleAlbumSpacing) songs apart")
+            }
+            .accessibilityIdentifier("settings-smartshuffle-album")
+            .onChange(of: settings.smartShuffleAlbumSpacing) { settings.persist() }
+        } header: {
+            Text("Smart Shuffle")
+        } footer: {
+            Text("Smart Shuffle keeps the same artist and album apart, orders songs so neighbours flow (tempo, key, energy), surfaces songs you haven't heard lately first, and learns from what you skip or finish during a listening session (it resets at a new place, or after 30 idle minutes). Recommendations are marked in Up Next and only use songs you can play.")
         }
     }
 

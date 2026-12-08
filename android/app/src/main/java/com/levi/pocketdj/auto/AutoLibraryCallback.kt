@@ -15,6 +15,8 @@ class AutoPlayException(message: String) : Exception(message)
 /** What a car selection can start. Production: [AppAutoPlayer] over the shell's reserved Now Playing set. */
 interface AutoPlayer {
     suspend fun playCollection(ref: AutoCollectionRef, shuffle: Boolean)
+    /** Smart Shuffle of a collection (a plain shuffle where the implementation has no smart lane). */
+    suspend fun playCollectionSmart(ref: AutoCollectionRef) = playCollection(ref, shuffle = true)
     /** Plays the collection queue starting at [songId]. */
     suspend fun playSong(ref: AutoCollectionRef, songId: String)
     suspend fun playSolo(songId: String)
@@ -213,6 +215,7 @@ class AutoLibraryCallback(
         return when (id) {
             is AutoId.PlayAll -> run { player.playCollection(id.ref, shuffle = false) }
             is AutoId.ShuffleAll -> run { player.playCollection(id.ref, shuffle = true) }
+            is AutoId.SmartShuffleAll -> run { player.playCollectionSmart(id.ref) }
             AutoId.Continue -> run { player.resumeHeld() }
             is AutoId.Mix -> {
                 val mix = tree.mix

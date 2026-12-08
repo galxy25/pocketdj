@@ -773,11 +773,30 @@ struct PocketDJApp: App {
         skipTracker.noteListened = { [weak playHistory] id, fraction in
             playHistory?.noteListened(eventId: id, fraction: fraction)
         }
+        // ── Smart Shuffle: the app-scoped LISTENING SESSION + the skip-adaptive outcome tap ──────
+        // (docs/design/smart-shuffle.md). The controller outlives every run; the SkipTracker's
+        // outcome stream (advance-away verdicts + natural ends — never a pause) feeds it, and each
+        // outcome schedules a debounced re-plan of the not-yet-played tail.
+        let smartShuffle = SmartShuffleController()
+        setlistPlayer.smartShuffle = smartShuffle
+        smartShuffle.onSessionChanged = { [weak setlistPlayer] in setlistPlayer?.smartSessionChanged() }
+        skipTracker.onOutcome = { [weak smartShuffle, weak setlistPlayer] id, fraction, skipped in
+            smartShuffle?.noteOutcome(songId: id, fraction: fraction, skipped: skipped)
+            setlistPlayer?.scheduleSmartReplan(reason: skipped ? "skip" : "listen")
+        }
+        setlistPlayer.smartShuffleSettings = { [weak settings] in settings?.smartShuffleSettings ?? SmartShuffleSettings() }
+        setlistPlayer.stickyShuffleMode = { [weak settings] in settings?.stickyShuffleMode ?? .shuffle }
+        setlistPlayer.onShuffleModeChosen = { [weak settings] mode in
+            guard let settings, mode != .off else { return }
+            let raw = mode == .smart ? "smart" : "shuffle"
+            if settings.lastShuffleMode != raw { settings.lastShuffleMode = raw; settings.persist() }
+        }
         setlistPlayer.onAdvanceAway = { [weak skipTracker] id, pos, dur in
             skipTracker?.noteAdvanceAway(songId: id, positionMs: pos, durationMs: dur)
         }
-        setlistPlayer.onPositionSample = { [weak skipTracker] id, pos, dur in
+        setlistPlayer.onPositionSample = { [weak skipTracker, weak smartShuffle] id, pos, dur in
             skipTracker?.samplePosition(songId: id, positionMs: pos, durationMs: dur)
+            smartShuffle?.touch()   // music is playing — keep the listening session alive
         }
         // Replays that record NOTHING (repeat-one, per-track repeat, duplicate row, same-song
         // play-now — the rip path's same-id dedupe fires no onPlay) still restart from 0:00:
@@ -1910,6 +1929,58 @@ struct PocketDJApp: App {
                 PocketRunCandidates.build(songs: songs, albums: albums, availability: availability, collections: colls,
                                           favorites: favs, timbre: timbre, nowMs: nowMs)
             }.value
+        }
+        // Smart Shuffle's data seams (the controller itself is built next to the SkipTracker above).
+        smartShuffle.place = { [weak listeningLocation] in
+            guard let loc = listeningLocation, loc.isEnabled, let tag = loc.currentContextGuess(), tag.isPlace else { return nil }
+            return tag.placeId
+        }
+        smartShuffle.trackLookup = { [weak app] id in
+            guard let app else { return nil }
+            return SmartShuffleFacts(songs: app.songsById, albums: app.albumsById).track(songId: id)
+        }
+        smartShuffle.factsProvider = { @MainActor [weak app, weak playCounts, weak rips, weak burns, weak coordinator] in
+            guard let app else { return SmartShuffleFacts() }
+            var f = SmartShuffleFacts(songs: app.songsById, albums: app.albumsById)
+            f.timbre = wheelFixture ? [:] : await TimbreCatalog.shared.vectors()
+            if let pc = playCounts { f.lastPlayedMs = pc.lastPlayedSnapshot(); f.plays = pc.snapshot(); f.skips = pc.skipCounts() }
+            f.availability = CollectorsPuzzleEngine.AudioAvailability(
+                ripManifest: rips?.manifest ?? [:], burnedIds: burns?.readyBurnedIds ?? [],
+                canStreamAppleMusic: coordinator?.canStreamAppleMusic ?? false)
+            return f
+        }
+        // Recommendation sprinkle: the origin's For You crate first, then In Da Zone — minus the
+        // listener's 👎s and any collection that switched recommendations off. Playability is
+        // filtered downstream (off-main) against `SmartShuffleFacts.isPlayable`.
+        smartShuffle.recIdsProvider = { [weak forYouFeed, weak recFeedback, weak collections] originId in
+            guard let originId, let forYouFeed, collections?.recommendationsEnabled(forCollection: originId) != false else { return [] }
+            let snap = forYouFeed.snapshot
+            var seen = Set<String>(), out: [String] = []
+            for id in (snap.songIds(forTileId: "col-\(originId)") ?? []) + snap.zoneIds where seen.insert(id).inserted {
+                if recFeedback?.anyVerdict(songId: id) == .rejected { continue }
+                out.append(id)
+            }
+            return out
+        }
+        // Add-to-origin for an accepted recommendation (Up Next ▸ Add to <playlist>).
+        setlistPlayer.addSmartRecToOrigin = { [weak collections] kind, id, songId in
+            guard let collections else { return false }
+            switch kind {
+            case .playlist where collections.playlist(id) != nil: collections.addSong(songId, toPlaylist: id)
+            case .pocket where collections.pocket(id) != nil: collections.addSong(songId, toPocket: id)
+            default: return false
+            }
+            return true
+        }
+        recFeedback.onVerdict = { [weak smartShuffle] id, verdict in
+            switch verdict {
+            case .accepted: smartShuffle?.noteLike(songId: id)
+            case .rejected: smartShuffle?.noteDislike(songId: id)
+            case .cleared: break
+            }
+        }
+        favorites.onUserFavorite = { [weak smartShuffle] id, favorited in
+            if favorited { smartShuffle?.noteLike(songId: id) }
         }
         pocketRuns.thumbsDown = { [weak recFeedback] in
             guard let fb = recFeedback else { return [] }

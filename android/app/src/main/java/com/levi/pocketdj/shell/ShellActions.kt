@@ -153,11 +153,13 @@ class ShellActions(
     // ---- play ----
 
     /** ▶/🔀 a playlist. Returns its display name (spoken by the Assistant). */
-    override suspend fun playPlaylist(id: String, shuffle: Boolean): String {
+    override suspend fun playPlaylist(id: String, shuffle: Boolean): String = playPlaylist(id, shuffle, null)
+
+    suspend fun playPlaylist(id: String, shuffle: Boolean, shuffleMode: com.levi.pocketdj.playback.shuffle.ShuffleMode?): String {
         veto()
         ensureReady()
         val playlist = collections.playlist(id) ?: throw ShellActionException.PlaylistNotFound
-        val set = collections.playNowPlaylist(id, shuffle)
+        val set = collections.playNowPlaylist(id, shuffle, shuffleMode = shuffleMode)
         if (set == null || set.tracks.isEmpty()) {
             throw ShellActionException.EmptyCollection(collections.playlist(id)?.name ?: "that playlist")
         }
@@ -241,10 +243,14 @@ class ShellActions(
      * ▶/🔀 an arbitrary id list (a source playlist, For You…). A fresh snapshot is built per call,
      * so replaying picks up the source's current songs. [source] is a `PlayContext.SOURCE_*` token.
      */
-    suspend fun playSongIds(ids: List<String>, name: String, shuffle: Boolean = false, source: String, originId: String? = null): String {
+    suspend fun playSongIds(
+        ids: List<String>, name: String, shuffle: Boolean = false, source: String, originId: String? = null,
+        /** SMART starts the run in Smart Shuffle (the planner lands on the tail); null / OFF leave the live mode off. */
+        shuffleMode: com.levi.pocketdj.playback.shuffle.ShuffleMode? = null,
+    ): String {
         veto()
         ensureReady()
-        val set = collections.playNow(songIds = ids, name = name, shuffle = shuffle, sourceToken = source, originId = originId)
+        val set = collections.playNow(songIds = ids, name = name, shuffle = shuffle, sourceToken = source, originId = originId, shuffleMode = shuffleMode)
         if (set == null || set.tracks.isEmpty()) throw ShellActionException.EmptyCollection(name)
         start(set, name)
         return name

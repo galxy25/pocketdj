@@ -96,6 +96,8 @@ struct SetlistDetailView: View {
         let tokenBox = startToken
         let tracks = setlist.tracks
         let sid = setlistId
+        // Only the reserved Now Playing setlist carries a "start smart" request (Play ▸ Smart Shuffle).
+        let mode: ShuffleMode = sid == nowPlayingSetlistId ? collections.nowPlayingShuffleMode : .off
         let sequencer = self.sequencer
         Task.detached(priority: .userInitiated) {
             let items = Self.playableItems(tracks)
@@ -105,7 +107,7 @@ struct SetlistDetailView: View {
             let stamped = await sequencer.prepareStamped(items, sourceSetlistId: sid)
             await MainActor.run {
                 guard tokenBox.value == token else { return }   // superseded by a newer start
-                sequencer.play(stamped, sourceSetlistId: sid, preStamped: true)
+                sequencer.play(stamped, sourceSetlistId: sid, preStamped: true, shuffleMode: mode)
             }
         }
     }
