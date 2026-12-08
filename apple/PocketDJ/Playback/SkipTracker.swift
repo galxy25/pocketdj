@@ -82,6 +82,22 @@ final class SkipTracker {
     /// Reported on every verdict, on the arm that replaces a track, before a restart re-zeroes the
     /// mark, and on `checkpoint()` — never guessed: unknown duration or no samples reports nothing.
     @ObservationIgnored var noteListened: ((UUID, Double) -> Void)?
+    /// The playback OUTCOME stream (songId, played fraction, skipped) — exactly once per playback,
+    /// fired by the advance-away verdict (`classify`) or, for a track that simply ran out (natural
+    /// end, auto-advance), when the NEXT track arms. NEVER from `checkpoint`, a restart, a pause
+    /// or a stop (the pause ≠ skip discriminator: those paths report nothing here). Smart shuffle
+    /// learns from this.
+    @ObservationIgnored var onOutcome: ((String, Double, Bool) -> Void)?
+    /// Events whose outcome already fired (bounded) — the double-fire guard between the arm path
+    /// and a late advance-away verdict for the stashed track.
+    @ObservationIgnored private var outcomeFired: [UUID] = []
+
+    private func fireOutcome(eventId: UUID, songId: String, fraction: Double, skipped: Bool) {
+        guard !outcomeFired.contains(eventId) else { return }
+        outcomeFired.append(eventId)
+        if outcomeFired.count > 16 { outcomeFired.removeFirst(outcomeFired.count - 16) }
+        onOutcome?(songId, min(1, max(0, fraction)), skipped)
+    }
 
     /// A new track started (the history event was just appended). Stashes the replaced track
     /// (a jump's advance-away arrives AFTER this — the adopt ordering, see the class doc),
@@ -148,6 +164,14 @@ final class SkipTracker {
         // natural end / auto-advance paths never call `noteAdvanceAway`, so this is the ONLY
         // place a fully-played song's "completed" comes from).
         reportCurrentFraction()
+        // A track that ran out unclassified (natural end / auto-advance) is a LISTEN: report its
+        // outcome now. Anything under half is held back — that is a jump whose advance-away
+        // verdict is still in flight (the adopt ordering) and `classify` will report it.
+        if let eid = currentEventId, let sid = currentSongId, eid != eventId, !classified,
+           let dur = lastKnownDurationMs, dur > 0, maxPositionMs > 0 {
+            let f = Double(maxPositionMs) / Double(dur)
+            if f >= 0.5 { fireOutcome(eventId: eid, songId: sid, fraction: f, skipped: false) }
+        }
         if let eid = currentEventId, let sid = currentSongId, eid != eventId {
             previous = PreviousTrack(eventId: eid, songId: sid, classified: self.classified,
                                      maxPositionMs: maxPositionMs,
@@ -206,7 +230,9 @@ final class SkipTracker {
         // Every verdict carries its fraction (max-merged downstream — a skip at 20% after an
         // earlier 60% pass keeps the 60%); only then does the <50% rule decide the skip.
         report(eventId: eventId, fraction: fraction)
-        guard fraction < 0.5 else { return }
+        let skipped = fraction < 0.5
+        fireOutcome(eventId: eventId, songId: songId, fraction: fraction, skipped: skipped)
+        guard skipped else { return }
         history?.markSkipped(eventId: eventId)
         noteSkip?(songId)
     }

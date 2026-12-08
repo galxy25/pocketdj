@@ -410,9 +410,11 @@ struct NowPlayingPanel: View {
                         Text(item.artist).font(.caption2).foregroundStyle(Theme.fgDim).lineLimit(1)
                     }
                     Spacer(minLength: 4)
+                    if item.smartRec { RecommendedBadge() }
                     RetunedBadge(uid: item.uid)
                     Button {
-                        sequencer.removeUpcoming(uids: [item.uid])
+                        if item.smartRec { sequencer.rejectSmartRec(uid: item.uid) }
+                        else { sequencer.removeUpcoming(uids: [item.uid]) }
                     } label: {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.fgDim)
                     }
@@ -423,6 +425,7 @@ struct NowPlayingPanel: View {
                 // Long-press (iOS) / right-click (macOS): re-slot the row without a
                 // drag — top = right after the current track, bottom = end of queue.
                 .contextMenu {
+                    RecommendedActions(sequencer: sequencer, item: item)
                     Button { sequencer.moveUpcomingNext(uid: item.uid) } label: {
                         Label("Move to top", systemImage: "arrow.up.to.line")
                     }
@@ -436,7 +439,8 @@ struct NowPlayingPanel: View {
                     AddToPlaylistMenu(item: .song(item.id))
                     Divider()
                     Button(role: .destructive) {
-                        sequencer.removeUpcoming(uids: [item.uid])
+                        if item.smartRec { sequencer.rejectSmartRec(uid: item.uid) }
+                        else { sequencer.removeUpcoming(uids: [item.uid]) }
                     } label: {
                         Label("Remove", systemImage: "xmark")
                     }
@@ -620,6 +624,9 @@ struct NowPlayingDeckCluster: View {
     @Environment(PlayerEngine.self) private var player
     @Environment(PlaybackCoordinator.self) private var coordinator
     @Environment(BurnStore.self) private var burns
+    @Environment(MixEngine.self) private var mix
+    @Environment(NowPlayingDSP.self) private var dsp
+    @Environment(SettingsStore.self) private var settings: SettingsStore?
     /// The ⟲ played-section preference — same key as the panel's, so the toggle
     /// reads/writes ONE truth from either surface.
     @AppStorage("nowPlayingShowPlayed") private var showPlayed = false
@@ -636,8 +643,20 @@ struct NowPlayingDeckCluster: View {
             if !hideRecord {
                 RecordPlayerView(album: currentAlbum, artworkURL: currentArtworkURL,
                                  studioId: currentItem?.id, bpm: currentBpm,
-                                 spinning: currentItemAudible, progress: playProgress)
+                                 spinning: currentItemAudible && !sequencer.isScratching, progress: playProgress,
+                                 scratching: sequencer.isScratching,
+                                 scratchSeconds: { dsp.scratchDisplacement })
                     .frame(width: recordSize, height: recordSize * 0.82)
+                    #if !os(tvOS)
+                    // SCRATCH FX (Settings ▸ Mixing ▸ Scratch; OFF ⇒ masked out, behaviour unchanged).
+                    .scratchGesture(
+                        enabled: settings?.scratchEnabled == true,
+                        mapping: .platter(centerFraction: CGPoint(x: 0.44, y: 0.5),
+                                          secondsPerRev: 1 / RecordPlayerView.revsPerSecond(bpm: currentBpm)),
+                        onBegin: { sequencer.beginScratch(mixActive: mix.isRunning || mix.autoMixing) },
+                        onDelta: { sequencer.scratchMove(deltaSeconds: $0) },
+                        onEnd: { sequencer.endScratch() })
+                    #endif
                     // The record is the door to the current track's metadata:
                     // long-press on iOS opens the detail DIRECTLY; macOS gets
                     // the natural right-click menu.
@@ -657,6 +676,13 @@ struct NowPlayingDeckCluster: View {
                     }
             }
             transport
+            if let notice = sequencer.scratchNotice {
+                Text(notice)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .accessibilityIdentifier("np-scratch-notice")
+            }
             if let notice = sequencer.playbackNotice {
                 // Why the deck stopped by itself (an interrupted Apple Music stream, or the
                 // cascade breaker) — so a silent deck never looks like a frozen app.
@@ -750,6 +776,7 @@ struct NowPlayingDeckCluster: View {
             Text(currentItem?.artist ?? "")
                 .font(.subheadline).foregroundStyle(Theme.fgDim).lineLimit(1)
                 .accessibilityIdentifier("np-artist")
+            if currentItem?.smartRec == true { RecommendedBadge() }
         }
         .padding(.horizontal, 12)
     }
@@ -839,17 +866,43 @@ struct NowPlayingDeckCluster: View {
         }
     }
 
+    /// Three states: off (dim) → shuffle (accent) → smart (accent + ✦ sparkles). A tap cycles; the
+    /// context menu offers the three explicit choices. Smart is hidden from the cycle while a
+    /// Pocket Wheel run owns the queue.
     private var shuffleToggle: some View {
-        Button { sequencer.toggleShuffle() } label: {
+        Button { sequencer.cycleShuffleMode() } label: {
             Image(systemName: "shuffle")
                 .font(.subheadline)
-                .foregroundStyle(sequencer.shuffleEnabled ? Theme.accent : Theme.fgDim)
+                .foregroundStyle(sequencer.shuffleMode == .off ? Theme.fgDim : Theme.accent)
+                .overlay(alignment: .topTrailing) {
+                    if sequencer.shuffleMode == .smart {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 7, weight: .bold))
+                            .foregroundStyle(Theme.accent)
+                            .offset(x: 5, y: -4)
+                    }
+                }
         }
         .buttonStyle(.plain)
-        .help("Shuffle")
+        .help("Shuffle: off, on, smart")
         .accessibilityLabel("Shuffle")
-        .accessibilityValue(sequencer.shuffleEnabled ? "On" : "Off")
+        .accessibilityValue(Self.shuffleValue(sequencer.shuffleMode))
+        .accessibilityHint("Cycles off, shuffle, smart shuffle")
         .accessibilityIdentifier("np-shuffle")
+        .contextMenu {
+            Button { sequencer.setShuffleMode(.off) } label: { Label("Shuffle off", systemImage: "arrow.right") }
+                .accessibilityIdentifier("np-shuffle-off")
+            Button { sequencer.setShuffleMode(.shuffle) } label: { Label("Shuffle", systemImage: "shuffle") }
+                .accessibilityIdentifier("np-shuffle-on")
+            if sequencer.smartShuffleAvailable {
+                Button { sequencer.setShuffleMode(.smart) } label: { Label("Smart Shuffle", systemImage: "sparkles") }
+                    .accessibilityIdentifier("np-shuffle-smart")
+            }
+        }
+    }
+
+    static func shuffleValue(_ m: ShuffleMode) -> String {
+        switch m { case .off: return "Off"; case .shuffle: return "On"; case .smart: return "Smart" }
     }
 
     private var repeatToggle: some View {
@@ -1114,6 +1167,11 @@ struct RecordPlayerView: View {
     /// real stylus. A closure (not a value) so the panel body doesn't re-render per
     /// tick: the arm samples it on its own throttled timeline below.
     var progress: () -> Double = { 0 }
+    /// SCRATCH FX: a scratch is in progress — the disc stops auto-spinning and instead follows
+    /// `scratchSeconds()` (the audio displacement since the scratch began; one revolution =
+    /// 1/revsPerSecond s, the same constant as the spin, so the grooves stay under the finger).
+    var scratching: Bool = false
+    var scratchSeconds: () -> Double = { 0 }
 
     /// Rotation accumulated up to the last pause (degrees).
     @State private var baseAngle: Double = 0
@@ -1121,14 +1179,17 @@ struct RecordPlayerView: View {
     @State private var spinStart: Date?
 
     /// Revolutions per second: bpm/4 revolutions per minute, or 33⅓ RPM fallback.
-    private var revsPerSecond: Double {
+    private var revsPerSecond: Double { Self.revsPerSecond(bpm: bpm) }
+
+    static func revsPerSecond(bpm: Double?) -> Double {
         let rpm = bpm.map { max(8, min(120, $0 / 4)) } ?? (100.0 / 3)
         return rpm / 60
     }
 
     private func angle(at date: Date) -> Double {
         let running = spinStart.map { date.timeIntervalSince($0) * revsPerSecond * 360 } ?? 0
-        return (baseAngle + running).truncatingRemainder(dividingBy: 360)
+        let scratch = scratching ? scratchSeconds() * revsPerSecond * 360 : 0
+        return (baseAngle + running + scratch).truncatingRemainder(dividingBy: 360)
     }
 
     var body: some View {
@@ -1143,7 +1204,7 @@ struct RecordPlayerView: View {
                     .strokeBorder(Theme.accent, lineWidth: 2)
 
                 // The spinning gold record (platter left-of-center, like a deck).
-                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !spinning)) { timeline in
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !(spinning || scratching))) { timeline in
                     goldRecord(diameter: disc)
                         .rotationEffect(.degrees(angle(at: timeline.date)))
                 }
@@ -1166,6 +1227,11 @@ struct RecordPlayerView: View {
                 baseAngle = angle(at: Date())         // freeze in place
                 spinStart = nil
             }
+        }
+        .onChange(of: scratching) { was, now in
+            // The scratch is over: bake its final displacement into the resting angle (the engine
+            // keeps it until the next scratch begins) so the disc doesn't snap back.
+            if was, !now { baseAngle = (baseAngle + scratchSeconds() * revsPerSecond * 360).truncatingRemainder(dividingBy: 360) }
         }
         .accessibilityIdentifier("np-record")
     }
@@ -1272,6 +1338,41 @@ enum NowPlayingSearch {
             .sorted { $0.score != $1.score ? $0.score > $1.score : $0.order < $1.order }
             .prefix(cap)
             .map(\.item)
+    }
+}
+
+// MARK: - Smart Shuffle "Recommended" badge + actions
+
+/// The "✦ Recommended" chip on a Smart Shuffle sprinkled row (Up Next, and the Now Playing title
+/// while one plays). Modeled on `RetunedBadge`.
+struct RecommendedBadge: View {
+    var body: some View {
+        Label("Recommended", systemImage: "sparkles")
+            .labelStyle(.titleAndIcon)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(Theme.accent)
+            .lineLimit(1)
+            .fixedSize()
+            .accessibilityLabel("Recommended by Smart Shuffle")
+            .accessibilityIdentifier("np-recommended")
+    }
+}
+
+/// "Add to <origin>" for a recommended row (the Remove action is the row's own ✕ / Remove).
+struct RecommendedActions: View {
+    let sequencer: SetlistPlayer
+    let item: SetlistPlayer.Item
+
+    var body: some View {
+        if item.smartRec {
+            if let origin = sequencer.smartRecOrigin {
+                Button { sequencer.acceptSmartRec(uid: item.uid) } label: {
+                    Label("Add to \(origin.name ?? "playlist")", systemImage: "plus.circle")
+                }
+                .accessibilityIdentifier("np-rec-add")
+            }
+            Divider()
+        }
     }
 }
 

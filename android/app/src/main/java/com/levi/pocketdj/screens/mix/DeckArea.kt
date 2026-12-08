@@ -84,6 +84,7 @@ fun DeckArea(
     onLoad: (Deck) -> Unit,
     modifier: Modifier = Modifier,
     beatPulseEnabled: Boolean = false,
+    scratchEnabled: Boolean = false,
     sourceMenu: @Composable (Deck) -> Unit = {},
     /** Mix Together: decks another DJ owns (iOS `mixReadOnly`): dimmed, taps swallowed. */
     readOnlyDecks: Set<Deck> = emptySet(),
@@ -100,7 +101,7 @@ fun DeckArea(
             DeckView(
                 host = host, deck = d, onLoad = { onLoad(d) },
                 modifier = if (ro) Modifier.alpha(0.5f) else Modifier,
-                beatPulseEnabled = beatPulseEnabled, compactControls = compact, sourceMenu = { sourceMenu(d) },
+                beatPulseEnabled = beatPulseEnabled, scratchEnabled = scratchEnabled, compactControls = compact, sourceMenu = { sourceMenu(d) },
             )
             if (ro) Box(
                 Modifier.matchParentSize().testTag("deck-${d.label}-readonly")

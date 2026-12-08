@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -25,6 +26,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -79,11 +82,35 @@ fun NowPlayingRecord(
         val album = androidx.compose.runtime.remember(state.albumId) {
             state.albumId?.let { com.levi.pocketdj.di.AppGraph.get(ctx).catalogRepository.state.value.catalog?.albumsById?.get(it) }
         }
+        val app = com.levi.pocketdj.di.AppGraph.get(ctx)
+        val scratchOn by androidx.compose.runtime.produceState(false, app) {
+            app.settings.flow(com.levi.pocketdj.mix.MixSettingsKeys.SCRATCH).collect { value = it }
+        }
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        // The host is built lazily (the mix graph): only touch it once the gesture is actually on.
+        val scratch = androidx.compose.runtime.remember(scratchOn) {
+            if (!scratchOn) null else {
+                val host = app.mixGraph.npDspHost
+                RecordScratch(
+                    enabled = true,
+                    onBegin = { host.scratchTouchDown(scope) },
+                    onDelta = host::scratchDrag,
+                    onEnd = host::scratchLift,
+                    isScratching = { host.engine.isScratching },
+                    displacement = { host.engine.scratchDisplacement },
+                )
+            }
+        }
         RecordPlayer(
             spinning = state.spinning, bpm = state.bpm, progress = progress,
             album = album, hasTrack = state.hasTrack,
             onDetails = onLongPress.takeIf { state.hasTrack }, showMixModeMenu = true,
+            scratch = scratch,
         )
+        if (scratchOn) {
+            val notice by app.mixGraph.npDspEngine.scratchNotice.collectAsState()
+            notice?.let { Text(it, style = MaterialTheme.typography.labelMedium, modifier = Modifier.testTag("np-scratch-notice")) }
+        }
     }
 }
 
@@ -212,12 +239,27 @@ fun NowPlayingTransportRow(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val smart = state.shuffleMode == com.levi.pocketdj.playback.shuffle.ShuffleMode.SMART
                 IconButton(onClick = onShuffle, modifier = Modifier.testTag("np-shuffle")) {
-                    Icon(
-                        Icons.Filled.Shuffle,
-                        if (state.shuffleEnabled) "Shuffle on" else "Shuffle off",
-                        tint = if (state.shuffleEnabled) accent else dim,
-                    )
+                    // Three states (off / shuffle / smart); smart carries a sparkle badge. The value rides the description.
+                    Box(contentAlignment = Alignment.TopEnd) {
+                        Icon(
+                            Icons.Filled.Shuffle,
+                            when {
+                                smart -> "Smart shuffle on"
+                                state.shuffleEnabled -> "Shuffle on"
+                                else -> "Shuffle off"
+                            },
+                            tint = if (state.shuffleEnabled) accent else dim,
+                        )
+                        if (smart) {
+                            Icon(
+                                Icons.Filled.AutoAwesome, null,
+                                Modifier.size(11.dp).testTag("np-shuffle-smart-badge"),
+                                tint = accent,
+                            )
+                        }
+                    }
                 }
                 IconButton(onClick = onRepeat, modifier = Modifier.testTag("np-repeat")) {
                     Icon(

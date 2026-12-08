@@ -72,6 +72,19 @@ class MixSettingsTest {
         scope.cancel()
     }
 
+    @Test fun scratchFxIsOffByDefault_andRoundTrips() = runBlocking {
+        val scope = CoroutineScope(Dispatchers.IO + Job())
+        val a = store(File(tmp.root, "sc.preferences_pb"), scope)
+        assertEquals(false, a.mixSettings().scratchEnabled)
+        assertEquals("scratchEnabled", MixSettingsKeys.SCRATCH.name)
+        a.setMixScratch(true)
+        assertEquals(true, a.mixSettings().scratchEnabled)
+        assertEquals(MixSettings(scratchEnabled = true), a.mixSettings())   // additive: nothing else moved
+        a.setMixScratch(false)
+        assertEquals(false, a.mixSettings().scratchEnabled)
+        scope.cancel()
+    }
+
     @Test fun persistedKeyNamesMatchIos() {
         assertEquals(
             listOf("autoMixLeadSeconds", "autoMixFadeSeconds", "skipFadeSeconds", "mixGlideSeconds", "mixAutoHidePlayed",

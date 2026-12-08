@@ -53,6 +53,10 @@ struct ArtistDetailView: View {
                     Label("Shuffle all", systemImage: "shuffle").frame(maxWidth: .infinity)
                 }
                 .accessibilityIdentifier("artist-shuffle-all")
+                .contextMenu {
+                    Button { play(shuffle: .smart) } label: { Label("Smart Shuffle", systemImage: "sparkles") }
+                        .accessibilityIdentifier("artist-smartshuffle")
+                }
             }
             .buttonStyle(.borderedProminent)
             .disabled(allSongIds.isEmpty)
@@ -75,7 +79,7 @@ struct ArtistDetailView: View {
 
     /// ▶/🔀 the artist's whole discography — a fresh Now Playing snapshot, then open it autostarting
     /// (mirrors AlbumDetailView.play). Attributed to History as source `.artist`.
-    private func play(shuffle: Bool) {
+    private func play(shuffle: ShuffleMode) {
         collections.playNow(songIds: allSongIds, name: artistName, shuffle: shuffle, source: .artist,
                             originId: artistName)
         if !nowPlayingPushed {

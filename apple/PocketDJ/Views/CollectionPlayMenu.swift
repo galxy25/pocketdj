@@ -20,7 +20,7 @@ import SwiftUI
 /// exactly as the Jukebox and Music with Friends already do for an Apple-Music-only match).
 @MainActor
 enum CollectionPlayback {
-    static func start(_ ids: [String], title: String, shuffle: Bool,
+    static func start(_ ids: [String], title: String, shuffle: ShuffleMode,
                       source: PlayHistoryStore.PlaySource = .browser,
                       originId: String? = nil,
                       intents: IntentServices?,
@@ -87,12 +87,20 @@ struct CollectionToolbar<MenuItems: View>: ViewModifier {
     /// Set false where the screen has no context actions to carry — an empty ⋯ is furniture
     /// pretending to be a control.
     var showsMenu: Bool = true
-    /// `true` = shuffle.
-    var play: (Bool) -> Void = { _ in }
+    /// `.off` = in order, `.shuffle` = shuffled, `.smart` = Smart Shuffle (spacing / flow / fresh).
+    var play: (ShuffleMode) -> Void = { _ in }
     /// The context actions. Everything beyond the transport belongs here. (Built by the
     /// `collectionToolbar` modifier below, which is where the `@ViewBuilder` lives — a stored
     /// builder property would re-apply the transform to an already-built closure.)
     var menuItems: () -> MenuItems
+
+    /// ✦ Smart Shuffle, as a ⋯ menu item (and the shuffle button's context menu).
+    @ViewBuilder private var smartItem: some View {
+        if canPlay {
+            Button { play(.smart) } label: { Label("Smart Shuffle", systemImage: "sparkles") }
+                .accessibilityIdentifier("\(idPrefix)-smartshuffle")
+        }
+    }
 
     func body(content: Content) -> some View {
         #if os(tvOS)
@@ -105,14 +113,18 @@ struct CollectionToolbar<MenuItems: View>: ViewModifier {
             HStack(spacing: 24) {
                 Spacer(minLength: 0)
                 PlaybackModeToggle()
-                Button { play(false) } label: { Label("Play", systemImage: "play.fill") }
+                Button { play(.off) } label: { Label("Play", systemImage: "play.fill") }
                     .disabled(!canPlay)
                     .accessibilityIdentifier("\(idPrefix)-play")
-                Button { play(true) } label: { Label("Shuffle", systemImage: "shuffle") }
+                Button { play(.shuffle) } label: { Label("Shuffle", systemImage: "shuffle") }
                     .disabled(!canPlay)
                     .accessibilityIdentifier("\(idPrefix)-shuffle")
+                    .contextMenu {
+                        Button { play(.smart) } label: { Label("Smart Shuffle", systemImage: "sparkles") }
+                            .accessibilityIdentifier("\(idPrefix)-smartshuffle")
+                    }
                 if showsMenu {
-                    Menu { menuItems() } label: { Image(systemName: "ellipsis.circle") }
+                    Menu { smartItem; menuItems() } label: { Image(systemName: "ellipsis.circle") }
                         .accessibilityIdentifier("\(idPrefix)-menu")
                 }
             }
@@ -123,20 +135,24 @@ struct CollectionToolbar<MenuItems: View>: ViewModifier {
         content.toolbar {
             ToolbarItem(placement: .primaryAction) { PlaybackModeToggle() }
             ToolbarItem(placement: .primaryAction) {
-                Button { play(false) } label: { Label("Play", systemImage: "play.fill") }
+                Button { play(.off) } label: { Label("Play", systemImage: "play.fill") }
                     .help("Play this \(noun) now")
                     .disabled(!canPlay)
                     .accessibilityIdentifier("\(idPrefix)-play")
             }
             ToolbarItem(placement: .primaryAction) {
-                Button { play(true) } label: { Label("Shuffle", systemImage: "shuffle") }
+                Button { play(.shuffle) } label: { Label("Shuffle", systemImage: "shuffle") }
                     .help("Shuffle-play this \(noun) now")
                     .disabled(!canPlay)
                     .accessibilityIdentifier("\(idPrefix)-shuffle")
+                    .contextMenu {
+                        Button { play(.smart) } label: { Label("Smart Shuffle", systemImage: "sparkles") }
+                            .accessibilityIdentifier("\(idPrefix)-smartshuffle")
+                    }
             }
             if showsMenu {
                 ToolbarItem(placement: .primaryAction) {
-                    Menu { menuItems() } label: { Image(systemName: "ellipsis.circle") }
+                    Menu { smartItem; menuItems() } label: { Image(systemName: "ellipsis.circle") }
                         .accessibilityIdentifier("\(idPrefix)-menu")
                 }
             }
@@ -150,7 +166,7 @@ extension View {
     func collectionToolbar<MenuItems: View>(
         idPrefix: String, noun: String,
         canPlay: Bool = true, showsMenu: Bool = true,
-        play: @escaping (Bool) -> Void = { _ in },
+        play: @escaping (ShuffleMode) -> Void = { _ in },
         @ViewBuilder menuItems: @escaping () -> MenuItems
     ) -> some View {
         modifier(CollectionToolbar(idPrefix: idPrefix, noun: noun, canPlay: canPlay,
@@ -249,20 +265,26 @@ struct CollectionPlayMenuItems: View {
     var onStarted: (([String]) -> Void)? = nil
 
     var body: some View {
-        Button { start(songIds, shuffle: false) } label: {
+        Button { start(songIds, shuffle: .off) } label: {
             Label("Play", systemImage: "play.fill")
         }
         .disabled(songIds.isEmpty)
         .accessibilityIdentifier("\(idPrefix)-play")
 
-        Button { start(songIds, shuffle: true) } label: {
+        Button { start(songIds, shuffle: .shuffle) } label: {
             Label("Shuffle", systemImage: "shuffle")
         }
         .disabled(songIds.isEmpty)
         .accessibilityIdentifier("\(idPrefix)-shuffle")
+
+        Button { start(songIds, shuffle: .smart) } label: {
+            Label("Smart Shuffle", systemImage: "sparkles")
+        }
+        .disabled(songIds.isEmpty)
+        .accessibilityIdentifier("\(idPrefix)-smartshuffle")
     }
 
-    private func start(_ ids: [String], shuffle: Bool) {
+    private func start(_ ids: [String], shuffle: ShuffleMode) {
         CollectionPlayback.start(ids, title: title, shuffle: shuffle, source: source,
                                  originId: originId, intents: intents, onStarted: onStarted)
     }

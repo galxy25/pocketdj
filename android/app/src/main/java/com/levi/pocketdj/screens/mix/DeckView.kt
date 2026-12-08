@@ -54,6 +54,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.levi.pocketdj.data.burns.BurnFileNames
 import com.levi.pocketdj.mix.engine.LoopController
+import com.levi.pocketdj.ui.ScratchMapping
+import com.levi.pocketdj.ui.scratchGesture
 import com.levi.pocketdj.mix.engine.MixEngine
 import com.levi.pocketdj.mix.engine.StemController
 import com.levi.pocketdj.mix.engine.StemHandover
@@ -103,6 +105,8 @@ fun DeckView(
     onLoad: () -> Unit,
     modifier: Modifier = Modifier,
     beatPulseEnabled: Boolean = false,
+    /** SCRATCH FX (Settings opt-in): dragging the waveform scratches the deck. */
+    scratchEnabled: Boolean = false,
     compactControls: Boolean = false,
     sourceMenu: @Composable () -> Unit = {},
 ) {
@@ -147,7 +151,7 @@ fun DeckView(
                     Box(Modifier.weight(1f))
                     sourceMenu()
                 }
-                DeckHeader(host, deck, loaded, peaks, a11y, onLoad)
+                DeckHeader(host, deck, loaded, peaks, a11y, onLoad, scratchEnabled, ds.scratching)
                 DeckSeekSlider(engine, deck)
                 CueJumpRow(host, deck, loaded, a11y)
                 TransportRow(host, deck, ds.loaded != null, stemmed, handover != null, DeckControlMath.stemChipOn(handover, ds.stemMode), compactControls, a11y)
@@ -185,7 +189,7 @@ fun DeckView(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun DeckHeader(host: DeckHost, deck: Deck, loaded: LoadedTrack?, peaks: FloatArray, a11y: String, onLoad: () -> Unit) {
+private fun DeckHeader(host: DeckHost, deck: Deck, loaded: LoadedTrack?, peaks: FloatArray, a11y: String, onLoad: () -> Unit, scratchEnabled: Boolean = false, scratching: Boolean = false) {
     var menu by remember { mutableStateOf(false) }
     Box {
         Column(
@@ -196,14 +200,24 @@ private fun DeckHeader(host: DeckHost, deck: Deck, loaded: LoadedTrack?, peaks: 
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // Playhead: 4 Hz poll of the app-scoped engine (positions are not observable flows).
-            val progress by androidx.compose.runtime.produceState<Float?>(null, deck, loaded) {
+            val progress by androidx.compose.runtime.produceState<Float?>(null, deck, loaded, scratching) {
                 while (true) {
                     val d = host.engine.duration(deck)
-                    value = if (loaded != null && d > 0) (host.engine.position(deck) / d).toFloat() else null
-                    kotlinx.coroutines.delay(250)
+                    val pos = if (scratching) host.engine.scratchHead(deck) ?: host.engine.position(deck) else host.engine.position(deck)
+                    value = if (loaded != null && d > 0) (pos / d).toFloat() else null
+                    kotlinx.coroutines.delay(if (scratching) 33 else 250)   // the head follows the finger
                 }
             }
-            MixWaveformView(peaks, progress = progress)
+            MixWaveformView(
+                peaks, progress = progress,
+                modifier = Modifier.scratchGesture(
+                    enabled = scratchEnabled && loaded != null,
+                    mapping = ScratchMapping.Waveform,
+                    onBegin = { host.engine.beginScratch(deck) },
+                    onDelta = { host.engine.scratchMove(deck, it) },
+                    onEnd = { host.engine.endScratch(deck) },
+                ),
+            )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 host.art(loaded?.albumId, Modifier.size(46.dp).clip(RoundedCornerShape(6.dp)))
                 if (loaded != null) {

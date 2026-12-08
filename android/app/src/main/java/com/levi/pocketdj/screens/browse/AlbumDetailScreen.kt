@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.OutlinedButton
@@ -287,6 +288,26 @@ fun AlbumDetailScreen(
                                         Icon(Icons.Filled.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(Modifier.width(6.dp))
                                         Text("Shuffle")
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            val set = graph.collections.playNow(
+                                                songIds = tracks.map { it.id },
+                                                name = album.name,
+                                                shuffle = true,
+                                                sourceToken = PlayContext.SOURCE_ALBUM,
+                                                originId = album.id,
+                                                shuffleMode = com.levi.pocketdj.playback.shuffle.ShuffleMode.SMART,
+                                            )
+                                            if (set != null) {
+                                                onOpenSetlist(NOW_PLAYING_SETLIST_ID, true)
+                                            } else {
+                                                scope.launch { snackbar.showSnackbar("Catalog isn't ready yet") }
+                                            }
+                                        },
+                                        modifier = Modifier.testTag("album-smartshuffle"),
+                                    ) {
+                                        Icon(Icons.Filled.AutoAwesome, contentDescription = "Smart Shuffle", modifier = Modifier.size(18.dp))
                                     }
                                 }
                                 // Add-to-Collection launch point (specs/playlists-ui.md §8.1).

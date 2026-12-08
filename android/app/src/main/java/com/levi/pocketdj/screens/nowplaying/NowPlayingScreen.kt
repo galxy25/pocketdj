@@ -169,7 +169,7 @@ fun NowPlayingScreen(modifier: Modifier = Modifier) {
             onPrevious = vm::previous,
             onPlayPause = { vm.togglePlayPause(vm.currentInputs()) },
             onNext = vm::next,
-            onShuffle = { withRun { vm.toggleShuffle() } },
+            onShuffle = { withRun { vm.cycleShuffle() } },
             onRepeat = { withRun { vm.cycleRepeat() } },
             onTogglePlayed = vm::togglePlayed,
         )

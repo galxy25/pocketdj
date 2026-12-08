@@ -174,11 +174,15 @@ class AppAutoPlayer(private val app: AppGraph) : AutoPlayer {
         app.shellGraph.shellActions.ensureReady()
     }
 
-    private fun setFor(ref: AutoCollectionRef, shuffle: Boolean): Pair<Setlist?, String> = when (ref.kind) {
+    private fun setFor(
+        ref: AutoCollectionRef,
+        shuffle: Boolean,
+        mode: com.levi.pocketdj.playback.shuffle.ShuffleMode? = null,
+    ): Pair<Setlist?, String> = when (ref.kind) {
         AutoCollectionKind.PLAYLIST ->
-            app.collections.playNowPlaylist(ref.id, shuffle) to (app.collections.playlist(ref.id)?.name ?: "that playlist")
+            app.collections.playNowPlaylist(ref.id, shuffle, shuffleMode = mode) to (app.collections.playlist(ref.id)?.name ?: "that playlist")
         AutoCollectionKind.POCKET ->
-            app.collections.playNowPocket(ref.id, shuffle) to (app.collections.pocket(ref.id)?.name ?: "that pocket")
+            app.collections.playNowPocket(ref.id, shuffle, shuffleMode = mode) to (app.collections.pocket(ref.id)?.name ?: "that pocket")
         AutoCollectionKind.SOURCE -> {
             val sp = app.catalogRepository.state.value.catalog?.playlists
                 ?.firstOrNull { it.sourceName == ref.sourceName && it.playlist.id == ref.id }
@@ -190,6 +194,7 @@ class AppAutoPlayer(private val app: AppGraph) : AutoPlayer {
                 // The source playlist's id rides as the play's origin (Pocket Wheel colour / pockets x collections).
                 // Catalog playlist ids resolve by id alone app-wide (CollectionsStore, as iOS): a cross-source id clash is accepted.
                 originId = ref.id,
+                shuffleMode = mode,
             ) to (sp?.playlist?.name ?: "that playlist")
         }
     }
@@ -207,6 +212,12 @@ class AppAutoPlayer(private val app: AppGraph) : AutoPlayer {
     override suspend fun playCollection(ref: AutoCollectionRef, shuffle: Boolean) {
         ready()
         val (set, name) = setFor(ref, shuffle)
+        start(set, name, 0)
+    }
+
+    override suspend fun playCollectionSmart(ref: AutoCollectionRef) {
+        ready()
+        val (set, name) = setFor(ref, shuffle = true, mode = com.levi.pocketdj.playback.shuffle.ShuffleMode.SMART)
         start(set, name, 0)
     }
 

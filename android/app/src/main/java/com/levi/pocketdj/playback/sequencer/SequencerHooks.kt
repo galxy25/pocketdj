@@ -48,6 +48,15 @@ interface SequencerListener {
      * before the next row, a jukebox / remote insert at next). DJ Mode uses it to set the listener's pick.
      */
     fun onRowLandedNext(uid: String) {}
+
+    /**
+     * The live shuffle mode changed (a toggle, or a run that STARTED in smart mode). Smart Shuffle plans the tail on
+     * SMART; it never fires for a restore (a held deck arms nothing until its first play).
+     */
+    fun onShuffleModeChanged(mode: com.levi.pocketdj.playback.shuffle.ShuffleMode) {}
+
+    /** A repeat-all wrap re-shuffled the whole queue (smart: plan it afresh with a new seed). */
+    fun onShuffleWrapped() {}
 }
 
 /**

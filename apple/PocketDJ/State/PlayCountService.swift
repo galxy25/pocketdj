@@ -103,6 +103,10 @@ final class PlayCountService {
         return out
     }
 
+    /// Last-played of the songs played in THIS app only (small) — the part of `lastPlayedSnapshot()`
+    /// that moves every play, split out so a caller can memoize the big Apple baseline map apart.
+    func localLastPlayedSnapshot() -> [String: Double] { stats.lastPlayedSnapshot().filter { $0.value > 0 } }
+
     /// Does this device know ANY last-played dates? The round-level applicability question —
     /// distinct from "this song has never been played", which is an honest zero. A device with no
     /// Apple baseline and no local history cannot speak to recency at all, and consumers drop the

@@ -99,7 +99,8 @@ final class CarPlayController {
                                      rows: model.playlists()) { [weak self] row in
             self?.pushSongs(title: row.title, rows: model.songs(inPlaylist: row.id),
                             playAll: { await model.playPlaylist(id: row.id) },
-                            shuffleAll: { await model.playPlaylist(id: row.id, shuffle: true) })
+                            shuffleAll: { await model.playPlaylist(id: row.id, shuffle: true) },
+                            smartAll: { await model.playPlaylist(id: row.id, shuffle: .smart) })
         }
         // Keep the tab + its CATALOG-WALKED row section so the one-row "Continue" header above them
         // can be added and removed in place. Walking the playlists is the expensive part and happens
@@ -112,7 +113,8 @@ final class CarPlayController {
                                    rows: model.pockets()) { [weak self] row in
             self?.pushSongs(title: row.title, rows: model.songs(inPocket: row.id),
                             playAll: { await model.playPocket(id: row.id) },
-                            shuffleAll: { await model.playPocket(id: row.id, shuffle: true) })
+                            shuffleAll: { await model.playPocket(id: row.id, shuffle: true) },
+                            smartAll: { await model.playPocket(id: row.id, shuffle: .smart) })
         }
         let forYou = forYouTemplate(model)
         let mixTab = mixTabTemplate(model)
@@ -644,10 +646,16 @@ final class CarPlayController {
     private func shuffleButton() -> CPNowPlayingImageButton {
         // Reflect on/off state at a glance (like the heart + repeat.1): SF Symbols has no
         // `shuffle.fill`, so use the circled/filled variant for ON. Rebuilt on every toggle.
-        let on = model?.isShuffleOn() ?? false
-        let image = UIImage(systemName: on ? "shuffle.circle.fill" : "shuffle") ?? UIImage()
+        // Three states: off `shuffle`, on `shuffle.circle.fill`, smart `sparkles`.
+        let symbol: String
+        switch model?.shuffleMode() ?? .off {
+        case .off: symbol = "shuffle"
+        case .shuffle: symbol = "shuffle.circle.fill"
+        case .smart: symbol = "sparkles"
+        }
+        let image = UIImage(systemName: symbol) ?? UIImage()
         return CPNowPlayingImageButton(image: image) { [weak self] _ in
-            self?.model?.toggleShuffle()
+            self?.model?.cycleShuffle()
             self?.refreshNowPlayingButtons()
         }
     }
@@ -800,6 +808,7 @@ final class CarPlayController {
                                     : "Nothing to suggest right now",
                  playAll: { await model.playForYouTile(tile.id) },
                  shuffleAll: { await model.playForYouTile(tile.id, shuffle: true) },
+                 smartAll: releases ? nil : { await model.playForYouTile(tile.id, shuffle: .smart) },
                  onSelect: { [weak self] row in self?.presentForYouActions(row, inTile: tile, model) })
     }
 
@@ -842,11 +851,12 @@ final class CarPlayController {
     /// Drill into a collection's songs, with "Play all" + "Shuffle all" rows on top; a song opens
     /// the action sheet.
     private func pushSongs(title: String, rows: [CarPlayModel.Row],
-                           playAll: @escaping () async -> Void, shuffleAll: @escaping () async -> Void) {
+                           playAll: @escaping () async -> Void, shuffleAll: @escaping () async -> Void,
+                           smartAll: (() async -> Void)? = nil) {
         // Telemetry: what the head unit is presenting (list + size); taps ride `listItem`.
         DiagLog.shared.telemetry("car", "present songs '\(title)' rows=\(rows.count)")
         pushRows(title: title, rows: rows, header: "Songs", emptyText: "No songs",
-                 playAll: { await playAll() }, shuffleAll: { await shuffleAll() },
+                 playAll: { await playAll() }, shuffleAll: { await shuffleAll() }, smartAll: smartAll,
                  onSelect: { [weak self] row in self?.presentSongActions(row) })
     }
 
@@ -856,6 +866,7 @@ final class CarPlayController {
     /// differ.
     private func pushRows(title: String, rows: [CarPlayModel.Row], header: String, emptyText: String,
                           playAll: @escaping () async -> Void, shuffleAll: @escaping () async -> Void,
+                          smartAll: (() async -> Void)? = nil,
                           onSelect: @escaping (CarPlayModel.Row) -> Void) {
         var sections: [CPListSection] = []
         if !rows.isEmpty {
@@ -867,7 +878,15 @@ final class CarPlayController {
             shuffleItem.handler = { [weak self] _, completion in
                 Task { await shuffleAll(); self?.showNowPlaying(); completion() }
             }
-            sections.append(CPListSection(items: [playAllItem, shuffleItem]))
+            var top = [playAllItem, shuffleItem]
+            if let smartAll {
+                let smartItem = CPListItem(text: "✨ Smart shuffle all", detailText: nil)
+                smartItem.handler = { [weak self] _, completion in
+                    Task { await smartAll(); self?.showNowPlaying(); completion() }
+                }
+                top.append(smartItem)
+            }
+            sections.append(CPListSection(items: top))
         }
         let rowItems = rows.map { row -> CPListItem in
             listItem(row, showsDisclosure: false) { onSelect(row) }

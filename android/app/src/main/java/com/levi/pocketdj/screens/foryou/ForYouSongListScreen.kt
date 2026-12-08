@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -180,10 +181,10 @@ fun ForYouSongListScreen(
     }
     val visible = ForYouSongListState.visibleIds(partition)
 
-    fun start(ids: List<String>, shuffle: Boolean) {
+    fun start(ids: List<String>, shuffle: Boolean, smart: Boolean = false) {
         if (ids.isEmpty()) return
         scope.launch {
-            playForYouIds(graph, stores.feedback, fbScope, route.title, ids, shuffle)
+            playForYouIds(graph, stores.feedback, fbScope, route.title, ids, shuffle, smart)
                 .onFailure { Toast.makeText(context, it.message ?: "Couldn't start playback", Toast.LENGTH_SHORT).show() }
         }
     }
@@ -220,6 +221,9 @@ fun ForYouSongListScreen(
             }
             IconButton(onClick = { start(partition.live, true) }, enabled = partition.live.isNotEmpty(), modifier = Modifier.testTag("foryou-list-shuffle")) {
                 Icon(Icons.Filled.Shuffle, contentDescription = "Shuffle")
+            }
+            IconButton(onClick = { start(partition.live, true, smart = true) }, enabled = partition.live.isNotEmpty(), modifier = Modifier.testTag("foryou-list-smartshuffle")) {
+                Icon(Icons.Filled.AutoAwesome, contentDescription = "Smart Shuffle")
             }
             Box {
                 IconButton(onClick = { menu = true }, modifier = Modifier.testTag("foryou-list-more")) {

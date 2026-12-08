@@ -38,6 +38,8 @@ sealed interface AutoId {
     data class Collection(val ref: AutoCollectionRef) : AutoId { override val encoded get() = "col:${encRef(ref)}" }
     data class PlayAll(val ref: AutoCollectionRef) : AutoId { override val encoded get() = "all:${encRef(ref)}" }
     data class ShuffleAll(val ref: AutoCollectionRef) : AutoId { override val encoded get() = "shuf:${encRef(ref)}" }
+    /** Smart Shuffle of a collection (spacing + flow + freshness + recs); encoded `smrt:`. */
+    data class SmartShuffleAll(val ref: AutoCollectionRef) : AutoId { override val encoded get() = "smrt:${encRef(ref)}" }
     data class Song(val ref: AutoCollectionRef, val songId: String) : AutoId {
         override val encoded get() = "song:${encRef(ref)}:${enc(songId)}"
     }
@@ -106,6 +108,7 @@ sealed interface AutoId {
                 "col" -> if (p.size == 4) decRef(p[1], p[2], p[3])?.let(::Collection) else null
                 "all" -> if (p.size == 4) decRef(p[1], p[2], p[3])?.let(::PlayAll) else null
                 "shuf" -> if (p.size == 4) decRef(p[1], p[2], p[3])?.let(::ShuffleAll) else null
+                "smrt" -> if (p.size == 4) decRef(p[1], p[2], p[3])?.let(::SmartShuffleAll) else null
                 "song" -> if (p.size == 5) decRef(p[1], p[2], p[3])?.let { Song(it, dec(p[4])) } else null
                 "fy" -> if (p.size == 2) ForYouTile(dec(p[1])) else null
                 "fyall" -> if (p.size == 2) ForYouAll(dec(p[1]), false) else null
@@ -365,6 +368,7 @@ class AutoBrowseTree(
         return listOf(
             AutoNode(AutoId.PlayAll(ref).encoded, "Play all", subtitle = info.name, playable = true),
             AutoNode(AutoId.ShuffleAll(ref).encoded, "Shuffle all", subtitle = info.name, playable = true),
+            AutoNode(AutoId.SmartShuffleAll(ref).encoded, "Smart shuffle all", subtitle = info.name, playable = true),
         ) + songs
     }
 
@@ -395,6 +399,7 @@ class AutoBrowseTree(
             is AutoId.Collection -> data.collection(id.ref)?.let(::collectionNode)
             is AutoId.PlayAll -> data.collection(id.ref)?.let { AutoNode(id.encoded, "Play all", it.name, playable = true) }
             is AutoId.ShuffleAll -> data.collection(id.ref)?.let { AutoNode(id.encoded, "Shuffle all", it.name, playable = true) }
+            is AutoId.SmartShuffleAll -> data.collection(id.ref)?.let { AutoNode(id.encoded, "Smart shuffle all", it.name, playable = true) }
             is AutoId.Song -> data.song(id.songId)?.let { songNode(id.encoded, it) }
             is AutoId.Solo -> data.song(id.songId)?.let { songNode(id.encoded, it) }
             is AutoId.Mix -> mix?.item(id)

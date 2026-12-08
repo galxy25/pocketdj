@@ -4,6 +4,7 @@ import com.levi.pocketdj.playback.durable.SessionDjMode
 import com.levi.pocketdj.playback.durable.SessionFxLock
 import com.levi.pocketdj.playback.durable.SessionNpMixMode
 import com.levi.pocketdj.playback.durable.SnapshotExtras
+import com.levi.pocketdj.playback.shuffle.SmartShuffleSession
 
 /**
  * A typed key of the durable snapshot's optional session state (the P2-DATA-1 DTOs): how a value of type [T]
@@ -20,6 +21,7 @@ class SessionExtraKey<T : Any>(
         val NP_MIX_MODE = SessionExtraKey<SessionNpMixMode>("npMixMode", { it.npMixMode }, { e, v -> e.copy(npMixMode = v) })
         val FX_LOCK = SessionExtraKey<SessionFxLock>("fxLock", { it.fxLock }, { e, v -> e.copy(fxLock = v) })
         val DJ_MODE = SessionExtraKey<SessionDjMode>("djMode", { it.djMode }, { e, v -> e.copy(djMode = v) })
+        val SMART_SHUFFLE = SessionExtraKey<SmartShuffleSession>("smartShuffle", { it.smartShuffle }, { e, v -> e.copy(smartShuffle = v) })
     }
 }
 

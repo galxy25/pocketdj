@@ -101,8 +101,8 @@ class SessionWriter(
         if (positionValid()) position() else store.currentSnapshot?.positionMs ?: 0L
 
     private fun structurallyChanged(a: SequencerState, b: SequencerState): Boolean =
-        a.queue != b.queue || a.queue.map { it.plan to it.djUserNext } != b.queue.map { it.plan to it.djUserNext } ||
-            a.repeatMode != b.repeatMode || a.shuffleEnabled != b.shuffleEnabled ||
+        a.queue != b.queue || a.queue.map { Triple(it.plan, it.djUserNext, it.smartRec) } != b.queue.map { Triple(it.plan, it.djUserNext, it.smartRec) } ||
+            a.repeatMode != b.repeatMode || a.shuffleEnabled != b.shuffleEnabled || a.shuffleMode != b.shuffleMode ||
             a.sourceSetlistId != b.sourceSetlistId
 
     private fun save(st: SequencerState, positionMs: Long) {
@@ -125,10 +125,12 @@ class SessionWriter(
                 isPlaying = isPlaying(),
                 repeatMode = st.repeatMode.token,
                 shuffleEnabled = st.shuffleEnabled,
+                shuffleMode = st.shuffleMode.raw,
                 stemLock = stemLock()?.takeIf { it.enabled },
                 npMixMode = fx?.npMixMode,
                 fxLock = fx?.fxLock,
                 djMode = fx?.djMode,
+                smartShuffle = fx?.smartShuffle,
             ),
         )
     }

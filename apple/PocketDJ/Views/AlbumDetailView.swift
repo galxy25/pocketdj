@@ -64,6 +64,10 @@ struct AlbumDetailView: View {
                     .help("Shuffle-play this album now")
                     .disabled(tracks.isEmpty)
                     .accessibilityIdentifier("album-shuffle")
+                    .contextMenu {
+                        Button { play(shuffle: .smart) } label: { Label("Smart Shuffle", systemImage: "sparkles") }
+                            .accessibilityIdentifier("album-smartshuffle")
+                    }
             }
             ToolbarItem(placement: .primaryAction) {
                 Button { ripBurn.stemify(tracks.map(\.id), rips: rips, noun: "album") } label: {
@@ -96,7 +100,7 @@ struct AlbumDetailView: View {
     /// ▶ Play / 🔀 Shuffle the album's tracks into the reusable "Now Playing" setlist
     /// (literal order, or shuffled) and open it autostarting — the same mechanism the
     /// playlist ▶/🔀 use. Re-tapping while it's on screen re-snapshots instead of stacking.
-    private func play(shuffle: Bool) {
+    private func play(shuffle: ShuffleMode) {
         collections.playNow(songIds: tracks.map(\.id), name: current.name, shuffle: shuffle, source: .album,
                             originId: current.id)
         if !nowPlayingPushed {

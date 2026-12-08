@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
@@ -47,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.levi.pocketdj.screens.collections.RemoveDuplicatesResultAlert
 import com.levi.pocketdj.data.collections.NOW_PLAYING_SETLIST_ID
@@ -149,10 +151,10 @@ fun PlaylistDetailScreen(
         val itemCount = playlist.sequences.sumOf { it.children?.size ?: 0 }
         val setlists = store.setlistsForPlaylist(playlistId)
 
-        fun playNow(shuffle: Boolean) {
+        fun playNow(shuffle: Boolean, smart: Boolean = false) {
             // Literal resolved order (or shuffled), upserts the reserved Now
             // Playing setlist, stamps lastPlayedAt, opens NP autostarting (§5.4).
-            val set = store.playNowPlaylist(playlistId, shuffle = shuffle)
+            val set = store.playNowPlaylist(playlistId, shuffle = shuffle, shuffleMode = if (smart) com.levi.pocketdj.playback.shuffle.ShuffleMode.SMART else null)
             if (set == null) {
                 scope.launch { snackbar.showSnackbar("Catalog isn't ready yet") }
                 return
@@ -213,6 +215,14 @@ fun PlaylistDetailScreen(
                     Spacer(Modifier.width(8.dp))
                     OutlinedButton(onClick = { playNow(true) }, enabled = itemCount > 0) {
                         Icon(Icons.Filled.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    OutlinedButton(
+                        onClick = { playNow(true, smart = true) },
+                        enabled = itemCount > 0,
+                        modifier = Modifier.testTag("playlist-smartshuffle"),
+                    ) {
+                        Icon(Icons.Filled.AutoAwesome, contentDescription = "Smart Shuffle", modifier = Modifier.size(18.dp))
                     }
                     OverflowMenu { dismiss ->
                         com.levi.pocketdj.shell.PinToHomeMenuItem(com.levi.pocketdj.shell.PlayKind.Playlist, playlistId, playlist.name, dismiss)

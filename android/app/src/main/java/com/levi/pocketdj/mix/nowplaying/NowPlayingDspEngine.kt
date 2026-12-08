@@ -1,6 +1,13 @@
 package com.levi.pocketdj.mix.nowplaying
 
 import com.levi.pocketdj.audio.core.AudioSink
+import com.levi.pocketdj.audio.core.ScratchVoice
+import com.levi.pocketdj.mix.engine.ScratchController
+import com.levi.pocketdj.mix.engine.ScratchHost
+import com.levi.pocketdj.mix.model.ScratchModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
 import com.levi.pocketdj.audio.core.SyntheticPcmSource
 import com.levi.pocketdj.audio.core.Voice
 import com.levi.pocketdj.audio.core.VoiceGroup
@@ -108,6 +115,8 @@ class NowPlayingDspEngine(
     private var stemGroup: VoiceGroup? = null
     private var stemRuns: List<AutoCloseable> = emptyList()
     private var songId: String? = null
+    /** The engaged complete file (null while a growing stream is engaged) - SCRATCH FX decodes its window from it. */
+    private var mainFile: File? = null
     private var windowStart = 0L
     private var windowEnd = Long.MAX_VALUE
     private var playWanted = false
@@ -204,6 +213,7 @@ class NowPlayingDspEngine(
 
     override val currentTimeSec: Double
         get() {
+            scratch.head?.let { return it.coerceIn(0.0, maxOf(0.0, durationSec)) }   // SCRATCH: the head IS the playhead
             grow?.let { if (it.holding || !it.attached) return it.heldSec }
             val v = (if (stemOnSide()) stemGroup?.voices?.getOrNull(0) else main) ?: main ?: return 0.0
             val frame = if (started) v.playerFrame else maxOf(v.playerFrame, positionedAt)
@@ -244,6 +254,7 @@ class NowPlayingDspEngine(
         val at = (windowStart + Math.round(atSeconds.coerceAtLeast(0.0) * sampleRate)).coerceAtMost(maxOf(windowStart, windowEnd - 1))
         v.schedule(at, windowEnd)
         positionedAt = at
+        mainFile = file
         main = v
         mainRun = runner.run(v)
         graph.setMain(deck, v)
@@ -472,6 +483,8 @@ class NowPlayingDspEngine(
         dj.reset("stop")         // cuts everything (a tail / incoming deck) BEFORE the live deck is torn down
         rampers.forEach { it?.cancel() }
         val pos = currentTimeSec
+        scratch.cancel()         // (the position above is the scratch head when one was live)
+        mainFile = null
         handoverGen++            // stop() FIRES completions: a stale fetch must find its generation moved on
         stemHandover = null
         playWanted = false
@@ -498,6 +511,7 @@ class NowPlayingDspEngine(
     // ================================================================ transport
 
     fun play() {
+        scratch.cancel()
         grow?.let { g ->
             if (g.holding || !g.attached) { playWanted = true; pumpStream(); onChanged?.invoke(); return }
         }
@@ -511,6 +525,7 @@ class NowPlayingDspEngine(
 
     fun pause() {
         if (!isEngaged) return
+        scratch.cancel()                                   // parks the voices at the scratch head
         playWanted = false
         main?.pause(); stemGroup?.pauseAll()
         dj.onPause()
@@ -520,6 +535,7 @@ class NowPlayingDspEngine(
     fun togglePlay() { if (playWanted) pause() else play() }
 
     fun seekTo(seconds: Double) {
+        scratch.cancel()                                   // a seek ends a scratch
         dj.onSeek()
         grow?.let { seekStreaming(it, seconds); return }
         val v = main ?: return
@@ -531,10 +547,114 @@ class NowPlayingDspEngine(
         endFired = false
     }
 
+
+    // ================================================================ SCRATCH FX (docs/design/scratch-fx.md)
+
+    private val scratchHost = object : ScratchHost {
+        override val scratchVoice get() = graph.deck(deck).scratch
+        override fun scratchDecline(): String? {
+            if (!isEngaged) return "not-engaged"
+            if (grow != null) return "streaming"
+            if (mainFile == null || main == null) return "no-file"
+            if (isBuffering) return "buffering"
+            if (durationSec < 0.5) return "too-short"
+            if (stemMode && (mutedStems.isNotEmpty() || stemVolumes.values.any { it < 0.99 })) return "stems-muted"
+            return null
+        }
+        override fun scratchPlayhead(): Double = currentTimeSec
+        override fun scratchSongLength(): Double = durationSec
+        override fun scratchWasPlaying(): Boolean = playWanted
+        override fun scratchRendering(): Boolean = sink?.isRendering == true
+        override fun scratchEnsureRendering() { sink?.let { if (!it.isRendering) graph.attach(it) } }
+        override fun scratchFill(centerSec: Double): ScratchVoice.Fill? {
+            val f = mainFile ?: return null
+            return scratchVoice.fill(f.path, windowStart.toDouble() / sampleRate, centerSec, durationSec)
+        }
+        override fun scratchPark() {
+            setVoiceGain(0f)
+            main?.pause(); stemGroup?.pauseAll()
+        }
+        override fun scratchReposition(sec: Double) {
+            val f = (windowStart + Math.round(sec.coerceAtLeast(0.0) * sampleRate)).coerceAtMost(maxOf(windowStart, windowEnd - 1))
+            graph.settleHandover(deck)
+            positionedAt = f
+            if (stemOnSide()) stemGroup?.seekAll(f) else main?.seek(f)
+            endFired = false
+        }
+        override fun scratchLand(sec: Double, leadSeconds: Double) {
+            scratchReposition(sec)
+            if (!playWanted) return
+            val at = graph.deck(deck).inputFrameAfter(leadSeconds)
+            if (stemOnSide()) stemGroup?.startAt(at) else main?.play(at)
+            dj.onSeek()
+        }
+        override fun scratchSetGain(g: Float) = setVoiceGain(g)
+        override fun scratchVoicesReady(): Boolean =
+            (if (stemOnSide()) stemGroup?.voices?.getOrNull(0) else main)?.status == Voice.Status.PLAYING
+        override fun scratchLagSeconds(): Double = graph.audibleLagSeconds(deck)
+        override fun scratchRate(): Double = glidedRate(rate, ownOv)
+        override fun scratchChanged(active: Boolean) { onChanged?.invoke() }
+        override fun scratchLog(line: String) { onScratchLog?.invoke(line) }
+    }
+
+    private fun setVoiceGain(g: Float) { main?.setGain(g); stemGroup?.voices?.forEach { it.setGain(g) } }
+
+    private val scratch = ScratchController(
+        host = scratchHost,
+        offload = { work, commit ->
+            scope.launch {
+                val r = withContext(kotlinx.coroutines.Dispatchers.IO) { work() }
+                commit(r)
+            }
+        },
+        after = { ms, block -> val j = scope.launch { delay(ms); block() }; AutoCloseable { j.cancel() } },
+    )
+
+    /** A scratch gesture is in progress (the platter stops spinning). */
+    val isScratching: Boolean get() = scratch.isScratching
+    /** Audio seconds the platter shows rotated by (follows the finger while down). */
+    val scratchDisplacement: Double get() = scratch.displacement
+    val scratchPhase: ScratchModel.Phase get() = scratch.phaseAt()
+    val scratchDecline: String? get() = scratch.lastDecline
+
+    private val _scratchNotice = MutableStateFlow<String?>(null)
+    /** Transient decline caption ("Scratch needs a downloaded copy"). */
+    val scratchNotice: StateFlow<String?> = _scratchNotice
+    private var noticeJob: Job? = null
+
+    /** Touch-down. Declined (false) when the song can't be scratched; a decline posts the caption. */
+    fun beginScratch(): Boolean {
+        val ok = scratch.begin()
+        if (ok) dj.onSeek()                                 // like a seek: an ACCEPTED scratch cuts a DJ transition in flight (a decline is inert)
+        val why = scratch.lastDecline
+        if (!ok && why != null) {
+            postScratchDecline(why)
+            if (why == "stems-muted") _scratchNotice.value = "Scratch plays the full mix - un-mute the stems first"
+        }
+        return ok
+    }
+    /** A decline decided OUTSIDE the engine (host: not mixable / engage refused): same caption, same log. */
+    fun postScratchDecline(why: String) {
+        onScratchLog?.invoke("declined $why")
+        _scratchNotice.value = "Scratch needs a downloaded copy - turn on Mix Mode"
+        noticeJob?.cancel()
+        noticeJob = scope.launch { delay(2500); _scratchNotice.value = null }
+    }
+    fun scratchMove(deltaSeconds: Double) = scratch.move(deltaSeconds)
+    fun endScratch() = scratch.end()
+    fun cancelScratch(resumePlayback: Boolean = false) = scratch.cancel(resumePlayback)
+
+    /** Diagnostics sink for scratch declines / arming (the host wires it to the session log). */
+    var onScratchLog: ((String) -> Unit)? = null
+
+    internal fun scratchControllerForTest(): ScratchController = scratch
+    internal fun scratchHeadForTest(): Double? = scratch.head
+
     // ================================================================ heartbeat
 
     /** Host heartbeat. Cheap; safe to call at any rate. */
     fun tick() {
+        if (scratch.isScratching) return                   // the voices are parked under the scratch
         dj.watchTick()
         grow?.let { g ->
             if (g.holding && playWanted) pumpStream()      // bytes may have landed since the last event
@@ -760,6 +880,7 @@ class NowPlayingDspEngine(
     fun requestStemModeForLock(on: Boolean): Boolean = changeStemMode(on)
 
     private fun changeStemMode(on: Boolean): Boolean {
+        scratch.cancel(resumePlayback = true)              // stems take the deck back from a scratch at its head
         val id = songId ?: return false
         if (!isEngaged) return false
         dj.cutIfBeforeAdvance("stems")

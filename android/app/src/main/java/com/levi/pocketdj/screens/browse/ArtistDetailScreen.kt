@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -95,7 +96,7 @@ fun ArtistDetailScreen(
                         modifier = Modifier.align(Alignment.Center),
                     )
                 } else {
-                    fun play(shuffle: Boolean) {
+                    fun play(shuffle: Boolean, smart: Boolean = false) {
                         scope.launch {
                             val set = graph.collections.playNow(
                                 songIds = allSongIds, // raw, non-deduped, album/track order
@@ -103,6 +104,7 @@ fun ArtistDetailScreen(
                                 shuffle = shuffle,
                                 sourceToken = PlayContext.SOURCE_ARTIST,
                                 originId = artistName, // iOS uses the artist key as originId
+                                shuffleMode = if (smart) com.levi.pocketdj.playback.shuffle.ShuffleMode.SMART else null,
                             )
                             if (set != null) {
                                 onOpenSetlist(NOW_PLAYING_SETLIST_ID, true)
@@ -121,6 +123,7 @@ fun ArtistDetailScreen(
                                 canPlay = allSongIds.isNotEmpty(),
                                 onPlayAll = { play(shuffle = false) },
                                 onShuffleAll = { play(shuffle = true) },
+                                onSmartShuffle = { play(shuffle = true, smart = true) },
                             )
                             HorizontalDivider()
                         }
@@ -146,6 +149,7 @@ private fun ArtistHeader(
     canPlay: Boolean,
     onPlayAll: () -> Unit,
     onShuffleAll: () -> Unit,
+    onSmartShuffle: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
         Text(
@@ -179,6 +183,13 @@ private fun ArtistHeader(
                 Icon(Icons.Filled.Shuffle, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
                 Text("Shuffle all")
+            }
+            OutlinedButton(
+                onClick = onSmartShuffle,
+                enabled = canPlay,
+                modifier = Modifier.testTag("artist-smartshuffle"),
+            ) {
+                Icon(Icons.Filled.AutoAwesome, contentDescription = "Smart Shuffle")
             }
         }
     }

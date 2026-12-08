@@ -184,6 +184,9 @@ final class SettingsStore {
     var cueOutputChannel: CueChannel
     /// Mix decks flash a ring on each beat when ON; OFF (default) ⇒ no pulse. See `BeatPulseView`.
     var beatPulseEnabled: Bool
+    /// SCRATCH FX (docs/design/scratch-fx.md): drag the Now Playing platter / a Mix deck's waveform to
+    /// scratch. OFF (default) ⇒ no gesture is attached and behaviour is identical to before.
+    var scratchEnabled: Bool
     /// iOS-only "view mode": how the two Mix decks are laid out — side-by-side, stacked (the
     /// default, best in portrait), or one-at-a-time with ‹ › switchers. macOS ignores it (always
     /// side-by-side). See `MixDeckLayout` + `MixView.deckArea`.
@@ -257,6 +260,15 @@ final class SettingsStore {
     var djTempoWaves: Bool
     /// Mix tab Auto-DJ VOLUME GLIDE (loudness leveling on each deck's trim) — opt-in, off by default.
     var mixVolumeGlide: Bool
+    /// SMART SHUFFLE (docs/design/smart-shuffle.md): sprinkle recommended songs into the queue
+    /// (default ON), one per `smartShuffleRecEvery` rows (3…10, default 5), and the artist / album
+    /// spacing it keeps (1…6 default 4, 0…4 default 2). `lastShuffleMode` is the sticky mode the
+    /// boolean shuffle surfaces (lock screen, widget, Siri) turn on ("shuffle" | "smart").
+    var smartShuffleRecs: Bool
+    var smartShuffleRecEvery: Int
+    var smartShuffleArtistSpacing: Int
+    var smartShuffleAlbumSpacing: Int
+    var lastShuffleMode: String
     /// The PocketDJ selector's genre / year / collection pockets.
     var djPockets: Bool
     /// Epoch ms of the last temporary-asset sweep START (stamped first — the 10-23 lesson).
@@ -582,6 +594,7 @@ final class SettingsStore {
         self.mixAutoHidePlayed = data.mixAutoHidePlayed ?? true
         self.cueOutputChannel = data.cueOutputChannel.flatMap(CueChannel.init(rawValue:)) ?? .right
         self.beatPulseEnabled = data.beatPulseEnabled ?? false
+        self.scratchEnabled = data.scratchEnabled ?? false
         self.mixDeckLayout = data.mixDeckLayout.flatMap(MixDeckLayout.init(rawValue:)) ?? .stacked
         self.collectionSort = data.collectionSort.flatMap(CollectionSortOrder.init(rawValue:)) ?? .name
         self.newReleaseKindFilter = NewReleaseKindFilter.from(data.newReleaseKindFilter)
@@ -604,6 +617,11 @@ final class SettingsStore {
         self.djTempoWaves = data.djTempoWaves ?? true
         self.djPockets = data.djPockets ?? true
         self.mixVolumeGlide = data.mixVolumeGlide ?? false
+        self.smartShuffleRecs = data.smartShuffleRecs ?? true
+        self.smartShuffleRecEvery = min(10, max(3, data.smartShuffleRecEvery ?? 5))
+        self.smartShuffleArtistSpacing = min(6, max(1, data.smartShuffleArtistSpacing ?? 4))
+        self.smartShuffleAlbumSpacing = min(4, max(0, data.smartShuffleAlbumSpacing ?? 2))
+        self.lastShuffleMode = data.lastShuffleMode == "smart" ? "smart" : "shuffle"
         self.lastTemporarySweepAt = data.lastTemporarySweepAt
         self.debugLoggingEnabled = data.debugLoggingEnabled ?? false
         self.remoteTelemetryEnabled = data.remoteTelemetryEnabled ?? false
@@ -796,6 +814,7 @@ final class SettingsStore {
             mixAutoHidePlayed: mixAutoHidePlayed,
             cueOutputChannel: cueOutputChannel.rawValue,
             beatPulseEnabled: beatPulseEnabled,
+            scratchEnabled: scratchEnabled,
             mixDeckLayout: mixDeckLayout.rawValue,
             collectionSort: collectionSort.rawValue,
             newReleaseKindFilter: newReleaseKindFilter.rawValue,
@@ -857,7 +876,12 @@ final class SettingsStore {
             djVolumeLeveling: djVolumeLeveling,
             djTempoWaves: djTempoWaves,
             djPockets: djPockets,
-            mixVolumeGlide: mixVolumeGlide)
+            mixVolumeGlide: mixVolumeGlide,
+            smartShuffleRecs: smartShuffleRecs,
+            smartShuffleRecEvery: smartShuffleRecEvery,
+            smartShuffleArtistSpacing: smartShuffleArtistSpacing,
+            smartShuffleAlbumSpacing: smartShuffleAlbumSpacing,
+            lastShuffleMode: lastShuffleMode)
         if let encoded = try? JSONEncoder().encode(snapshot) {
             defaults.set(encoded, forKey: SettingsStore.key)
         }
@@ -900,6 +924,7 @@ final class SettingsStore {
         mixAutoHidePlayed = d.mixAutoHidePlayed ?? true
         cueOutputChannel = d.cueOutputChannel.flatMap(CueChannel.init(rawValue:)) ?? .right
         beatPulseEnabled = d.beatPulseEnabled ?? false
+        scratchEnabled = d.scratchEnabled ?? false
         mixDeckLayout = d.mixDeckLayout.flatMap(MixDeckLayout.init(rawValue:)) ?? .stacked
         collectionSort = d.collectionSort.flatMap(CollectionSortOrder.init(rawValue:)) ?? .name
         newReleaseKindFilter = NewReleaseKindFilter.from(d.newReleaseKindFilter)
@@ -922,6 +947,11 @@ final class SettingsStore {
         djTempoWaves = d.djTempoWaves ?? true
         djPockets = d.djPockets ?? true
         mixVolumeGlide = d.mixVolumeGlide ?? false
+        smartShuffleRecs = d.smartShuffleRecs ?? true
+        smartShuffleRecEvery = d.smartShuffleRecEvery ?? 5
+        smartShuffleArtistSpacing = d.smartShuffleArtistSpacing ?? 4
+        smartShuffleAlbumSpacing = d.smartShuffleAlbumSpacing ?? 2
+        lastShuffleMode = "shuffle"
         lastTemporarySweepAt = d.lastTemporarySweepAt
         debugLoggingEnabled = d.debugLoggingEnabled ?? false
         // The capture buffer follows its setting on reset, exactly as DebugView's toggle does —
@@ -1024,6 +1054,8 @@ struct SettingsData: Codable {
     var cueOutputChannel: String?
     /// Optional so older blobs still decode (coalesced to false at the read sites).
     var beatPulseEnabled: Bool?
+    /// Optional so older blobs still decode (coalesced to false at the read sites).
+    var scratchEnabled: Bool?
     /// Optional so older blobs still decode — the iOS Mix deck-layout "view mode". Stored as the
     /// enum's raw string; coalesced to `.stacked` at the read sites.
     var mixDeckLayout: String?
@@ -1160,6 +1192,12 @@ struct SettingsData: Codable {
     var djPockets: Bool? = nil
     /// Optional so older blobs still decode (coalesced to false — opt-in).
     var mixVolumeGlide: Bool? = nil
+    /// Smart Shuffle (all optional so older blobs decode: recs ON, every 5, spacing 4 / 2, sticky "shuffle").
+    var smartShuffleRecs: Bool? = nil
+    var smartShuffleRecEvery: Int? = nil
+    var smartShuffleArtistSpacing: Int? = nil
+    var smartShuffleAlbumSpacing: Int? = nil
+    var lastShuffleMode: String? = nil
 
     static let `default` = SettingsData(
         // No shipped default catalog source — same reasoning as the blank rip/jukebox URLs
@@ -1190,6 +1228,7 @@ struct SettingsData: Codable {
         mixAutoHidePlayed: true,
         cueOutputChannel: CueChannel.right.rawValue,
         beatPulseEnabled: false,
+        scratchEnabled: nil,
         mixDeckLayout: MixDeckLayout.stacked.rawValue,
         collectionSort: nil,
         newReleaseKindFilter: nil,

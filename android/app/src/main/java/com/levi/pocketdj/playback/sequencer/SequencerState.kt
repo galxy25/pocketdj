@@ -16,7 +16,10 @@ data class SequencerState(
     /** (source token, collection id) of the run's navigable origin. */
     val capturedOrigin: Pair<String, String>? = null,
     val repeatMode: RepeatMode = RepeatMode.OFF,
+    /** Any live shuffle (plain OR smart): every legacy boolean reader keeps working. */
     val shuffleEnabled: Boolean = false,
+    /** The live shuffle mode (off / plain shuffle / smart shuffle). */
+    val shuffleMode: com.levi.pocketdj.playback.shuffle.ShuffleMode = com.levi.pocketdj.playback.shuffle.ShuffleMode.OFF,
     /** P2-PB-3: a Pocket Wheel run owns the sequencer, so playback ignores [repeatMode] (it is exactly N songs). */
     val repeatForcedOff: Boolean = false,
     /** User-visible one-shot message (e.g. device queue unplayable). */

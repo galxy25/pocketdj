@@ -425,6 +425,16 @@ struct TVSetlistNowPlayingCard: View {
                     transport
                     HStack(spacing: 20) {
                         TVNowPlayingActions(songId: item.id, idPrefix: "tv-np-set")
+                        // Same off → shuffle → smart cycle as the iOS / Mac Now Playing button.
+                        Button { sequencer.cycleShuffleMode() } label: {
+                            Label(sequencer.shuffleMode == .smart ? "Smart shuffle"
+                                  : (sequencer.shuffleMode == .shuffle ? "Shuffle · on" : "Shuffle"),
+                                  systemImage: sequencer.shuffleMode == .smart ? "sparkles" : "shuffle")
+                                .lineLimit(1)
+                                .foregroundStyle(sequencer.shuffleMode == .off ? Theme.fgDim : Theme.accent)
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        .accessibilityIdentifier("tv-np-set-shuffle")
                     }
                     .font(.callout)
                 }
@@ -1328,6 +1338,9 @@ struct TVBrowseView: View {
             }
             Button { CollectionPlayback.start(ids(), title: name, shuffle: true, intents: intents) } label: {
                 Label("Shuffle", systemImage: "shuffle")
+            }
+            Button { CollectionPlayback.start(ids(), title: name, shuffle: .smart, intents: intents) } label: {
+                Label("Smart Shuffle", systemImage: "sparkles")
             }
         }
     }

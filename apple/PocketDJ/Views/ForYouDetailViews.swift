@@ -123,7 +123,7 @@ struct NewReleasesView: View {
         // release was thumbed down, and the tap hit an `isEmpty` guard and did nothing at all.
         .collectionToolbar(idPrefix: "foryou-new", noun: "list",
                            canPlay: !starting && !liveOutNow.isEmpty,
-                           play: { start(liveOutNow, shuffle: $0) },
+                           play: { start(liveOutNow, shuffle: $0.isOn) },   // releases: plain shuffle only
                            menuItems: { overflowMenu })
         .alert("Couldn’t start these releases", isPresented: startErrorShowing) {
             Button("OK") { startError = nil }
@@ -808,7 +808,7 @@ struct ForYouSongListView: View {
     /// TILE and can file a verdict without the listener leaving playback. Deliberately does NOT
     /// push the Now Playing deck the way a playlist's ▶ does: `playSongIds` already starts the
     /// audio, and staying here keeps the 👍/👎 on the rows that are playing within reach.
-    private func start(_ ids: [String], shuffle: Bool) {
+    private func start(_ ids: [String], shuffle: ShuffleMode) {
         CollectionPlayback.start(ids, title: route.title, shuffle: shuffle, intents: intents,
                                  onStarted: { queue in
                                      feedback?.beginPlayback(scope: route.feedbackContext,

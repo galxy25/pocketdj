@@ -61,6 +61,7 @@ data class SnapshotExtras(
     val npMixMode: SessionNpMixMode? = null,
     val fxLock: SessionFxLock? = null,
     val djMode: SessionDjMode? = null,
+    val smartShuffle: com.levi.pocketdj.playback.shuffle.SmartShuffleSession? = null,
     val unknownKeys: JsonObject = JsonObject(emptyMap()),
     /** The session these extras came from; extras never overlay a different session. */
     val sessionId: String? = null,
@@ -104,13 +105,14 @@ data class SnapshotExtras(
             npMixMode = snap.npMixMode ?: npMixMode,
             fxLock = snap.fxLock ?: fxLock,
             djMode = snap.djMode ?: djMode,
+            smartShuffle = snap.smartShuffle ?: smartShuffle,
             unknownKeys = JsonObject(unknownKeys + snap.unknownKeys),
         )
     }
 
     companion object {
         fun of(snap: SessionSnapshot) = SnapshotExtras(
-            snap.npMixMode, snap.fxLock, snap.djMode, snap.unknownKeys, snap.sessionId, snap.queue,
+            snap.npMixMode, snap.fxLock, snap.djMode, snap.smartShuffle, snap.unknownKeys, snap.sessionId, snap.queue,
             snap.source.unknownKeys, snap.stemLock?.unknownKeys ?: JsonObject(emptyMap()),
         )
     }
@@ -134,11 +136,11 @@ internal fun JsonObject.mergedAfter(extra: JsonObject): JsonObject =
 internal object SnapshotCodec {
     private val TOP = setOf(
         "schemaVersion", "sessionId", "source", "queue", "index", "positionMs", "isPlaying", "repeatMode",
-        "shuffleEnabled", "stemLock", "npMixMode", "fxLock", "djMode", "updatedAt",
+        "shuffleEnabled", "shuffleMode", "stemLock", "npMixMode", "fxLock", "djMode", "smartShuffle", "updatedAt",
     )
     private val ROW = setOf(
         "songId", "title", "artist", "lengthMs", "repeatCount", "variant", "editionLocked", "resolveId",
-        "cleanOnlySkip", "plan", "appleMusicId", "djPlaced", "djUserNext",
+        "cleanOnlySkip", "plan", "appleMusicId", "djPlaced", "djUserNext", "smartRec",
     )
     private val SOURCE = setOf("kind", "id", "name", "originKind", "originId")
     private val STEM = setOf("enabled", "stemsOn", "muted", "volumes")

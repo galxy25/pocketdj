@@ -216,6 +216,7 @@ struct NowPlayingExpandedView: View {
                                 Text(item.artist).font(.caption2).foregroundStyle(Theme.fgDim).lineLimit(1)
                             }
                             Spacer(minLength: 4)
+                            if item.smartRec { RecommendedBadge() }
                             RetunedBadge(uid: item.uid)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -223,6 +224,7 @@ struct NowPlayingExpandedView: View {
                     }
                     .buttonStyle(.plain)
                     .contextMenu {
+                        RecommendedActions(sequencer: sequencer, item: item)
                         Button { sequencer.moveUpcomingNext(uid: item.uid) } label: {
                             Label("Move to top", systemImage: "arrow.up.to.line")
                         }
@@ -236,7 +238,7 @@ struct NowPlayingExpandedView: View {
                         AddToPlaylistMenu(item: .song(item.id))
                         Divider()
                         Button(role: .destructive) {
-                            sequencer.removeUpcoming(uids: [item.uid])
+                            if item.smartRec { sequencer.rejectSmartRec(uid: item.uid) } else { sequencer.removeUpcoming(uids: [item.uid]) }
                         } label: {
                             Label("Remove", systemImage: "xmark")
                         }

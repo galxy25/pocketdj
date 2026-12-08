@@ -67,6 +67,11 @@ targets 1; no pitch → pitch 0; no effects → no texture; no transitions → n
 
 ## 3. The Now Playing tail deck
 
+> SCRATCH FX (opt-in, `docs/design/scratch-fx.md`) adds a scratch voice to the same deck chain
+> (`timePitch -> scratchMix`). It is silent unless the listener scratches the platter, and a scratch touch-down cuts any
+> DJ-Mode transition in flight (like a seek), and a pause or seek cancels a live scratch.
+
+
 `NowPlayingDSP` stays single-deck for everything the listener touches. It gains a
 **tail deck**: one `AVAudioPlayerNode` → `AVAudioUnitTimePitch` → filter EQ → reverb → delay
 (flanger) → tail gain → the engine's main mixer, ahead of the shared PeakLimiter.
