@@ -2,7 +2,8 @@ import Foundation
 
 // pocketdj — thin client for the PocketDJ app's local agent. All Apple Music work happens inside
 // the app (it owns the MusicKit grant); this process parses arguments, talks one framed request
-// over a Unix socket, and prints the answer. See docs/design/pocketdj-cli.md.
+// over a Unix socket, and prints the answer. `pocketdj mcp` serves the same commands over MCP.
+// See docs/design/pocketdj-cli.md.
 
 setvbuf(stdout, nil, _IOLBF, 0)
 
@@ -13,13 +14,24 @@ let cli = CLIBuildInfo.from(Bundle.main.infoDictionary)
 let rawArgs = Array(CommandLine.arguments.dropFirst())
 let wantsJSON = rawArgs.contains("--json")
 
-func realHome() -> URL {
-    if let pw = getpwuid(getuid()), let dir = pw.pointee.pw_dir { return URL(fileURLWithPath: String(cString: dir)) }
-    return FileManager.default.homeDirectoryForCurrentUser
-}
+func realHome() -> URL { CommandRunner.realHome() }
 
-func emit(_ response: CLIResponse, command: String, type: (any CLICommand.Type)?, json: Bool) -> Never {
-    let code = type?.exitCode(response) ?? (response.ok ? .ok : CLIExitCode.from(response.error?.code ?? .internalError))
+/// What `setup` and the offline `status` can see from the tool's own sandbox.
+func localSetupFacts() -> CLISetupFacts {
+    let groupDir = CLIChannelPaths.directory(home: realHome())
+    let enabled = (try? Data(contentsOf: CLIChannelPaths.enabledFile(in: groupDir)))
+        .flatMap { try? JSONDecoder().decode(CLIEnabledState.self, from: $0) }
+    let app = AgentLauncher.enclosingApp() ?? URL(fileURLWithPath: "/Applications/PocketDJ.app")
+    let cliURL = app.appendingPathComponent("Contents/Helpers/pocketdj")
+    let link = realHome().appendingPathComponent(".local/bin/pocketdj")
+    return CLISetupFacts(accessEnabled: enabled?.enabled == true, userDisabledAt: enabled?.userDisabledAt,
+                         linkState: CLILinkProbe.state(link: link, cliTarget: cliURL),
+                         appleMusicAuthorization: nil, canPlayCatalog: nil, onboardingComplete: nil,
+                         consoleSession: nil, screenLocked: nil, appURL: app, cliURL: cliURL)
+}
+CLISetupProbe.local = { localSetupFacts() }
+
+func emit(_ response: CLIResponse, command: String, type: (any CLICommand.Type)?, code: CLIExitCode, json: Bool) -> Never {
     if json {
         out(String(decoding: CLIJSON.envelope(command: command, response: response, cli: cli), as: UTF8.self))
     } else {
@@ -31,7 +43,7 @@ func emit(_ response: CLIResponse, command: String, type: (any CLICommand.Type)?
 
 func fail(_ code: CLIErrorCode, _ message: String, hint: String? = nil, command: String = "", json: Bool) -> Never {
     let r = CLIResponse.failure(id: "local", CLIErrorBody(code, message, hint: hint))
-    emit(r, command: command, type: nil, json: json)
+    emit(r, command: command, type: nil, code: CLIExitCode.from(code), json: json)
 }
 
 // 1. Parse.
@@ -48,6 +60,11 @@ if inv.isHelp {
 guard let type = inv.commandType else { fail(.internalError, "no command resolved", json: inv.json) }
 let commandID = inv.commandID
 
+// `pocketdj mcp`: the stdio server takes over stdin/stdout for the rest of the process.
+if type.path == MCPCommand.path {
+    MCPStdio.run(registry: CLICommandRegistry(), cli: cli)
+}
+
 // 2. Build the request (stdin is read lazily and at most once).
 func readStdinLines() -> [String] {
     var lines: [String] = []
@@ -59,70 +76,6 @@ do { request = try type.request(inv, stdin: readStdinLines) }
 catch let e as CLIUsageError { fail(.badRequest, e.message, hint: e.hint, command: commandID, json: inv.json) }
 catch { fail(.internalError, "\(error)", command: commandID, json: inv.json) }
 
-guard let request else {
-    emit(type.runLocal(inv, cli: cli), command: commandID, type: type, json: inv.json)
-}
-
-// 3. Reach the agent.
-let timeout = inv.timeout ?? CLIClientTimeouts.default(for: request)
-let deadline = Date().addingTimeInterval(timeout)
-let groupDir = CLIChannelPaths.directory(home: realHome())
-let socketURL = CLIChannelPaths.socket(in: groupDir)
-if let problem = CLIChannelPaths.socketPathProblem(socketURL) {
-    fail(.internalError, problem, command: commandID, json: inv.json)
-}
-// The tool cannot check the agent's code signature from inside the sandbox (docs U3), so it checks
-// uid + executable path (CLIAgentTrust). Only an app that CONTAINS this tool is "ours".
-let enclosingExecutable = AgentLauncher.enclosingApp()
-    .flatMap { CLIAgentTrust.canonical($0.path + CLIAgentTrust.executableSuffix) }
-let trust = CLIAgentTrust(ownUID: getuid(), enclosingAppExecutable: enclosingExecutable)
-let client = AgentClient(socketPath: socketURL.path, verifier: { trust.verify(fd: $0) })
-
-func finish(_ error: CLIErrorBody) -> Never {
-    let r = type.whenUnreachable(error, cli: cli) ?? .failure(id: "local", error)
-    emit(r, command: commandID, type: type, json: inv.json)
-}
-
-// CLI access gate: the app publishes enabled.json; absent or false => exit 5 (never launch).
-let enabled = (try? Data(contentsOf: CLIChannelPaths.enabledFile(in: groupDir)))
-    .flatMap { try? JSONDecoder().decode(CLIEnabledState.self, from: $0) }
-if enabled?.enabled != true {
-    if !type.launchesAgent {
-        finish(CLIErrorBody(.accessDisabled, "command-line control is off", hint: "turn it on in PocketDJ > Settings > Command-Line Tool"))
-    }
-    finish(CLIErrorBody(.accessDisabled,
-                        enabled == nil ? "PocketDJ command-line control has not been enabled"
-                                       : "PocketDJ command-line control is turned off",
-                        hint: "open PocketDJ > Settings > Command-Line Tool and turn on \"Allow command-line control\" (Install does this)"))
-}
-
-// 4a. Nothing listening? Optionally start the agent, then keep trying until the deadline.
-func startAgentIfAllowed() {
-    guard type.launchesAgent, !inv.noLaunch else {
-        finish(CLIErrorBody(.agentUnreachable, "the PocketDJ agent is not running",
-                            hint: inv.noLaunch ? "drop --no-launch to let pocketdj start it" : "open PocketDJ"))
-    }
-    if let why = AgentLauncher.launch(groupDir: groupDir, timeout: timeout) {
-        finish(CLIErrorBody(.agentUnreachable, "could not start PocketDJ: \(why)",
-                            hint: "start it yourself: open -gj -a PocketDJ --args --pocketdj-agent"))
-    }
-}
-
-// 4b. Exchange. Every transport failure is classified in Core (CLIClientFailure) — a vanished agent
-// is retryable and is NOT a rejected caller; only an explicit `caller_rejected` reply is exit 5.
-do {
-    var response = try client.sendWhenReady(request, deadline: deadline, onUnreachable: startAgentIfAllowed)
-    guard response.v == CLIProtocol.version else {
-        fail(.protocolMismatch, "agent speaks protocol \(response.v), this tool speaks \(CLIProtocol.version)",
-             hint: "update PocketDJ and reinstall the command-line tool", command: commandID, json: inv.json)
-    }
-    response = type.finalize(response, cli: cli)
-    emit(response, command: commandID, type: type, json: inv.json)
-} catch {
-    let failure = CLIClientFailure.classify(error)
-    let body = failure.errorBody(timeout: timeout)
-    switch failure {
-    case .unreachable, .closedWithoutReply: finish(body)   // `status` degrades to an offline report
-    default: fail(body.code, body.message, hint: body.hint, command: commandID, json: inv.json)
-    }
-}
+// 3. Run (access gate, agent, hand-over, finalize) and print.
+let (response, code) = CommandRunner.run(type: type, inv: inv, request: request, cli: cli)
+emit(response, command: commandID, type: type, code: code, json: inv.json)

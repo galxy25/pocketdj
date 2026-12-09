@@ -32,8 +32,26 @@ struct CommandLineToolSettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle("Allow command-line control", isOn: $settings.cliAccessEnabled)
+            Toggle("Allow command-line control", isOn: Binding(
+                get: { settings.cliAccessEnabled },
+                set: { settings.setCLIAccess($0, source: .settings) }))   // a person's choice: records it
                 .accessibilityIdentifier("settings-cli-enabled")
+            if settings.cliAccessSource == SettingsStore.CLIAccessSource.terminal.rawValue, let at = settings.cliAccessSourceAt {
+                // Turned on (or off) from Terminal: keep that visible so a change nobody made here is noticed.
+                LabeledContent("Changed", value: "From Terminal on \(Date(timeIntervalSince1970: at).formatted(date: .abbreviated, time: .shortened))")
+                    .accessibilityIdentifier("settings-cli-source")
+            }
+            if let at = settings.cliTerminalEnableUnseenAt {
+                // A Terminal run turned control on while nobody was looking. Stays until acknowledged.
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Command-line control was turned on from Terminal on \(Date(timeIntervalSince1970: at).formatted(date: .abbreviated, time: .shortened)). If that was not you, switch it off above.")
+                        .font(.caption)
+                        .foregroundStyle(Theme.fgDim)
+                    Button("Got it") { settings.acknowledgeTerminalEnable() }
+                        .accessibilityIdentifier("settings-cli-ack-terminal")
+                }
+                .accessibilityIdentifier("settings-cli-terminal-notice")
+            }
             LabeledContent("Status", value: statusText)
                 .accessibilityIdentifier("settings-cli-status")
             if let dir = status.directory {
@@ -62,6 +80,7 @@ struct CommandLineToolSettingsSection: View {
         }
         .onAppear { refresh() }
         .onChange(of: settings.cliAccessEnabled) { _, _ in refresh() }
+        .onChange(of: settings.cliAccessSource) { _, _ in refresh() }
     }
 
     private var statusText: String {
@@ -99,7 +118,7 @@ struct CommandLineToolSettingsSection: View {
             if let data = try? dir.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil) {
                 UserDefaults.standard.set(data, forKey: Self.bookmarkKey)
             }
-            settings.cliAccessEnabled = true   // Install turns control on
+            settings.setCLIAccess(true, source: .settings)   // Install turns control on (a person's click)
             message = "Installed \(link.path)"
             pathHint = CLIInstaller.pathHint(shell: ProcessInfo.processInfo.environment["SHELL"] ?? loginShell(),
                                              dir: dir, pathEnv: nil, home: realHome())

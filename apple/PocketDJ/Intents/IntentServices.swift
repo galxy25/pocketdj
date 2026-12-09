@@ -16,6 +16,9 @@ enum IntentRoute: Hashable {
     /// Land on the Browser tab (the system.search intent parks the query separately
     /// on `pendingBrowseQuery` — BrowseView owns the search field's state).
     case browseSearch
+    /// Land on a top-level tab. The wire names are the `pocketdj app open --tab` values
+    /// (browser, history, playlists, mix, producer, jukebox, games, settings); RootView maps them.
+    case section(String)
 }
 
 /// The bridge App Intents use to reach the LIVE app-scoped stores/engines.

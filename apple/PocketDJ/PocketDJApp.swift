@@ -511,8 +511,14 @@ struct PocketDJApp: App {
                 guard let settings, !settings.ripServerURL.isEmpty else { return nil }
                 return .init(url: settings.ripServerURL, token: settings.ripToken)
             }
+            // Control surface: the live stores, resolved when a request arrives (IntentServices is built below).
+            CLIAgentBootstrap.controlBackend = { CLIControlBackendLive(IntentServices.shared) }
+            CLIAgentBootstrap.ripBackend = { IntentServices.shared.map { CLIRipBackendLive($0.rips) } }
             CLIAgentBootstrap.startForFullApp(enabled: settings.cliAccessEnabled)
             settings.onCLIAccessChange = { CLIAgentBootstrap.setEnabled($0) }
+            // A Terminal consent (--pocketdj-enable-cli) changes the defaults while we run: re-read them.
+            CLIAgentBootstrap.onAccessChangedElsewhere = { [weak settings] in settings?.reloadCLIAccessFromDefaults() }
+            CLIAgentBootstrap.observeAccessChanges()
         }
         #endif
         // ── Zero-to-hero onboarding (first install / reinstall) ── decided ONCE,

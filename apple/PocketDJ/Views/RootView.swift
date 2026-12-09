@@ -852,6 +852,13 @@ struct RootView: View {
         case .browseSearch:
             // The search term itself rides `pendingBrowseQuery`, consumed by BrowseView.
             section = .browse
+        case .section(let tab):
+            // `pocketdj app open --tab …` wire names → the tab. An unknown name leaves the tab alone.
+            let tabs: [String: Section] = [
+                "browser": .browse, "history": .history, "playlists": .playlists, "mix": .mix,
+                "producer": .performance, "jukebox": .jukebox, "games": .games, "settings": .settings,
+            ]
+            section = tabs[tab] ?? section
         }
         if let push {
             Task { @MainActor in

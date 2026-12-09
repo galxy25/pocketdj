@@ -107,16 +107,7 @@ struct CLIInstaller {
     /// to a directory from being followed. Wrapped in `sh -c` so it pastes into zsh, bash and fish
     /// alike; the tool path travels as `$1` so it needs no escaping inside the script.
     static func manualCommand(cli: URL) -> String {
-        let script = [
-            #"d="$HOME/.local/bin"; l="$d/pocketdj"; mkdir -p "$d" || exit 1;"#,
-            #"if [ -e "$l" ] || [ -L "$l" ]; then case "$(readlink "$l")" in"#,
-            #"*/Contents/Helpers/pocketdj) ;;"#,
-            #"*) echo "refusing: $l exists and is not a PocketDJ link" >&2; exit 1;;"#,
-            #"esac; fi;"#,
-            #"ln -sfn "$1" "$l""#,
-        ].joined(separator: " ")
-        let quotedCLI = "'" + cli.path.replacingOccurrences(of: "'", with: "'\\''") + "'"
-        return "sh -c '\(script)' sh \(quotedCLI)"
+        CLIInstallCommands.linkCommand(cli: cli)
     }
 
     /// A PATH hint for the login shell, nil when `dir` is already on PATH.

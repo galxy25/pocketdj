@@ -12,6 +12,17 @@ import Foundation
 enum CLIAgentHeadless {
     private static var delegate: HeadlessDelegate?
 
+    /// Hand over to the full app (the `app_required` stub). Returns false when it cannot start
+    /// (no live headless delegate, or already leaving); the tool then stops with exit 3.
+    static func handOver(activates: Bool, hides: Bool) -> Bool {
+        guard let d = delegate, !d.isLeaving else { return false }
+        d.relaunchNormally(urls: [], activates: activates, hides: hides)
+        return true
+    }
+
+    /// `app quit` in headless mode: stop accepting, drain, exit.
+    static func quitWhenDrained() { delegate?.terminateWhenDrained() }
+
     static func run() -> Never {
         let app = NSApplication.shared
         let d = HeadlessDelegate()
@@ -72,10 +83,11 @@ enum CLIAgentHeadless {
         }
 
         private var leaving = false
+        var isLeaving: Bool { leaving }
 
         /// Stop accepting, let requests already being served finish (bounded), then quit — so a
         /// quit/hand-over never turns an in-flight CLI request into an EOF.
-        private func terminateWhenDrained() {
+        func terminateWhenDrained() {
             guard !leaving else { return }
             leaving = true
             let server = CLIAgentBootstrap.server
@@ -86,7 +98,7 @@ enum CLIAgentHeadless {
             }
         }
 
-        private func relaunchNormally(urls: [URL]) {
+        func relaunchNormally(urls: [URL], activates: Bool = true, hides: Bool = false) {
             guard !leaving else { return }
             leaving = true
             // Release the channel BEFORE the new instance starts so it can bind immediately; the
@@ -95,7 +107,8 @@ enum CLIAgentHeadless {
             CLIAgentBootstrap.stopServer()
             let cfg = NSWorkspace.OpenConfiguration()
             cfg.createsNewApplicationInstance = true
-            cfg.activates = true
+            cfg.activates = activates
+            cfg.hides = hides
             // Force the normal UI: do not let a fresh `headless-request` bounce us back to headless.
             cfg.arguments = [CLIAgentBootstrap.uiFlag]
             let app = Bundle.main.bundleURL

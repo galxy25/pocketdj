@@ -105,6 +105,13 @@ enum CLIErrorCode: String, Codable, Equatable, Sendable {
     case agentUnreachable = "agent_unreachable"
     case timeout
     case upstream
+    /// The headless agent cannot serve this command; the full app must start (retry shortly).
+    case appRequired = "app_required"
+    case notFound = "not_found"
+    /// First-run setup in PocketDJ is unfinished (the cloud-restore rule). Do not bypass it.
+    case setupIncomplete = "setup_incomplete"
+    /// Another operation owns the audio (a Mix Together session, an audible Mix) right now.
+    case busy
     case internalError = "internal"
 
     /// Lenient decode: an older tool facing a newer app must still show the message, not fail the
@@ -173,6 +180,9 @@ enum CLIExitCode: Int32, Equatable, Sendable {
         case .agentUnreachable: return .agentUnreachable
         case .timeout: return .timeout
         case .upstream, .internalError: return .internalError
+        case .appRequired: return .agentUnreachable
+        case .notFound, .busy: return .partial
+        case .setupIncomplete: return .notAuthorized
         }
     }
 }
@@ -280,6 +290,8 @@ enum CLIChannelPaths {
     static func lock(in dir: URL) -> URL { dir.appendingPathComponent("agent.lock") }
     static func enabledFile(in dir: URL) -> URL { dir.appendingPathComponent("enabled.json") }
     static func headlessRequest(in dir: URL) -> URL { dir.appendingPathComponent("headless-request") }
+    /// Written by the tool when a full-app command finds no app (the app starts normally, not headless).
+    static func appRequest(in dir: URL) -> URL { dir.appendingPathComponent("app-request") }
 
     /// nil when the path fits `sockaddr_un`; otherwise a human error.
     static func socketPathProblem(_ url: URL) -> String? {
@@ -297,6 +309,8 @@ struct CLIEnabledState: Codable, Equatable {
     var enabled: Bool
     var updatedAt: Double
     var appVersion: String?
+    /// Set when a PERSON turned access off in Settings: a Terminal turn-on is then refused.
+    var userDisabledAt: Double? = nil
 }
 
 /// Static info both sides report.
