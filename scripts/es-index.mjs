@@ -283,17 +283,45 @@ async function main() {
   // bulk load in batches
   const BATCH = 1500;
   let indexed = 0, errors = 0;
+  // AOSS answers bulk pressure with per-item `indexing_throttle_exception`
+  // (and sometimes HTTP 429/5xx): retry just those items with backoff rather
+  // than leaving ~2% of the corpus out of search until the next full reset.
+  const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+  const retriable = (err) => /throttl|rejected_execution|too_many|backpressure/i.test(`${err?.type} ${err?.reason}`);
   for (let i = 0; i < docs.length; i += BATCH) {
-    const slice = docs.slice(i, i + BATCH);
-    let ndjson = '';
-    for (const d of slice) {
-      // keep `id` IN the source too (it's also the doc _id) so hits carry it.
-      ndjson += JSON.stringify({ index: { _index: a.index, _id: d.id } }) + '\n' + JSON.stringify(d) + '\n';
+    let pending = docs.slice(i, i + BATCH);
+    let lastErr = null;
+    for (let attempt = 0; attempt < 6 && pending.length; attempt++) {
+      if (attempt) await sleep(2000 * 2 ** (attempt - 1));
+      let ndjson = '';
+      for (const d of pending) {
+        // keep `id` IN the source too (it's also the doc _id) so hits carry it.
+        ndjson += JSON.stringify({ index: { _index: a.index, _id: d.id } }) + '\n' + JSON.stringify(d) + '\n';
+      }
+      const r = await esRequest({ method: 'POST', path: `/${a.index}/_bulk`, body: ndjson, contentType: 'application/x-ndjson', ...ctx });
+      if (!r.ok) {
+        lastErr = `HTTP ${r.status}: ${r.text.slice(0, 300)}`;
+        if (r.status === 429 || r.status >= 500) continue;
+        break;
+      }
+      let j;
+      try { j = JSON.parse(r.text); } catch { lastErr = 'unparseable bulk response'; continue; }
+      if (!j.errors) { pending = []; break; }
+      const next = [];
+      j.items.forEach((it, k) => {
+        const err = it.index?.error;
+        if (!err) return;
+        lastErr = JSON.stringify(err).slice(0, 200);
+        if (retriable(err)) next.push(pending[k]);
+        else errors += 1; // permanent (mapping etc.) — retrying will not help
+      });
+      pending = next;
     }
-    const r = await esRequest({ method: 'POST', path: `/${a.index}/_bulk`, body: ndjson, contentType: 'application/x-ndjson', ...ctx });
-    if (!r.ok) { console.error(`bulk batch ${i} HTTP ${r.status}: ${r.text.slice(0, 300)}`); errors += slice.length; continue; }
-    try { const j = JSON.parse(r.text); if (j.errors) { const e = j.items.filter((it) => it.index?.error); errors += e.length; if (e.length) console.error(`  batch ${i}: ${e.length} item errors e.g.`, JSON.stringify(e[0].index.error).slice(0, 200)); } } catch { /* ignore */ }
-    indexed += slice.length;
+    if (pending.length) {
+      errors += pending.length;
+      console.error(`  batch ${i}: ${pending.length} docs failed after retries, e.g. ${lastErr}`);
+    }
+    indexed += BATCH > docs.length - i ? docs.length - i : BATCH;
     if (i % (BATCH * 10) === 0) console.error(`  …${indexed}/${docs.length}`);
   }
   console.error(`✓ indexed ${indexed} docs (${errors} errors) into ${a.index}`);
@@ -301,6 +329,8 @@ async function main() {
   await esRequest({ method: 'POST', path: `/${a.index}/_refresh`, ...ctx }).catch(() => {});
   const cnt = await esRequest({ method: 'GET', path: `/${a.index}/_count`, ...ctx });
   console.error(`_count: ${cnt.text}`);
+  // non-zero so the nightlies' soft-fail path reports a partial index
+  if (errors) process.exitCode = 2;
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
