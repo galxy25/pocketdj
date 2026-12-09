@@ -1,0 +1,57 @@
+import AppKit
+import Foundation
+
+/// Starts the PocketDJ agent when nothing is listening.
+///
+/// The tool is sandboxed, and a sandboxed caller cannot pass launch arguments, so the request
+/// travels as a FRESH `headless-request` file in the shared group container; the app consumes it
+/// atomically at startup (see CLIAgentBootstrap). Launch is hidden and non-activating.
+enum AgentLauncher {
+    /// `<app>/Contents/Helpers/pocketdj` → `<app>`. Falls back to the bundle id lookup when the tool
+    /// was copied somewhere else.
+    static func appURL() -> URL? {
+        if let exe = realExecutablePath() {
+            let u = URL(fileURLWithPath: exe)
+            if u.deletingLastPathComponent().lastPathComponent == "Helpers",
+               u.deletingLastPathComponent().deletingLastPathComponent().lastPathComponent == "Contents" {
+                return u.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            }
+        }
+        return NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.levi.pocketdj")
+    }
+
+    static func realExecutablePath() -> String? {
+        var size: UInt32 = 0
+        _NSGetExecutablePath(nil, &size)
+        var buf = [CChar](repeating: 0, count: Int(size))
+        guard _NSGetExecutablePath(&buf, &size) == 0 else { return nil }
+        var resolved = [CChar](repeating: 0, count: Int(PATH_MAX))
+        return realpath(buf, &resolved) != nil ? String(cString: resolved) : String(cString: buf)
+    }
+
+    /// Returns nil on success, or a human reason.
+    static func launch(groupDir: URL, timeout: TimeInterval) -> String? {
+        guard let app = appURL() else { return "PocketDJ.app could not be located" }
+        let req = CLIChannelPaths.headlessRequest(in: groupDir)
+        do { try Data(String(Date().timeIntervalSince1970).utf8).write(to: req, options: .atomic) }
+        catch { return "cannot write the launch request (\(error.localizedDescription))" }
+
+        let cfg = NSWorkspace.OpenConfiguration()
+        cfg.activates = false
+        cfg.hides = true
+        cfg.addsToRecentItems = false
+        // The completion handler is delivered through the MAIN queue, so the main thread must keep
+        // spinning its run loop while we wait (blocking it on a semaphore starves the callback — seen
+        // from the sandboxed tool, where the app launched but the wait timed out). A missing callback
+        // is NOT a failure: the app may well be starting, and the caller polls the socket anyway.
+        final class Box: @unchecked Sendable { var done = false; var failure: String? }
+        let box = Box()
+        NSWorkspace.shared.openApplication(at: app, configuration: cfg) { _, err in
+            box.failure = err?.localizedDescription
+            box.done = true
+        }
+        let limit = Date().addingTimeInterval(min(timeout, 8))
+        while !box.done && Date() < limit { RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.05)) }
+        return box.failure
+    }
+}

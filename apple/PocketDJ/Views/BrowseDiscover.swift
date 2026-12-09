@@ -189,7 +189,7 @@ struct DiscoverResultsList: View {
             // (2) "your own copy" needs per-user storage + an authenticated requester; today
             //     every rip lands in one flat, public-read rips/<songId>.mp3 shared by all
             //     users, and the server's auth fails open.
-            // (3) The library save is conditional on `canAddToLibrary` (false on macOS) and
+            // (3) The library save is conditional on `canAddToLibrary` (an authorized session) and
             //     swallowed by `try?`, so it is not yet the guarantee this claims.
             Text("Search Apple Music — ＋ Add saves the song to your Apple Music library, then prepares your own copy. Only music you already own in your cloud library can be prepared.")
         }
@@ -240,9 +240,10 @@ struct DiscoverResultsList: View {
 
 /// Capability-aware help text for a Discover "＋ Add" (song or album). The ＋ always prepares
 /// your own copy (the per-track rip). Where the device can write the Apple Music library
-/// (`canAddToLibrary` — iOS/iPadOS with an authorized subscription) it ALSO saves the item
-/// there. On macOS `canAddToLibrary` is false: no library write happens — an album, which
-/// carries a catalog URL, is opened in Music.app instead (`opensInMusic`); a song hit carries
+/// (`canAddToLibrary` — an authorized subscription; macOS adds through the web API) it ALSO
+/// saves the item there. Where `canAddToLibrary` is false (macOS without authorization) no
+/// library write happens — an album, which carries a catalog URL, is opened in Music.app
+/// instead (`opensInMusic`); a song hit carries
 /// no deep link, so the ＋ just prepares the copy. Pure + platform-agnostic → unit-testable,
 /// and shared by `DiscoverRow` and `DiscoverAlbumRow` so their wording can't drift or overstate
 /// the macOS library write (F7).

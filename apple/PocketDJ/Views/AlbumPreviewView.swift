@@ -531,8 +531,9 @@ struct AlbumPreviewView: View {
         }
     }
 
-    /// macOS can't write the Apple Music library through MusicKit; the ＋ opens the album in
-    /// Music.app there instead (mirrors `DiscoverAlbumRow.add()`), and the help text says so.
+    /// macOS writes the library through the web API when authorized; WITHOUT authorization the ＋
+    /// opens the album in Music.app instead (mirrors `DiscoverAlbumRow.add()`), and the help
+    /// text says so.
     private var opensInMusic: Bool {
         #if os(macOS)
         return canAddToLibrary == false && ref.url != nil

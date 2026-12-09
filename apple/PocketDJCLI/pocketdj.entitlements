@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The embedded `pocketdj` command-line tool.
+
+  Every Mac App Store executable must be sandboxed (ITMS-90296). The ONLY capability the tool
+  needs is the team-prefixed app group that holds the agent socket + the enabled/headless-request
+  files. No network (the agent does all network I/O), no files.* keys, nothing restricted — so no
+  provisioning profile is required to embed it. A team-prefixed (macOS style) group id needs no
+  profile, which is why `group.com.levi.pocketdj` (iOS style) is NOT reused.
+-->
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.app-sandbox</key>
+  <true/>
+  <key>com.apple.security.application-groups</key>
+  <array>
+    <string>$(TeamIdentifierPrefix)com.levi.pocketdj.cli</string>
+  </array>
+</dict>
+</plist>

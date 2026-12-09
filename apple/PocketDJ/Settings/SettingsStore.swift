@@ -542,6 +542,21 @@ final class SettingsStore {
     private let defaults: UserDefaults
     private static let key = "pdj.settings.v1"
 
+    /// Settings ▸ Command-Line Tool ▸ "Allow command-line control". Gates the macOS agent listener
+    /// and the CLI's headless launch (see CLIAgentBootstrap). Persisted under its OWN key rather
+    /// than in the settings blob so toggling it can never rewrite (or race) the blob, and so the
+    /// OnboardingStore "init never persists" invariant is untouched. The app wires
+    /// `onCLIAccessChange` to publish `enabled.json` + start/stop the listener.
+    var cliAccessEnabled: Bool = false {
+        didSet {
+            guard cliAccessEnabled != oldValue else { return }
+            defaults.set(cliAccessEnabled, forKey: Self.cliAccessKey)
+            onCLIAccessChange?(cliAccessEnabled)
+        }
+    }
+    @ObservationIgnored var onCLIAccessChange: ((Bool) -> Void)?
+    static let cliAccessKey = "pdj.cli.accessEnabled"
+
     /// On-disk mirror of the iCloud-SYNCED credential subset (the "settings-credentials"
     /// cloud doc) — see SettingsCredentialsSync.swift for the doctrine. Registration reads
     /// this SAME URL (never re-derives it), the ProfileStore.syncFileURL pattern.
@@ -558,6 +573,7 @@ final class SettingsStore {
         self.defaults = defaults
         self.credentialsSyncFileURL = credentialsFileURL
         self.hadPersistedSettings = defaults.data(forKey: SettingsStore.key) != nil
+        self.cliAccessEnabled = defaults.bool(forKey: SettingsStore.cliAccessKey)
         let data = SettingsStore.load(from: defaults)
         self.sources = data.sources
         self.ripServerURL = data.ripServerURL

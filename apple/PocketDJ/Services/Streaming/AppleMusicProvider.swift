@@ -367,15 +367,10 @@ extension AppleMusicProvider: MusicLibraryContributor {
     /// session that resolving/searching does.
     var canContribute: Bool { canResolve }
 
-    /// `MusicLibrary.add(_:)` is unavailable on macOS → the Mac can resolve + open albums
-    /// but not add; it falls back to opening the track in Apple Music.
-    var canAddToLibrary: Bool {
-        #if os(macOS)
-        return false
-        #else
-        return canContribute
-        #endif
-    }
+    /// True wherever an authorized, subscription-backed session exists. On macOS
+    /// `MusicLibrary.add(_:)` is unavailable, but the add is delivered through the Apple Music WEB
+    /// API (`POST /v1/me/library`, see `AppleMusicLibraryAddFallback`), so the Mac can add too.
+    var canAddToLibrary: Bool { canContribute }
 
     func resolveForLibrary(storeID: String?, title: String?, artist: String?) async -> AppleMusicResolution? {
         guard canContribute else { return nil }
@@ -405,7 +400,17 @@ extension AppleMusicProvider: MusicLibraryContributor {
     @discardableResult
     func addSongToLibrary(storeID: String) async throws -> AppleMusicLibraryAddResult {
         #if os(macOS)
-        throw StreamingError.notConfigured   // MusicLibrary.add is unavailable on macOS
+        // WEB-ONLY on the Mac: `MusicLibrary.add` is unavailable, so the native closure throws
+        // `NativeUnavailable` and `AppleMusicLibraryAddFallback.run` delivers via POST /v1/me/library.
+        // The catalog fetch only feeds the log-only post-write probe, so its failure is harmless.
+        let song = try? await Self.fetchSong(storeID: storeID)
+        return try await AppleMusicLibraryAddFallback.run(
+            kind: .songs, storeID: storeID, sender: addFallbackSender, diag: { Self.dlog($0) },
+            native: { throw AppleMusicLibraryAddFallback.NativeUnavailable() },
+            probe: {
+                guard let song else { return false }
+                return await Self.isInLibrary(title: song.title, artist: song.artistName)
+            })
         #else
         guard let song = try await Self.fetchSong(storeID: storeID) else { throw StreamingError.notConfigured }
         // Native first (unchanged when it works) → web-API fallback when the native add
@@ -427,11 +432,21 @@ extension AppleMusicProvider: MusicLibraryContributor {
 
     @discardableResult
     func addAlbumToLibrary(storeID: String) async throws -> AppleMusicLibraryAddResult {
-        #if os(macOS)
-        throw StreamingError.notConfigured   // MusicLibrary.add is unavailable on macOS
-        #else
         var req = MusicCatalogResourceRequest<MusicKit.Album>(matching: \.id, equalTo: MusicItemID(storeID))
         req.limit = 1
+        #if os(macOS)
+        // Web-only on the Mac (see addSongToLibrary). An unresolvable album is not fatal here:
+        // the POST is keyed on the id and Apple answers for it.
+        let album = try? await req.response().items.first
+        let (title, artist) = (album?.title, album?.artistName)
+        return try await AppleMusicLibraryAddFallback.run(
+            kind: .albums, storeID: storeID, sender: addFallbackSender, diag: { Self.dlog($0) },
+            native: { throw AppleMusicLibraryAddFallback.NativeUnavailable() },
+            probe: {
+                guard let title, let artist else { return false }
+                return await Self.albumIsInLibrary(title: title, artist: artist)
+            })
+        #else
         guard let album = try await req.response().items.first else { throw StreamingError.notConfigured }
         let (title, artist) = (album.title, album.artistName)
         return try await AppleMusicLibraryAddFallback.run(
