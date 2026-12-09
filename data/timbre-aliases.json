@@ -1,10 +1,10 @@
 {
  "v": 1,
- "generatedAt": "2026-12-08T12:01:05.262Z",
+ "generatedAt": "2026-12-09T12:01:10.975Z",
  "counts": {
-  "audioBearing": 16539,
-  "candidates": 94683,
-  "aliases": 3662,
+  "audioBearing": 16542,
+  "candidates": 94680,
+  "aliases": 3661,
   "rejectedLane1": 0
  },
  "rejectedLane1": [],
@@ -2213,10 +2213,6 @@
    "to": "sng_345729aa5ec1",
    "dLenMs": 0
   },
-  "sng_25914a1cf1e4": {
-   "to": "sng_bdbdb83630d0",
-   "dLenMs": 0
-  },
   "sng_259e0dc47b21": {
    "to": "sng_8b0de2e141ff",
    "dLenMs": 0
@@ -4296,10 +4292,6 @@
   },
   "sng_47aa6cfa0729": {
    "to": "sng_8dd23c7425dc",
-   "dLenMs": 0
-  },
-  "sng_47bd3baf57f4": {
-   "to": "sng_bb6a80311e59",
    "dLenMs": 0
   },
   "sng_482367c8e73d": {
@@ -11862,6 +11854,10 @@
   "sng_c9b271481024": {
    "to": "sng_cf518572f4cf",
    "dLenMs": 0
+  },
+  "sng_c9bc360f6015": {
+   "to": "sng_b55aaa270465",
+   "dLenMs": 724
   },
   "sng_c9c58d1e0c64": {
    "to": "sng_1828a049960e",
