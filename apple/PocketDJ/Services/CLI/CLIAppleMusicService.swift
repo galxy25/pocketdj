@@ -166,6 +166,125 @@ final class CLIAppleMusicService {
         ])
     }
 
+    // MARK: library.ensure
+
+    /// One answer row of `library ensure`.
+    struct EnsureRow: Equatable {
+        var id: String
+        var kind: String
+        /// `present` · `added` · `not_found` · `error`
+        var outcome: String
+        var verified: Bool?
+        var title: String?
+        var artist: String?
+        var httpStatus: Int?
+        var message: String?
+
+        var json: CLIJSONValue {
+            var o: [String: CLIJSONValue] = ["id": .string(id), "kind": .string(kind), "outcome": .string(outcome)]
+            if let verified { o["verified"] = .bool(verified) }
+            if let title { o["title"] = .string(title) }
+            if let artist { o["artist"] = .string(artist) }
+            if let httpStatus { o["httpStatus"] = .int(httpStatus) }
+            if let message { o["message"] = .string(message) }
+            return .object(o)
+        }
+    }
+
+    /// `library ensure`: `has` first, then add ONLY the ids not already in the library, then look the
+    /// added ids up again so the answer is verified rather than assumed. Re-running is harmless.
+    func ensure(_ request: CLIRequest) async -> CLIResponse {
+        if let g = gate(request) { return g }
+        if let v = validate(request) { return v }
+        let (songs, albums) = ids(request)
+        guard !songs.isEmpty || !albums.isEmpty else {
+            return .failure(id: request.id, CLIErrorBody(.badRequest, "no valid ids"))
+        }
+        guard await env.canPlayCatalog() else {
+            return .failure(id: request.id, CLIErrorBody(
+                .noSubscription, "no active Apple Music subscription", hint: "adding to the library needs a subscription"))
+        }
+        do {
+            let sf = try await storefront(request)
+            var rows: [EnsureRow] = []
+            var authFailure: Int?
+            for (kind, list, label) in [(AppleMusicWebAPI.LibraryAddKind.songs, songs, "song"),
+                                        (.albums, albums, "album")] where !list.isEmpty {
+                let lk = try await AppleMusicLibraryBatchAdd.lookup(kind: kind, ids: list, storefront: sf,
+                                                                    sender: sender, sleep: sleep)
+                var missing: [String] = []
+                for id in list {
+                    if let p = lk.presence[id] {
+                        if p.inLibrary == true {
+                            rows.append(EnsureRow(id: id, kind: label, outcome: "present", verified: nil,
+                                                  title: p.title, artist: p.artist, httpStatus: nil, message: nil))
+                        } else {
+                            missing.append(id)   // not in the library (or unknown: adding is idempotent)
+                        }
+                    } else if let st = lk.failures[id] {
+                        rows.append(EnsureRow(id: id, kind: label, outcome: "error", verified: nil, title: nil, artist: nil,
+                                              httpStatus: st, message: "catalog lookup failed (HTTP \(st))"))
+                    } else {
+                        rows.append(EnsureRow(id: id, kind: label, outcome: "not_found", verified: nil, title: nil,
+                                              artist: nil, httpStatus: nil, message: nil))
+                    }
+                }
+                guard !missing.isEmpty else { continue }
+                let r = try await AppleMusicLibraryBatchAdd.runPartial(
+                    kind: kind, ids: missing, storefront: sf, force: false, sender: sender, sleep: sleep)
+                // Re-check what was added: a 2xx is not proof that the library now holds it.
+                let addedIds = r.items.filter { $0.outcome == .added }.map(\.id)
+                var confirmed: Set<String> = []
+                if !addedIds.isEmpty {
+                    let check = try await AppleMusicLibraryBatchAdd.lookup(kind: kind, ids: addedIds, storefront: sf,
+                                                                           sender: sender, sleep: sleep)
+                    confirmed = Set(addedIds.filter { check.presence[$0]?.inLibrary == true })
+                }
+                for it in r.items {
+                    switch it.outcome {
+                    case .added where confirmed.contains(it.id):
+                        rows.append(EnsureRow(id: it.id, kind: label, outcome: "added", verified: true,
+                                              title: it.title, artist: it.artist, httpStatus: nil, message: nil))
+                    case .added:
+                        rows.append(EnsureRow(id: it.id, kind: label, outcome: "error", verified: false,
+                                              title: it.title, artist: it.artist, httpStatus: nil,
+                                              message: "sent to the library but not confirmed"))
+                    case .alreadyInLibrary:
+                        rows.append(EnsureRow(id: it.id, kind: label, outcome: "present", verified: nil,
+                                              title: it.title, artist: it.artist, httpStatus: nil, message: nil))
+                    case .notFound:
+                        rows.append(EnsureRow(id: it.id, kind: label, outcome: "not_found", verified: nil,
+                                              title: it.title, artist: it.artist, httpStatus: nil, message: nil))
+                    case .error(let status, let message):
+                        rows.append(EnsureRow(id: it.id, kind: label, outcome: "error", verified: nil,
+                                              title: it.title, artist: it.artist, httpStatus: status, message: message))
+                    }
+                }
+                authFailure = r.authFailure
+                if authFailure != nil { break }
+            }
+            let data = Self.ensureData(storefront: sf, rows: rows)
+            if authFailure != nil {
+                return .failure(id: request.id, Self.notAuthorizedBody(), data: data)
+            }
+            return .success(id: request.id, data: data)
+        } catch {
+            return map(error, request)
+        }
+    }
+
+    static func ensureData(storefront: String, rows: [EnsureRow]) -> CLIJSONValue {
+        func count(_ outcome: String) -> Int { rows.filter { $0.outcome == outcome }.count }
+        return .object([
+            "storefront": .string(storefront),
+            "results": .array(rows.map(\.json)),
+            "summary": .object([
+                "present": .int(count("present")), "added": .int(count("added")),
+                "notFound": .int(count("not_found")), "errors": .int(count("error")),
+            ]),
+        ])
+    }
+
     // MARK: library.has
 
     func has(_ request: CLIRequest) async -> CLIResponse {

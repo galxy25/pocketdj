@@ -19,6 +19,15 @@ protocol CLICommand {
     static var positionals: CLIPositionals { get }
     /// Whether the tool may launch the app's headless agent to serve this command.
     static var launchesAgent: Bool { get }
+    /// Exposed as an MCP tool (`pocketdj mcp`). `mcp` itself is the one command that is not.
+    static var exposedToMCP: Bool { get }
+    /// No side effects: MCP `readOnlyHint`.
+    static var readOnly: Bool { get }
+    /// Repeating the call is harmless: MCP `idempotentHint`. Defaults to `readOnly`.
+    static var idempotent: Bool { get }
+    /// Needs the full app (windows, stores, playback). The headless agent answers `app_required`
+    /// and hands over; the tool then retries until the full app serves the request.
+    static var needsFullApp: Bool { get }
 
     /// Build the wire request. `nil` = local-only (no agent involved; see `runLocal`).
     /// `stdin` returns all lines of stdin and is only called when the command wants them.
@@ -34,10 +43,22 @@ protocol CLICommand {
     static func exitCode(_ r: CLIResponse) -> CLIExitCode
 }
 
+/// The failure rendering every command shares (free function, so plain helper enums can use it too).
+func cliRenderError(_ r: CLIResponse) -> String {
+    guard let e = r.error else { return "error: failed" }
+    var s = "error: \(e.message)"
+    if let h = e.hint { s += "\nhint: \(h)" }
+    return s
+}
+
 extension CLICommand {
     static var options: [CLIOptionSpec] { [] }
     static var positionals: CLIPositionals { .none }
     static var launchesAgent: Bool { true }
+    static var exposedToMCP: Bool { true }
+    static var readOnly: Bool { false }
+    static var idempotent: Bool { readOnly }
+    static var needsFullApp: Bool { false }
     static var usage: String { "pocketdj " + path.joined(separator: " ") }
     static func runLocal(_ inv: CLIInvocation, cli: CLIBuildInfo) -> CLIResponse {
         .failure(id: "local", CLIErrorBody(.internalError, "command has no local implementation"))
@@ -46,12 +67,7 @@ extension CLICommand {
     static func whenUnreachable(_ error: CLIErrorBody, cli: CLIBuildInfo) -> CLIResponse? { nil }
 
     /// The default failure rendering shared by every command.
-    static func renderError(_ r: CLIResponse) -> String {
-        guard let e = r.error else { return "error: failed" }
-        var s = "error: \(e.message)"
-        if let h = e.hint { s += "\nhint: \(h)" }
-        return s
-    }
+    static func renderError(_ r: CLIResponse) -> String { cliRenderError(r) }
     /// `!ok` maps from the error code; commands only override the success-side policy.
     static func baseExitCode(_ r: CLIResponse) -> CLIExitCode? {
         guard r.ok else { return r.error.map { CLIExitCode.from($0.code) } ?? .internalError }
@@ -66,10 +82,42 @@ struct CLICommandRegistry {
     static let all: [any CLICommand.Type] = [
         LibraryAddCommand.self,
         LibraryHasCommand.self,
+        LibraryEnsureCommand.self,
         SearchCommand.self,
+        CatalogFindCommand.self,
         StatusCommand.self,
         VersionCommand.self,
+        SetupCommand.self,
+        MCPCommand.self,
+        PlaybackNowPlayingCommand.self,
+        PlaybackPlayCommand.self,
+        PlaybackPauseCommand.self,
+        PlaybackToggleCommand.self,
+        PlaybackNextCommand.self,
+        PlaybackPreviousCommand.self,
+        PlaybackEnqueueCommand.self,
+        RipQueueCommand.self,
+        RipStatusCommand.self,
+        CollectionsListCommand.self,
+        CollectionsAddCommand.self,
+        SettingsListCommand.self,
+        SettingsGetCommand.self,
+        SettingsSetCommand.self,
+        AppOpenCommand.self,
+        AppQuitCommand.self,
+        AppAuthorizeMusicCommand.self,
     ]
+
+    /// The wire commands the app must answer when it is the full app (`needsFullApp`). The headless
+    /// agent answers `app_required` for exactly these (the Core list is the single source of truth).
+    static var fullAppWireCommands: [String] {
+        all.filter { $0.needsFullApp }.map { $0.wireCommand }.sorted()
+    }
+
+    /// Every wire command that reaches the app (everything except the purely local ones).
+    static var wireCommands: [String] {
+        all.filter { $0.launchesAgent }.map { $0.wireCommand }.sorted()
+    }
 
     let commands: [any CLICommand.Type]
     init(commands: [any CLICommand.Type] = CLICommandRegistry.all) { self.commands = commands }
@@ -116,8 +164,9 @@ struct CLICommandRegistry {
             "  --timeout SEC  give up after SEC seconds (exit 6)",
             "  --no-launch    never start the PocketDJ agent; fail with exit 3 if it is not running",
             "",
-            "exit codes: 0 ok · 1 partial · 2 usage · 3 agent unreachable · 4 not authorized",
-            "            5 CLI access disabled/rejected · 6 timeout · 7 protocol mismatch · 70 internal",
+            "exit codes: 0 ok · 1 partial/not found/busy · 2 usage · 3 agent unreachable (or app required)",
+            "            4 not authorized / setup incomplete · 5 CLI access disabled/rejected · 6 timeout",
+            "            7 protocol mismatch · 70 internal",
         ]
         return lines.joined(separator: "\n")
     }

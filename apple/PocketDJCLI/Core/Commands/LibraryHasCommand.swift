@@ -8,7 +8,7 @@ enum LibraryHasCommand: CLICommand {
     static let options: [CLIOptionSpec] = [
         .init("song", .values, "catalog song id(s)"),
         .init("album", .values, "catalog album id(s)"),
-        .init("from-file", .value, "read ids (ID, song:ID, album:ID per line; # comments); - = stdin"),
+        .init("from-file", .value, "read ids (ID, song:ID, album:ID per line; # comments); - = stdin", mcp: false),
         .init("kind", .value, "kind for bare ids in a file/stdin: song (default) or album"),
         .init("storefront", .value, "storefront (default: your account's)"),
     ]

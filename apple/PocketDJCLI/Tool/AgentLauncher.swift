@@ -47,10 +47,14 @@ enum AgentLauncher {
 
     /// Returns nil on success, or a human reason. A no-op (nil) when PocketDJ is already running:
     /// the caller just keeps polling the socket.
-    static func launch(groupDir: URL, timeout: TimeInterval) -> String? {
+    /// `headless` asks for the window-less agent; `app` asks for the full app (a commands that needs
+    /// windows, stores or playback). Both are hidden and non-activating.
+    enum Mode: Equatable { case headless, app }
+
+    static func launch(groupDir: URL, timeout: TimeInterval, mode: Mode = .headless) -> String? {
         if isAppRunning() { return nil }
         guard let app = appURL() else { return "PocketDJ.app could not be located" }
-        let req = CLIChannelPaths.headlessRequest(in: groupDir)
+        let req = mode == .app ? CLIChannelPaths.appRequest(in: groupDir) : CLIChannelPaths.headlessRequest(in: groupDir)
         do { try Data(String(Date().timeIntervalSince1970).utf8).write(to: req, options: .atomic) }
         catch { return "cannot write the launch request (\(error.localizedDescription))" }
 

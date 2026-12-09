@@ -556,6 +556,61 @@ final class SettingsStore {
     }
     @ObservationIgnored var onCLIAccessChange: ((Bool) -> Void)?
     static let cliAccessKey = "pdj.cli.accessEnabled"
+    /// Set when a PERSON turned access off in Settings (epoch seconds). A Terminal turn-on is refused
+    /// while it is set: only Settings can turn it back on (see CLIConsent).
+    static let cliUserDisabledKey = "pdj.cli.userDisabledAt"
+    /// Who last changed access (`settings` or `terminal`) and when, shown in the Settings row.
+    static let cliAccessSourceKey = "pdj.cli.accessSource"
+    static let cliAccessSourceAtKey = "pdj.cli.accessSourceAt"
+    /// Set when a Terminal run turned access ON (epoch seconds). Settings shows a notice until a person
+    /// acknowledges it, so an unattended enable never goes unnoticed (see CLIConsentRunner).
+    static let cliTerminalEnableUnseenKey = "pdj.cli.terminalEnableUnseenAt"
+
+    enum CLIAccessSource: String { case settings, terminal }
+
+    /// `pdj.cli.userDisabledAt` from a defaults object (nil when no person has turned access off).
+    nonisolated static func userDisabledAt(_ defaults: UserDefaults) -> Double? {
+        defaults.object(forKey: cliUserDisabledKey) as? Double
+    }
+
+    private(set) var cliUserDisabledAt: Double?
+    private(set) var cliAccessSource: String?
+    private(set) var cliAccessSourceAt: Double?
+    private(set) var cliTerminalEnableUnseenAt: Double?
+
+    /// The person has seen the "turned on from Terminal" notice in Settings.
+    func acknowledgeTerminalEnable() {
+        defaults.removeObject(forKey: Self.cliTerminalEnableUnseenKey)
+        cliTerminalEnableUnseenAt = nil
+    }
+
+    /// The ONE way to change CLI access from inside the app. Turning it OFF from Settings records
+    /// that a person decided (`userDisabledAt`); turning it ON clears that record.
+    func setCLIAccess(_ on: Bool, source: CLIAccessSource) {
+        let now = Date().timeIntervalSince1970
+        if on {
+            defaults.removeObject(forKey: Self.cliUserDisabledKey)
+            cliUserDisabledAt = nil
+        } else if source == .settings {
+            defaults.set(now, forKey: Self.cliUserDisabledKey)
+            cliUserDisabledAt = now
+        }
+        defaults.set(source.rawValue, forKey: Self.cliAccessSourceKey)
+        defaults.set(now, forKey: Self.cliAccessSourceAtKey)
+        cliAccessSource = source.rawValue
+        cliAccessSourceAt = now
+        cliAccessEnabled = on
+    }
+
+    /// Re-read access from the defaults (a Terminal consent wrote them while this app was running).
+    func reloadCLIAccessFromDefaults() {
+        cliUserDisabledAt = Self.userDisabledAt(defaults)
+        cliAccessSource = defaults.string(forKey: Self.cliAccessSourceKey)
+        cliAccessSourceAt = defaults.object(forKey: Self.cliAccessSourceAtKey) as? Double
+        cliTerminalEnableUnseenAt = defaults.object(forKey: Self.cliTerminalEnableUnseenKey) as? Double
+        let on = defaults.bool(forKey: Self.cliAccessKey)
+        if on != cliAccessEnabled { cliAccessEnabled = on }
+    }
 
     /// On-disk mirror of the iCloud-SYNCED credential subset (the "settings-credentials"
     /// cloud doc) — see SettingsCredentialsSync.swift for the doctrine. Registration reads
@@ -574,6 +629,10 @@ final class SettingsStore {
         self.credentialsSyncFileURL = credentialsFileURL
         self.hadPersistedSettings = defaults.data(forKey: SettingsStore.key) != nil
         self.cliAccessEnabled = defaults.bool(forKey: SettingsStore.cliAccessKey)
+        self.cliUserDisabledAt = SettingsStore.userDisabledAt(defaults)
+        self.cliAccessSource = defaults.string(forKey: SettingsStore.cliAccessSourceKey)
+        self.cliAccessSourceAt = defaults.object(forKey: SettingsStore.cliAccessSourceAtKey) as? Double
+        self.cliTerminalEnableUnseenAt = defaults.object(forKey: SettingsStore.cliTerminalEnableUnseenKey) as? Double
         let data = SettingsStore.load(from: defaults)
         self.sources = data.sources
         self.ripServerURL = data.ripServerURL
@@ -711,7 +770,7 @@ final class SettingsStore {
 
     /// Under UI tests (PDJ_USE_FIXTURE) use an isolated, freshly-cleared store so
     /// runs are deterministic and never touch the user's real settings.
-    static func launchDefaults() -> UserDefaults {
+    nonisolated static func launchDefaults() -> UserDefaults {
         let env = ProcessInfo.processInfo.environment
         if env["PDJ_USE_FIXTURE"] != nil || env["PDJ_INTEGRATION_PLAYBACK"] == "1" {
             let name = "pdj.uitest.ephemeral"

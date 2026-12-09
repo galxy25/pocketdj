@@ -12,6 +12,9 @@ import AppKit
 struct PocketDJMain {
     static func main() {
         #if os(macOS)
+        // Consent flags (--pocketdj-enable-cli, …) run before anything else and exit by themselves.
+        // Only an argument can reach here: URLs and Apple Events never do (see CLIConsentRunner).
+        CLIConsentRunner.runIfRequested(argv: Array(CommandLine.arguments.dropFirst()))
         // UI tests / fixture runs never take the agent path.
         if ProcessInfo.processInfo.environment["PDJ_USE_FIXTURE"] == nil {
             let mode = MainActor.assumeIsolated {

@@ -31,6 +31,9 @@ cd "$(dirname "$0")/.."
 
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 
+# Shell tests for the self-deploy and CLI scripts run first (no build, no install, temp dirs only).
+bash scripts/tests/run-script-tests.sh
+
 DERIVED="build-mactest"
 if [[ $# -gt 0 && "$1" != -* ]]; then
   DERIVED="$1"; shift

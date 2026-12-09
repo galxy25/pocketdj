@@ -24,19 +24,38 @@ enum CLIOptionArity: Equatable {
     case values
 }
 
+/// The JSON Schema a value option accepts (MCP `inputSchema` and the tool-side check). `.string` is
+/// the default and matches the CLI's historical behaviour.
+enum CLIValueSchema: Equatable {
+    case string
+    case integer(Int, Int)
+    case number(Double, Double)
+    case enumeration([String])
+    case pattern(String)
+}
+
 struct CLIOptionSpec: Equatable {
     var name: String
     var arity: CLIOptionArity
     var summary: String
-    init(_ name: String, _ arity: CLIOptionArity, _ summary: String) {
+    /// Type of each value (flags ignore it). Drives the MCP schema and the tool-side validation.
+    var schema: CLIValueSchema
+    /// `false` keeps the option out of the MCP tool (`from-file`: stdin is the protocol stream).
+    var mcp: Bool
+    init(_ name: String, _ arity: CLIOptionArity, _ summary: String,
+         schema: CLIValueSchema = .string, mcp: Bool = true) {
         self.name = name; self.arity = arity; self.summary = summary
+        self.schema = schema; self.mcp = mcp
     }
 }
 
 enum CLIPositionals: Equatable {
     case none
     case one(String)
+    /// One or more (`pocketdj library add ID...`): zero is a usage error.
     case many(String)
+    /// Zero or more (`pocketdj settings get [KEY...]`): zero means "all" and is not an error.
+    case optionalMany(String)
 }
 
 /// The result of parsing: global flags, the resolved command, its options and positionals.
@@ -165,6 +184,8 @@ enum CLIArgumentParser {
             }
         case .many(let label):
             guard !positional.isEmpty else { throw CLIUsageError("missing <\(label)>") }
+        case .optionalMany:
+            break
         }
         inv.positionals = positional
         return inv

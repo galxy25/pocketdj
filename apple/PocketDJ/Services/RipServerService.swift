@@ -94,3 +94,36 @@ enum RipServerService {
         return (200..<300).contains(http.statusCode)
     }
 }
+
+// MARK: - Headless rip client (the CLI agent's path; the full app uses `RipsStore`)
+
+extension RipServerService {
+    /// `POST /rip` for one song. The same body `RipsStore.requestRip` sends, minus the UI state.
+    /// Decoding reuses `RipsStore.Job`, so both paths read the server's job view identically.
+    static func queueRip(songId: String, title: String, artist: String, appleMusicId: String?,
+                         urlString: String, token: String) async -> Result<RipsStore.Job, Error> {
+        var body: [String: String] = ["songId": songId, "title": title, "artist": artist]
+        if let appleMusicId, !appleMusicId.isEmpty { body["appleMusicId"] = appleMusicId }
+        return await decodeJob("rip", method: "POST", body: body, urlString: urlString, token: token)
+    }
+
+    /// `GET /jobs/<id>` — the job view (never its presigned `url`; the caller drops it).
+    static func job(id: String, urlString: String, token: String) async -> Result<RipsStore.Job, Error> {
+        let escaped = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
+        return await decodeJob("jobs/\(escaped)", method: "GET", body: nil, urlString: urlString, token: token)
+    }
+
+    private static func decodeJob(_ path: String, method: String, body: [String: String]?,
+                                  urlString: String, token: String) async -> Result<RipsStore.Job, Error> {
+        guard let req = request(path, method: method, urlString: urlString, token: token, profileId: "", body: body) else {
+            return .failure(URLError(.badURL))
+        }
+        do {
+            let (data, response) = try await URLSession.shared.data(for: req)
+            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+                return .failure(URLError(.badServerResponse))
+            }
+            return .success(try JSONDecoder().decode(RipsStore.Job.self, from: data))
+        } catch { return .failure(error) }
+    }
+}

@@ -23,6 +23,8 @@ enum CLIClientFailure: Error, Equatable {
     case untrustedAgent(String)
     case other(String)
 
+    var isUnreachable: Bool { if case .unreachable = self { return true }; return false }
+
     var isRetryable: Bool {
         switch self { case .unreachable, .closedWithoutReply: return true; default: return false }
     }
