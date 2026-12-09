@@ -43,6 +43,19 @@ final class CLIAgentBootstrapTests: XCTestCase {
         XCTAssertFalse(requestExists)
     }
 
+    /// The headless agent hands over with `--pocketdj-ui`. It must force the normal UI and must NOT
+    /// consume (or be bounced by) a `headless-request` a concurrent CLI call left behind.
+    func testUIFlagForcesNormalModeWithoutConsumingTheRequest() throws {
+        CLIAgentBootstrap.writeEnabled(true, in: dir)
+        try writeRequest()
+        XCTAssertEqual(CLIAgentBootstrap.launchMode(argv: [CLIAgentBootstrap.uiFlag], in: dir), .normal)
+        XCTAssertTrue(requestExists, "left for whoever the CLI actually launched")
+        // …and it beats the agent flag, so a hand-over can never loop back to headless.
+        XCTAssertEqual(CLIAgentBootstrap.launchMode(argv: [CLIAgentBootstrap.agentFlag, CLIAgentBootstrap.uiFlag], in: dir), .normal)
+        // Without the flag the fresh request still means headless.
+        XCTAssertEqual(CLIAgentBootstrap.launchMode(argv: [], in: dir), .headless)
+    }
+
     func testLaunchModeMatrix() throws {
         // Nothing asked → normal app.
         XCTAssertEqual(CLIAgentBootstrap.launchMode(argv: [], in: dir), .normal)

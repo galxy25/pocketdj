@@ -8,7 +8,6 @@ final class CLIProtocolTests: XCTestCase {
                              args: ["songs": .array([.string("1"), .string("2")]), "force": .bool(true), "n": .int(3)],
                              id: "abc")
         let frame = try CLIFrame.encode(req)
-        XCTAssertEqual(frame.count, 4 + (frame.count - 4))
         let back = try XCTUnwrap(try CLIFrame.unpack(CLIRequest.self, from: frame))
         XCTAssertEqual(back.value, req)
         XCTAssertEqual(back.consumed, frame.count)

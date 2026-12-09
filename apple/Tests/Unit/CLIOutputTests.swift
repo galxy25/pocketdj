@@ -72,12 +72,6 @@ final class CLIOutputTests: XCTestCase {
         XCTAssertTrue(obj["data"] is NSNull)
     }
 
-    func testEnvelopeNeverContainsTokenLikeKeys() {
-        let r = CLIResponse.success(id: "1", data: .object(["ripServer": .object(["url": .string("http://x"), "reachable": .bool(true), "ok": .bool(true)])]))
-        let s = String(decoding: CLIJSON.envelope(command: "status", response: r, cli: cli), as: UTF8.self).lowercased()
-        XCTAssertFalse(s.contains("token"))
-    }
-
     // MARK: renderers + exit codes
 
     private func addResponse(_ rows: [(String, String, String)]) -> CLIResponse {

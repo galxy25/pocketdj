@@ -29,8 +29,20 @@ enum AgentLauncher {
         return realpath(buf, &resolved) != nil ? String(cString: resolved) : String(cString: buf)
     }
 
-    /// Returns nil on success, or a human reason.
+    /// Whether a PocketDJ process (full app or headless agent) is already alive. Asking
+    /// LaunchServices to "open" a running app does NOT start a second instance — it sends a reopen
+    /// event, which the headless agent treats as "the user opened the app" and hands over (killing
+    /// in-flight requests), and which hides a running full app's windows. So a live instance is
+    /// only ever WAITED for, never re-opened.
+    static func isAppRunning(_ lookup: (String) -> [NSRunningApplication] = {
+        NSRunningApplication.runningApplications(withBundleIdentifier: $0) }) -> Bool {
+        !CLILaunchPolicy.shouldOpenApp(runningInstances: lookup("com.levi.pocketdj").filter { !$0.isTerminated }.count)
+    }
+
+    /// Returns nil on success, or a human reason. A no-op (nil) when PocketDJ is already running:
+    /// the caller just keeps polling the socket.
     static func launch(groupDir: URL, timeout: TimeInterval) -> String? {
+        if isAppRunning() { return nil }
         guard let app = appURL() else { return "PocketDJ.app could not be located" }
         let req = CLIChannelPaths.headlessRequest(in: groupDir)
         do { try Data(String(Date().timeIntervalSince1970).utf8).write(to: req, options: .atomic) }

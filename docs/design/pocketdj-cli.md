@@ -71,7 +71,8 @@ Verification happens **per connection, before a single byte is read** (`CLIPeerV
 
 1. `getpeereid` uid == the app's uid.
 2. `getsockopt(SOL_LOCAL, LOCAL_PEERTOKEN)` gives the peer's **audit token** → `SecCodeCopyGuestWithAttributes`
-   (`kSecGuestAttributeAudit`). The audit token (not a pid) is race-free against pid reuse.
+   (`kSecGuestAttributeAudit`). The audit token (not a pid) is safe against **pid reuse**, but it is **not**
+   race-free against an exec — see "What the peer check does not guarantee" below.
 3. `SecCodeCheckValidity` against **the app's own designated requirement with the identifier swapped to
    `com.levi.pocketdj.cli`** (`CLIPeerRequirement.derive`). Development, TestFlight and App Store re-signs all
    keep working with no certificates hard-coded.
@@ -79,8 +80,30 @@ Verification happens **per connection, before a single byte is read** (`CLIPeerV
 5. **Release builds fail closed.** DEBUG only: when the app itself has *no* team id (ad-hoc test signing),
    accept just a peer whose real path is `<own bundle>/Contents/Helpers/pocketdj`.
 
-A rejected connection is dropped with **no reply** (the peer learns nothing). A verified peer that sends a bad
-frame gets one `bad_request` and a hang-up. Frames over 4 MiB are rejected before allocation.
+A rejected connection gets **one fixed `caller_rejected` frame** (no reason; the reason goes to the agent's log) and a
+hang-up. The frame lets the real tool tell "refused" (exit 5) from "the agent went away" (retried, exit 3). A verified
+peer that sends a bad frame gets one `bad_request` and a hang-up. Frames over 4 MiB are rejected before allocation.
+A rejected connection is **not activity**: it never resets the headless idle timer, so an unverified peer cannot keep
+the agent alive.
+
+**What the peer check does not guarantee.** `LOCAL_PEERTOKEN` returns the audit token of whichever process *currently*
+holds the connecting pid, not the one that connected. A same-user process can connect, `fork` (the child inherits the
+fd), then `exec` the real `pocketdj` in the parent; if the agent verifies after the exec it allows the connection while
+the child writes the frame (reproduced with a scratch C program: pidversion N before the exec, N+1 after, guest lookup
+succeeding only after). So the check is **defence in depth, not an authentication boundary**. What we do about it:
+(1) the agent re-reads the peer token after the frame and denies when it changed — this narrows the window (exec
+between accept and frame) but cannot close it (exec before accept still passes); (2) **the agent re-validates every
+argument itself** (storefront `^[a-z]{2}$`, id cap 2000 across both kinds, id shape, search-term length) and never relies
+on the tool having done so; (3) every command added later must do the same. A strong per-message identity would need
+XPC, where the audit token is bound to each message — out of scope for v1.
+
+**The tool verifies the agent too.** Before it sends a byte the tool applies the mirror check to whatever is
+listening: identifier `com.levi.pocketdj`, team equal to the tool's own, requirement = the tool's own DR with the
+identifier swapped (`CLIPeerVerifier.forTool`). Otherwise a process that took `agent.lock` and bound the socket while
+PocketDJ was not running would receive every id and search term and could forge any reply (`library.add` outcomes,
+`status`). A failure exits **5** with code `agent_untrusted`. Fail-closed in release; the DEBUG fallback for unsigned
+builds trusts only the enclosing `.app`. **Unverified on a signed archive** (see section 9, U3): if the sandboxed
+tool cannot look up the app's code, every command would exit 5 — this is the first thing to check on a TestFlight build.
 
 **Enablement.** The listener and the headless path are **off** until Settings turns on *Allow command-line
 control* (Install does this). The app writes `<group>/enabled.json`; the CLI reads it first and exits **5** with a
@@ -233,12 +256,30 @@ app **hidden and non-activating**. A sandboxed caller cannot pass launch argumen
 - `PocketDJMain` (the real `@main`; `PocketDJApp` is no longer `@main`) checks, on macOS and before any SwiftUI,
   whether argv contains `--pocketdj-agent` or a fresh (< 15 s) `headless-request` exists (consumed atomically by
   `rename`). Both are honoured only while access is enabled; otherwise the process exits quietly rather than opening
-  a surprise UI.
+  a surprise UI. A `--pocketdj-ui` argument (passed only by the headless agent's own hand-over) forces the normal UI
+  without consuming a request file.
+- The tool **never opens an app that is already running** (`NSRunningApplication` check): LaunchServices would send a
+  reopen event, which would make a headless agent hand over (killing in-flight requests) and would hide a running
+  full app's windows. A live instance is only waited for. If a reopen still arrives (two CLIs racing the launch) and a
+  fresh `headless-request` exists, the headless agent consumes it and stays; only a reopen with no fresh request (a
+  real user open) hands over.
 - Headless mode (`CLIAgentHeadless`): `NSApplication` with `.accessory` policy, **no SwiftUI scene, no stores** — only
   the agent server and MusicKit. It exits after 90 s idle.
 - If the user opens the app while headless (`applicationShouldHandleReopen` or `application(_:open:)`), it
   releases the channel, launches a normal instance with `createsNewApplicationInstance`, forwards the URLs and exits.
-  The normal instance's server retries the agent lock for up to ~12 s.
+  The normal instance's server retries the agent lock until it frees (1 s, then 5 s steps) — it never gives up while
+  access is enabled. The headless process stops accepting first and **waits (up to 20 s) for in-flight requests**
+  before it exits, on idle exit, access-off and hand-over alike.
+- Connections are counted **at accept** (`pending`), verified connections as `inflight`; the idle timer skips a tick
+  while one is pending, so a request arriving as the 90 s timer fires is not dropped. If the agent still disappears
+  mid-request the tool maps EOF/`ECONNRESET`/`EPIPE` to a retryable `agent_unreachable` (re-launching if needed, up
+  to 3 times; every v1 command is idempotent) — never to a caller rejection.
+- **Timeouts.** The default whole-exchange budget is `max(120, 30 + 1 s × ids)` seconds (a 600-id batch gets 630 s), or
+  `--timeout`. The agent works sequentially (lookups, one POST per id, a possible 30 s Retry-After); the handler is not
+  cancelled when the client gives up, so after a timeout re-check with `library has`.
+- **Partial results survive an auth failure.** A 401/403 mid-run stops sending but returns every outcome so far;
+  ids never reached are `error` with the HTTP status, the response is `ok:false`/`not_authorized` **with data**, and the
+  tool prints the table and exits 4.
 - The full app starts the same server at launch when access is enabled, so the CLI works in either mode.
 - Headless mode **never calls `MusicAuthorization.request()`**: if unauthorized it answers `not_authorized` with the
   hint "open PocketDJ and connect Apple Music once".
@@ -262,7 +303,7 @@ profile. `codesign --verify --deep --strict` passed on the bundle. This is **not
 | U2 | Sandboxed tool launching the app via `NSWorkspace.openApplication` | **Verified on the spike** (`pocketdj status` cold-started the sandboxed app headless and answered in ~1.7 s). A real bug was found and fixed here: the completion handler is delivered on the main queue, so the tool must spin its run loop (a semaphore wait starved it); a missing callback is now non-fatal because the caller polls the socket. |
 | U3 | `SecCodeCopyGuestWithAttributes` on a peer from inside the sandbox | **Partly verified.** The sandboxed app identified and accepted the bundled, team-signed, sandboxed tool through the full path (audit token → guest → derived DR → team). For *other* peers the sandboxed app's guest lookup fails with `EPERM` (OSStatus 100001): an ad-hoc unsandboxed copy, a copy signed with another identifier, and even a validly signed copy of the tool **moved outside the bundle** were all refused (`could not identify the peer (guest 100001)`). That is fail-closed and stricter than the policy alone; the supported path (the bundled tool, or the symlink to it, whose process path is inside the bundle) works. The `LOCAL_PEERPID` fallback was not built because it would hit the same sandbox rule. Consequence: **do not copy the binary out of the app** — install the symlink. |
 | U4 | `MusicDataRequest` in a scene-less accessory process | **Partly verified.** `MusicAuthorization.currentStatus` and the rip-server health call work in the headless accessory process (`status` returned `notDetermined`, rip server healthy). A real `MusicDataRequest` needs an authorized account in a GUI session and was **not** exercised. Switch: `CLIAgentBootstrap.headlessSupported = false`. |
-| U5 | Batch membership via `GET /v1/catalog/{sf}/songs?ids=…&include=library` | **Unverified against a real account.** Both documented fallbacks are implemented and unit-tested: `include=library` rejected (400) → plain lookup + per-id `GET …/songs/{id}/library`; membership indeterminate → `inLibrary: null` and POST anyway. |
+| U5 | Batch membership via `GET /v1/catalog/{sf}/songs?ids=…&include=library` | **Unverified against a real account.** Both documented fallbacks are implemented and unit-tested: `include=library` rejected (400) → plain lookup + per-id `GET …/songs/{id}/library` (a 404 there means "not in library" — the id is known to exist; 5xx/429 stay unknown); membership indeterminate → `inLibrary: null` and POST anyway. |
 | U6 | `--from-file PATH` from a sandboxed tool | Handled: EPERM/EACCES → exit 2 with the stdin hint. (Not exercised under the sandbox.) |
 | U7 | XcodeGen 2.45.4 mixing `platform: macOS` with `supportedDestinations` targets and a `copy:` dependency | **Verified.** Generates cleanly; the macOS app embeds `Contents/Helpers/pocketdj`; iOS/tvOS/visionOS builds are unaffected (`destinationFilters: [macOS]`). XcodeGen drops the project-level `SDKROOT = auto`; every target keeps its own. A real collision was found and fixed: the tool's Swift module defaulted to `pocketdj`, and `pocketdj.swiftmodule` overwrote the app's `PocketDJ.swiftmodule` on case-insensitive APFS (the macOS test bundle could not `import PocketDJ`) — `PRODUCT_MODULE_NAME: PocketDJCLITool` fixes it. |
 
@@ -271,6 +312,11 @@ permissions, rejected callers, garbage/oversize frames, lock arbitration, stale 
 unsigned-Debug end-to-end (real `pocketdj` binary ↔ real headless app: `version`, `status`, rejected foreign copy,
 idle exit after 90 s, cold start from the request file, `access_disabled` exit 5); and the signed sandboxed spike
 above.
+
+**Release gate (U7b), status.** The spec required running the archive step of `testflight-macos.sh` and an
+`-exportArchive` with `destination: export` (no upload) before merge, then `codesign --verify --deep --strict` and
+`codesign -d --entitlements -` on the exported tool. See the "U7b result" note at the end of this section for what was
+actually run.
 
 **Still unverified:** a TestFlight/App Store archive and its export re-signing (entitlement survival on the nested
 tool, ITMS validation); real Apple Music requests (`library add|has`, `search`) — they need an authorized,

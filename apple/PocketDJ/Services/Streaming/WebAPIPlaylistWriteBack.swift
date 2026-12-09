@@ -382,6 +382,10 @@ enum AppleMusicLibraryBatchAdd {
                     AppleMusicWebAPI.catalogLibraryRelationshipRequest(kind: kind, storefront: storefront, id: id),
                     sender: sender, sleep: sleep)
                 if (200...299).contains(s) { p.inLibrary = AppleMusicWebAPI.parseLibraryRelationship(d) }
+                // The id EXISTS in the catalog (it is in `presence`), and Apple answers an empty
+                // relationship with 404 (see MusicDataRequestSender: 404-means-empty), so 404 here
+                // means "not in the library" — not "unknown". Unknown stays for 5xx/429/transport.
+                else if s == 404 { p.inLibrary = false }
                 else if s == 401 || s == 403 { throw PlaylistWriteBackError.notAuthorized }
                 result.presence[id] = p
             }
@@ -389,11 +393,25 @@ enum AppleMusicLibraryBatchAdd {
         return result
     }
 
+    /// `run`, but a 401/403 does not throw away what was already done: it stops sending, keeps every
+    /// per-id outcome produced so far, and marks the ids it never reached `error` with the
+    /// auth status (`authFailure`). Callers that want all-or-throw semantics use `run`.
     @MainActor
-    static func run(kind: AppleMusicWebAPI.LibraryAddKind, ids: [String], storefront: String,
-                    force: Bool, sender: any AppleMusicWebSender,
-                    sleep: @Sendable (TimeInterval) async -> Void = defaultSleep) async throws -> [Item] {
-        let lk = try await lookup(kind: kind, ids: ids, storefront: storefront, sender: sender, sleep: sleep)
+    static func runPartial(kind: AppleMusicWebAPI.LibraryAddKind, ids: [String], storefront: String,
+                           force: Bool, sender: any AppleMusicWebSender,
+                           sleep: @Sendable (TimeInterval) async -> Void = defaultSleep)
+        async throws -> (items: [Item], authFailure: Int?) {
+        func unreached(_ id: String, _ status: Int) -> Item {
+            Item(id: id, kind: kind, outcome: .error(status: status, message: "not attempted (HTTP \(status), not authorized)"),
+                 title: nil, artist: nil)
+        }
+        let lk: Lookup
+        do {
+            lk = try await lookup(kind: kind, ids: ids, storefront: storefront, sender: sender, sleep: sleep)
+        } catch PlaylistWriteBackError.notAuthorized {
+            // The lookup carries no status of its own; 401 is the nominal "not authorized".
+            return (ids.map { unreached($0, 401) }, 401)
+        }
         let okIDs = ids.filter { lk.failures[$0] == nil }
         var byID: [String: Item] = [:]
         for id in ids {
@@ -402,19 +420,35 @@ enum AppleMusicLibraryBatchAdd {
                                 title: nil, artist: nil)
             }
         }
+        var authFailure: Int?
         for step in plan(ids: okIDs, presence: lk.presence, force: force) {
             switch step {
             case .skip(let id, let o):
                 byID[id] = Item(id: id, kind: kind, outcome: o, title: lk.presence[id]?.title, artist: lk.presence[id]?.artist)
             case .post(let id):
+                if let st = authFailure { byID[id] = unreached(id, st); continue }
                 let (data, status) = try await sendRetrying(
                     AppleMusicWebAPI.addToLibraryRequest(kind: kind, ids: [id]), sender: sender, sleep: sleep)
-                if status == 401 || status == 403 { throw PlaylistWriteBackError.notAuthorized }
+                if status == 401 || status == 403 {
+                    authFailure = status
+                    byID[id] = unreached(id, status)
+                    continue
+                }
                 byID[id] = Item(id: id, kind: kind, outcome: outcome(status: status, body: data),
                                 title: lk.presence[id]?.title, artist: lk.presence[id]?.artist)
             }
         }
-        return ids.compactMap { byID[$0] }
+        return (ids.compactMap { byID[$0] }, authFailure)
+    }
+
+    @MainActor
+    static func run(kind: AppleMusicWebAPI.LibraryAddKind, ids: [String], storefront: String,
+                    force: Bool, sender: any AppleMusicWebSender,
+                    sleep: @Sendable (TimeInterval) async -> Void = defaultSleep) async throws -> [Item] {
+        let r = try await runPartial(kind: kind, ids: ids, storefront: storefront, force: force,
+                                     sender: sender, sleep: sleep)
+        if r.authFailure != nil { throw PlaylistWriteBackError.notAuthorized }
+        return r.items
     }
 
     /// One request, honouring ONE 429 `Retry-After` (then the second 429 is returned as-is).

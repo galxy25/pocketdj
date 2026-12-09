@@ -125,10 +125,79 @@ final class CLIInstallerTests: XCTestCase {
 
     func testManualCommandQuotesThePath() {
         let c = CLIInstaller.manualCommand(cli: URL(fileURLWithPath: "/Applications/PocketDJ.app/Contents/Helpers/pocketdj"))
-        XCTAssertEqual(c, "mkdir -p ~/.local/bin && ln -sf '/Applications/PocketDJ.app/Contents/Helpers/pocketdj' ~/.local/bin/pocketdj")
+        XCTAssertTrue(c.hasPrefix("sh -c '"))
+        XCTAssertTrue(c.hasSuffix(" sh '/Applications/PocketDJ.app/Contents/Helpers/pocketdj'"))
+        XCTAssertTrue(c.contains("ln -sfn"), "-n: never follow a link to a directory")
+        XCTAssertFalse(c.contains("ln -sf '"), "no unconditional ln -sf")
         let q = CLIInstaller.manualCommand(cli: URL(fileURLWithPath: "/Users/o'brien/PocketDJ.app/Contents/Helpers/pocketdj"))
         XCTAssertTrue(q.contains("'\\''"))
     }
+
+    #if os(macOS)
+    /// Runs the real one-liner in a scratch HOME. Finding: `ln -sf` replaced a foreign `pocketdj`
+    /// (or planted a link INSIDE a directory) that the Install button would have refused.
+    private func runManual(home: URL, cli: String) throws -> (status: Int32, err: String) {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", CLIInstaller.manualCommand(cli: URL(fileURLWithPath: cli))]
+        p.environment = ["HOME": home.path, "PATH": "/usr/bin:/bin"]
+        let e = Pipe(); p.standardError = e; p.standardOutput = Pipe()
+        try p.run(); p.waitUntilExit()
+        return (p.terminationStatus, String(decoding: e.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self))
+    }
+
+    func testManualCommandNeverOverwritesAForeignPocketdj() throws {
+        let fm = FileManager.default
+        let home = URL(fileURLWithPath: "/tmp/pdjhome-\(UInt32.random(in: 0...999_999))")
+        defer { try? fm.removeItem(at: home) }
+        let bin = home.appendingPathComponent(".local/bin")
+        let link = bin.appendingPathComponent("pocketdj")
+        let cli = "/Applications/PocketDJ.app/Contents/Helpers/pocketdj"
+
+        // Fresh: installs.
+        XCTAssertEqual(try runManual(home: home, cli: cli).status, 0)
+        XCTAssertEqual(try fm.destinationOfSymbolicLink(atPath: link.path), cli)
+        // Our own (older) link: re-pointed.
+        let newer = "/Applications/PocketDJ 2.app/Contents/Helpers/pocketdj"
+        XCTAssertEqual(try runManual(home: home, cli: newer).status, 0)
+        XCTAssertEqual(try fm.destinationOfSymbolicLink(atPath: link.path), newer)
+
+        // A regular file (someone's script): refused, untouched.
+        try fm.removeItem(at: link)
+        try Data("#!/bin/sh\necho mine\n".utf8).write(to: link)
+        let r = try runManual(home: home, cli: cli)
+        XCTAssertNotEqual(r.status, 0)
+        XCTAssertTrue(r.err.contains("refusing"))
+        XCTAssertEqual(try String(contentsOf: link, encoding: .utf8), "#!/bin/sh\necho mine\n")
+
+        // A foreign symlink: refused.
+        try fm.removeItem(at: link)
+        try fm.createSymbolicLink(atPath: link.path, withDestinationPath: "/usr/bin/true")
+        XCTAssertNotEqual(try runManual(home: home, cli: cli).status, 0)
+        XCTAssertEqual(try fm.destinationOfSymbolicLink(atPath: link.path), "/usr/bin/true")
+
+        // A directory (or a link to one): refused and nothing planted inside it.
+        try fm.removeItem(at: link)
+        try fm.createDirectory(at: link, withIntermediateDirectories: true)
+        XCTAssertNotEqual(try runManual(home: home, cli: cli).status, 0)
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: link.path), [])
+        try fm.removeItem(at: link)
+        let target = home.appendingPathComponent("somedir")
+        try fm.createDirectory(at: target, withIntermediateDirectories: true)
+        try fm.createSymbolicLink(atPath: link.path, withDestinationPath: target.path)
+        XCTAssertNotEqual(try runManual(home: home, cli: cli).status, 0)
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: target.path), [])
+    }
+
+    func testManualCommandHandlesAnApostropheInTheToolPath() throws {
+        let home = URL(fileURLWithPath: "/tmp/pdjhome-\(UInt32.random(in: 0...999_999))")
+        defer { try? FileManager.default.removeItem(at: home) }
+        let cli = "/Users/o'brien/PocketDJ.app/Contents/Helpers/pocketdj"
+        XCTAssertEqual(try runManual(home: home, cli: cli).status, 0)
+        XCTAssertEqual(try FileManager.default.destinationOfSymbolicLink(
+            atPath: home.appendingPathComponent(".local/bin/pocketdj").path), cli)
+    }
+    #endif
 
     func testPathHints() {
         let home = URL(fileURLWithPath: "/Users/x")

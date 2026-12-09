@@ -38,16 +38,27 @@ enum CLIAgentHeadless {
         private func tick() {
             // Access switched off (enabled.json is the cross-process truth), or the server never
             // came up / died: there is nothing left for this process to do.
+            guard !leaving else { return }
             guard CLIAgentBootstrap.isEnabled(), CLIAgentBootstrap.server?.isRunning == true else {
-                NSApp.terminate(nil)
+                terminateWhenDrained()
                 return
             }
             let busy = (CLIAgentBootstrap.server?.activeConnections ?? 0) > 0
             if busy { lastActivity = Date(); return }
-            if Date().timeIntervalSince(lastActivity) > CLIAgentBootstrap.idleExitSeconds { NSApp.terminate(nil) }
+            // A connection mid-verification is not activity (an unverified peer must not keep us
+            // alive), but exiting right under it would drop a request that is about to start.
+            if (CLIAgentBootstrap.server?.pendingConnections ?? 0) > 0 { return }
+            if Date().timeIntervalSince(lastActivity) > CLIAgentBootstrap.idleExitSeconds { terminateWhenDrained() }
         }
 
         func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+            // A reopen can be a CLI that raced us (it launched PocketDJ while we were still coming
+            // up): that call leaves a FRESH `headless-request` behind. Consume it and stay put —
+            // only a genuine user open (no fresh request) hands over to the full app.
+            if CLIAgentBootstrap.consumeHeadlessRequest(in: CLIAgentBootstrap.groupDirectory(), now: Date()) {
+                lastActivity = Date()
+                return false
+            }
             relaunchNormally(urls: [])
             return false
         }
@@ -60,15 +71,39 @@ enum CLIAgentHeadless {
             CLIAgentBootstrap.stopServer()
         }
 
+        private var leaving = false
+
+        /// Stop accepting, let requests already being served finish (bounded), then quit — so a
+        /// quit/hand-over never turns an in-flight CLI request into an EOF.
+        private func terminateWhenDrained() {
+            guard !leaving else { return }
+            leaving = true
+            let server = CLIAgentBootstrap.server
+            CLIAgentBootstrap.stopServer()
+            Task { @MainActor in
+                _ = await server?.waitUntilDrained(timeout: CLIAgentBootstrap.drainSeconds)
+                NSApp.terminate(nil)
+            }
+        }
+
         private func relaunchNormally(urls: [URL]) {
-            // Release the channel BEFORE the new instance starts so it can bind immediately.
+            guard !leaving else { return }
+            leaving = true
+            // Release the channel BEFORE the new instance starts so it can bind immediately; the
+            // listener closes first, then in-flight requests are allowed to finish before we exit.
+            let server = CLIAgentBootstrap.server
             CLIAgentBootstrap.stopServer()
             let cfg = NSWorkspace.OpenConfiguration()
             cfg.createsNewApplicationInstance = true
             cfg.activates = true
+            // Force the normal UI: do not let a fresh `headless-request` bounce us back to headless.
+            cfg.arguments = [CLIAgentBootstrap.uiFlag]
             let app = Bundle.main.bundleURL
             let finish: (NSRunningApplication?, Error?) -> Void = { _, _ in
-                DispatchQueue.main.async { NSApp.terminate(nil) }
+                Task { @MainActor in
+                    _ = await server?.waitUntilDrained(timeout: CLIAgentBootstrap.drainSeconds)
+                    NSApp.terminate(nil)
+                }
             }
             if urls.isEmpty {
                 NSWorkspace.shared.openApplication(at: app, configuration: cfg, completionHandler: finish)

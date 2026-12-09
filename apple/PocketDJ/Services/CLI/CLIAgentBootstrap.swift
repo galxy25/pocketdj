@@ -17,7 +17,14 @@ enum CLIAgentBootstrap {
     static let headlessSupported = true
 
     static let agentFlag = "--pocketdj-agent"
+    /// Passed by the headless agent when it hands over to a normal instance. Arguments work here
+    /// because the app itself is the caller (a sandboxed tool cannot pass any). Forces the normal UI
+    /// WITHOUT touching `headless-request`, so a request written by a concurrent CLI call cannot
+    /// bounce the new instance straight back into headless mode.
+    static let uiFlag = "--pocketdj-ui"
     static let idleExitSeconds: TimeInterval = 90
+    /// How long a headless agent that is quitting/handing over waits for requests already in flight.
+    static let drainSeconds: TimeInterval = 20
     private static let log = Logger(subsystem: "com.levi.pocketdj", category: "cli-agent")
 
     private(set) static var server: CLIAgentServer?
@@ -71,6 +78,7 @@ enum CLIAgentBootstrap {
     /// quietly rather than opening a surprise full UI). The request file is consumed ATOMICALLY
     /// (rename-then-read) so two launches can't both claim it.
     nonisolated static func launchMode(argv: [String], in dir: URL = groupDirectory(), now: Date = Date()) -> LaunchMode {
+        if argv.contains(uiFlag) { return .normal }
         let flagged = argv.contains(agentFlag)
         let requested = consumeHeadlessRequest(in: dir, now: now)
         guard flagged || requested else { return .normal }
@@ -106,33 +114,52 @@ enum CLIAgentBootstrap {
     static func startServer(mode newMode: String? = nil) {
         if let newMode { mode = newMode }
         guard server?.isRunning != true else { return }
+        if case .lockHeld = attemptStart() { scheduleLockRetry() }
+    }
+
+    private enum StartResult { case started, lockHeld, failed }
+
+    private static func attemptStart() -> StartResult {
         let router = CLIAgentRouter(info: CLIAgentInfo(
             version: CLIAppleMusicService.agentBuild.version, build: CLIAppleMusicService.agentBuild.build, mode: mode))
         registerHandlers(on: router)
         let verifier = CLIPeerVerifier.forThisApp()
         let srv = CLIAgentServer(directory: groupDirectory(), router: router,
                                  verifier: { verifier.verify(fd: $0) },
+                                 peerStamp: { CLIPeerVerifier.peerToken(fd: $0) },
                                  onActivity: { Task { @MainActor in CLIAgentBootstrap.onActivity?() } })
         do {
             try srv.start()
             server = srv
             retryTask?.cancel(); retryTask = nil
             log.info("agent server started (\(mode, privacy: .public))")
+            return .started
         } catch CLIAgentServer.StartError.lockHeld {
-            // Another PocketDJ process owns the channel (e.g. a headless agent that is about to hand
-            // over after the user opened the app). Retry for a few seconds.
-            log.notice("agent lock held; retrying")
-            retryTask?.cancel()
-            retryTask = Task { @MainActor in
-                for _ in 0..<12 {
-                    try? await Task.sleep(nanoseconds: 1_000_000_000)
-                    if Task.isCancelled || !isEnabled() { return }
-                    startServer()
-                    if server?.isRunning == true { return }
-                }
-            }
+            return .lockHeld
         } catch {
             log.error("agent server failed to start: \(String(describing: error), privacy: .public)")
+            return .failed
+        }
+    }
+
+    /// Another PocketDJ process owns the channel (e.g. a headless agent that is about to hand over
+    /// after the user opened the app). Keep retrying until it frees, or access is turned off, or the
+    /// server is stopped: giving up would leave a running app that never answers the CLI.
+    private static func scheduleLockRetry() {
+        guard retryTask == nil else { return }
+        log.notice("agent lock held; retrying")
+        retryTask = Task { @MainActor in
+            var tries = 0
+            while !Task.isCancelled {
+                // 1 s while a hand-over is likely, then back off to 5 s.
+                try? await Task.sleep(nanoseconds: tries < 30 ? 1_000_000_000 : 5_000_000_000)
+                tries += 1
+                if Task.isCancelled || !isEnabled() { break }
+                if server?.isRunning == true { break }
+                if case .lockHeld = attemptStart() { continue }
+                break
+            }
+            if !Task.isCancelled { retryTask = nil }
         }
     }
 

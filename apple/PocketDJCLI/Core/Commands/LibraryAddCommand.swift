@@ -22,7 +22,7 @@ enum LibraryAddCommand: CLICommand {
     }
 
     static func render(_ r: CLIResponse) -> String {
-        guard r.ok, let d = r.data else { return renderError(r) }
+        guard let d = r.data else { return renderError(r) }
         let rows = (d["results"]?.arrayValue ?? []).map { row -> [String] in
             [row["id"]?.stringValue ?? "", row["kind"]?.stringValue ?? "",
              row["outcome"]?.stringValue ?? "", LibraryArgs.label(row)]
@@ -30,7 +30,9 @@ enum LibraryAddCommand: CLICommand {
         let s = d["summary"]
         let summary = "added \(s?["added"]?.intValue ?? 0), already in library \(s?["alreadyInLibrary"]?.intValue ?? 0), "
             + "not found \(s?["notFound"]?.intValue ?? 0), errors \(s?["errors"]?.intValue ?? 0)"
-        return CLITable.render(headers: ["ID", "KIND", "OUTCOME", "TITLE"], rows: rows) + "\n\n" + summary
+        let table = CLITable.render(headers: ["ID", "KIND", "OUTCOME", "TITLE"], rows: rows) + "\n\n" + summary
+        // A run cut short (e.g. the token was revoked mid-batch) still reports what it did.
+        return r.ok ? table : table + "\n" + renderError(r)
     }
 
     static func exitCode(_ r: CLIResponse) -> CLIExitCode {
@@ -55,8 +57,7 @@ enum LibraryArgs {
     static func storefront(_ inv: CLIInvocation) throws -> String? {
         guard let sf = inv.value("storefront") else { return nil }
         let norm = sf.lowercased()
-        guard norm.count >= 2, norm.count <= 8,
-              norm.allSatisfy({ $0.isLetter && $0.isASCII || $0 == "-" }) else {
+        guard CLIStorefront.isValid(norm) else {
             throw CLIUsageError("--storefront '\(sf.prefix(20))' is not a storefront code (e.g. us, gb, jp)")
         }
         return norm

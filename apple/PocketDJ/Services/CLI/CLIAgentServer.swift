@@ -3,8 +3,10 @@ import Foundation
 import os
 
 /// The Unix-socket listener behind `pocketdj`. One request per connection; every connection is
-/// verified (`verifier`) before any byte is read. A peer that fails verification is dropped with no
-/// reply — it learns nothing about the agent.
+/// verified (`verifier`) before any byte is read. A peer that fails verification gets ONE fixed
+/// `caller_rejected` frame (it carries no information, and lets the real tool tell "rejected" apart
+/// from "the agent went away", which is retryable) and is dropped. Rejected connections never count
+/// as activity, so an unverified peer cannot keep the headless agent alive.
 ///
 /// Ownership: `agent.lock` is held with `flock` for the server's lifetime; a stale socket file is
 /// unlinked ONLY while holding that lock (so a live peer instance is never clobbered). The directory
@@ -21,6 +23,9 @@ final class CLIAgentServer {
     private let verifier: (Int32) -> CLIPeerDecision
     private let router: CLIAgentRouter
     private let onActivity: (() -> Void)?
+    /// Reads the peer's current process token; compared before and after the frame (see
+    /// `CLIPeerPolicy.sameProcess`). nil in tests that have no real peer identity.
+    private let peerStamp: ((Int32) -> Data?)?
     private let log = Logger(subsystem: "com.levi.pocketdj", category: "cli-agent")
 
     private var lockFD: Int32 = -1
@@ -28,19 +33,38 @@ final class CLIAgentServer {
     private let stateLock = NSLock()
     private var stopped = true
     private let work = DispatchQueue(label: "com.levi.pocketdj.cli-agent.conn", attributes: .concurrent)
+    /// Verified requests being served.
     private var inflight = 0
+    /// Accepted connections that have not finished verification yet (counted AT ACCEPT, so the idle
+    /// timer never sees a gap between `accept` and `serve`). Never counts as activity.
+    private var pending = 0
 
     init(directory: URL, router: CLIAgentRouter,
          verifier: @escaping (Int32) -> CLIPeerDecision,
+         peerStamp: ((Int32) -> Data?)? = nil,
          onActivity: (() -> Void)? = nil) {
         self.directory = directory; self.router = router
-        self.verifier = verifier; self.onActivity = onActivity
+        self.verifier = verifier; self.peerStamp = peerStamp; self.onActivity = onActivity
     }
 
     var socketURL: URL { CLIChannelPaths.socket(in: directory) }
     var isRunning: Bool { stateLock.lock(); defer { stateLock.unlock() }; return !stopped }
-    /// Requests currently being served (the headless idle timer must not exit under one).
+    /// VERIFIED requests currently being served (the headless idle timer must not exit under one).
     var activeConnections: Int { stateLock.lock(); defer { stateLock.unlock() }; return inflight }
+    /// Connections accepted but not yet verified/handed to a handler (milliseconds-long for a
+    /// rejected peer). The idle timer must not exit while one is in this window, but it is not activity.
+    var pendingConnections: Int { stateLock.lock(); defer { stateLock.unlock() }; return pending }
+
+    /// Waits (polling) until no connection is pending or in flight, or `timeout` passes.
+    /// Call after `stop()` so no new connection can arrive. Returns whether it drained.
+    func waitUntilDrained(timeout: TimeInterval) async -> Bool {
+        let limit = Date().addingTimeInterval(timeout)
+        while Date() < limit {
+            if activeConnections == 0 && pendingConnections == 0 { return true }
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+        return activeConnections == 0 && pendingConnections == 0
+    }
 
     func start() throws {
         stateLock.lock()
@@ -112,28 +136,46 @@ final class CLIAgentServer {
             var one: Int32 = 1
             setsockopt(cfd, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))
             _ = fcntl(cfd, F_SETFL, fcntl(cfd, F_GETFL) & ~O_NONBLOCK)
+            stateLock.lock(); pending += 1; stateLock.unlock()
             work.async { [weak self] in self?.serve(cfd) }
         }
     }
 
     private func serve(_ fd: Int32) {
         defer { close(fd) }
-        stateLock.lock(); inflight += 1; stateLock.unlock()
-        defer { stateLock.lock(); inflight -= 1; stateLock.unlock(); onActivity?() }
-        onActivity?()
+        var counted = false   // moved from `pending` to `inflight`
+        defer {
+            stateLock.lock()
+            if counted { inflight -= 1 } else { pending -= 1 }
+            stateLock.unlock()
+            if counted { onActivity?() }
+        }
 
         // Verify BEFORE reading anything.
+        let before = peerStamp?(fd)
         if case .deny(let why) = verifier(fd) {
             log.notice("rejected a connection: \(why, privacy: .public)")
+            reject(fd)
             return
         }
+        stateLock.lock(); pending -= 1; inflight += 1; stateLock.unlock()
+        counted = true
+        onActivity?()
         CLIUnixSocket.setTimeouts(fd: fd, seconds: 10)
         let request: CLIRequest
         do { request = try CLIFrameIO.readFrame(CLIRequest.self, fd: fd) }
         catch {
-            // Malformed/oversize frame: answer once (the peer is verified), then hang up.
+            // Malformed/oversize/idle frame: answer once (the peer is verified), then hang up.
             let r = CLIResponse.failure(id: "", CLIErrorBody(.badRequest, "unreadable request"))
             try? CLIFrameIO.writeFrame(r, fd: fd)
+            return
+        }
+        // The pid may have been exec'd between accept and the frame (a fork-then-exec peer); a
+        // changed token means whoever wrote this frame is not what we verified. NARROWS the race,
+        // it cannot close it — the handlers re-validate every argument regardless.
+        if let peerStamp, !CLIPeerPolicy.sameProcess(before, peerStamp(fd)) {
+            log.notice("rejected a connection: peer process changed after verification")
+            reject(fd)
             return
         }
         // The handler may run as long as the CLI is willing to wait; only the write has a timeout.
@@ -149,6 +191,13 @@ final class CLIAgentServer {
         let response = box.value ?? .failure(id: request.id, CLIErrorBody(.internalError, "no response"))
         log.info("response \(request.command, privacy: .public) ok=\(response.ok, privacy: .public) code=\(response.error?.code.rawValue ?? "-", privacy: .public)")
         try? CLIFrameIO.writeFrame(response, fd: fd)
+    }
+
+    /// One fixed frame, no detail: the peer learns only that it was refused.
+    private func reject(_ fd: Int32) {
+        CLIUnixSocket.setTimeouts(fd: fd, seconds: 1)
+        let r = CLIResponse.failure(id: "", CLIErrorBody(.callerRejected, "caller rejected"))
+        try? CLIFrameIO.writeFrame(r, fd: fd)
     }
 
     private final class ResultBox: @unchecked Sendable { var value: CLIResponse? }

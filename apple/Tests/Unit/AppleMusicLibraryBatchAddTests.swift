@@ -360,6 +360,11 @@ final class AppleMusicLibraryBatchAddTests: XCTestCase {
         XCTAssertEqual(resp.data?["appleMusic"]?["storefront"]?.stringValue, "us")
         let encoded = String(decoding: try JSONEncoder().encode(resp), as: UTF8.self)
         XCTAssertFalse(encoded.contains("SUPER-SECRET-TOKEN"))
+        // …and neither the wire response nor what the tool finally PRINTS (the --json envelope).
+        let printed = String(decoding: CLIJSON.envelope(command: "status", response: resp,
+                                                        cli: CLIBuildInfo(version: "1", build: "1")), as: UTF8.self)
+        XCTAssertFalse(printed.contains("SUPER-SECRET-TOKEN"))
+        XCTAssertFalse(StatusCommand.render(resp).contains("SUPER-SECRET-TOKEN"))
     }
 
     func testStatusRipServerNullWhenNothingConfiguredOrListening() async {
@@ -371,6 +376,126 @@ final class AppleMusicLibraryBatchAddTests: XCTestCase {
         // Nothing configured but localhost:8787 answers → reported.
         let local = await service(s, health: (true, true)).status(CLIRequest(command: "status"))
         XCTAssertEqual(local.data?["ripServer"]?["url"]?.stringValue, CLIAppleMusicService.defaultRipURL)
+    }
+
+
+    // MARK: review fixes (fixer pass)
+
+    func testU5MembershipRelationship404MeansNotInLibrary() async throws {
+        let s = FakeSender()
+        s.handler = { [self] r in
+            if r.httpMethod == "POST" { return (202, Data()) }
+            if r.url!.absoluteString.hasSuffix("/library") { return (404, Data()) }   // empty relationship
+            return (200, catalog([("1", nil)]))                                          // no relationships.library
+        }
+        let lk = try await AppleMusicLibraryBatchAdd.lookup(kind: .songs, ids: ["1"], storefront: "us", sender: s, sleep: noSleep)
+        XCTAssertEqual(lk.presence["1"]?.inLibrary, false, "404 on a catalog-known id is 'not in library', not 'unknown'")
+        // 5xx / 429 stay unknown.
+        s.handler = { [self] r in r.url!.absoluteString.hasSuffix("/library") ? (500, Data()) : (200, catalog([("1", nil)])) }
+        let lk2 = try await AppleMusicLibraryBatchAdd.lookup(kind: .songs, ids: ["1"], storefront: "us", sender: s, sleep: noSleep)
+        XCTAssertNil(lk2.presence["1"]?.inLibrary)
+        // And `library has` reports false, not null.
+        s.handler = { [self] r in r.url!.absoluteString.hasSuffix("/library") ? (404, Data()) : (200, catalog([("1", nil)])) }
+        let resp = await service(s).has(CLIRequest(command: "library.has", args: ["songs": .array([.string("1")]), "storefront": .string("us")]))
+        XCTAssertEqual(resp.data?["results"]?.arrayValue?.first?["inLibrary"], .bool(false))
+    }
+
+    func testRunPartialKeepsCompletedItemsWhenAuthFailsMidBatch() async throws {
+        let s = FakeSender()
+        var posts = 0
+        s.handler = { [self] r in
+            if r.httpMethod == "POST" { posts += 1; return posts <= 2 ? (202, Data()) : (401, Data()) }
+            return (200, catalog([("1", false), ("2", false), ("3", false), ("4", false), ("5", true)]))
+        }
+        let r = try await AppleMusicLibraryBatchAdd.runPartial(kind: .songs, ids: ["1", "2", "3", "4", "5"], storefront: "us",
+                                                               force: false, sender: s, sleep: noSleep)
+        XCTAssertEqual(r.authFailure, 401)
+        XCTAssertEqual(r.items.map(\.id), ["1", "2", "3", "4", "5"])
+        XCTAssertEqual(r.items[0].outcome, .added)
+        XCTAssertEqual(r.items[1].outcome, .added)
+        guard case .error(let st, _) = r.items[2].outcome else { return XCTFail("\(r.items[2])") }
+        XCTAssertEqual(st, 401)
+        guard case .error(let st4, _) = r.items[3].outcome else { return XCTFail("\(r.items[3])") }
+        XCTAssertEqual(st4, 401, "ids never reached are accounted for")
+        XCTAssertEqual(r.items[4].outcome, .alreadyInLibrary, "skips decided without a POST keep their outcome")
+        XCTAssertEqual(s.posts.count, 3, "no POST after the first 401")
+    }
+
+    func testServiceAddAuthFailureKeepsSongResultsAndSkipsAlbums() async throws {
+        let s = FakeSender()
+        s.handler = { [self] r in
+            let u = r.url!.absoluteString
+            if r.httpMethod == "POST" { return u.contains("albums") ? (401, Data()) : (202, Data()) }
+            return (200, catalog([("1", false), ("2", false), ("9", false)]))
+        }
+        let resp = await service(s).add(CLIRequest(command: "library.add", args: [
+            "songs": .array([.string("1"), .string("2")]), "albums": .array([.string("9")]), "storefront": .string("us")]))
+        XCTAssertFalse(resp.ok)
+        XCTAssertEqual(resp.error?.code, .notAuthorized)
+        let rows = try XCTUnwrap(resp.data?["results"]?.arrayValue, "per-id results survive an auth failure")
+        XCTAssertEqual(rows.map { $0["outcome"]?.stringValue }, ["added", "added", "error"])
+        XCTAssertEqual(rows[2]["httpStatus"]?.intValue, 401)
+        XCTAssertEqual(CLIExitCode.from(resp.error!.code), .notAuthorized)
+        // The tool still renders the table and exits 4.
+        let text = LibraryAddCommand.render(resp)
+        XCTAssertTrue(text.contains("added"))
+        XCTAssertTrue(text.contains("not authorized"))
+        XCTAssertEqual(LibraryAddCommand.exitCode(resp), .notAuthorized)
+    }
+
+    func testServiceAddAuthFailureAtLookupMarksEverythingAndSendsNoPost() async throws {
+        let s = FakeSender()
+        s.handler = { _ in (403, Data()) }
+        let resp = await service(s).add(CLIRequest(command: "library.add", args: [
+            "songs": .array([.string("1")]), "albums": .array([.string("2")]), "storefront": .string("us")]))
+        XCTAssertEqual(resp.error?.code, .notAuthorized)
+        XCTAssertEqual(resp.data?["summary"]?["errors"]?.intValue, 2)
+        XCTAssertTrue(s.posts.isEmpty)
+    }
+
+    /// The agent trusts nothing the tool "already validated" (a forged caller can bypass the tool).
+    func testServiceRevalidatesStorefrontAndIdCountsItself() async {
+        let s = FakeSender()
+        s.handler = { [self] r in r.httpMethod == "POST" ? (202, Data()) : (200, catalog([("1", false)])) }
+        for bad in ["usa", "u", "us/../x", "U1", "../", "us?x=1"] {
+            let r = await service(s).add(CLIRequest(command: "library.add", args: [
+                "songs": .array([.string("1")]), "storefront": .string(bad)]))
+            XCTAssertEqual(r.error?.code, .badRequest, "storefront \(bad)")
+        }
+        XCTAssertTrue(s.sent.isEmpty, "rejected before any network")
+
+        let tooMany = (0...CLIIDInput.maxIDs).map { CLIJSONValue.string(String($0 + 1)) }
+        for fn in [{ (r: CLIRequest) in await self.service(s).add(r) }, { (r: CLIRequest) in await self.service(s).has(r) }] {
+            let r = await fn(CLIRequest(command: "x", args: ["songs": .array(tooMany), "storefront": .string("us")]))
+            XCTAssertEqual(r.error?.code, .badRequest)
+        }
+        // Spread across both kinds, still over the cap.
+        let half = Array(tooMany.prefix(CLIIDInput.maxIDs / 2 + 1))
+        let spread = await service(s).add(CLIRequest(command: "library.add", args: [
+            "songs": .array(half), "albums": .array(half), "storefront": .string("us")]))
+        XCTAssertEqual(spread.error?.code, .badRequest)
+        XCTAssertTrue(s.sent.isEmpty)
+
+        // Exactly the cap is fine; a valid storefront passes through lowercased.
+        let ok = await service(s).search(CLIRequest(command: "search", args: ["term": .string("x"), "storefront": .string("US")]))
+        XCTAssertNotEqual(ok.error?.code, .badRequest)
+        let long = await service(s).search(CLIRequest(command: "search", args: [
+            "term": .string(String(repeating: "a", count: CLIAppleMusicService.maxSearchTermLength + 1)), "storefront": .string("us")]))
+        XCTAssertEqual(long.error?.code, .badRequest)
+    }
+
+    /// The registry (tool grammar) and the router (app handlers) are two halves of one contract:
+    /// every command the tool can send must have a handler, or the CLI exits 2 on a correct line.
+    func testEveryRegistryCommandThatTalksToTheAgentHasAHandler() {
+        let router = CLIAgentRouter(info: CLIAgentInfo(version: "1", build: "1", mode: "app"))
+        #if os(macOS)
+        CLIAgentBootstrap.registerHandlers(on: router)
+        let registered = Set(router.registeredCommands)
+        let wanted = Set(CLICommandRegistry.all.map { $0.wireCommand })
+        XCTAssertTrue(wanted.isSuperset(of: ["library.add", "library.has", "search", "status"]), "\(wanted)")
+        XCTAssertTrue(registered.isSuperset(of: wanted), "missing handlers: \(wanted.subtracting(registered).sorted())")
+        #endif
+        _ = router
     }
 
     func testRouterStampsAgentAndRejectsBadRequests() async {

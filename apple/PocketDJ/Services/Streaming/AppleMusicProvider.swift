@@ -370,7 +370,12 @@ extension AppleMusicProvider: MusicLibraryContributor {
     /// True wherever an authorized, subscription-backed session exists. On macOS
     /// `MusicLibrary.add(_:)` is unavailable, but the add is delivered through the Apple Music WEB
     /// API (`POST /v1/me/library`, see `AppleMusicLibraryAddFallback`), so the Mac can add too.
-    var canAddToLibrary: Bool { canContribute }
+    var canAddToLibrary: Bool { Self.canAdd(canContribute: canContribute) }
+
+    /// The platform rule, factored out so a test can pin it without an authorized MusicKit session:
+    /// adding is available wherever contributing is — on EVERY platform, macOS included (it must
+    /// never be re-narrowed to "not macOS" again).
+    static func canAdd(canContribute: Bool) -> Bool { canContribute }
 
     func resolveForLibrary(storeID: String?, title: String?, artist: String?) async -> AppleMusicResolution? {
         guard canContribute else { return nil }

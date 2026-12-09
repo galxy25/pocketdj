@@ -64,14 +64,16 @@ guard let request else {
 }
 
 // 3. Reach the agent.
-let timeout = inv.timeout ?? 120
+let timeout = inv.timeout ?? CLIClientTimeouts.default(for: request)
 let deadline = Date().addingTimeInterval(timeout)
 let groupDir = CLIChannelPaths.directory(home: realHome())
 let socketURL = CLIChannelPaths.socket(in: groupDir)
 if let problem = CLIChannelPaths.socketPathProblem(socketURL) {
     fail(.internalError, problem, command: commandID, json: inv.json)
 }
-let client = AgentClient(socketPath: socketURL.path)
+let appBundle = AgentLauncher.appURL()?.resolvingSymlinksInPath().path
+let verifier = CLIPeerVerifier.forTool(appBundlePath: appBundle)
+let client = AgentClient(socketPath: socketURL.path, verifier: { verifier.verify(fd: $0) })
 
 func finish(_ error: CLIErrorBody) -> Never {
     let r = type.whenUnreachable(error, cli: cli) ?? .failure(id: "local", error)
@@ -92,10 +94,7 @@ if enabled?.enabled != true {
 }
 
 // 4a. Nothing listening? Optionally start the agent, then keep trying until the deadline.
-var launched = false
 func startAgentIfAllowed() {
-    guard !launched else { return }
-    launched = true
     guard type.launchesAgent, !inv.noLaunch else {
         finish(CLIErrorBody(.agentUnreachable, "the PocketDJ agent is not running",
                             hint: inv.noLaunch ? "drop --no-launch to let pocketdj start it" : "open PocketDJ"))
@@ -106,27 +105,21 @@ func startAgentIfAllowed() {
     }
 }
 
-// 4b. Exchange.
+// 4b. Exchange. Every transport failure is classified in Core (CLIClientFailure) — a vanished agent
+// is retryable and is NOT a rejected caller; only an explicit `caller_rejected` reply is exit 5.
 do {
-    var response: CLIResponse
-    do { response = try client.send(request, deadline: deadline) }
-    catch AgentClient.Failure.unreachable {
-        startAgentIfAllowed()
-        response = try client.sendWhenReady(request, deadline: deadline)
-    }
+    var response = try client.sendWhenReady(request, deadline: deadline, onUnreachable: startAgentIfAllowed)
     guard response.v == CLIProtocol.version else {
         fail(.protocolMismatch, "agent speaks protocol \(response.v), this tool speaks \(CLIProtocol.version)",
              hint: "update PocketDJ and reinstall the command-line tool", command: commandID, json: inv.json)
     }
     response = type.finalize(response, cli: cli)
     emit(response, command: commandID, type: type, json: inv.json)
-} catch AgentClient.Failure.timeout {
-    fail(.timeout, "timed out after \(Int(timeout)) s", command: commandID, json: inv.json)
-} catch AgentClient.Failure.unreachable {
-    finish(CLIErrorBody(.agentUnreachable, "PocketDJ did not start answering in time",
-                        hint: "open PocketDJ once, or run: open -gj -a PocketDJ --args --pocketdj-agent"))
-} catch AgentClient.Failure.protocolError(let why) {
-    fail(.callerRejected, why, hint: "reinstall the command-line tool from PocketDJ > Settings", command: commandID, json: inv.json)
 } catch {
-    fail(.internalError, "\(error)", command: commandID, json: inv.json)
+    let failure = CLIClientFailure.classify(error)
+    let body = failure.errorBody(timeout: timeout)
+    switch failure {
+    case .unreachable, .closedWithoutReply: finish(body)   // `status` degrades to an offline report
+    default: fail(body.code, body.message, hint: body.hint, command: commandID, json: inv.json)
+    }
 }

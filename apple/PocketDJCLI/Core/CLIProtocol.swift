@@ -97,6 +97,8 @@ enum CLIErrorCode: String, Codable, Equatable, Sendable {
     case noSubscription = "no_subscription"
     case accessDisabled = "access_disabled"
     case callerRejected = "caller_rejected"
+    /// The CLI refused to talk to whatever is listening (it is not the signed PocketDJ app).
+    case agentUntrusted = "agent_untrusted"
     case protocolMismatch = "protocol_mismatch"
     case badRequest = "bad_request"
     case unknownCommand = "unknown_command"
@@ -104,6 +106,13 @@ enum CLIErrorCode: String, Codable, Equatable, Sendable {
     case timeout
     case upstream
     case internalError = "internal"
+
+    /// Lenient decode: an older tool facing a newer app must still show the message, not fail the
+    /// whole response. An unknown code is an internal error (exit 70), never a caller rejection.
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = CLIErrorCode(rawValue: raw) ?? .internalError
+    }
 }
 
 struct CLIErrorBody: Codable, Equatable, Sendable {
@@ -158,7 +167,7 @@ enum CLIExitCode: Int32, Equatable, Sendable {
     static func from(_ code: CLIErrorCode) -> CLIExitCode {
         switch code {
         case .notAuthorized, .noSubscription: return .notAuthorized
-        case .accessDisabled, .callerRejected: return .accessDisabled
+        case .accessDisabled, .callerRejected, .agentUntrusted: return .accessDisabled
         case .protocolMismatch: return .protocolMismatch
         case .badRequest, .unknownCommand: return .usage
         case .agentUnreachable: return .agentUnreachable

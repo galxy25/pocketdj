@@ -664,3 +664,55 @@ extension DiscoverLibraryWriteOutcomeTests {
         }
     }
 }
+
+// MARK: - The real AppleMusicProvider on macOS (not a re-implementation of its closures)
+//
+// The tests above exercise `AppleMusicLibraryAddFallback.run` with a closure the TEST supplies, so
+// they cannot notice the provider's `#if os(macOS)` branch regressing. These drive the provider
+// itself through its `libraryAddSender` seam.
+extension DiscoverLibraryWriteOutcomeTests {
+
+    /// The platform rule, on every platform: an add is available exactly when contributing is.
+    func testProviderCanAddFollowsContributeOnEveryPlatform() {
+        XCTAssertTrue(AppleMusicProvider.canAdd(canContribute: true))
+        XCTAssertFalse(AppleMusicProvider.canAdd(canContribute: false))
+        // And the instance property is wired to it (not a hard-coded platform answer).
+        let p = AppleMusicProvider()
+        XCTAssertEqual(p.canAddToLibrary, AppleMusicProvider.canAdd(canContribute: p.canContribute))
+    }
+
+    #if os(macOS)
+    /// Reverting the macOS branch to `throw StreamingError.notConfigured` (or to a native
+    /// `MusicLibrary.add`, which does not exist on macOS) fails these: the Mac must POST exactly once.
+    func testMacProviderSongAddPostsOnceThroughTheWebSender() async throws {
+        let sender = FakeWebSender()
+        let provider = AppleMusicProvider()
+        provider.libraryAddSender = sender
+        let result = try await provider.addSongToLibrary(storeID: "1440857781")
+        XCTAssertEqual(result, .webAccepted)
+        XCTAssertEqual(sender.sent.filter { $0.httpMethod == "POST" }.count, 1)
+        let post = try XCTUnwrap(sender.sent.first { $0.httpMethod == "POST" })
+        XCTAssertEqual(post.url?.path, "/v1/me/library")
+        XCTAssertTrue(post.url?.absoluteString.contains("songs") == true)
+        XCTAssertTrue(post.url?.query?.contains("1440857781") == true)
+    }
+
+    func testMacProviderAlbumAddPostsOnceAndSurfacesAWebFailure() async throws {
+        let sender = FakeWebSender()
+        let provider = AppleMusicProvider()
+        provider.libraryAddSender = sender
+        let ok = try await provider.addAlbumToLibrary(storeID: "1786412392")
+        XCTAssertEqual(ok, .webAccepted)
+        let post = try XCTUnwrap(sender.sent.first { $0.httpMethod == "POST" })
+        XCTAssertTrue(post.url?.absoluteString.contains("albums") == true)
+
+        sender.reply = (403, Data())
+        do {
+            _ = try await provider.addAlbumToLibrary(storeID: "9")
+            XCTFail("a rejected web add must throw on the Mac")
+        } catch {
+            XCTAssertEqual((error as NSError).code, 403)
+        }
+    }
+    #endif
+}

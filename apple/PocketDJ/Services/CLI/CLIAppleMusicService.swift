@@ -51,13 +51,31 @@ final class CLIAppleMusicService {
         return nil
     }
 
+    static func notAuthorizedBody() -> CLIErrorBody {
+        CLIErrorBody(.notAuthorized, "Apple Music rejected the request (not authorized)",
+                     hint: "check your Apple Music subscription and that PocketDJ is connected to Apple Music")
+    }
+
     private func map(_ error: Error, _ request: CLIRequest) -> CLIResponse {
         if let e = error as? PlaylistWriteBackError, case .notAuthorized = e {
-            return .failure(id: request.id, CLIErrorBody(
-                .notAuthorized, "Apple Music rejected the request (not authorized)",
-                hint: "check your Apple Music subscription and that PocketDJ is connected to Apple Music"))
+            return .failure(id: request.id, Self.notAuthorizedBody())
         }
         return .failure(id: request.id, CLIErrorBody(.upstream, "Apple Music request failed: \(error.localizedDescription)"))
+    }
+
+    /// The agent trusts nothing the tool "already validated": the channel is reachable by anything
+    /// that gets past the peer check (which is defence in depth, not a boundary — see
+    /// CLIPeerVerifier). Every argument is re-checked here.
+    private func validate(_ request: CLIRequest) -> CLIResponse? {
+        if let sf = request.string("storefront"), !sf.isEmpty, !CLIStorefront.isValid(sf.lowercased()) {
+            return .failure(id: request.id, CLIErrorBody(.badRequest, "storefront must be a two-letter code (e.g. us)"))
+        }
+        let (songs, albums) = ids(request)
+        let raw = request.strings("songs").count + request.strings("albums").count
+        guard raw <= CLIIDInput.maxIDs, songs.count + albums.count <= CLIIDInput.maxIDs else {
+            return .failure(id: request.id, CLIErrorBody(.badRequest, "too many ids; the limit is \(CLIIDInput.maxIDs) per request"))
+        }
+        return nil
     }
 
     private func storefront(_ request: CLIRequest) async throws -> String {
@@ -80,6 +98,7 @@ final class CLIAppleMusicService {
 
     func add(_ request: CLIRequest) async -> CLIResponse {
         if let g = gate(request) { return g }
+        if let v = validate(request) { return v }
         let (songs, albums) = ids(request)
         guard !songs.isEmpty || !albums.isEmpty else {
             return .failure(id: request.id, CLIErrorBody(.badRequest, "no valid ids"))
@@ -92,15 +111,27 @@ final class CLIAppleMusicService {
             let sf = try await storefront(request)
             let force = request.bool("force")
             var items: [AppleMusicLibraryBatchAdd.Item] = []
-            if !songs.isEmpty {
-                items += try await AppleMusicLibraryBatchAdd.run(kind: .songs, ids: songs, storefront: sf,
-                                                                 force: force, sender: sender, sleep: sleep)
+            var authFailure: Int?
+            for (kind, list) in [(AppleMusicWebAPI.LibraryAddKind.songs, songs), (.albums, albums)] where !list.isEmpty {
+                if let st = authFailure {
+                    // A token problem is never per-id: do not keep sending, but account for every id.
+                    items += list.map { AppleMusicLibraryBatchAdd.Item(
+                        id: $0, kind: kind,
+                        outcome: .error(status: st, message: "not attempted (HTTP \(st), not authorized)"),
+                        title: nil, artist: nil) }
+                    continue
+                }
+                let r = try await AppleMusicLibraryBatchAdd.runPartial(
+                    kind: kind, ids: list, storefront: sf, force: force, sender: sender, sleep: sleep)
+                items += r.items
+                authFailure = r.authFailure
             }
-            if !albums.isEmpty {
-                items += try await AppleMusicLibraryBatchAdd.run(kind: .albums, ids: albums, storefront: sf,
-                                                                 force: force, sender: sender, sleep: sleep)
+            let data = Self.addData(storefront: sf, items: items)
+            if authFailure != nil {
+                // Keep the per-id report: some ids may already have been added before the token failed.
+                return .failure(id: request.id, Self.notAuthorizedBody(), data: data)
             }
-            return .success(id: request.id, data: Self.addData(storefront: sf, items: items))
+            return .success(id: request.id, data: data)
         } catch {
             return map(error, request)
         }
@@ -139,6 +170,7 @@ final class CLIAppleMusicService {
 
     func has(_ request: CLIRequest) async -> CLIResponse {
         if let g = gate(request) { return g }
+        if let v = validate(request) { return v }
         let (songs, albums) = ids(request)
         guard !songs.isEmpty || !albums.isEmpty else {
             return .failure(id: request.id, CLIErrorBody(.badRequest, "no valid ids"))
@@ -175,10 +207,14 @@ final class CLIAppleMusicService {
 
     // MARK: search
 
+    static let maxSearchTermLength = 200
+
     func search(_ request: CLIRequest) async -> CLIResponse {
         if let g = gate(request) { return g }
-        guard let term = request.string("term"), !term.trimmingCharacters(in: .whitespaces).isEmpty else {
-            return .failure(id: request.id, CLIErrorBody(.badRequest, "empty search term"))
+        if let v = validate(request) { return v }
+        guard let term = request.string("term"), !term.trimmingCharacters(in: .whitespaces).isEmpty,
+              term.count <= Self.maxSearchTermLength else {
+            return .failure(id: request.id, CLIErrorBody(.badRequest, "empty or over-long search term"))
         }
         let limit = min(max(request.int("limit") ?? 10, 1), 25)
         do {
