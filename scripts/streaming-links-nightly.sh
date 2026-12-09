@@ -195,7 +195,18 @@ for rel in "${CHANGED[@]}"; do "$GIT" add "$rel"; done
 # GitHub BEFORE S3 (audit trail is load-bearing).
 if [ -n "$("$GIT" rev-list origin/main..HEAD 2>/dev/null)" ]; then
   log "pushing audit trail before publish"
-  "$GIT" push origin main
+  # The run takes hours; main often moves meanwhile (a merge, another nightly). Rebase our one
+  # commit onto it and retry instead of dying with a non-fast-forward after all the lookups.
+  pushed=0
+  for attempt in 1 2 3; do
+    if "$GIT" push origin main; then pushed=1; break; fi
+    log "push rejected (attempt $attempt) — rebasing onto origin/main"
+    if ! "$GIT" pull --rebase origin main; then
+      "$GIT" rebase --abort 2>/dev/null || true
+      log "✗ rebase conflict — not publishing"; exit 1
+    fi
+  done
+  [ "$pushed" = 1 ] || { log "✗ push failed after retries — not publishing"; exit 1; }
 fi
 
 acct="$(aws sts get-caller-identity --profile "$PROFILE" --query Account --output text)"
