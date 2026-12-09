@@ -7,7 +7,7 @@
 #   CONFIG_ONLY=1 PDJ_ENDPOINTS_ENV=green scripts/deploy.sh prod   # flip the backend ONLY
 #
 # REMOTE ENDPOINT CONFIG (docs/design/remote-endpoints.md): every deploy also publishes
-# config/endpoints.${PDJ_ENDPOINTS_ENV:-blue}.json to s3://<bucket>/config/endpoints.json
+# config/endpoints.${PDJ_ENDPOINTS_ENV:-${POCKETDJ_ENV:-blue}}.json to s3://<bucket>/config/endpoints.json
 # (short TTL) — on prod that is https://app.pocket-dj.com/config/endpoints.json, the stable
 # URL every native client fetches at launch. It is validated with the clients' own rules
 # first (scripts/validate-endpoints.ts); a doc the clients would reject is never published.
@@ -38,10 +38,10 @@ cd "$ROOT"
 
 # Which backend the clients should use (blue = 011183829623, green = 623170744161). The
 # committed config/endpoints.<env>.json is the source of truth; default blue.
-ENDPOINTS_ENV="${PDJ_ENDPOINTS_ENV:-blue}"
+ENDPOINTS_ENV="${PDJ_ENDPOINTS_ENV:-${POCKETDJ_ENV:-blue}}"  # nightly launchd sets POCKETDJ_ENV=green
 ENDPOINTS_FILE="config/endpoints.${ENDPOINTS_ENV}.json"
 [ -f "$ENDPOINTS_FILE" ] || { echo "✗ no $ENDPOINTS_FILE (PDJ_ENDPOINTS_ENV=$ENDPOINTS_ENV)"; exit 1; }
-echo "▶ Validating $ENDPOINTS_FILE…"
+echo "▶ Validating ${ENDPOINTS_FILE}…"
 npx --yes tsx scripts/validate-endpoints.ts "$ENDPOINTS_FILE"
 
 # Clients revalidate after 5 min at most (browser/URLSession/OkHttp honor max-age); the
