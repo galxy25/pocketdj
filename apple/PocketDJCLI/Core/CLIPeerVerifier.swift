@@ -5,7 +5,7 @@ import Foundation
 // ============================================================================
 //
 // The socket is the ONLY door, so every accepted connection is verified BEFORE a byte is read
-// (and the tool verifies the agent BEFORE it sends a byte — the same machinery, mirrored):
+// (the tool also vets the agent before it sends a byte, but only by PATH — see `CLIAgentTrust`):
 //   1. getpeereid uid == our uid.
 //   2. The peer's audit token (LOCAL_PEERTOKEN) → SecCode.
 //   3. SecCodeCheckValidity against OUR OWN designated requirement with the identifier swapped to
@@ -97,6 +97,40 @@ enum CLIPeerRequirement {
     }
 }
 
+/// The tool's check on whatever is listening, BEFORE it sends a byte.
+///
+/// This cannot be a code-signature check. Verified on a signed, sandboxed spike (docs/design/pocketdj-cli.md
+/// U3): inside the App Sandbox `LOCAL_PEERTOKEN`, `LOCAL_PEERPID` and `proc_pidpath` all work, but
+/// `SecCodeCopyGuestWithAttributes` (by audit token or by pid) is refused with OSStatus 100001 — so a
+/// signature check from the tool would reject the real app and brick every command. What the sandbox
+/// does allow is the peer's identity by uid and executable PATH, so that is what is enforced:
+///   * same uid as the tool;
+///   * the listener's executable is THIS tool's enclosing `<app>/Contents/MacOS/PocketDJ`, or any
+///     `…/Contents/MacOS/PocketDJ` that is NOT owned by the user (a root-owned install, e.g. /Applications),
+///     because a same-user impostor cannot plant a binary at such a path.
+/// It stops the realistic accident (some other program holding the socket) and raises the bar for an
+/// impostor, but a determined same-user process can still bind-fork-exec the genuine binary: treat the
+/// reply channel as exactly as trustworthy as the group container is protected.
+struct CLIAgentTrust: Equatable {
+    var ownUID: UInt32
+    /// Canonical path of the app the tool is embedded in (nil when the tool lives elsewhere).
+    var enclosingAppExecutable: String?
+    static let executableSuffix = "/Contents/MacOS/PocketDJ"
+
+    /// `fileOwnerUID(path)`: the owning uid of the executable, nil when unknown.
+    func evaluate(peerUID: UInt32, peerExecutable: String?, fileOwnerUID: (String) -> UInt32?) -> CLIPeerDecision {
+        guard peerUID == ownUID else { return .deny("listener runs as a different user") }
+        guard let path = peerExecutable, !path.isEmpty else { return .deny("could not determine the listener's executable") }
+        if let own = enclosingAppExecutable, path == own { return .allow }
+        guard path.hasSuffix(Self.executableSuffix) else {
+            return .deny("listener is not a PocketDJ app (\((path as NSString).lastPathComponent))")
+        }
+        guard let owner = fileOwnerUID(path) else { return .deny("could not inspect the listener's executable") }
+        // Not user-owned (and not us) => the same-user attacker could not have put it there.
+        return owner != ownUID ? .allow : .deny("listener is a user-writable PocketDJ copy that is not this tool's app")
+    }
+}
+
 #if os(macOS)
 import Security
 
@@ -116,13 +150,6 @@ struct CLIPeerVerifier {
         make(peerIdentifier: "com.levi.pocketdj.cli", ownFallbackIdentifier: "com.levi.pocketdj",
              ownBundlePath: Bundle.main.bundleURL.resolvingSymlinksInPath().path,
              unsignedSiblingPath: "/Contents/Helpers/pocketdj")
-    }
-
-    /// The tool's verifier for the agent: only `com.levi.pocketdj` signed by the tool's own team.
-    /// `appBundlePath` is the app the tool is embedded in (nil when the tool was copied elsewhere).
-    static func forTool(appBundlePath: String?) -> CLIPeerVerifier {
-        make(peerIdentifier: "com.levi.pocketdj", ownFallbackIdentifier: "com.levi.pocketdj.cli",
-             ownBundlePath: appBundlePath, unsignedSiblingPath: "")   // a bundle's SecCode path is the .app itself
     }
 
     /// Builds a verifier from the running process's own signature: the peer must carry
@@ -218,6 +245,36 @@ struct CLIPeerVerifier {
         }
         return .success(CLIPeerIdentity(uid: uid, signingIdentifier: ident, teamID: team,
                                         satisfiesRequirement: satisfies, executablePath: path))
+    }
+}
+extension CLIAgentTrust {
+    /// Reads the listener's identity from the connected fd and applies `evaluate`.
+    func verify(fd: Int32) -> CLIPeerDecision {
+        var uid: uid_t = 0, gid: gid_t = 0
+        guard getpeereid(fd, &uid, &gid) == 0 else { return .deny("could not identify the listener (getpeereid \(errno))") }
+        var pid: pid_t = 0
+        var len = socklen_t(MemoryLayout<pid_t>.size)
+        guard getsockopt(fd, 0, 0x002 /* LOCAL_PEERPID */, &pid, &len) == 0, pid > 0 else {
+            return .deny("could not identify the listener (LOCAL_PEERPID \(errno))")
+        }
+        return evaluate(peerUID: uid, peerExecutable: Self.executablePath(pid: pid), fileOwnerUID: Self.owner)
+    }
+
+    static func executablePath(pid: pid_t) -> String? {
+        var buf = [CChar](repeating: 0, count: 4096)
+        guard proc_pidpath(pid, &buf, UInt32(buf.count)) > 0 else { return nil }
+        return canonical(String(cString: buf))
+    }
+
+    /// `realpath`, NOT `URL.resolvingSymlinksInPath` (which strips `/private` and so disagrees with `proc_pidpath`).
+    static func canonical(_ path: String) -> String? {
+        var out = [CChar](repeating: 0, count: Int(PATH_MAX))
+        return realpath(path, &out) != nil ? String(cString: out) : nil
+    }
+
+    private static func owner(of path: String) -> UInt32? {
+        var st = stat()
+        return stat(path, &st) == 0 ? UInt32(st.st_uid) : nil
     }
 }
 #endif

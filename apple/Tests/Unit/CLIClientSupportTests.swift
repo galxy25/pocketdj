@@ -84,4 +84,34 @@ final class CLIClientSupportTests: XCTestCase {
         XCTAssertFalse(CLILaunchPolicy.shouldOpenApp(runningInstances: 1), "a reopen would bounce a headless agent")
         XCTAssertFalse(CLILaunchPolicy.shouldOpenApp(runningInstances: 2))
     }
+
+    #if os(macOS)
+    /// `proc_pidpath` returns `/private/tmp/...` while `URL.resolvingSymlinksInPath` returns `/tmp/...`;
+    /// the trust check compares canonical `realpath`s so a legitimate app under /tmp is not refused.
+    func testCanonicalPathAgreesWithTheKernelsView() throws {
+        let me = try XCTUnwrap(CLIAgentTrust.executablePath(pid: getpid()))
+        XCTAssertEqual(CLIAgentTrust.canonical(me), me, "idempotent")
+        XCTAssertEqual(CLIAgentTrust.canonical("/tmp"), "/private/tmp")
+        XCTAssertNil(CLIAgentTrust.canonical("/definitely/not/here"))
+    }
+
+    /// A real socket pair: the listener is THIS test process, which is not a PocketDJ.app main
+    /// executable, so the tool must refuse it (and must read uid + pid + path from the fd to say so).
+    func testVerifyReadsTheRealPeerAndRefusesANonPocketDJListener() throws {
+        var fds: [Int32] = [0, 0]
+        XCTAssertEqual(socketpair(AF_UNIX, SOCK_STREAM, 0, &fds), 0)
+        defer { close(fds[0]); close(fds[1]) }
+        let t = CLIAgentTrust(ownUID: getuid(), enclosingAppExecutable: "/Applications/PocketDJ.app/Contents/MacOS/PocketDJ")
+        guard case .deny(let why) = t.verify(fd: fds[0]) else { return XCTFail("expected deny") }
+        XCTAssertFalse(why.contains("getpeereid"), "uid is readable; the path check is what refused: \(why)")
+        // Same process => same uid, and trusting this process's own path makes the identical fd pass.
+        let me = try XCTUnwrap(CLIAgentTrust.executablePath(pid: getpid()))
+        let self_ = CLIAgentTrust(ownUID: getuid(), enclosingAppExecutable: me)
+        // socketpair peers have no LOCAL_PEERPID on some systems; only assert when it is available.
+        var pid: pid_t = 0; var len = socklen_t(4)
+        if getsockopt(fds[0], 0, 0x002, &pid, &len) == 0, pid == getpid() {
+            XCTAssertEqual(self_.verify(fd: fds[0]), .allow)
+        }
+    }
+    #endif
 }

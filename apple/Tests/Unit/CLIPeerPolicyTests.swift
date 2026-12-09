@@ -107,31 +107,39 @@ final class CLIPeerPolicyTests: XCTestCase {
         XCTAssertNil(CLIPeerRequirement.derive(ownDR: "", ownID: "a", cliID: "b"))
     }
 
-    // MARK: the tool vets the agent (mirror direction)
+    // MARK: the tool vets the agent (path-based: a sandboxed tool cannot read the agent's signature)
 
-    func testToolPolicyAcceptsOnlyTheSignedAppFromOurTeam() {
-        let p = CLIPeerPolicy(ownUID: 501, ownTeamID: team, expectedIdentifier: "com.levi.pocketdj",
-                              ownBundlePath: bundle, allowUnsignedSibling: false, unsignedSiblingPath: "")
-        func app(id: String? = "com.levi.pocketdj", team t: String? = "EC27UF79GL", ok: Bool = true, uid: UInt32 = 501) -> CLIPeerIdentity {
-            CLIPeerIdentity(uid: uid, signingIdentifier: id, teamID: t, satisfiesRequirement: ok, executablePath: bundle)
-        }
-        XCTAssertEqual(p.evaluate(app()), .allow)
-        XCTAssertTrue(p.evaluate(app(id: "com.levi.pocketdj.cli")) != .allow, "the tool is not the agent")
-        XCTAssertTrue(p.evaluate(app(id: "com.evil.impostor")) != .allow)
-        XCTAssertTrue(p.evaluate(app(team: "ZZZZZZZZZZ")) != .allow)
-        XCTAssertTrue(p.evaluate(app(ok: false)) != .allow)
-        XCTAssertTrue(p.evaluate(app(uid: 0)) != .allow)
+    private let appExe = "/Applications/PocketDJ.app/Contents/MacOS/PocketDJ"
+
+    private func trust(_ own: String? = "/Applications/PocketDJ.app/Contents/MacOS/PocketDJ") -> CLIAgentTrust {
+        CLIAgentTrust(ownUID: 501, enclosingAppExecutable: own)
     }
 
-    func testToolDebugFallbackTrustsOnlyTheEnclosingApp() {
-        let p = CLIPeerPolicy(ownUID: 501, ownTeamID: nil, expectedIdentifier: "com.levi.pocketdj",
-                              ownBundlePath: bundle, allowUnsignedSibling: true, unsignedSiblingPath: "")
-        func at(_ path: String?) -> CLIPeerIdentity {
-            CLIPeerIdentity(uid: 501, signingIdentifier: nil, teamID: nil, satisfiesRequirement: false, executablePath: path)
-        }
-        XCTAssertEqual(p.evaluate(at(bundle)), .allow)
-        XCTAssertTrue(p.evaluate(at("/tmp/impostor")) != .allow)
-        XCTAssertTrue(p.evaluate(at(nil)) != .allow)
+    func testAgentTrustAcceptsTheEnclosingAppAndRootOwnedCopies() {
+        let t = trust()
+        XCTAssertEqual(t.evaluate(peerUID: 501, peerExecutable: appExe, fileOwnerUID: { _ in 501 }), .allow,
+                       "this tool's own app, even when user-owned (dev builds)")
+        XCTAssertEqual(t.evaluate(peerUID: 501, peerExecutable: "/Volumes/X/PocketDJ.app/Contents/MacOS/PocketDJ",
+                                  fileOwnerUID: { _ in 0 }), .allow, "a root-owned install elsewhere")
+    }
+
+    func testAgentTrustRefusesImpostors() {
+        let t = trust()
+        let userOwned: (String) -> UInt32? = { _ in 501 }
+        XCTAssertTrue(t.evaluate(peerUID: 0, peerExecutable: appExe, fileOwnerUID: userOwned) != .allow, "uid")
+        XCTAssertTrue(t.evaluate(peerUID: 501, peerExecutable: nil, fileOwnerUID: userOwned) != .allow)
+        XCTAssertTrue(t.evaluate(peerUID: 501, peerExecutable: "", fileOwnerUID: userOwned) != .allow)
+        // Some other program holding the socket.
+        XCTAssertTrue(t.evaluate(peerUID: 501, peerExecutable: "/usr/bin/python3", fileOwnerUID: { _ in 0 }) != .allow)
+        // An impostor dressed up with the right NAME in a user-writable place.
+        XCTAssertTrue(t.evaluate(peerUID: 501, peerExecutable: "/tmp/PocketDJ.app/Contents/MacOS/PocketDJ",
+                                 fileOwnerUID: userOwned) != .allow)
+        // Unknown owner: fail closed.
+        XCTAssertTrue(t.evaluate(peerUID: 501, peerExecutable: "/tmp/PocketDJ.app/Contents/MacOS/PocketDJ",
+                                 fileOwnerUID: { _ in nil }) != .allow)
+        // A tool that is not inside any app trusts no user-owned copy at all.
+        XCTAssertTrue(trust(nil).evaluate(peerUID: 501, peerExecutable: appExe, fileOwnerUID: userOwned) != .allow)
+        XCTAssertEqual(trust(nil).evaluate(peerUID: 501, peerExecutable: appExe, fileOwnerUID: { _ in 0 }), .allow)
     }
 
     // MARK: exec race (LOCAL_PEERTOKEN names whoever holds the pid NOW)

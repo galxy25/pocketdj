@@ -71,9 +71,12 @@ let socketURL = CLIChannelPaths.socket(in: groupDir)
 if let problem = CLIChannelPaths.socketPathProblem(socketURL) {
     fail(.internalError, problem, command: commandID, json: inv.json)
 }
-let appBundle = AgentLauncher.appURL()?.resolvingSymlinksInPath().path
-let verifier = CLIPeerVerifier.forTool(appBundlePath: appBundle)
-let client = AgentClient(socketPath: socketURL.path, verifier: { verifier.verify(fd: $0) })
+// The tool cannot check the agent's code signature from inside the sandbox (docs U3), so it checks
+// uid + executable path (CLIAgentTrust). Only an app that CONTAINS this tool is "ours".
+let enclosingExecutable = AgentLauncher.enclosingApp()
+    .flatMap { CLIAgentTrust.canonical($0.path + CLIAgentTrust.executableSuffix) }
+let trust = CLIAgentTrust(ownUID: getuid(), enclosingAppExecutable: enclosingExecutable)
+let client = AgentClient(socketPath: socketURL.path, verifier: { trust.verify(fd: $0) })
 
 func finish(_ error: CLIErrorBody) -> Never {
     let r = type.whenUnreachable(error, cli: cli) ?? .failure(id: "local", error)

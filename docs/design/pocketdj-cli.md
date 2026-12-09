@@ -97,13 +97,18 @@ argument itself** (storefront `^[a-z]{2}$`, id cap 2000 across both kinds, id sh
 on the tool having done so; (3) every command added later must do the same. A strong per-message identity would need
 XPC, where the audit token is bound to each message — out of scope for v1.
 
-**The tool verifies the agent too.** Before it sends a byte the tool applies the mirror check to whatever is
-listening: identifier `com.levi.pocketdj`, team equal to the tool's own, requirement = the tool's own DR with the
-identifier swapped (`CLIPeerVerifier.forTool`). Otherwise a process that took `agent.lock` and bound the socket while
-PocketDJ was not running would receive every id and search term and could forge any reply (`library.add` outcomes,
-`status`). A failure exits **5** with code `agent_untrusted`. Fail-closed in release; the DEBUG fallback for unsigned
-builds trusts only the enclosing `.app`. **Unverified on a signed archive** (see section 9, U3): if the sandboxed
-tool cannot look up the app's code, every command would exit 5 — this is the first thing to check on a TestFlight build.
+**The tool checks the agent too — by path, not by signature.** Before it sends a byte the tool reads the listener's
+uid (`getpeereid`) and executable path (`LOCAL_PEERPID` + `proc_pidpath`, canonicalised with `realpath`) and refuses
+(exit **5**, code `agent_untrusted`) unless the listener runs as the same user **and** is this tool's own enclosing
+`<app>/Contents/MacOS/PocketDJ`, or any `…/Contents/MacOS/PocketDJ` that is *not owned by the user* (a root-owned
+install; a same-user process cannot plant a binary there). This stops the realistic accident — some other program
+holding `agent.sock` while PocketDJ is not running — and raises the bar for an impostor. It is **not** the
+code-signature check the review asked for, because that check is impossible from the sandbox: on a signed, sandboxed
+spike `SecCodeCopyGuestWithAttributes` (by audit token *and* by pid) is refused with OSStatus 100001 inside the tool
+(`LOCAL_PEERTOKEN`, `LOCAL_PEERPID` and `proc_pidpath` all work), so a signature check there rejects the genuine app
+and every command exits 5. A determined same-user process can still bind the socket, fork, and exec the genuine
+binary, so **a reply is only as trustworthy as the group container's protection** (0700, owned by the user). A strong
+guarantee would need XPC with an audit-token-bound mach service, not a Unix socket.
 
 **Enablement.** The listener and the headless path are **off** until Settings turns on *Allow command-line
 control* (Install does this). The app writes `<group>/enabled.json`; the CLI reads it first and exits **5** with a
@@ -301,7 +306,7 @@ profile. `codesign --verify --deep --strict` passed on the bundle. This is **not
 |---|---|---|
 | U1 | Bare sandboxed tool reaching the team-prefixed group container; bind/connect without `network.server` | **Verified on the spike.** The sandboxed tool ran with no profile, read `enabled.json`, wrote `headless-request`, and connected to the socket; the sandboxed app bound `agent.sock` in the container with only `network.client` + the group. The group container is created by `containermanagerd` on first use. Fallback (main-binary personality) not needed. |
 | U2 | Sandboxed tool launching the app via `NSWorkspace.openApplication` | **Verified on the spike** (`pocketdj status` cold-started the sandboxed app headless and answered in ~1.7 s). A real bug was found and fixed here: the completion handler is delivered on the main queue, so the tool must spin its run loop (a semaphore wait starved it); a missing callback is now non-fatal because the caller polls the socket. |
-| U3 | `SecCodeCopyGuestWithAttributes` on a peer from inside the sandbox | **Partly verified.** The sandboxed app identified and accepted the bundled, team-signed, sandboxed tool through the full path (audit token → guest → derived DR → team). For *other* peers the sandboxed app's guest lookup fails with `EPERM` (OSStatus 100001): an ad-hoc unsandboxed copy, a copy signed with another identifier, and even a validly signed copy of the tool **moved outside the bundle** were all refused (`could not identify the peer (guest 100001)`). That is fail-closed and stricter than the policy alone; the supported path (the bundled tool, or the symlink to it, whose process path is inside the bundle) works. The `LOCAL_PEERPID` fallback was not built because it would hit the same sandbox rule. Consequence: **do not copy the binary out of the app** — install the symlink. |
+| U3 | `SecCodeCopyGuestWithAttributes` on a peer from inside the sandbox | **Re-verified in the other direction (fixer pass): the sandboxed TOOL cannot look up the app's code at all** — guest lookup by audit token and by pid both fail with 100001, while `LOCAL_PEERTOKEN`/`LOCAL_PEERPID`/`proc_pidpath` work (so the tool vets the agent by uid + path only; see section 3). **Partly verified (agent → tool).** The sandboxed app identified and accepted the bundled, team-signed, sandboxed tool through the full path (audit token → guest → derived DR → team). For *other* peers the sandboxed app's guest lookup fails with `EPERM` (OSStatus 100001): an ad-hoc unsandboxed copy, a copy signed with another identifier, and even a validly signed copy of the tool **moved outside the bundle** were all refused (`could not identify the peer (guest 100001)`). That is fail-closed and stricter than the policy alone; the supported path (the bundled tool, or the symlink to it, whose process path is inside the bundle) works. The `LOCAL_PEERPID` fallback was not built because it would hit the same sandbox rule. Consequence: **do not copy the binary out of the app** — install the symlink. |
 | U4 | `MusicDataRequest` in a scene-less accessory process | **Partly verified.** `MusicAuthorization.currentStatus` and the rip-server health call work in the headless accessory process (`status` returned `notDetermined`, rip server healthy). A real `MusicDataRequest` needs an authorized account in a GUI session and was **not** exercised. Switch: `CLIAgentBootstrap.headlessSupported = false`. |
 | U5 | Batch membership via `GET /v1/catalog/{sf}/songs?ids=…&include=library` | **Unverified against a real account.** Both documented fallbacks are implemented and unit-tested: `include=library` rejected (400) → plain lookup + per-id `GET …/songs/{id}/library` (a 404 there means "not in library" — the id is known to exist; 5xx/429 stay unknown); membership indeterminate → `inLibrary: null` and POST anyway. |
 | U6 | `--from-file PATH` from a sandboxed tool | Handled: EPERM/EACCES → exit 2 with the stdin hint. (Not exercised under the sandbox.) |

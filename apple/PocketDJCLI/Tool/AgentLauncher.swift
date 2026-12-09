@@ -7,9 +7,9 @@ import Foundation
 /// travels as a FRESH `headless-request` file in the shared group container; the app consumes it
 /// atomically at startup (see CLIAgentBootstrap). Launch is hidden and non-activating.
 enum AgentLauncher {
-    /// `<app>/Contents/Helpers/pocketdj` → `<app>`. Falls back to the bundle id lookup when the tool
-    /// was copied somewhere else.
-    static func appURL() -> URL? {
+    /// The app this tool is embedded in (`<app>/Contents/Helpers/pocketdj` → `<app>`), or nil —
+    /// never the bundle-id fallback (it is the trust anchor for `CLIAgentTrust`).
+    static func enclosingApp() -> URL? {
         if let exe = realExecutablePath() {
             let u = URL(fileURLWithPath: exe)
             if u.deletingLastPathComponent().lastPathComponent == "Helpers",
@@ -17,7 +17,13 @@ enum AgentLauncher {
                 return u.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             }
         }
-        return NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.levi.pocketdj")
+        return nil
+    }
+
+    /// Where to launch from: the enclosing app, else whatever LaunchServices knows for the bundle id
+    /// (a tool copied elsewhere).
+    static func appURL() -> URL? {
+        enclosingApp() ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.levi.pocketdj")
     }
 
     static func realExecutablePath() -> String? {
