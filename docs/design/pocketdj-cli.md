@@ -318,13 +318,25 @@ unsigned-Debug end-to-end (real `pocketdj` binary ↔ real headless app: `versio
 idle exit after 90 s, cold start from the request file, `access_disabled` exit 5); and the signed sandboxed spike
 above.
 
-**Release gate (U7b), status.** The spec required running the archive step of `testflight-macos.sh` and an
-`-exportArchive` with `destination: export` (no upload) before merge, then `codesign --verify --deep --strict` and
-`codesign -d --entitlements -` on the exported tool. See the "U7b result" note at the end of this section for what was
-actually run.
+**U7b result (release gate, run 2026-12-08, no upload).** The exact `testflight-macos.sh` archive (Release,
+`generic/platform=macOS`, `-allowProvisioningUpdates` with the ASC key, automatic signing — no project change was
+needed) **succeeded**, then `-exportArchive` with `method: app-store-connect, destination: export` produced
+`PocketDJ.pkg`. On the expanded pkg: `codesign --verify --deep --strict` on `PocketDJ.app` → *valid on disk, satisfies
+its Designated Requirement*; the embedded `Contents/Helpers/pocketdj` is signed `Identifier=com.levi.pocketdj.cli`,
+`TeamIdentifier=EC27UF79GL`, hardened runtime, and **kept `app-sandbox` + `application-groups =
+[EC27UF79GL.com.levi.pocketdj.cli]`**; both designated requirements are `anchor apple generic … certificate leaf[subject.CN]
+= "Apple Distribution: Levi Schoen (EC27UF79GL)"`, so the agent's derived tool requirement matches a distribution
+re-sign. `xcrun altool --validate-app` (validation only, nothing uploaded) → **VERIFY SUCCEEDED with no errors** — no
+ITMS rejection of the nested sandboxed tool. Still not exercised: an actual upload, and running the distribution-signed
+tool against the distribution-signed app (the spike used development signing).
 
-**Still unverified:** a TestFlight/App Store archive and its export re-signing (entitlement survival on the nested
-tool, ITMS validation); real Apple Music requests (`library add|has`, `search`) — they need an authorized,
+Fixer-pass spike (development-signed, sandboxed tool + app, as above): cold start from the tool (`status` →
+headless agent answers, tool verifies it by path, agent verifies the tool by signature); the tool's SecCode lookup of
+the app is refused (100001, see U3) which is why the tool-side check is path-based; a Python process squatting on
+`agent.sock` received **0 bytes** and the tool exited **5** `agent_untrusted`.
+
+**Still unverified:** an actual TestFlight upload and the distribution-signed tool ↔ app round trip (archive, export and
+App Store Connect validation are done — U7b); real Apple Music requests (`library add|has`, `search`) — they need an authorized,
 subscribed account in a GUI session; headless MusicKit with a real grant (U4); the full-app (non-headless) agent under
 the sandbox; the open-panel install flow and security-scoped bookmark (UI); the headless → full-app hand-over when the
 user opens the app (not exercised, to avoid launching the full app on a live Mac); `--from-file` EPERM under the sandbox.
