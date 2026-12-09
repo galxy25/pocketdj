@@ -10,7 +10,8 @@ import AppIntents
 ///   • durable rips          → public S3 rips bucket (see Config.ripsBase)
 /// User collections (pockets / playlists / setlists) are the only client-side
 /// state and live locally on-device.
-@main
+/// NOT `@main` — `PocketDJMain` is the entry point (it can divert a CLI-requested launch to the
+/// window-less agent on macOS, then falls through to `PocketDJApp.main()`).
 struct PocketDJApp: App {
     @State private var app: AppModel
     /// A collection file (.pdjcollection or a legacy .zip export) tapped in Files/iMessage,
@@ -502,6 +503,18 @@ struct PocketDJApp: App {
             sharedDefaults.set(false, forKey: "nowPlayingShowPlayed")
         }
         let settings = SettingsStore(defaults: sharedDefaults)
+        #if os(macOS)
+        // pocketdj command-line agent: publish enabled.json and (when allowed) open the socket, so
+        // the CLI works against the full app too. Skipped for fixture/UI-test launches.
+        if ProcessInfo.processInfo.environment["PDJ_USE_FIXTURE"] == nil {
+            CLIAgentBootstrap.ripConfig = { [weak settings] in
+                guard let settings, !settings.ripServerURL.isEmpty else { return nil }
+                return .init(url: settings.ripServerURL, token: settings.ripToken)
+            }
+            CLIAgentBootstrap.startForFullApp(enabled: settings.cliAccessEnabled)
+            settings.onCLIAccessChange = { CLIAgentBootstrap.setEnabled($0) }
+        }
+        #endif
         // ── Zero-to-hero onboarding (first install / reinstall) ── decided ONCE,
         // HERE, before any store can persist: the decision reads the settings blob's
         // pre-construction presence (existing users updating in never see the flow).
@@ -2352,6 +2365,9 @@ struct PocketDJApp: App {
                 // here; route it to the owning provider.
                 .diagKeyImportAlerts(origin: .openedFile)
                 .onOpenURL { url in
+                    // `pocketdj://agent` is only a wake-up poke for the command-line agent; the
+                    // launch already did the work. It must never reach OAuth/collection routing.
+                    if url.scheme == "pocketdj", url.host == "agent" { return }
                     // A diag-writer key file (.pdjdiagkey from scripts/green/export-diag-key.sh)
                     // opened from Finder/Files — independent of onboarding (it touches only the
                     // Keychain + the "diag-key" credsync doc).
