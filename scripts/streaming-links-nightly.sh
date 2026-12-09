@@ -120,10 +120,15 @@ if [ -n "$CLONE_DIR" ] && [ "${POCKETDJ_NIGHTLY_IN_CLONE:-0}" != "1" ]; then
     "$GIT" -C "$CLONE_DIR" reset --hard origin/main >>"$LOG" 2>&1
     # The resolver needs Playwright + Chromium; the clone has no node_modules. `npm ci` here keeps
     # the clone self-contained (Chromium is cached under ~/Library/Caches/ms-playwright).
-    if [ ! -d "$CLONE_DIR/node_modules/playwright" ]; then
+    # Re-install when the lockfile changed (a playwright bump needs its matching browser build).
+    LOCK_SUM="$(shasum "$CLONE_DIR/package-lock.json" 2>/dev/null | cut -d' ' -f1)"
+    if [ ! -d "$CLONE_DIR/node_modules/playwright" ] || [ "$LOCK_SUM" != "$(cat "$CLONE_DIR/node_modules/.pdj-lock-sum" 2>/dev/null)" ]; then
       log "installing node deps in clone (playwright)…"
-      ( cd "$CLONE_DIR" && npm ci >>"$LOG" 2>&1 ) || log "⚠ npm ci failed — resolve stage may fail"
+      ( cd "$CLONE_DIR" && npm ci >>"$LOG" 2>&1 && echo "$LOCK_SUM" > node_modules/.pdj-lock-sum ) || log "⚠ npm ci failed — resolve stage may fail"
     fi
+    # Idempotent (no download when present): 2026-12 the nightly died with "Executable doesn't exist"
+    # after playwright moved to a new chromium-headless-shell build that was never downloaded.
+    ( cd "$CLONE_DIR" && npx playwright install chromium-headless-shell >>"$LOG" 2>&1 ) || log "⚠ playwright browser install failed — resolve stage may fail"
     export POCKETDJ_NIGHTLY_IN_CLONE=1 POCKETDJ_NIGHTLY_REPO="$CLONE_DIR"
     log "re-exec from sync clone $CLONE_DIR"
     exec /bin/bash "$CLONE_DIR/scripts/streaming-links-nightly.sh" "$@"
