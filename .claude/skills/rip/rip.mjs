@@ -272,15 +272,39 @@ const newestFileSince = (dir, sinceMs) => {
 // keep a PLAYABLE uploaded/matched copy right beside the dead subscription row.
 const PLAYABLE_CLAUSE = 'kind is not "" and cloud status is not no longer available';
 
+// Duplicate rows are only swapped in when they are the SAME EDITION: their duration must be
+// within EDITION_TOL_S of the flagged row's. 2026-12-09: Kendrick "Alright" (To Pimp a Butterfly,
+// 219 s) carries a stale "no longer available" flag but still plays; the duplicate lookup
+// raised -1728, the caller fell through to the substring search, and "name contains Alright"
+// captured a 75 s DJ-mix remix under the album track's id. A flagged row with a real asset
+// (kind not empty) is now played as-is when no same-edition duplicate exists, and the search
+// fallback prefers an exact title and the length closest to the expected one.
+const EDITION_TOL_S = 4;
 function playByPersistentID(pid) {
   const s = `tell application "Music"
   set t to first track of library playlist 1 whose persistent ID is ${JSON.stringify(pid)}
-  if ((kind of t) is "") or ((cloud status of t) is no longer available) then
+  set d0 to (duration of t)
+  set k0 to (kind of t)
+  if (k0 is "") or ((cloud status of t) is no longer available) then
     set nm to name of t
     set ar to artist of t
-    set alt to (every track of library playlist 1 whose name is nm and artist is ar and ${PLAYABLE_CLAUSE})
-    if (count of alt) is 0 then return "UNPLAYABLE"
-    set t to item 1 of alt
+    set picked to missing value
+    try
+      repeat with a in (every track of library playlist 1 whose name is nm and artist is ar)
+        if (kind of a) is not "" and ((cloud status of a) is not no longer available) then
+          set da to (duration of a)
+          if (da - d0) < ${EDITION_TOL_S} and (d0 - da) < ${EDITION_TOL_S} then
+            set picked to contents of a
+            exit repeat
+          end if
+        end if
+      end repeat
+    end try
+    if picked is not missing value then
+      set t to picked
+    else if k0 is "" then
+      return "UNPLAYABLE"
+    end if
   end if
   set dur to (duration of t)
   play t
@@ -288,15 +312,31 @@ function playByPersistentID(pid) {
 end tell`;
   const r = osa(s, 30000);
   if (r.ok && r.out === 'UNPLAYABLE') {
-    return { ok: false, durationSec: 0, err: 'library row has no playable asset (empty kind) and no playable duplicate' };
+    return { ok: false, durationSec: 0, err: 'library row has no playable asset (empty kind) and no playable same-edition duplicate' };
   }
   return { ok: r.ok, durationSec: parseFloat(r.out) || 0, err: r.err };
 }
-function searchAndPlay(artist, title) {
+// Live-search fallback: exact title first, then substring; among candidates pick the one whose
+// length is closest to the expected length (when known) so a remix/DJ-mix row that merely
+// CONTAINS the title is never preferred over the real edition.
+function searchAndPlay(artist, title, expectedSec = 0) {
   const s = `tell application "Music"
-  set matches to (every track of library playlist 1 whose name contains ${JSON.stringify(title)} and artist contains ${JSON.stringify(artist)} and ${PLAYABLE_CLAUSE})
+  set matches to (every track of library playlist 1 whose name is ${JSON.stringify(title)} and artist contains ${JSON.stringify(artist)} and ${PLAYABLE_CLAUSE})
+  if (count of matches) is 0 then set matches to (every track of library playlist 1 whose name contains ${JSON.stringify(title)} and artist contains ${JSON.stringify(artist)} and ${PLAYABLE_CLAUSE})
   if (count of matches) is 0 then return "NONE"
   set t to item 1 of matches
+  set want to ${Number(expectedSec) > 0 ? Number(expectedSec).toFixed(1) : '0'}
+  if want > 0 then
+    set best to 1.0E+9
+    repeat with a in matches
+      set dd to (duration of a) - want
+      if dd < 0 then set dd to -dd
+      if dd < best then
+        set best to dd
+        set t to contents of a
+      end if
+    end repeat
+  end if
   set dur to (duration of t)
   play t
   return dur as text
@@ -338,7 +378,7 @@ async function ripOne(p) {
     ? playByPersistentID(p.hit.persistentID)
     : { ok: false, durationSec: 0, err: 'not in static library export — trying live search' };
   if (!pr.ok || pr.durationSec === 0) {
-    const alt = searchAndPlay(p.artist, p.title); // fallback: drive search
+    const alt = searchAndPlay(p.artist, p.title, (p.hit?.lengthMs || 0) / 1000); // fallback: drive search, nearest length
     if (alt.ok && alt.durationSec > 0) pr = alt;
     else { AH.stop(); return { ...p, status: 'play-failed', err: pr.err || 'could not play (UI-automation fallback would need Accessibility — not attempted)' }; }
   }
