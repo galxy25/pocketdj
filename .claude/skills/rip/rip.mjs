@@ -286,8 +286,9 @@ const EDITION_TOL_S = 4;
 // so the row it names may be a different EDITION than the catalog song (3:58 compilation
 // "Borderline" for a 5:21 album song) while the right edition sits in the LIVE library. When the
 // expected length is known and the row is off by more than EDITION_TOL_S (or 2%), swap in a
-// playable live row by the same artist whose title equals or starts with the base title and
-// whose length is within that tolerance (nearest wins). No such row: play the named row as
+// playable live row by the same artist titled exactly the base title or the base title plus a
+// "(...)"/"[...]" version marker, whose length is within that tolerance (nearest wins; HLS rows
+// lose near-ties). Skipped for edition-required (explicit/clean) rips. No such row: play the named row as
 // before; the length guard then judges the capture.
 function editionTolS(expectedSec) { return Math.max(EDITION_TOL_S, expectedSec * 0.02); }
 function playByPersistentID(pid, expectedSec = 0, baseTitle = '') {
@@ -328,7 +329,7 @@ function playByPersistentID(pid, expectedSec = 0, baseTitle = '') {
       if bt is "" then set bt to name of t
       set best to ${tol.toFixed(1)}
       try
-        repeat with a in (every track of library playlist 1 whose artist is ar0 and (name is bt or name starts with (bt & " ")) and ${PLAYABLE_CLAUSE})
+        repeat with a in (every track of library playlist 1 whose artist is ar0 and (name is bt or name starts with (bt & " (") or name starts with (bt & " [")) and ${PLAYABLE_CLAUSE})
           set da to (duration of a) - want
           if da < 0 then set da to -da
           -- prefer a real file over an HLS stream row on a near-tie (HLS rows have no-op'd play before)
@@ -342,14 +343,19 @@ function playByPersistentID(pid, expectedSec = 0, baseTitle = '') {
     end if
   end if
   set dur to (duration of t)
+  set pidOut to (persistent ID of t)
   play t
-  return dur as text
+  return (dur as text) & "|" & pidOut
 end tell`;
   const r = osa(s, 30000);
   if (r.ok && r.out === 'UNPLAYABLE') {
     return { ok: false, durationSec: 0, err: 'library row has no playable asset (empty kind) and no playable same-edition duplicate' };
   }
-  return { ok: r.ok, durationSec: parseFloat(r.out) || 0, err: r.err };
+  const [durS, playedPid] = String(r.out || '').split('|');
+  if (r.ok && playedPid && playedPid !== pid) {
+    console.log(`  edition swap: ${pid} -> ${playedPid} (${parseFloat(durS).toFixed(1)}s, expected ${want.toFixed(1)}s)`);
+  }
+  return { ok: r.ok, durationSec: parseFloat(durS) || 0, err: r.err };
 }
 // Live-search fallback: exact title first, then substring; among candidates pick the one whose
 // length is closest to the expected length (when known) so a remix/DJ-mix row that merely
@@ -413,7 +419,9 @@ async function ripOne(p) {
   // 2) play — by Persistent ID when the track is in the static export, else (ad-hoc /
   // freshly-added, p.hit === null) straight to a live Music.app search.
   let pr = p.hit?.persistentID
-    ? playByPersistentID(p.hit.persistentID, p.expectedMs / 1000, baseTitleOf(p.title))
+    // Edition-required (explicit/clean variant) rips never take the live swap: it matches on
+    // artist/title/length only and could hand back the other explicitness twin.
+    ? playByPersistentID(p.hit.persistentID, REQUIRE_EXPL ? 0 : (p.expectedMs || 0) / 1000, baseTitleOf(p.title))
     : { ok: false, durationSec: 0, err: 'not in static library export — trying live search' };
   if (!pr.ok || pr.durationSec === 0) {
     const alt = searchAndPlay(p.artist, p.title, (p.expectedMs || p.hit?.lengthMs || 0) / 1000); // fallback: drive search, nearest length

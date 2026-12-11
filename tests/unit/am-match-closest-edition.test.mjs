@@ -56,6 +56,19 @@ describe('findInLibrary edition by expected length', () => {
     expect(findInLibrary(l5, 'Madonna', 'Borderline', { expectedMs: 320000 }).hit.persistentID).toBe('LEN');
   });
 
+  it('prefers a real file over an HLS stream row, HLS over a placeholder', () => {
+    const l7 = indexLibrary([
+      row('HLS', 'Quiet Storm', 468300, { kind: 'HLS media' }),
+      row('AAC', 'Quiet Storm', 468000),
+    ]);
+    expect(findInLibrary(l7, 'Madonna', 'Quiet Storm', { expectedMs: 468300 }).hit.persistentID).toBe('AAC');
+    const l8 = indexLibrary([
+      row('PH', 'Quiet Storm', 468300, { kind: undefined }),
+      row('HLS', 'Quiet Storm', 468000, { kind: 'HLS media' }),
+    ]);
+    expect(findInLibrary(l8, 'Madonna', 'Quiet Storm', { expectedMs: 468300 }).hit.persistentID).toBe('HLS');
+  });
+
   it('keeps library order on ties', () => {
     const l6 = indexLibrary([row('FIRST', 'Borderline', 300000), row('SECOND', 'Borderline', 300000)]);
     expect(findInLibrary(l6, 'Madonna', 'Borderline', { expectedMs: 300000 }).hit.persistentID).toBe('FIRST');

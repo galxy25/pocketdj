@@ -201,15 +201,17 @@ export function indexLibrary(entries) {
 // re-release, a DJ-mix segment. list[0] is whichever Library.xml happened to list first, so a
 // rip could capture a 3:58 compilation "Borderline" under a song whose catalog length is 5:21
 // (2026-12-11: 33 of the 45 Dec-2 re-rips were the wrong edition this way). Given the expected
-// length, pick the row whose Total Time is closest, preferring rows with a playable asset
-// (a Kind) over placeholders. Rows without a length never win over rows with one. Ties keep
+// length, pick the row whose Total Time is closest, preferring real files over HLS stream rows
+// and both over placeholders (no Kind). Rows without a length never win over rows with one. Ties keep
 // library order, so a single-row key or a no-length caller behaves exactly as before.
 export function closestEdition(list, expectedMs) {
   if (!list.length) return null;
   const withLen = list.filter((e) => e.lengthMs > 0);
   if (!withLen.length) return null;
-  const playable = withLen.filter((e) => e.kind);
-  const pool = playable.length ? playable : withLen;
+  // real files first, then HLS stream rows (they have no-op'd `play` before), then placeholders
+  const files = withLen.filter((e) => e.kind && e.kind !== 'HLS media');
+  const hls = withLen.filter((e) => e.kind === 'HLS media');
+  const pool = files.length ? files : hls.length ? hls : withLen;
   let best = pool[0], bd = Math.abs(pool[0].lengthMs - expectedMs);
   for (const e of pool.slice(1)) {
     const d = Math.abs(e.lengthMs - expectedMs);
