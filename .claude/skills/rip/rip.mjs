@@ -199,13 +199,15 @@ data.forEach((r, i) => {
   const artist = song?.artist || (cArtist >= 0 ? r[cArtist] : '');
   const title = song?.name || (cTitle >= 0 ? r[cTitle] : '');
   const pos = cNum >= 0 ? (r[cNum] || '').trim() : String(i + 1);
-  let { hit, match } = findInLibrary(lib, artist, title, { explicitness: REQUIRE_EXPL });
+  // expected length (catalog) picks the right edition when the library holds several
+  const expectedMs = Number(song?.length) > 0 ? Number(song.length) : 0;
+  let { hit, match } = findInLibrary(lib, artist, title, { explicitness: REQUIRE_EXPL, expectedMs });
   if (match === 'none' && backfillById.has(songId)) {        // fallback to the resolved catalog title
     const bf = backfillById.get(songId);
-    const r2 = findInLibrary(lib, bf.artist, bf.title, { explicitness: REQUIRE_EXPL });
+    const r2 = findInLibrary(lib, bf.artist, bf.title, { explicitness: REQUIRE_EXPL, expectedMs });
     if (r2.match !== 'none') { hit = r2.hit; match = 'backfill'; }
   }
-  plan.push({ pos, order: String(pos).padStart(pad, '0'), artist, title, songId, hit, match,
+  plan.push({ pos, order: String(pos).padStart(pad, '0'), artist, title, songId, hit, match, expectedMs,
     base: safeName(`${String(pos).padStart(pad, '0')} - ${artist} - ${title}`) });
 });
 
@@ -280,7 +282,17 @@ const PLAYABLE_CLAUSE = 'kind is not "" and cloud status is not no longer availa
 // (kind not empty) is now played as-is when no same-edition duplicate exists, and the search
 // fallback prefers an exact title and the length closest to the expected one.
 const EDITION_TOL_S = 4;
-function playByPersistentID(pid) {
+// 2026-12-11: the persistent ID comes from a static Library.xml export that can be months old,
+// so the row it names may be a different EDITION than the catalog song (3:58 compilation
+// "Borderline" for a 5:21 album song) while the right edition sits in the LIVE library. When the
+// expected length is known and the row is off by more than EDITION_TOL_S (or 2%), swap in a
+// playable live row by the same artist whose title equals or starts with the base title and
+// whose length is within that tolerance (nearest wins). No such row: play the named row as
+// before; the length guard then judges the capture.
+function editionTolS(expectedSec) { return Math.max(EDITION_TOL_S, expectedSec * 0.02); }
+function playByPersistentID(pid, expectedSec = 0, baseTitle = '') {
+  const want = Number(expectedSec) > 0 ? Number(expectedSec) : 0;
+  const tol = want ? editionTolS(want) : 0;
   const s = `tell application "Music"
   set t to first track of library playlist 1 whose persistent ID is ${JSON.stringify(pid)}
   set d0 to (duration of t)
@@ -306,6 +318,29 @@ function playByPersistentID(pid) {
       return "UNPLAYABLE"
     end if
   end if
+  set want to ${want.toFixed(1)}
+  if want > 0 then
+    set dd0 to (duration of t) - want
+    if dd0 < 0 then set dd0 to -dd0
+    if dd0 > ${tol.toFixed(1)} then
+      set ar0 to artist of t
+      set bt to ${JSON.stringify(baseTitle || '')}
+      if bt is "" then set bt to name of t
+      set best to ${tol.toFixed(1)}
+      try
+        repeat with a in (every track of library playlist 1 whose artist is ar0 and (name is bt or name starts with (bt & " ")) and ${PLAYABLE_CLAUSE})
+          set da to (duration of a) - want
+          if da < 0 then set da to -da
+          -- prefer a real file over an HLS stream row on a near-tie (HLS rows have no-op'd play before)
+          if (kind of a) is "HLS media" then set da to da + 1
+          if da <= best then
+            set best to da
+            set t to contents of a
+          end if
+        end repeat
+      end try
+    end if
+  end if
   set dur to (duration of t)
   play t
   return dur as text
@@ -319,6 +354,9 @@ end tell`;
 // Live-search fallback: exact title first, then substring; among candidates pick the one whose
 // length is closest to the expected length (when known) so a remix/DJ-mix row that merely
 // CONTAINS the title is never preferred over the real edition.
+// "Kai! (Mixed)" -> "Kai!", "Summer Nights (Radio Edit)" -> "Summer Nights": the bare title
+// a live edition lookup matches on (equal, or followed by a space and a version marker).
+function baseTitleOf(title) { return String(title || '').split(' (')[0].split(' [')[0].trim(); }
 function searchAndPlay(artist, title, expectedSec = 0) {
   const s = `tell application "Music"
   set matches to (every track of library playlist 1 whose name is ${JSON.stringify(title)} and artist contains ${JSON.stringify(artist)} and ${PLAYABLE_CLAUSE})
@@ -375,10 +413,10 @@ async function ripOne(p) {
   // 2) play — by Persistent ID when the track is in the static export, else (ad-hoc /
   // freshly-added, p.hit === null) straight to a live Music.app search.
   let pr = p.hit?.persistentID
-    ? playByPersistentID(p.hit.persistentID)
+    ? playByPersistentID(p.hit.persistentID, p.expectedMs / 1000, baseTitleOf(p.title))
     : { ok: false, durationSec: 0, err: 'not in static library export — trying live search' };
   if (!pr.ok || pr.durationSec === 0) {
-    const alt = searchAndPlay(p.artist, p.title, (p.hit?.lengthMs || 0) / 1000); // fallback: drive search, nearest length
+    const alt = searchAndPlay(p.artist, p.title, (p.expectedMs || p.hit?.lengthMs || 0) / 1000); // fallback: drive search, nearest length
     if (alt.ok && alt.durationSec > 0) pr = alt;
     else { AH.stop(); return { ...p, status: 'play-failed', err: pr.err || 'could not play (UI-automation fallback would need Accessibility — not attempted)' }; }
   }

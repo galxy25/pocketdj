@@ -169,6 +169,7 @@ export function loadLibraryXML(file) {
     else if (k === 'Album') cur.album = v;
     else if (k === 'Persistent ID') cur.persistentID = v;
     else if (k === 'Total Time') cur.lengthMs = parseInt(v, 10); // ms duration — same unit as song.length
+    else if (k === 'Kind') cur.kind = v; // absent on placeholder rows (no playable asset)
   }
   return entries;
 }
@@ -196,19 +197,40 @@ export function indexLibrary(entries) {
   }
   return { exact, byTitle, count: entries.length };
 }
+// Several library rows can share one exact key: the album cut, a radio edit, a compilation
+// re-release, a DJ-mix segment. list[0] is whichever Library.xml happened to list first, so a
+// rip could capture a 3:58 compilation "Borderline" under a song whose catalog length is 5:21
+// (2026-12-11: 33 of the 45 Dec-2 re-rips were the wrong edition this way). Given the expected
+// length, pick the row whose Total Time is closest, preferring rows with a playable asset
+// (a Kind) over placeholders. Rows without a length never win over rows with one. Ties keep
+// library order, so a single-row key or a no-length caller behaves exactly as before.
+export function closestEdition(list, expectedMs) {
+  if (!list.length) return null;
+  const withLen = list.filter((e) => e.lengthMs > 0);
+  if (!withLen.length) return null;
+  const playable = withLen.filter((e) => e.kind);
+  const pool = playable.length ? playable : withLen;
+  let best = pool[0], bd = Math.abs(pool[0].lengthMs - expectedMs);
+  for (const e of pool.slice(1)) {
+    const d = Math.abs(e.lengthMs - expectedMs);
+    if (d < bd) { best = e; bd = d; }
+  }
+  return best;
+}
 export function findInLibrary(lib, artist, title, opts = {}) {
   const na = normArtist(artist), nt = normTitle(title), ct = comparableTitle(title);
   // exact: artist agrees AND titles agree on recording-altering version markers
   // (cosmetic markers ignored). Only 'exact' is used to overwrite / cloud-capture.
   const list = lib.exact.get(na + '\x00' + ct) || [];
-  let ex = list[0] || null;
+  let ex = (opts.expectedMs > 0 ? closestEdition(list, opts.expectedMs) : null) || list[0] || null;
   if (opts.explicitness) {
     // Edition-required capture (variant rips): the library entry's Explicit flag must
     // agree; required edition absent → NO exact hit (never capture the wrong edition).
     // TSV entries carry no `explicit` (undefined !== true) → they satisfy 'clean' and
     // fail 'explicit' — fail-open clean / fail-closed explicit, acceptable.
     const want = opts.explicitness === 'explicit';
-    ex = list.find((e) => !!e.explicit === want) || null;
+    const ed = list.filter((e) => !!e.explicit === want);
+    ex = (opts.expectedMs > 0 ? closestEdition(ed, opts.expectedMs) : null) || ed[0] || null;
     // HARD STOP — an edition-required lookup must NEVER fall through to the loose
     // matcher below: loose matches by paren-stripped title + artist WITHOUT inspecting
     // `explicit`, so it would return the wrong-edition entry (the common case — the

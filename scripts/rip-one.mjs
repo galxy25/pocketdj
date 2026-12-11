@@ -69,7 +69,8 @@ async function main() {
   writeFileSync(idxFile, JSON.stringify({
     manifest: { sourceType: 'digital' },
     albums: [{ id: 'alb_x', artist: ARTIST, name: ALBUM, trackList: [SONG] }],
-    songs: [{ id: SONG, albumId: 'alb_x', artist: ARTIST, name: TITLE }],
+    // length lets the rip skill pick the library edition closest to the catalog length
+    songs: [{ id: SONG, albumId: 'alb_x', artist: ARTIST, name: TITLE, ...(LENGTH_SOURCE === 'catalog' && LENGTH_MS ? { length: LENGTH_MS } : {}) }],
   }));
   writeFileSync(csvFile, `Song ID\n${SONG}\n`);
 
