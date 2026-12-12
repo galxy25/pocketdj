@@ -836,6 +836,21 @@ def resolve(credit, artists=None):
     return "unknown"
 
 
+# ------------------------------------------------------------------ norm guard
+def require_cto_norm(master_data):
+    """Refuse to answer from the fallback normalizer. The CTO norm is the one every key in the master was
+    made with; a fallback key can silently miss (or collide with) an entry. The override is
+    ARTIST_DESCENT_ALLOW_FALLBACK_NORM=1 (tests). The master's stored norm_source must match the norm in use."""
+    src = norm_source()
+    allow = _fallback_allowed()
+    if src != "cto" and not allow:
+        raise DescentError("CTO norm unavailable (fallback normalizer in use); refusing "
+                           "(set ARTIST_DESCENT_ALLOW_FALLBACK_NORM=1 to override)")
+    stored = master_data.get("norm_source")
+    if stored and stored != src and not allow:
+        raise DescentError(f"master norm_source {stored!r} does not match the norm in use ({src!r}); refusing")
+
+
 # ------------------------------------------------------------------ keys (app research requests)
 def keys_for(names, artists=None):
     """[{name, key, status, decided, prior_decision}] for raw artist names. status is resolve()'s
@@ -989,7 +1004,10 @@ def main(argv=None):
             print(resolve(a.artist_credit))
             return EXIT_OK
         if a.cmd == "keys":
-            _emit(keys_for(_read_names_stdin()))
+            names = _read_names_stdin()
+            data = load_master()
+            require_cto_norm(data)
+            _emit(keys_for(names, data["artists"]))
             return EXIT_OK
         if a.cmd == "task-texts":
             _emit(task_texts())
