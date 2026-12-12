@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-12T19:34:42Z",
+  "updated_at": "2026-12-12T20:35:14Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -646,12 +646,43 @@
         "Aashish Khan, Alla Rakha"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Aashish Khan is an Indian sarod player.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Aashish_Khan",
+          "quote": "Indian musician (1939–2024)"
+        },
+        "researched": "Aashish Khan (sarod, Young Master of the Sarod 1967) with Alla Rakha (tabla)",
+        "note": "Indian Hindustani sarod musician (Wikipedia); Asian descent, not African",
+        "checked_at": "2026-12-12T20:35:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T20:35:02Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Aashish Khan is an Indian sarod player.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Aashish Khan, Alla Rakha",
+          "variants": [
+            "Aashish Khan, Alla Rakha"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Aashish Khan is an Indian sarod player.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "ab soul": {
       "artist": "Ab-Soul",
@@ -1008,10 +1039,39 @@
       "blackArtist": true,
       "basis": "wikidata",
       "evidence": "Wikidata Q316872: ethnic group African Americans (https://www.wikidata.org/wiki/Q316872)",
-      "decided_by": "wikidata-sparql",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:15:09Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "Wikidata Q316872: ethnic group African Americans (https://www.wikidata.org/wiki/Q316872)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Afrika Bambaataa (Soulsonic Force), Bronx hip hop pioneer (Looking for the Perfect Beat)",
+        "note": "Wikipedia category African-American DJs and 20th-century African-American male rappers; no own-words quote",
+        "checked_at": "2026-12-12T20:35:02Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Afrika Bambaataa & Soulsonic Force",
+          "variants": [
+            "Afrika Bambaataa & Soulsonic Force"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q316872: ethnic group African Americans (https://www.wikidata.org/wiki/Q316872)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:15:09Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "afro plane": {
       "artist": "Afro-Plane",
@@ -2184,12 +2244,43 @@
         "Anastacia"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Anastacia is a white American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Anastacia",
+          "quote": "her mother, Diane Hurley, was a Broadway actress of Irish descent"
+        },
+        "researched": "Anastacia (Lyn Newkirk), American singer-songwriter (Ultimix 92)",
+        "note": "Wikipedia: mother of Irish descent, father of German descent",
+        "checked_at": "2026-12-12T20:35:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T20:35:02Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Anastacia is a white American singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Anastacia",
+          "variants": [
+            "Anastacia"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Anastacia is a white American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "anberlin": {
       "artist": "Anberlin",
@@ -2419,13 +2510,44 @@
       "variants": [
         "Angie Gold"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: I do not recognise Angie Gold well enough to determine background.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Angie Gold' well enough to judge.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:39Z",
-      "verified": false,
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Angie_Gold",
+          "quote": "Born into a musical and artistic Italian family"
+        },
+        "researched": "Angie Gold (born Angelina Kyte), British singer (Passion Tracking Vol IV 1986)",
+        "note": "Wikipedia: born into an Italian family (European descent)",
+        "checked_at": "2026-12-12T20:35:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T20:35:03Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: I do not recognise Angie Gold well enough to determine background.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Angie Gold' well enough to judge.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Angie Gold",
+          "variants": [
+            "Angie Gold"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not recognise Angie Gold well enough to determine background.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Angie Gold' well enough to judge.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "angie stone": {
       "artist": "Angie Stone",
@@ -7726,12 +7848,43 @@
         "Burt Bacharach"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Burt Bacharach was a white American composer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Burt_Bacharach",
+          "quote": "His family was Jewish, but he said that they did not practice or give much attention to Judaism."
+        },
+        "researched": "Burt Bacharach, American composer (On the Move, 1969); Wikipedia matched",
+        "note": "Wikipedia: family was Jewish (European-descent heritage)",
+        "checked_at": "2026-12-12T20:34:59Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T20:34:59Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Burt Bacharach was a white American composer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Burt Bacharach",
+          "variants": [
+            "Burt Bacharach"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Burt Bacharach was a white American composer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "busta rhymes": {
       "artist": "Busta Rhymes",
@@ -8449,12 +8602,43 @@
         "Carl Anderson"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Carl Anderson is an American singer and actor of Black American background.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:50Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Carl_Anderson_(singer)",
+          "quote": "African-American male actors"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Carl Anderson, American singer/actor (Can't Stop This Feeling 1985), born Lynchburg VA",
+        "note": "Wikipedia category African-American male actors; no own-words quote",
+        "checked_at": "2026-12-12T20:35:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T20:35:03Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Carl Anderson is an American singer and actor of Black American background.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Carl Anderson",
+          "variants": [
+            "Carl Anderson"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Carl Anderson is an American singer and actor of Black American background.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "carl bean and universal love": {
       "artist": "Carl Bean & Universal Love",
@@ -10359,10 +10543,40 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Chuck Brown, the lead, was a Black American go-go musician.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:50Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Chuck Brown, the lead, was a Black American go-go musician.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Chuck Brown and the Soul Searchers, DC go-go (The Inner City Groove 1993)",
+        "note": "Wikipedia category African-American guitarists and African-American male singers; no own-words quote",
+        "checked_at": "2026-12-12T20:35:03Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Chuck Brown & The Soul Searchers",
+          "variants": [
+            "Chuck Brown & The Soul Searchers",
+            "Chuck Brown and the Soul Searchers"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Chuck Brown, the lead, was a Black American go-go musician.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "chuck strangers": {
       "artist": "Chuck Strangers",
@@ -13358,12 +13572,43 @@
         "Dells"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Dells are a Chicago R&B vocal group with Black members.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:50Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://blackpast.org/african-american-history/dells-mighty-dells-1952-1998",
+          "quote": "African American Groups & Organizations"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Dells (Harvey, Illinois vocal group, Chess Is Back!); BlackPast group entry",
+        "note": "BlackPast files the Dells under African American groups; weak category-label quote, no member-level statement.",
+        "checked_at": "2026-12-12T20:35:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T20:35:07Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Dells are a Chicago R&B vocal group with Black members.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dells",
+          "variants": [
+            "Dells"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Dells are a Chicago R&B vocal group with Black members.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "delores hall": {
       "artist": "Delores Hall",
@@ -19994,12 +20239,43 @@
         "Glen Campbell"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Glen Campbell was a white American country singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Glen_Campbell",
+          "quote": "Campbell was of Scottish descent and was the seventh son of 12 children."
+        },
+        "researched": "Glen Campbell, American country musician (On the Move, 1969); Wikipedia matched",
+        "note": "Wikipedia: of Scottish descent",
+        "checked_at": "2026-12-12T20:34:59Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T20:34:59Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Glen Campbell was a white American country singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Glen Campbell",
+          "variants": [
+            "Glen Campbell"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Glen Campbell was a white American country singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "glenn yarbrough": {
       "artist": "Glenn Yarbrough",
@@ -21378,12 +21654,43 @@
         "Hi-Five"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Hi-Five is an American R&B group whose members are Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Hi-Five",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Hi-Five, American R&B/soul vocal group (Boyz N The Hood soundtrack, 1991)",
+        "note": "Wikipedia category African-American musical groups; no own-words identity quote found",
+        "checked_at": "2026-12-12T20:35:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T20:35:00Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Hi-Five is an American R&B group whose members are Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Hi-Five",
+          "variants": [
+            "Hi-Five"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Hi-Five is an American R&B group whose members are Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "hieroglyphics": {
       "artist": "Hieroglyphics",
@@ -21665,12 +21972,46 @@
         "Howlin' Wolf"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q44780: ethnic group African Americans (https://www.wikidata.org/wiki/Q44780)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:15:09Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Howlin%27_Wolf",
+          "quote": "African-American male singers"
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/Howlin%27_Wolf",
+          "quote": "The Army ain't no place for a black man."
+        },
+        "negative": null,
+        "researched": "Howlin Wolf (Chester Burnett), Chess blues singer; albums match",
+        "note": "Category African-American male singers; Burnett quoted (own words) on being a black man in the Army",
+        "checked_at": "2026-12-12T20:35:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T20:35:00Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q44780: ethnic group African Americans (https://www.wikidata.org/wiki/Q44780)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Howlin' Wolf",
+          "variants": [
+            "Howlin' Wolf"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q44780: ethnic group African Americans (https://www.wikidata.org/wiki/Q44780)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:15:09Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "hugh masekela": {
       "artist": "Hugh Masekela",
@@ -27165,12 +27506,43 @@
         "Karyn White"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: American R&B singer Karyn White is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Karyn_White",
+          "quote": "21st-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Karyn White, American R&B singer (1988 debut album)",
+        "note": "Wikipedia category African-American women singers; no own-words identity quote found",
+        "checked_at": "2026-12-12T20:35:01Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T20:35:01Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: American R&B singer Karyn White is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Karyn White",
+          "variants": [
+            "Karyn White"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: American R&B singer Karyn White is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "kashif": {
       "artist": "Kashif",
@@ -27804,12 +28176,43 @@
         "Kenny Lattimore"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Kenny Lattimore is a Black American R&B singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:50Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.complex.com/music/a/bernadette-giacomazzo/kenny-lattimore-biggest-hit-not-rnb",
+          "quote": "Kenny Lattimore believes his biggest hit was labeled R&B for one reason: He's Black."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kenny Lattimore (b. 1970, American R&B singer); Complex article on On That Note podcast",
+        "note": "Third-party source describes him as Black. His own quoted words (The music industry was racist, too) do not self-identify, so claims_identity not counted.",
+        "checked_at": "2026-12-12T20:35:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T20:35:07Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Kenny Lattimore is a Black American R&B singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kenny Lattimore",
+          "variants": [
+            "Kenny Lattimore"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Kenny Lattimore is a Black American R&B singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "kenny muney": {
       "artist": "Kenny Muney",
@@ -34165,12 +34568,43 @@
         "Memphis Jug Band"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Memphis Jug Band was a Black American jug band.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Memphis_Jug_Band",
+          "quote": "Beginning in 1926, African-American musicians in the Memphis area grouped around"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Memphis Jug Band, 1920s-30s Memphis jug band (1967 LP compilation matches)",
+        "note": "Wikipedia describes the Memphis musicians of the group as African-American; no own-words quote",
+        "checked_at": "2026-12-12T20:35:01Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T20:35:01Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Memphis Jug Band was a Black American jug band.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Memphis Jug Band",
+          "variants": [
+            "Memphis Jug Band"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Memphis Jug Band was a Black American jug band.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "memphis slim": {
       "artist": "Memphis Slim",
@@ -35987,13 +36421,44 @@
       "variants": [
         "N.O.R.E."
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: N.O.R.E. is a Puerto Rican rapper whose African-descent status I can't confirm.; first pass: unknown (claude-haiku-5-5: N.O.R.E. is a Puerto Rican-American rapper, and I am unsure whether his background counts as African d)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:05Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/N.O.R.E.",
+          "quote": "to a Puerto Rican father and Black-American mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Victor Santiago (N.O.R.E.), Queens; Wikipedia",
+        "note": "Documented African-American mother per Wikipedia. No own-words Black identity quote verified.",
+        "checked_at": "2026-12-12T20:35:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T20:35:07Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: N.O.R.E. is a Puerto Rican rapper whose African-descent status I can't confirm.; first pass: unknown (claude-haiku-5-5: N.O.R.E. is a Puerto Rican-American rapper, and I am unsure whether his background counts as African d)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "N.O.R.E.",
+          "variants": [
+            "N.O.R.E."
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: N.O.R.E. is a Puerto Rican rapper whose African-descent status I can't confirm.; first pass: unknown (claude-haiku-5-5: N.O.R.E. is a Puerto Rican-American rapper, and I am unsure whether his background counts as African d)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "na kel smith": {
       "artist": "Na-Kel Smith",
@@ -36781,12 +37246,43 @@
         "Nikolai Rimsky-Korsakov"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Nikolai Rimsky-Korsakov was a Russian composer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:27Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Nikolai_Rimsky-Korsakov",
+          "quote": "into a Russian noble family"
+        },
+        "researched": "Nikolai Rimsky-Korsakov, Russian composer (Scheherazade)",
+        "note": "Wikipedia: born into a Russian noble family; European ancestry",
+        "checked_at": "2026-12-12T20:34:59Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T20:34:59Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Nikolai Rimsky-Korsakov was a Russian composer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nikolai Rimsky-Korsakov",
+          "variants": [
+            "Nikolai Rimsky-Korsakov"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Nikolai Rimsky-Korsakov was a Russian composer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:27Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "nina cobham": {
       "artist": "Nina Cobham",
@@ -40975,12 +41471,43 @@
         "Refugee Camp All-Stars"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Refugee Camp All-Stars are a group of West African refugees from Sierra Leone and the Gambia.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Fugees",
+          "quote": "his and Michel's Haitian heritage"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Refugee Camp All-Stars, collective/alias of the Fugees (Wyclef Jean, Lauryn Hill, Pras)",
+        "note": "Lead member Wyclef Jean of Haitian heritage (Haiti counts by nationality; no source calls them white); no own-words quote",
+        "checked_at": "2026-12-12T20:35:01Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T20:35:01Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Refugee Camp All-Stars are a group of West African refugees from Sierra Leone and the Gambia.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Refugee Camp All-Stars",
+          "variants": [
+            "Refugee Camp All-Stars"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Refugee Camp All-Stars are a group of West African refugees from Sierra Leone and the Gambia.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "remy banks": {
       "artist": "Remy Banks",
@@ -41524,12 +42051,43 @@
         "Roberta Kelly"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Roberta Kelly is a Black American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:50Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.radiostar.club/artist/KELLY+ROBERTA",
+          "quote": "is an African American singer-songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Roberta Kelly (b. 1942, Los Angeles), disco/gospel singer; Wikipedia article matches 'Gettin' the Spirit' (1978) disco-gospel album",
+        "note": "Radio profile describes her as an African American singer-songwriter; no first-person identity quote found",
+        "checked_at": "2026-12-12T20:35:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T20:35:08Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Roberta Kelly is a Black American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Roberta Kelly",
+          "variants": [
+            "Roberta Kelly"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Roberta Kelly is a Black American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "roberto menescal e seu conjunto": {
       "artist": "Roberto Menescal E Seu Conjunto",
@@ -42366,10 +42924,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Lead artist Ryan Leslie is an American musician of African-American and Guyanese descent.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:39Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Lead artist Ryan Leslie is an American musician of African-American and Guyanese descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Ryan Leslie (lead) with Fabolous, Used 2 Be (2005); Leslie born Richmond VA",
+        "note": "Ryan Leslie: category African-American songwriters; Fabolous also category African-American male songwriters; no own-words quote",
+        "checked_at": "2026-12-12T20:35:02Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Ryan Leslie, Fabolous",
+          "variants": [
+            "Ryan Leslie, Fabolous"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Ryan Leslie is an American musician of African-American and Guyanese descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "ryan trey": {
       "artist": "Ryan Trey",
@@ -42644,12 +43231,43 @@
         "Salt-N-Pepa"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q1545961: ethnic group African Americans (https://www.wikidata.org/wiki/Q1545961)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:15:09Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Salt-N-Pepa",
+          "quote": "African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Salt-N-Pepa, hip hop group (Very Necessary era albums)",
+        "note": "Wikipedia category African-American women rappers; no own-words quote",
+        "checked_at": "2026-12-12T20:35:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T20:35:02Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q1545961: ethnic group African Americans (https://www.wikidata.org/wiki/Q1545961)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Salt-N-Pepa",
+          "variants": [
+            "Salt-N-Pepa"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q1545961: ethnic group African Americans (https://www.wikidata.org/wiki/Q1545961)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:15:09Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "sam cooke": {
       "artist": "Sam Cooke",
@@ -45213,12 +45831,43 @@
         "Spinners"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Spinners are a Black American vocal group.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:50Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.rockhall.com/inductees/spinners",
+          "quote": "the African American experience"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Spinners, Detroit/Philadelphia-sound R&B vocal group (1954-); matched to 1977 Best Disco In Town compilations",
+        "note": "Rock Hall induction essay ties the group's songs to the African American experience; ancestry is indirect, not an explicit member statement",
+        "checked_at": "2026-12-12T20:35:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T20:35:08Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Spinners are a Black American vocal group.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Spinners",
+          "variants": [
+            "Spinners"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Spinners are a Black American vocal group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "spiritual tony": {
       "artist": "Spiritual Tony",
@@ -48151,10 +48800,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5: American band from Alabama/Florida led by Dennis Yost, who is white.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:27:03Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: American band from Alabama/Florida led by Dennis Yost, who is white.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "The Classics IV (Atlanta soft rock/pop group, 1965-); matched to 1968 hit era context",
+        "note": "Wikipedia genre tag 'blue-eyed soul' (white artists in soul style); no ancestry found; negative is genre-based, moderate strength",
+        "checked_at": "2026-12-12T20:35:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "The Classics IV",
+          "variants": [
+            "The Classics IV"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: American band from Alabama/Florida led by Dennis Yost, who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "the code": {
       "artist": "The Code",
@@ -50821,10 +51499,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Philadelphia soul vocal group whose members are Black.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:27:03Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Philadelphia soul vocal group whose members are Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "The Tymes, Philadelphia vocal group formed 1956 (Latineers); matched to 1960s/70s soul albums",
+        "note": "BlackPast entry filed under African American Groups & Organizations and African American History; no first-person quote",
+        "checked_at": "2026-12-12T20:35:12Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "The Tymes",
+          "variants": [
+            "The Tymes"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Philadelphia soul vocal group whose members are Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "the underlings": {
       "artist": "The Underlings",
@@ -51493,12 +52200,43 @@
         "Tiny Parham And His Musicians"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Tiny Parham was a Black American jazz bandleader and pianist.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tiny_Parham",
+          "quote": "pianist of African-American descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tiny Parham (1900-1943), Kansas City/Chicago jazz pianist and bandleader; matched to Jugs, Washboards & Kazoos context (Chicago 1927-30 recordings)",
+        "note": "Wikipedia: Canadian-born American jazz bandleader and pianist of African-American descent",
+        "checked_at": "2026-12-12T20:35:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T20:35:12Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Tiny Parham was a Black American jazz bandleader and pianist.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tiny Parham And His Musicians",
+          "variants": [
+            "Tiny Parham And His Musicians"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Tiny Parham was a Black American jazz bandleader and pianist.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T20:35:14Z"
+        }
+      ]
     },
     "tiwa savage": {
       "artist": "Tiwa Savage",
