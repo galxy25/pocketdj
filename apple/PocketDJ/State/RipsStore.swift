@@ -1139,6 +1139,30 @@ final class RipsStore {
     /// `.unknown`. True once the server fails closed on media the requester does not own in
     /// their cloud library and reports the miss as a 404.
     @discardableResult
+    /// "Black artists only" research request: POST `/descent-research` with the artist names the
+    /// user's collection plays that the black-artist list doesn't confirm (cap 200). The server
+    /// queues the COO research task and answers `{queued, skipped}`. Returns the queued count, or
+    /// nil on any failure (no server, auth rejected, network). Same base URL + bearer as `/rip`.
+    func requestDescentResearch(artists: [String]) async -> Int? {
+        guard hasServer else { return nil }
+        let names = Array(Set(artists).prefix(200)).sorted()
+        guard !names.isEmpty else { return 0 }
+        var post = URLRequest(url: URL(string: "\(serverUrl)/descent-research")!)
+        post.httpMethod = "POST"
+        post.setValue("application/json", forHTTPHeaderField: "content-type")
+        applyAuth(&post, token: token)
+        guard let body = try? JSONSerialization.data(withJSONObject: ["artists": names]) else { return nil }
+        post.httpBody = body
+        do {
+            let (data, response) = try await session.data(for: post)
+            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+                  let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+            return obj["queued"] as? Int
+        } catch {
+            return nil
+        }
+    }
+
     func requestRip(songId: String, title: String, artist: String,
                     appleMusicId: String? = nil, lengthMs: Int? = nil) async -> RipRequestOutcome {
         // Spec §8 — a studio id NEVER rips. `.unknown` is the honest outcome ("not a

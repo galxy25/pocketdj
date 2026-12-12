@@ -39,8 +39,13 @@ struct MixResolver {
     /// (drops notes/text/un-burned). Deduped by songId, first-seen wins.
     func loadables(for source: MixSource) -> [MixLoadable] {
         switch source {
-        case .pocket(let id):   return loadables(songIds: collections.playableIds(forPocket: id))
-        case .playlist(let id): return loadables(songIds: collections.playableIds(forPlaylist: id))
+        // "Black artists only" on the crate's own collection drops non-black songs (BlackOnly).
+        case .pocket(let id):   return loadables(songIds: collections.blackOnlyFiltered(
+                                    collections.playableIds(forPocket: id),
+                                    on: collections.pocket(id)?.blackOnly == true))
+        case .playlist(let id): return loadables(songIds: collections.blackOnlyFiltered(
+                                    collections.playableIds(forPlaylist: id),
+                                    on: collections.playlist(id)?.blackOnly == true))
         case .setlist(let id):  return setlistLoadables(id)
         }
     }

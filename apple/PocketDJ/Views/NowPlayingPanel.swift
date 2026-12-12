@@ -672,6 +672,7 @@ struct NowPlayingDeckCluster: View {
                         #if !os(tvOS)
                         DJModeMenuToggle()
                         MixModeMenuToggle()
+                        BlackOnlyMenuToggle()
                         #endif
                     }
             }

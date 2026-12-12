@@ -1058,6 +1058,7 @@ struct IndexPlaylistDetailView: View {
 struct PlaylistDetailView: View {
     @Environment(AppModel.self) private var app
     @Environment(CollectionsStore.self) private var collections
+    @Environment(BlackArtistCredits.self) private var blackCredits
     @Environment(FavoritesStore.self) private var favorites
     /// Optional like the other app-scoped services here: always injected by the app, but a preview
     /// or test host rendering this view standalone should degrade rather than trap.
@@ -1338,6 +1339,7 @@ struct PlaylistDetailView: View {
         amSyncDirectionMenuItem
         amSyncNowMenuItem
         cleanOnlyMenuItem
+        BlackOnlyCollectionItems(scope: .playlist(playlistId))
         // For You's per-collection opt-out. It lives HERE as well as on the tile because the tile
         // is the surface that disappears when you use it — and because a collection only earns a
         // tile on a refresh that found something to add to it, so for a curated, finished crate
@@ -1745,7 +1747,9 @@ struct PlaylistDetailView: View {
                 // Clean-versions-only skip indicator: a row this playlist would SKIP at
                 // ▶ Play (explicit, no clean edition) dims. Styling only — verification is
                 // by queue count, and no new a11y id lands on a button container.
-                .opacity(playlist?.cleanOnly == true && CleanOnly.isSkipped(song) ? 0.45 : 1)
+                .opacity(((playlist?.cleanOnly == true && CleanOnly.isSkipped(song))
+                          || (playlist?.blackOnly == true
+                              && BlackOnly.isSkipped(song: song, credits: blackCredits.snapshot))) ? 0.45 : 1)
             } else if let id = node.songId, StudioFactory.isStudioId(id) {
                 // Performance items (sample/loop/sequence/instrumental) — studio-aware row with its
                 // repeat count. Previously fell to "(missing song)" because they aren't in the catalog.

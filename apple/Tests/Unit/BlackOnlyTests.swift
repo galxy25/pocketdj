@@ -1,0 +1,426 @@
+import XCTest
+@testable import PocketDJ
+
+/// "Black artists only" (docs/design/black-artists-only.md): the pure rule, the exact-match credit
+/// list, the schema round-trip, the collection chokepoints (incl. filter order with CleanOnly),
+/// the SetlistPlayer insert/replace paths + session flag persistence, and realize's freeze.
+@MainActor
+final class BlackOnlyTests: XCTestCase {
+
+    // MARK: Fixtures
+
+    /// Songs: black artists (Jill Scott; the collab "Kendrick Lamar & SZA"), a NEAR-miss ("Kendrick Lamar"
+    /// alone, not a credit), an explicit black song with a clean id and one without, and a non-black explicit.
+    private struct BlackLoader: CatalogLoading {
+        func loadIndex() async throws -> IndexJSON {
+            let json = """
+            { "manifest": { "sourceName": "Black Crate", "counts": { "albums": 1, "songs": 6 } },
+              "albums": [ { "id": "alb_1", "artist": "Mixed", "name": "Mix", "genre": "Soul",
+                            "year": 2020, "country": "US",
+                            "trackList": ["sng_b1","sng_b2","sng_b3","sng_w1","sng_w2","sng_w3"], "fileType": "mp3" } ],
+              "songs": [
+                { "id": "sng_b1", "albumId": "alb_1", "artist": "Jill Scott", "name": "Golden", "length": 200000, "explicit": false },
+                { "id": "sng_b2", "albumId": "alb_1", "artist": "Kendrick Lamar & SZA", "name": "Collab", "length": 210000,
+                  "explicit": true, "appleMusicId": "800000101", "appleMusicIdClean": "900000101" },
+                { "id": "sng_b3", "albumId": "alb_1", "artist": "Kendrick Lamar & SZA", "name": "Dirty", "length": 220000,
+                  "explicit": true },
+                { "id": "sng_w1", "albumId": "alb_1", "artist": "Kendrick Lamar", "name": "Solo", "length": 230000, "explicit": false },
+                { "id": "sng_w2", "albumId": "alb_1", "artist": "Cobalt", "name": "Loud", "length": 240000,
+                  "explicit": true, "appleMusicId": "800000102", "appleMusicIdClean": "900000102" },
+                { "id": "sng_w3", "albumId": "alb_1", "artist": "Cobalt", "name": "Quiet", "length": 250000, "explicit": false }
+              ] }
+            """
+            return try JSONDecoder().decode(IndexJSON.self, from: Data(json.utf8))
+        }
+    }
+
+    private static let creditsDoc = Data("""
+    { "schema": 1, "generatedAt": "2026-12-12T00:00:00Z", "source": "data/artist-descent.json",
+      "credits": ["Jill Scott", "Kendrick Lamar & SZA"] }
+    """.utf8)
+
+    private func appModel() async -> AppModel {
+        let app = AppModel(loader: BlackLoader())
+        await app.loadIfNeeded()
+        return app
+    }
+
+    private func loadedCredits() -> BlackArtistCredits.Snapshot {
+        BlackArtistCredits.Snapshot(names: ["Jill Scott", "Kendrick Lamar & SZA"], loaded: true)
+    }
+
+    private func store() -> CollectionsStore {
+        CollectionsStore(fileURL: FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-blackonly-\(UUID().uuidString).json"))
+    }
+
+    private func song(_ id: String, _ app: AppModel) -> IndexSong? { app.songsById[id] }
+
+    // MARK: Pure rule
+
+    func testIsSkippedBlackAbsentUnknownAndNotLoaded() async {
+        let app = await appModel()
+        let creds = loadedCredits()
+        // Black artist ⇒ plays.
+        XCTAssertFalse(BlackOnly.isSkipped(song: song("sng_b1", app), credits: creds))
+        // Absent (not on the list, incl. a plain non-black artist) ⇒ skipped.
+        XCTAssertTrue(BlackOnly.isSkipped(song: song("sng_w2", app), credits: creds))
+        // Unknown id (studio / profile / YouTube: no IndexSong) ⇒ skipped.
+        XCTAssertTrue(BlackOnly.isSkipped(song: nil, credits: creds))
+        // Credits list NOT loaded ⇒ even a black artist is skipped: the switch never fails open.
+        XCTAssertTrue(BlackOnly.isSkipped(song: song("sng_b1", app), credits: .notLoaded))
+    }
+
+    func testCollabCreditMatchesExactlyOnly() async {
+        let app = await appModel()
+        let creds = loadedCredits()
+        // The exact collab credit string matches…
+        XCTAssertFalse(BlackOnly.isSkipped(song: song("sng_b2", app), credits: creds))
+        // …but the lead name alone is NOT a credit (no client-side normalization: exact match only).
+        XCTAssertTrue(BlackOnly.isSkipped(song: song("sng_w1", app), credits: creds))
+        // A trailing-space variant is a different string and is skipped.
+        var spaced = creds; spaced.names = ["Kendrick Lamar & SZA "]
+        XCTAssertTrue(BlackOnly.isSkipped(song: song("sng_b2", app), credits: spaced))
+    }
+
+    func testFilterKeepsOrderAndDropsUnknownAndNonBlack() async {
+        let app = await appModel()
+        let ids = ["sng_w2", "sng_b1", "sng_studio_x", "sng_b2", "sng_w1"]
+        XCTAssertEqual(BlackOnly.filter(ids: ids, songsById: app.songsById, credits: loadedCredits()),
+                       ["sng_b1", "sng_b2"])
+        XCTAssertEqual(BlackOnly.filter(ids: ids, songsById: app.songsById, credits: .notLoaded), [])
+    }
+
+    func testUnresearchedCountsSongsAndDistinctArtists() async {
+        let app = await appModel()
+        let r = BlackOnly.unresearched(ids: ["sng_b1", "sng_w1", "sng_w2", "sng_w3", "sng_unknown"],
+                                       songsById: app.songsById, credits: loadedCredits())
+        XCTAssertEqual(r.songs, 3)                          // sng_w1, sng_w2, sng_w3 (unknown not counted)
+        XCTAssertEqual(r.artists, ["Cobalt", "Kendrick Lamar"])
+    }
+
+    // MARK: The credit list (parsing + never fails open)
+
+    func testCreditsDocumentInstallsSetAndRejectsGarbage() {
+        let credits = BlackArtistCredits()
+        XCTAssertFalse(credits.loaded)
+        // An SPA HTML 200 (or any non-document) must not install anything.
+        XCTAssertFalse(credits.apply(data: Data("<!doctype html><html></html>".utf8)))
+        XCTAssertFalse(credits.loaded)
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))
+        XCTAssertTrue(credits.loaded)
+        XCTAssertEqual(credits.names, ["Jill Scott", "Kendrick Lamar & SZA"])
+        XCTAssertEqual(credits.snapshot, BlackArtistCredits.Snapshot(names: credits.names, loaded: true))
+    }
+
+    // MARK: Schema (additive-optional, no version bump)
+
+    func testSchemaRoundTripAndOldDocDecodesNil() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-blackonly-rt-\(UUID().uuidString).json")
+        let s1 = CollectionsStore(fileURL: url)
+        let pl = s1.createPlaylist("Set")
+        let pk = s1.createPocket("Crate")
+        XCTAssertNil(s1.playlist(pl.id)?.blackOnly)           // untouched ⇒ nil (bytes unchanged)
+        s1.setBlackOnly(true, forPlaylist: pl.id)
+        s1.setBlackOnly(true, forPocket: pk.id)
+        s1.flushDocumentNow()
+        let s2 = CollectionsStore(fileURL: url)
+        XCTAssertEqual(s2.playlist(pl.id)?.blackOnly, true)
+        XCTAssertEqual(s2.pocket(pk.id)?.blackOnly, true)
+        s2.setBlackOnly(false, forPlaylist: pl.id)            // OFF stores nil, never false
+        XCTAssertNil(s2.playlist(pl.id)?.blackOnly)
+
+        // The export carries it like cleanOnly (the Codable struct rides whole; only amPlaylistId is stripped).
+        s2.setBlackOnly(true, forPocket: pk.id)
+        XCTAssertEqual(s2.pocket(pk.id)?.strippedForExport.blackOnly, true)
+
+        // An OLD document (no blackOnly key) decodes to nil, and the document version is unchanged.
+        let old = """
+        { "schemaVersion": 7, "pockets": [
+            { "id": "pkt_old", "name": "Old", "songIds": [], "albumIds": [], "childPocketIds": [],
+              "createdAt": 0, "updatedAt": 0 } ],
+          "playlists": [
+            { "id": "pls_old", "name": "Old", "sequences": [], "createdAt": 0, "updatedAt": 0 } ] }
+        """
+        let doc = try CollectionsCodec.decode(Data(old.utf8))
+        XCTAssertNil(doc.pockets.first?.blackOnly)
+        XCTAssertNil(doc.playlists.first?.blackOnly)
+    }
+
+    // MARK: Chokepoints + filter order with CleanOnly
+
+    func testPlayNowFiltersBlackBeforeCleanOnly() async {
+        let app = await appModel()
+        let s = store(); s.app = app
+        let pl = s.createPlaylist("Black Set")
+        for id in ["sng_b1", "sng_b2", "sng_b3", "sng_w2", "sng_w1"] { s.addSong(id, toPlaylist: pl.id) }
+
+        // Credits not wired ⇒ a black-only playlist plays nothing (never fails open).
+        s.setBlackOnly(true, forPlaylist: pl.id)
+        XCTAssertEqual(s.playNow(playlistId: pl.id)?.tracks.map(\.songId), [])
+
+        // Wire a loaded list: black-only keeps all three black-artist songs (sng_b3 is black, just not clean).
+        let credits = BlackArtistCredits()
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))
+        s.blackCredits = credits
+        let blackOnly = s.playNow(playlistId: pl.id)
+        XCTAssertEqual(blackOnly?.tracks.map(\.songId), ["sng_b1", "sng_b2", "sng_b3"])
+        XCTAssertTrue(blackOnly!.tracks.allSatisfy { $0.variant == nil })
+
+        // CleanOnly on: it then drops the explicit black song without a clean id (sng_b3) and
+        // substitutes the clean cut for sng_b2. The non-black songs were already gone.
+        s.setCleanOnly(true, forPlaylist: pl.id)
+        let on = s.playNow(playlistId: pl.id)
+        XCTAssertEqual(on?.tracks.map(\.songId), ["sng_b1", "sng_b2"])
+        XCTAssertEqual(on?.tracks.last?.variant, "clean")
+
+        // ripIds follow the same chain (black first, then the CleanOnly variant ids).
+        XCTAssertEqual(s.ripIds(forPlaylist: pl.id), ["sng_b1", "sng_b2_clean"])
+        // The CSV/Storage-facing songIds is untouched by the toggle.
+        XCTAssertEqual(s.songIds(forPlaylist: pl.id), ["sng_b1", "sng_b2", "sng_b3", "sng_w2", "sng_w1"])
+    }
+
+    func testPlayNowPocketAndIsBlackOnlyOrigin() async {
+        let app = await appModel()
+        let s = store(); s.app = app
+        let credits = BlackArtistCredits()
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))
+        s.blackCredits = credits
+        let pk = s.createPocket("Crate")
+        for id in ["sng_b1", "sng_w2"] { s.addSong(id, toPocket: pk.id) }
+        XCTAssertEqual(s.playNow(pocketId: pk.id)?.tracks.map(\.songId), ["sng_b1", "sng_w2"])
+        s.setBlackOnly(true, forPocket: pk.id)
+        XCTAssertEqual(s.playNow(pocketId: pk.id)?.tracks.map(\.songId), ["sng_b1"])
+        // The origin seam: a run from this pocket is black-only.
+        XCTAssertFalse(s.isBlackOnly(sourceSetlistId: nil))                   // no run ⇒ no origin
+        XCTAssertEqual(s.blackOnlyFiltered(["sng_b1", "sng_w2"], on: false), ["sng_b1", "sng_w2"])
+        XCTAssertEqual(s.blackOnlyFiltered(["sng_b1", "sng_w2"], on: true), ["sng_b1"])
+    }
+
+    func testRealizeFreezesTheBlackOnlyResult() async {
+        let app = await appModel()
+        let s = store(); s.app = app
+        let credits = BlackArtistCredits()
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))
+        s.blackCredits = credits
+        let pl = s.createPlaylist("Freeze")
+        for id in ["sng_b1", "sng_w2", "sng_b2"] { s.addSong(id, toPlaylist: pl.id) }
+        s.setBlackOnly(true, forPlaylist: pl.id)
+        let set = s.realize(playlistId: pl.id, seed: "fixed")
+        XCTAssertEqual(set?.tracks.map(\.songId), ["sng_b1", "sng_b2"])
+        // Flip the switch off afterwards: the frozen set keeps its decision.
+        s.setBlackOnly(false, forPlaylist: pl.id)
+        let frozen = s.setlist(set!.id)
+        XCTAssertEqual(frozen?.tracks.map(\.songId), ["sng_b1", "sng_b2"])
+    }
+
+    // MARK: SetlistPlayer: session flag, origin seam, insert + replace paths
+
+    /// Per-test defaults so the device-local session key never leaks between tests or the app.
+    private let defaults = UserDefaults(suiteName: "test.blackonly.\(UUID().uuidString)")!
+
+    /// The static defaults seam must not outlive this class: a leftover suite with the flag ON would make
+    /// every later SetlistPlayer (CarPlay, Up Next, ...) fail closed and play nothing.
+    override func tearDown() {
+        SetlistPlayer.blackOnlyDefaults = .standard
+        super.tearDown()
+    }
+
+    private func makeSequencer() -> SetlistPlayer {
+        SetlistPlayer.blackOnlyDefaults = defaults
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [NoNetProtocol.self]
+        let rips = RipsStore(ripsBase: URL(string: "https://rips.test")!, session: URLSession(configuration: config))
+        let burnsURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-blackonly-burn-\(UUID().uuidString).json")
+        let burns = BurnStore(rips: rips, fileURL: burnsURL)
+        let player = PlayerEngine()
+        let am = AppleMusicPlaybackProvider(provider: AppleMusicProvider())
+        let coord = PlaybackCoordinator(ripProvider: RipServerPlaybackProvider(rips: rips, player: player),
+                                        appleMusic: am)
+        let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
+        // The keep test over the loaded fixture list, as the app wires it.
+        seq.blackOnlyKeep = { [creds = loadedCredits()] id in
+            !BlackOnly.isSkipped(song: Self.keepSongs[id], credits: creds)
+        }
+        return seq
+    }
+
+    /// Artist facts for the keep test (mirrors BlackLoader without a catalog round trip).
+    private static let keepSongs: [String: IndexSong] = {
+        func s(_ id: String, _ artist: String) -> IndexSong {
+            let json = #"{"id":"\#(id)","albumId":"alb_1","artist":"\#(artist)","name":"N","length":1000}"#
+            return try! JSONDecoder().decode(IndexSong.self, from: Data(json.utf8))
+        }
+        return ["sng_b1": s("sng_b1", "Jill Scott"), "sng_b2": s("sng_b2", "Kendrick Lamar & SZA"),
+                "sng_b3": s("sng_b3", "Kendrick Lamar & SZA"),
+                "sng_w1": s("sng_w1", "Kendrick Lamar"), "sng_w2": s("sng_w2", "Cobalt"),
+                "sng_w3": s("sng_w3", "Cobalt")]
+    }()
+
+    private func item(_ id: String) -> SetlistPlayer.Item { .init(id: id, title: id, artist: "A") }
+
+    func testPlayDropsNonBlackWhenSessionOrOriginOn() {
+        let seq = makeSequencer()
+        seq.play([item("sng_w2"), item("sng_b1")])                       // switch OFF: both play
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_w2", "sng_b1"])
+        seq.stop()
+        seq.setBlackOnlySession(true)
+        seq.play([item("sng_w2"), item("sng_b1"), item("sng_w3")], sourceSetlistId: nil)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1"])
+        // The ORIGIN seam alone (collection flag, session off) also drops.
+        seq.stop()
+        seq.setBlackOnlySession(false)
+        seq.blackOnlyOrigin = { _ in true }
+        seq.play([item("sng_w2"), item("sng_b2")], sourceSetlistId: "pls_origin")
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_b2"])
+    }
+
+    func testInsertPathsDropWhenSessionFlagOn() {
+        let seq = makeSequencer()
+        seq.play([item("sng_b1"), item("sng_b2")])
+        seq.setBlackOnlySession(true)
+        seq.appendToQueue([item("sng_w2"), item("sng_w3")])               // all non-black: nothing added
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2"])
+        seq.appendToQueue([item("sng_w2"), item("sng_b1")])              // only the black one lands
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2", "sng_b1"])
+        seq.insertNextInQueue([item("sng_w1")])
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2", "sng_b1"])
+        seq.insertRandomInQueue([item("sng_w3"), item("sng_b2")], slot: { $0.lowerBound })
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2", "sng_b2", "sng_b1"])
+        seq.insertNextInQueue([item("sng_b2")])
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2", "sng_b2", "sng_b2", "sng_b1"])
+    }
+
+    func testReplacePathsDropNonBlackReplacements() {
+        let seq = makeSequencer()
+        seq.play([item("sng_b1"), item("sng_b2"), item("sng_b1")])
+        seq.setBlackOnlySession(true)
+        let uid = seq.queue[1].uid
+        // A non-black replacement is never taken (the filter runs before the protection rules).
+        _ = seq.replaceUpcoming([uid: item("sng_w2")], removing: [])
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2", "sng_b1"])
+        seq.replaceUpcomingSegment(count: 1, with: [item("sng_w2"), item("sng_b2")])
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2", "sng_b1"])
+    }
+
+    func testTurningSessionOnTrimsUpcomingOnly() {
+        let seq = makeSequencer()
+        seq.play([item("sng_w2"), item("sng_b1"), item("sng_w1"), item("sng_b2"), item("sng_w3")])
+        // The current row (sng_w2, index 0) finishes; only the UPCOMING non-black rows go.
+        seq.setBlackOnlySession(true)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_w2", "sng_b1", "sng_b2"])
+        XCTAssertTrue(seq.blackOnlySession)
+    }
+
+    /// A toggle made while IDLE (no run, so no snapshot) must survive a relaunch: the device-local
+    /// key is written at toggle time and read when a new player is constructed.
+    func testSessionFlagSurvivesRelaunchWhileIdle() {
+        let seq = makeSequencer()
+        XCTAssertFalse(seq.isRunning)
+        seq.setBlackOnlySession(true)                                   // idle toggle
+        XCTAssertTrue(defaults.bool(forKey: SetlistPlayer.blackOnlyDefaultsKey))
+        XCTAssertTrue(makeSequencer().blackOnlySession)                 // "relaunch"
+        makeSequencer().setBlackOnlySession(false)
+        XCTAssertFalse(makeSequencer().blackOnlySession)                // OFF also persists
+    }
+
+    /// The snapshot carries the flag as an optional field (codec level: the live write is async and
+    /// the UserDefaults key above is what makes an idle toggle immediate). An OLD snapshot without the
+    /// key decodes to nil, and restoring it leaves the device-local switch alone.
+    func testSnapshotFieldCodecAndOldSnapshotDecodesOff() throws {
+        let snap = PlaybackSessionStore.Snapshot(
+            sessionId: "pses_bo", source: .init(kind: "playlist", id: "pls_bo", name: "Black"),
+            queue: [.init(songId: "sng_b1", title: "Golden", artist: "Jill Scott", lengthMs: 200_000, repeatCount: nil)],
+            index: 0, positionMs: 0, isPlaying: false, blackOnlySession: true, updatedAt: 0)
+        let roundTrip = try JSONDecoder().decode(PlaybackSessionStore.Snapshot.self, from: JSONEncoder().encode(snap))
+        XCTAssertEqual(roundTrip.blackOnlySession, true)
+
+        var dict = try JSONSerialization.jsonObject(with: JSONEncoder().encode(snap)) as! [String: Any]
+        dict.removeValue(forKey: "blackOnlySession")
+        let old = try JSONDecoder().decode(PlaybackSessionStore.Snapshot.self,
+                                           from: JSONSerialization.data(withJSONObject: dict))
+        XCTAssertNil(old.blackOnlySession)
+
+        let seq = makeSequencer()
+        seq.setBlackOnlySession(true)
+        seq.restore(from: old)
+        XCTAssertTrue(seq.blackOnlySession)   // the restore did not clear the device-local switch
+    }
+
+    // MARK: Gate on direct plays, the OFF re-decide, not-loaded, restore
+
+    func testSingleSongPlayRefusedWhenSessionOnUnlessBlack() {
+        let seq = makeSequencer()
+        XCTAssertFalse(seq.refusesSingleSongPlay(songId: "sng_w2"))   // switch off: nothing refused
+        seq.setBlackOnlySession(true)
+        XCTAssertTrue(seq.refusesSingleSongPlay(songId: "sng_w2"))    // not black: refused
+        XCTAssertTrue(seq.refusesSingleSongPlay(songId: "sng_unknown")) // unknown id: refused
+        XCTAssertFalse(seq.refusesSingleSongPlay(songId: "sng_b1"))   // black: allowed
+    }
+
+    func testOffReDecidesUpcomingUnderCleanOnlyOrigin() {
+        // A clean-only run: the explicit black song with no clean cut (sng_b3) must stay out once the
+        // black switch goes off. Without a clean-only origin it stays.
+        let seq = makeSequencer()
+        seq.cleanOnlyOrigin = { $0 == "pls_clean" }
+        seq.cleanOnlyDrop = { $0 == "sng_b3" }
+        seq.setBlackOnlySession(true)
+        seq.play([item("sng_b1"), item("sng_b2"), item("sng_b3")], sourceSetlistId: "pls_clean")
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2", "sng_b3"])  // play doesn't clean-drop
+        seq.setBlackOnlySession(false)                                       // OFF re-decides
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2"])
+
+        // Control: a non-clean-only run keeps sng_b3 when the switch goes off.
+        let plain = makeSequencer()
+        plain.cleanOnlyDrop = { $0 == "sng_b3" }
+        plain.setBlackOnlySession(true)
+        plain.play([item("sng_b1"), item("sng_b3")], sourceSetlistId: "pls_plain")
+        plain.setBlackOnlySession(false)
+        XCTAssertEqual(plain.queue.map(\.id), ["sng_b1", "sng_b3"])
+    }
+
+    func testNotLoadedFailsClosedAndListLandingRedecides() {
+        let seq = makeSequencer()
+        // The list hasn't loaded: a black-only run plays nothing, and every single play is refused.
+        seq.blackOnlyKeep = { id in !BlackOnly.isSkipped(song: Self.keepSongs[id], credits: .notLoaded) }
+        seq.setBlackOnlySession(true)
+        XCTAssertTrue(seq.refusesSingleSongPlay(songId: "sng_b1"))
+        seq.play([item("sng_b1"), item("sng_b2")])
+        XCTAssertTrue(seq.queue.isEmpty)
+
+        // The list landing fires the hook (the app re-decides the running queue from it).
+        let credits = BlackArtistCredits()
+        var fired = false
+        credits.onLoaded = { fired = true }
+        XCTAssertFalse(fired)
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))
+        XCTAssertTrue(fired)
+    }
+
+    func testRestoreAppliesBlackGateToLockedAndPlainRows() {
+        let seq = makeSequencer()
+        seq.setBlackOnlySession(true)
+        let snap = PlaybackSessionStore.Snapshot(
+            sessionId: "pses_r", source: .init(kind: "playlist", id: "pls_r", name: "R"),
+            queue: [.init(songId: "sng_w2", title: "Loud", artist: "Cobalt", lengthMs: 240_000, repeatCount: nil),
+                    .init(songId: "sng_b1", title: "Golden", artist: "Jill Scott", lengthMs: 200_000, repeatCount: nil),
+                    .init(songId: "sng_w1", title: "Solo", artist: "Kendrick Lamar", lengthMs: 230_000, repeatCount: nil),
+                    .init(songId: "sng_b2", title: "Collab", artist: "Kendrick Lamar & SZA", lengthMs: 210_000, repeatCount: nil)],
+            index: 0, positionMs: 0, isPlaying: false, updatedAt: 0)
+        let restored = makeSequencer()
+        restored.setBlackOnlySession(true)
+        restored.restore(from: snap)
+        XCTAssertEqual(restored.queue.map(\.id), ["sng_b1", "sng_b2"])
+        XCTAssertEqual(restored.index, 0)
+    }
+}
+
+/// A URLProtocol that fails every request: the rip/Apple paths these tests touch never reach the network.
+private final class NoNetProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() { client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet)) }
+    override func stopLoading() {}
+}

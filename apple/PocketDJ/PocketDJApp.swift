@@ -227,6 +227,8 @@ struct PocketDJApp: App {
     @State private var edits: EditsStore
     @State private var collections: CollectionsStore
     @State private var rips: RipsStore
+    /// "Black artists only" credit list (docs/design/black-artists-only.md). Loaded at launch.
+    @State private var blackCredits: BlackArtistCredits
     /// Apple Music (Local) sync client — the PRIVATE-mode backend of Settings ▸ Apple Music ▸ Syncing ("↓ Get" when Private syncing is on). Talks to the
     /// SAME rip server (URL + token from settings) to detect newly-added library tracks.
     @State private var musicSync: MusicSyncClient
@@ -530,6 +532,7 @@ struct PocketDJApp: App {
         let collections = CollectionsStore(fileURL: CollectionsStore.launchURL())
         let musicSync = MusicSyncClient()
         let rips = RipsStore()
+        let blackCredits = BlackArtistCredits()
         // EVENT-DRIVEN cloud timbre: songs added to a collection get analysed so the rec engine
         // gets smarter with use. Hung off CollectionsStore.save() (the single mutation funnel),
         // queued on disk, drained fire-and-forget — never blocking an add, safe offline.
@@ -640,6 +643,7 @@ struct PocketDJApp: App {
         _collections = State(initialValue: collections)
         _musicSync = State(initialValue: musicSync)
         _rips = State(initialValue: rips)
+        _blackCredits = State(initialValue: blackCredits)
         _player = State(initialValue: player)
         _streaming = State(initialValue: streaming)
         _burns = State(initialValue: burns)
@@ -989,6 +993,9 @@ struct PocketDJApp: App {
         app.settings = settings   // the live multi-source config, read by loadIfNeeded()
         app.edits = edits         // overlay local metadata edits
         collections.app = app     // give realize()/playNow() the catalog to resolve ids
+        collections.blackCredits = blackCredits   // "Black artists only" credit list (BlackOnly)
+        // A list that installs late (launch fetch or a play-time reload) re-decides a running queue.
+        blackCredits.onLoaded = { [weak setlistPlayer] in setlistPlayer?.reapplySessionGatesToUpcoming() }
         collections.performerName = settings.pocketDJName   // artist stamped on performance items
         // Converted-collection source sync: every catalog assign (cache seed + refresh)
         // reconciles source-converted pockets + source-duplicated playlists with their
@@ -1025,6 +1032,16 @@ struct PocketDJApp: App {
         setlistPlayer.cleanOnlyOrigin = { [weak collections] in
             collections?.isCleanOnly(sourceSetlistId: $0) ?? false
         }
+        // "Black artists only": the origin collection's flag + the session flag (SetlistPlayer). The keep
+        // test is the pure rule over the live catalog and the credit list; never fails open.
+        setlistPlayer.blackOnlyOrigin = { [weak collections] in
+            collections?.isBlackOnly(sourceSetlistId: $0) ?? false
+        }
+        setlistPlayer.blackOnlyKeep = { [weak app, weak blackCredits] id in
+            !BlackOnly.isSkipped(song: app?.songsById[id], credits: blackCredits?.snapshot ?? .notLoaded)
+        }
+        // Clean-only with no clean cut: stays out of a clean-only run on OFF and on restore.
+        setlistPlayer.cleanOnlyDrop = { [weak app] id in CleanOnly.isSkipped(app?.songsById[id]) }
         setlistPlayer.editionDecider = { [weak app, weak settings] songId, cleanOnly in
             EditionPolicy.decide(song: app?.songsById[songId],
                                  collectionCleanOnly: cleanOnly,
@@ -2307,6 +2324,7 @@ struct PocketDJApp: App {
                 .environment(edits)
                 .environment(collections)
                 .environment(rips)
+                .environment(blackCredits)
                 .environment(musicSync)
                 .environment(player)
                 .environment(streaming)

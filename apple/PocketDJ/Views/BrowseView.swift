@@ -12,6 +12,7 @@ struct BrowseView: View {
     @Environment(PlayerEngine.self) private var player
     @Environment(BurnStore.self) private var burns
     @Environment(CollectionsStore.self) private var collections
+    @Environment(BlackArtistCredits.self) private var blackCredits
     /// OPTIONAL by design: the favorite filter degrades to "no constraint" on any host that
     /// hasn't injected the store (previews, and any window built before it was wired up) rather
     /// than trapping the way a non-optional `@Environment` store lookup does.
@@ -379,6 +380,12 @@ struct BrowseView: View {
         guard let id = focusedRowId ?? visibleSongIds.first,
               let song = app.songsById[id] else { return }
         focusedRowId = id
+        // "Black artists only": a single play is refused unless the song is confirmed black. A refused
+        // play while the list isn't loaded also asks for a reload (it re-decides when the list lands).
+        if sequencer.refusesSingleSongPlay(songId: id) {
+            blackCredits.requestReloadIfNotLoaded()
+            return
+        }
         if rips.nowPlaying?.songId == id {
             if player.routeInAppToggle() { return }   // a Backseat controller: to the session
             player.toggle(); return

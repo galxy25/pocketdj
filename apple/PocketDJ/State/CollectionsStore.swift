@@ -62,6 +62,11 @@ final class CollectionsStore {
     /// The catalog the realize engine resolves ids against (wired at launch, like
     /// AppModel.settings/edits). Weak so the store never retains the app graph.
     weak var app: AppModel?
+    /// The "Black artists only" credit list (`BlackOnly`). Wired by the app; nil ⇒ not loaded ⇒
+    /// a black-only collection plays nothing (never fails open).
+    weak var blackCredits: BlackArtistCredits?
+    /// Value copy of the credit list for the current call (`.notLoaded` when unwired).
+    var blackCreditsSnapshot: BlackArtistCredits.Snapshot { blackCredits?.snapshot ?? .notLoaded }
     /// Provisional entries for imported songs outside the enabled sources (set by the
     /// app at launch) — portable zip imports materialize unknown ids through it.
     weak var importedSongs: ImportedSongsStore?
@@ -1057,6 +1062,14 @@ final class CollectionsStore {
         mutatePocket(id) { $0.cleanOnly = on ? true : nil }
     }
 
+    /// "Black artists only" toggle (see `BlackOnly`). Stored `true`/nil, never `false`, like clean-only.
+    func setBlackOnly(_ on: Bool, forPlaylist id: String) {
+        mutatePlaylist(id) { $0.blackOnly = on ? true : nil }
+    }
+    func setBlackOnly(_ on: Bool, forPocket id: String) {
+        mutatePocket(id) { $0.blackOnly = on ? true : nil }
+    }
+
     // MARK: Per-collection recommendations opt-out (For You)
 
     /// Turn For You's suggestions for this collection ON/OFF. Stored `false`/nil (never `true`)
@@ -1934,7 +1947,7 @@ final class CollectionsStore {
 
     /// Rip/burn/stem id list for a playlist (variant-substituted under cleanOnly).
     func ripIds(forPlaylist id: String) -> [String] {
-        let ids = songIds(forPlaylist: id)
+        let ids = blackOnlyFiltered(songIds(forPlaylist: id), on: playlist(id)?.blackOnly == true)
         guard playlist(id)?.cleanOnly == true, let app else { return ids }
         return CleanOnly.ripIds(ids: ids, songsById: app.songsById)
     }
@@ -1978,7 +1991,7 @@ final class CollectionsStore {
 
     /// Rip/burn/stem id list for a pocket (variant-substituted under cleanOnly).
     func ripIds(forPocket id: String) -> [String] {
-        let ids = songIds(forPocket: id)
+        let ids = blackOnlyFiltered(songIds(forPocket: id), on: pocket(id)?.blackOnly == true)
         guard pocket(id)?.cleanOnly == true, let app else { return ids }
         return CleanOnly.ripIds(ids: ids, songsById: app.songsById)
     }
@@ -2201,6 +2214,15 @@ final class CollectionsStore {
         // Clean-versions-only playlist: FREEZE the decision into the setlist — skipped
         // songs drop, substituted ones carry `variant = "clean"` — so the frozen set plays
         // (and rips) the same editions forever, even if the toggle later flips.
+        // "Black artists only" drops first (BlackOnly, before CleanOnly). Text rows survive; anything
+        // not confirmed black (incl. unknown studio/profile/YouTube ids) is removed from the frozen set.
+        if pl.blackOnly == true, let app {
+            let credits = blackCreditsSnapshot
+            setlist.tracks.removeAll { t in
+                t.isText != true && BlackOnly.isSkipped(song: app.songsById[t.songId], credits: credits)
+            }
+            setlist.totalMs = setlist.tracks.reduce(0) { $0 + $1.shownMs }
+        }
         if pl.cleanOnly == true, let app {
             setlist.tracks = setlist.tracks.compactMap { t in
                 guard t.isText != true, let s = app.songsById[t.songId] else { return t }
@@ -2323,11 +2345,14 @@ final class CollectionsStore {
             for: referencedStudioIds(inPlaylist: pl, rootPocketId: nil, pocketsById: pocketsById))
         let artist = studioArtist
         let cleanOnly = pl.cleanOnly == true
+        let blackOnly = pl.blackOnly == true
+        let credits = blackCreditsSnapshot
         let (tracks, totalMs) = await Task.detached(priority: .userInitiated) {
             let catalog = CollectionCatalog(songsById: songsById, albumsById: albumsById,
                                             pocketsById: pocketsById,
                                             studioLookup: { studioInfo[$0] })
             var ids = catalog.songs(inPlaylist: pl).map { $0.id }
+            if blackOnly { ids = BlackOnly.filter(ids: ids, songsById: songsById, credits: credits) }
             var variants: [String: SongVariant] = [:]
             if cleanOnly {
                 let r = CleanOnly.resolve(ids: ids, songsById: songsById)
@@ -2359,6 +2384,8 @@ final class CollectionsStore {
             for: referencedStudioIds(inPlaylist: nil, rootPocketId: pocketId, pocketsById: pocketsById))
         let artist = studioArtist
         let cleanOnly = p.cleanOnly == true
+        let blackOnly = p.blackOnly == true
+        let credits = blackCreditsSnapshot
         let repeats = p.songRepeats
         let (tracks, totalMs) = await Task.detached(priority: .userInitiated) {
             let catalog = CollectionCatalog(songsById: songsById, albumsById: albumsById,
@@ -2366,6 +2393,7 @@ final class CollectionsStore {
                                             studioLookup: { studioInfo[$0] })
             var seen = Set<String>()
             var ids = catalog.resolvePocketSongs(pocketId, seen: &seen).map { $0.id }
+            if blackOnly { ids = BlackOnly.filter(ids: ids, songsById: songsById, credits: credits) }
             var variants: [String: SongVariant] = [:]
             if cleanOnly {
                 let r = CleanOnly.resolve(ids: ids, songsById: songsById)
@@ -2528,7 +2556,8 @@ final class CollectionsStore {
         // Clean-versions-only: resolve the queue THROUGH CleanOnly at this single funnel
         // (covers detail ▶, shuffle, CarPlay, Siri/App Intents) — explicit songs substitute
         // their clean edition or drop; everything else passes untouched.
-        var ids = playableIds(forPlaylist: playlistId)
+        var ids = blackOnlyFiltered(playableIds(forPlaylist: playlistId),
+                                    on: playlist(playlistId)?.blackOnly == true)   // BlackOnly before CleanOnly
         var variants: [String: SongVariant] = [:]
         if playlist(playlistId)?.cleanOnly == true, let app {
             let r = CleanOnly.resolve(ids: ids, songsById: app.songsById)
@@ -2545,7 +2574,8 @@ final class CollectionsStore {
         // Stamp "recently played" here — the single funnel every pocket-play entry point
         // (PocketsView, CarPlay, Siri/App Intents via IntentServices.playPocket) routes through.
         markPlayed(pocketId: pocketId)
-        var ids = playableIds(forPocket: pocketId)
+        var ids = blackOnlyFiltered(playableIds(forPocket: pocketId),
+                                    on: pocket(pocketId)?.blackOnly == true)       // BlackOnly before CleanOnly
         var variants: [String: SongVariant] = [:]
         if pocket(pocketId)?.cleanOnly == true, let app {
             let r = CleanOnly.resolve(ids: ids, songsById: app.songsById)
@@ -2628,6 +2658,23 @@ final class CollectionsStore {
     /// directly. This is rule 1 of `EditionPolicy` — the input that makes a clean-only
     /// collection beat the global "Prefer explicit versions" toggle. A setlist origin is
     /// false: a frozen set already carries its editions per track.
+    /// "Black artists only" twin of `isCleanOnly`: does the collection a run came from carry the flag?
+    func isBlackOnly(sourceSetlistId id: String?) -> Bool {
+        guard let origin = originCollection(forSourceSetlistId: id) else { return false }
+        switch origin.kind {
+        case .playlist: return playlist(origin.id)?.blackOnly == true
+        case .pocket:   return pocket(origin.id)?.blackOnly == true
+        default:        return false
+        }
+    }
+
+    /// Applies `BlackOnly` to a resolved id list when `on` (the collection's flag). Off ⇒ untouched.
+    /// Uses the live catalog and credit list.
+    func blackOnlyFiltered(_ ids: [String], on: Bool) -> [String] {
+        guard on else { return ids }
+        return BlackOnly.filter(ids: ids, songsById: app?.songsById ?? [:], credits: blackCreditsSnapshot)
+    }
+
     func isCleanOnly(sourceSetlistId id: String?) -> Bool {
         guard let origin = originCollection(forSourceSetlistId: id) else { return false }
         switch origin.kind {

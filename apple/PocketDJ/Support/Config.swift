@@ -85,6 +85,10 @@ enum Config {
     /// `scripts/index-digital-files.mjs` (pre-ripped to the rips bucket, so they stream/burn
     /// with no rip step). Published alongside the other catalogs on CloudFront.
     static var digitalIndexURL: URL { catalogBase.appendingPathComponent("digital-index.json") }
+
+    /// "Black artists only" credit list (docs/design/black-artists-only.md): the EXACT artist strings
+    /// the research pipeline resolved black (eligible-black only). Published beside the indexes.
+    static var blackArtistCreditsURL: URL { catalogBase.appendingPathComponent("black-artist-credits.json") }
     static let digitalSourceName = "My Digital"
 
     /// The OWNER allowlist for two-way Apple Music favorites — salted SHA-256 of the
