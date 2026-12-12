@@ -95,3 +95,6 @@ scripts/gen-diag-secret.sh
 # sideload APKs go to S3 via android/scripts/publish-apk.sh; never in git
 www/android/
 *.apk
+
+# artist-descent master lock files (host-local flock files)
+data/*.lock
