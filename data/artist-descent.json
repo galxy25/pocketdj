@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-12T19:16:53Z",
+  "updated_at": "2026-12-12T19:23:47Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -27557,13 +27557,31 @@
       "variants": [
         "Orville Peck"
       ],
-      "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Orville Peck is a white Canadian-born artist.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:53Z",
-      "verified": false,
-      "history": []
+      "blackArtist": "unknown",
+      "basis": "manual",
+      "evidence": {
+        "note": "South African birth alone is nationality, not documented African descent (Levi rule 12-12); widely reported as white South African. CTO review.",
+        "method": "manual",
+        "checked_at": "2026-12-12T19:23:47Z"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:23:47Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Orville Peck",
+          "variants": [
+            "Orville Peck"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Orville Peck is a white Canadian-born artist.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:23:47Z"
+        }
+      ]
     },
     "os cariocas": {
       "artist": "Os Cariocas",
