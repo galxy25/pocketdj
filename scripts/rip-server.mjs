@@ -52,6 +52,7 @@ import { AWS_ENV } from './lib/aws-env.mjs';
 import { parseS3Listing, findOrphans, buildAdoptions } from './lib/manifest-reconcile.mjs';
 import { shrinkVerdict, backupsToPrune, backupNameFor } from './lib/manifest-guard.mjs';
 import { buildStatus } from './lib/server-status.mjs';
+import { loadCaptureHosts, runOnCaptureHost, probeHost, probeMusicHere, remoteStop, syncCaptureHost, captureCodeHash, isHostLevelFailure } from './lib/capture-host.mjs';
 import { artifactRoot as amArtifactRoot, snapshotDir as amSnapshotDir,
          ensureDirs as ensureArtifactDirs, pruneArtifacts } from './lib/am-artifacts.mjs';
 const LYRICS_VERSION = 1;   // timed-lyrics sidecar version; keep in sync with LYRICS_VERSION in scripts/stem-worker.mjs
@@ -126,6 +127,9 @@ const CFG = {
     || join(homedir(), '.pocketdj', 'am-sync')).replace(/^~/, homedir()),
   ahRecDir: (process.env.POCKETDJ_AH_REC_DIR || join(homedir(), 'Music', 'Audio Hijack')).replace(/^~/, homedir()),
   useAgent: process.env.RIP_AGENT === '1', // Phase 2: run the rip skill via a headless Claude agent (adaptive)
+  // SECOND CAPTURE HOST(S) (the Air). Env POCKETDJ_CAPTURE_HOSTS or ~/.pocketdj/capture-hosts.json; none
+  // configured ⇒ local-only, exactly as before. A malformed config is logged and ignored (local-only).
+  captureHosts: (() => { try { return loadCaptureHosts(); } catch (e) { console.error(`  capture hosts ignored: ${e.message}`); return []; } })(),
   worker: process.env.RIP_WORKER || join(REPO, 'scripts/rip-one.mjs'), // digital capture worker (swappable for tests)
   sources: (process.env.RIP_SOURCES || `${REPO}/public/current-index.json,${REPO}/public/apple-music-index.json,${REPO}/public/digital-index.json`)
     .split(',').map((s) => s.trim()).filter(Boolean),
@@ -535,14 +539,24 @@ function recordOutcome(job, phase) {
 const jobs = new Map();         // jobId -> job
 const inflight = new Map();      // resourceKey -> jobId
 const queue = [];
-let working = false;
-// Cancellation support (POST /rip-cancel). activeJobId is set the INSTANT a job leaves
-// the queue in pump() (BEFORE spawn) so a cancel landing in the shift→spawn gap is seen
-// as "running" and short-circuits via the pre-spawn job.canceled guard. activeChild.p is
-// the in-flight CAPTURE child (rip-one.mjs / ffmpeg) — the ONLY process /rip-cancel ever
-// kills (never the aws s3 cp upload or saveManifest, which are idempotent and must finish).
-const activeChild = { p: null };
-let activeJobId = null;
+// CAPTURE SLOTS. The local Mac is one slot; each enabled remote host (the Air) is another. A slot runs
+// ONE job at a time, so a host is never asked for two captures. Remote slots take only Apple Music
+// real-time captures (runDigitalJob); analog/vinyl always stays on the iMac. Per-capture state (the
+// child to kill, the job, the busy flag) lives on the slot. Host health (pause/backoff, probe, last ok/
+// fail, captures in the last hour) also lives on the slot.
+// Cancellation support (POST /rip-cancel): slot.child.p is the in-flight CAPTURE child (rip-one.mjs /
+// ffmpeg) — the ONLY process /rip-cancel ever kills (never the aws s3 cp upload or saveManifest, which
+// are idempotent and must finish). For a remote slot, cancel also stops the remote capture.
+const makeSlot = (id, host) => ({ id, host, busy: false, jobId: null, child: { p: null },
+  ready: !host, syncing: false, pause: null, pauseTimer: null, failStreak: 0,
+  okAt: [], lastOk: null, lastFail: null, syncedAt: null, hash: null });
+const slotLocal = makeSlot('local', null);
+const captureSlots = [slotLocal, ...(CFG.useAgent ? [] : CFG.captureHosts.filter((h) => h.enabled)).map((h) => makeSlot(h.name, h))];
+// Legacy alias: the local slot's child. The heal guard and the analog transcode use it.
+const activeChild = slotLocal.child;
+const slotById = (id) => captureSlots.find((s) => s.id === id) || slotLocal;
+const slotForJob = (jobId) => captureSlots.find((s) => s.jobId === jobId) || null;
+const slotOf = (job) => slotById(job && job.slotId);
 
 // ---------------- AM-sync jobs (POST /am-sync → jobId · GET /am-sync/<id> → result set) ----------------
 // A DEDICATED lightweight registry, NOT the capture `queue`/`pump`: jobView() strips
@@ -902,16 +916,17 @@ function cancelOne(songId, canceledAlbums) {
   // remember the album so batch siblings of an analog album also report canceled.
   if (job.resourceKey === song.albumId && song.albumId) canceledAlbums.add(song.albumId);
 
-  // (A) the CURRENTLY-RUNNING job for this resource.
-  if (activeJobId === jobId) {
+  // (A) the CURRENTLY-RUNNING job for this resource (on whichever slot holds it).
+  const runningSlot = slotForJob(jobId);
+  if (runningSlot) {
     job.canceled = true;
     if (job.phase === 'uploading') {
       // Refuse the hard kill mid-upload: the aws s3 cp + saveManifest are idempotent and
       // must finish; the terminal canceled-guard then cleans up (fail → inflight.delete).
-    } else if (activeChild.p) {
+    } else {
       // Group-kill (detached) to reap the worker's grandchildren (rip skill, tail, HLS
-      // ffmpeg). Same kill the watchdog uses. Best-effort.
-      killActiveChild();
+      // ffmpeg). Same kill the watchdog uses; a remote slot also gets its remote stop.
+      killSlot(runningSlot);
     }
     // working stays true until runJob returns; pump() then drains the queue and the
     // terminal canceled-guard calls fail() → inflight.delete + clearQueue.
@@ -971,12 +986,16 @@ function clearRepairFlag(id, lane) {
 
 // Group-kill the in-flight capture child — the SAME kill /rip-cancel uses (reaps the
 // worker's grandchildren: rip skill, tail, HLS ffmpeg). Best-effort.
-function killActiveChild() {
-  const p = activeChild.p;
-  if (!p) return;
-  try { process.kill(-p.pid, 'SIGKILL'); }
-  catch { try { p.kill('SIGKILL'); } catch { /* already gone */ } }
+function killSlot(slot) {
+  const p = slot.child.p;
+  if (p) {
+    try { process.kill(-p.pid, 'SIGKILL'); }
+    catch { try { p.kill('SIGKILL'); } catch { /* already gone */ } }
+  }
+  // A remote capture keeps running on the Air after its ssh child dies, so stop it there too.
+  if (slot.host) remoteStop(slot.host).then((r) => console.error(`  remote-stop ${slot.id}: ${r.ok ? 'ok' : 'failed ' + r.stderr}`));
 }
+function killActiveChild() { killSlot(slotLocal); }
 
 // Schedule a TRANSIENT-failure retry of the same job WITHOUT holding the worker: the job
 // is re-enqueued by a timer after the backoff so the next queued song runs meanwhile. The
@@ -1004,12 +1023,99 @@ function scheduleRetry(job, prevMsg) {
   }, delay).unref?.();
 }
 
-async function pump() {
-  if (working) return;
-  const job = queue.shift();
-  if (!job) return;
-  working = true;
-  activeJobId = job.jobId; // mark running the instant it leaves the queue (closes the cancel race)
+// ---- dispatch: which slot may take which job ----
+// Remote slots take ONLY Apple Music real-time captures (the Music/Audio Hijack rig). Vinyl/analog
+// work (and the vinyl fallback of a cloud rip) is iMac-only.
+function isAmCapture(job) {
+  const song = songById.get(job.songId);
+  return !!song && (song.sourceType !== 'analog' || (!!job.preferCloud && !job.analogFallback));
+}
+const slotUsable = (slot) => !slot.pause && !slot.syncing && slot.ready;
+function slotAccepts(slot, job) {
+  if (slot.busy || !slotUsable(slot)) return false;
+  if (slot.host && !isAmCapture(job)) return false;
+  // Host failover: a job that just failed on this host goes to the OTHER usable host. If no other
+  // host is usable it may come back here (waiting on a pause would otherwise wedge the queue).
+  if ((job.hostFailedOn || []).includes(slot.id) && captureSlots.some((o) => o !== slot && slotUsable(o))) return false;
+  return true;
+}
+// Start every job that has a free, usable slot. Local is preferred (it is first in captureSlots).
+function pump() {
+  for (const slot of captureSlots) {
+    if (slot.busy || !slotUsable(slot)) continue;
+    const i = queue.findIndex((j) => slotAccepts(slot, j));
+    if (i < 0) continue;
+    const [job] = queue.splice(i, 1);
+    if (slot.host) console.error(`  dispatch ${job.songId} → host ${slot.id}`);
+    runOnSlot(slot, job);
+  }
+}
+
+// ---- host health: pause with backoff, probe before re-enabling, cleared by a success ----
+const HOST_BACKOFF_MS = process.env.RIP_TEST_HOST_BACKOFF_MS
+  ? process.env.RIP_TEST_HOST_BACKOFF_MS.split(',').map((x) => parseInt(x, 10))
+  : [2 * 60_000, 10 * 60_000, 30 * 60_000];
+function noteSlotFailure(slot, reason, detail = '') {
+  slot.failStreak = (slot.failStreak || 0) + 1;
+  const why = String(reason).slice(0, 160);
+  slot.lastFail = { at: Date.now(), reason: why };
+  const delay = HOST_BACKOFF_MS[Math.min(slot.failStreak - 1, HOST_BACKOFF_MS.length - 1)];
+  slot.pause = { until: Date.now() + delay, reason: why, level: slot.failStreak };
+  console.error(`  host ${slot.id} PAUSED ${Math.round(delay / 1000)}s (${why}${detail ? ': ' + String(detail).slice(0, 120) : ''}); probe before re-enable`);
+  clearTimeout(slot.pauseTimer);
+  slot.pauseTimer = setTimeout(() => reenableSlot(slot), delay);
+  slot.pauseTimer.unref?.();
+}
+function noteSlotOk(slot) {
+  slot.failStreak = 0;
+  const now = Date.now();
+  slot.lastOk = { at: now };
+  slot.okAt.push(now);
+  while (slot.okAt.length && slot.okAt[0] < now - 3600_000) slot.okAt.shift();
+}
+const probeSlot = (slot) => {
+  if (slot.host) return probeHost(slot.host);
+  if (process.env.RIP_TEST_LOCAL_PROBE_CMD) {   // test seam: exit 0 = healthy
+    return new Promise((res) => {
+      const p = spawn('sh', ['-c', process.env.RIP_TEST_LOCAL_PROBE_CMD]);
+      p.on('close', (code) => res(code === 0 ? { ok: true, reason: null } : { ok: false, reason: 'local probe failed (test seam)' }));
+      p.on('error', () => res({ ok: false, reason: 'local probe spawn failed' }));
+    });
+  }
+  return probeMusicHere();
+};
+async function reenableSlot(slot) {
+  if (!slot.pause) return;
+  const r = await probeSlot(slot).catch((e) => ({ ok: false, reason: e.message }));
+  if (!slot.pause) return; // raced with another path that already cleared it
+  if (r.ok) {
+    slot.pause = null; slot.pauseTimer = null;
+    console.error(`  host ${slot.id} probe passed${r.dialogCheck === 'unavailable' ? ' (dialog check unavailable)' : ''} — re-enabled`);
+    pump();
+  } else {
+    noteSlotFailure(slot, `probe: ${r.reason}`);
+  }
+}
+
+// A job that failed for a HOST reason goes back to the front of the queue, keeps its single-flight
+// inflight entry, and spends NO song attempt. Its song failure record is never written.
+function requeueOffHost(slot, job) {
+  job.hostFailedOn = [...new Set([...(job.hostFailedOn || []), slot.id])];
+  console.error(`  failover ${job.songId} off ${slot.id} (${job.reason || 'host failure'}) — attempt ${job.attempt || 1} unchanged`);
+  noteSlotFailure(slot, job.reason || 'host failure', job.hostErr);
+  job.hostLevel = false; job.reason = null; job.error = null; job.hostErr = null;
+  job.slotId = null;
+  inflight.set(job.resourceKey, job.jobId);
+  persistQueue(job);
+  setPhase(job, 'queued', { message: `${slot.id} unavailable; retrying on another host` });
+  queue.unshift(job);
+}
+
+// One job on one slot. The same watchdog/terminal/retry logic as before, plus host failover.
+async function runOnSlot(slot, job) {
+  slot.busy = true;
+  slot.jobId = job.jobId;
+  job.slotId = slot.id;
   let timedOut = false;
   try {
     const song = songById.get(job.songId);
@@ -1018,8 +1124,8 @@ async function pump() {
     const watchdog = new Promise((_, rej) => {
       timer = setTimeout(() => {
         timedOut = true;
-        console.error(`  timeout-killed ${job.songId} after ${Math.round(deadline / 1000)}s (job ${job.jobId})`);
-        killActiveChild(); // reuse the /rip-cancel group-kill so runJob's worker promise resolves
+        console.error(`  timeout-killed ${job.songId} after ${Math.round(deadline / 1000)}s (job ${job.jobId}, ${slot.id})`);
+        killSlot(slot); // reuse the /rip-cancel group-kill so runJob's worker promise resolves
         rej(new Error(TIMEOUT_MARK));
       }, deadline);
       timer.unref?.();
@@ -1032,37 +1138,47 @@ async function pump() {
     // any throw (incl. the watchdog) → ensure the job is failed once and inflight is consistent.
     if (job.phase !== 'error') fail(job, e.message || String(e));
   } finally {
-    // Decide retry vs terminal from the job's terminal error. A TRANSIENT failure (and not a
-    // cancel) within the attempt cap → schedule a backoff retry (which re-holds inflight);
-    // otherwise this is terminal and we drop the durable request + release inflight.
-    const errMsg = job.error || (timedOut ? TIMEOUT_MARK : '');
-    const retryable = job.phase === 'error' && !job.canceled
-      && isTransient(job, errMsg) && (job.attempt || 1) < SELFHEAL.maxAttempts;
-    if (retryable) {
-      // Clear BEFORE scheduling: the queue file is keyed by songId, so the retry's durable
-      // record shares this path. Clearing after it deleted the retry's record, leaving retries
-      // in memory only, and a server restart silently dropped every pending one.
-      clearQueue(job.songId);
-      scheduleRetry(job, errMsg); // re-holds inflight + re-persists the durable record (attempt+1)
+    if (!timedOut && !job.canceled && job.hostLevel) {
+      requeueOffHost(slot, job);
+    } else if (!timedOut && !job.canceled && job.requeue) {
+      // vinyl fallback of a cloud rip that ran on a remote host: it re-runs on the iMac.
+      job.requeue = false;
+      job.slotId = null;
+      setPhase(job, 'queued', { message: 'vinyl fallback on the iMac' });
+      queue.unshift(job);
     } else {
-      if (job.phase === 'error' && !job.canceled && isTransient(job, errMsg)) {
-        console.error(`  gave-up ${job.songId} after ${job.attempt || 1}/${SELFHEAL.maxAttempts} attempts (${errMsg})`);
+      // Decide retry vs terminal from the job's terminal error. A TRANSIENT failure (and not a
+      // cancel) within the attempt cap → schedule a backoff retry (which re-holds inflight);
+      // otherwise this is terminal and we drop the durable request + release inflight.
+      const errMsg = job.error || (timedOut ? TIMEOUT_MARK : '');
+      const retryable = job.phase === 'error' && !job.canceled
+        && isTransient(job, errMsg) && (job.attempt || 1) < SELFHEAL.maxAttempts;
+      if (retryable) {
+        // Clear BEFORE scheduling: the queue file is keyed by songId, so the retry's durable
+        // record shares this path. Clearing after it deleted the retry's record, leaving retries
+        // in memory only, and a server restart silently dropped every pending one.
+        clearQueue(job.songId);
+        scheduleRetry(job, errMsg); // re-holds inflight + re-persists the durable record (attempt+1)
+      } else {
+        if (job.phase === 'error' && !job.canceled && isTransient(job, errMsg)) {
+          console.error(`  gave-up ${job.songId} after ${job.attempt || 1}/${SELFHEAL.maxAttempts} attempts (${errMsg})`);
+        }
+        clearQueue(job.songId); // terminal (ready or give-up) → drop the durable request
+        // rip→stem dependency: a terminal rip FAILURE (gave up / unrippable) for a song a stem
+        // is waiting on must fail the dependent stem, else its row loops ripping→fail forever.
+        if (job.phase === 'error' && !job.canceled && !manifest[job.songId] && wantStem(job.songId)) {
+          failDependentStem(job.songId, 'source unrippable');
+        }
+        // Evict the synthesized ad-hoc row HERE (terminal only — never between a transient
+        // failure and its retry, which still needs the row) so a long-running server doesn't
+        // accumulate dead amrec_ entries. The manifest is authoritative for a successful rip.
+        if (ADHOC_ID.test(job.songId)) songById.delete(job.songId);
       }
-      clearQueue(job.songId); // terminal (ready or give-up) → drop the durable request
-      // rip→stem dependency: a terminal rip FAILURE (gave up / unrippable) for a song a stem
-      // is waiting on must fail the dependent stem, else its row loops ripping→fail forever.
-      if (job.phase === 'error' && !job.canceled && !manifest[job.songId] && wantStem(job.songId)) {
-        failDependentStem(job.songId, 'source unrippable');
-      }
-      // Evict the synthesized ad-hoc row HERE (terminal only — never between a transient
-      // failure and its retry, which still needs the row) so a long-running server doesn't
-      // accumulate dead amrec_ entries. The manifest is authoritative for a successful rip.
-      if (ADHOC_ID.test(job.songId)) songById.delete(job.songId);
     }
-    // ALWAYS release the worker so the queue advances, even on an unexpected throw above.
-    working = false;
-    activeJobId = null;
-    activeChild.p = null;
+    // ALWAYS release the slot so the queue advances, even on an unexpected throw above.
+    slot.busy = false;
+    slot.jobId = null;
+    slot.child.p = null;
     pump();
     pumpStems(); // a deferred stem may now run (the real-time capture just finished)
   }
@@ -1143,7 +1259,7 @@ async function runJob(job) {
   if (!song) return fail(job, 'unknown songId');
   // Digital songs always capture from Apple Music; an analog song does too when its job
   // resolved to a cloud rip (preferCloud, set at accept time on an exact library match).
-  if (song.sourceType !== 'analog' || job.preferCloud) return runDigitalJob(job, song);
+  if (song.sourceType !== 'analog' || (job.preferCloud && !job.analogFallback)) return runDigitalJob(job, song);
   return runAnalogJob(job, song);
 }
 
@@ -1384,6 +1500,7 @@ async function retagCuts() {
 async function runDigitalJob(job, song) {
   const album = albumById.get(song.albumId);
   const sf = jobFile(job.jobId);
+  const slot = slotOf(job);   // the slot this capture runs on (local Mac, or a remote host)
   const args = [
     '--song-id', song.id, '--artist', song.artist || '', '--title', song.name || '',
     '--album', album?.name || '', '--length-ms', String(song.length || 0),
@@ -1423,12 +1540,15 @@ async function runDigitalJob(job, song) {
           `to the library (search Music.app), then re-run the command once. Do nothing else.`;
         p = spawn('claude', ['-p', prompt, '--dangerously-skip-permissions'], { cwd: REPO, detached: true });
       } else {
-        p = spawn('node', [CFG.worker, ...args], { cwd: REPO, detached: true });
+        // A remote slot runs the same worker with --capture-host: the worker proxies the whole
+        // capture (capture, transcode, upload) to the host and folds its RESULT. Local: unchanged.
+        const hostArgs = slot.host ? ['--capture-host', JSON.stringify(slot.host)] : [];
+        p = spawn('node', [CFG.worker, ...args, ...hostArgs], { cwd: REPO, detached: true });
       }
-      activeChild.p = p;
+      slot.child.p = p;
       p.stdout.on('data', (d) => process.stderr.write(d));
       p.stderr.on('data', (d) => process.stderr.write(d));
-      p.on('close', () => { activeChild.p = null; res(); });
+      p.on('close', () => { slot.child.p = null; res(); });
     });
     let stA = {};
     try { stA = JSON.parse(readFileSync(sf, 'utf8')); } catch { /* ignore */ }
@@ -1445,7 +1565,9 @@ async function runDigitalJob(job, song) {
     log: (m) => console.error('  ' + m),
     songId: song.id,
     canceled: () => !!job.canceled || job.phase === 'error',
-    needsHeal: (s) => HEAL.enabled && !!(s && s.reason === WEDGED_REASON),
+    // Heal is a LOCAL remedy (quit/relaunch of this Mac's Music). A wedged remote host is a host-level
+    // failure: the slot is paused and the song goes to the other host.
+    needsHeal: (s) => !slot.host && HEAL.enabled && !!(s && s.reason === WEDGED_REASON),
   });
   // Orphaned-continuation guard (mirrors the job.canceled guard below): on a WATCHDOG
   // TIMEOUT the race already rejected, pump() called fail(job, TIMEOUT) and scheduleRetry()
@@ -1467,6 +1589,20 @@ async function runDigitalJob(job, song) {
   // means) and do NOT register the partial capture. fail() clears inflight.
   if (job.canceled) return fail(job, 'canceled');
   const ok = st.phase === 'uploaded' && st.key;
+  console.error(`  capture ${song.id} on ${slot.id}: ${ok ? 'uploaded' : (st.reason || st.phase || 'no status')}`);
+  // HOST-level failure (Music wedged, Audio Hijack dead, ssh dropped): not the song's fault. Leave the
+  // job non-terminal; runOnSlot pauses this slot and requeues the song to the other host. Only with a
+  // second capture host configured: a single-Mac setup keeps the heal + retry ladder exactly as before.
+  if (!ok && captureSlots.length > 1 && isHostLevelFailure(st.reason, st.error)) {
+    job.hostLevel = true;
+    job.reason = st.reason;
+    job.hostErr = st.error || null;
+    // Overwrite the worker's terminal 'error' status NOW: GET /jobs reads the on-disk status file, and
+    // it must not show a failure that is about to be retried on another host.
+    setPhase(job, 'queued', { message: `${slot.id} unavailable (${st.reason}); retrying on another host` });
+    return;
+  }
+  noteSlotOk(slot); // the host answered (a success, or a song-level refusal): not a host failure
   if (ok) {
     manifest[song.id] = {
       key: st.key, ext: 'mp3', bytes: st.bytes || 0, source: 'digital',
@@ -1494,6 +1630,8 @@ async function runDigitalJob(job, song) {
     // back for BOTH a no-match (stale library) and a system failure (broken rig) so the
     // user always gets a playable song, but WARN on system so the operator sees it.
     if (st.reason === 'system') console.error(`  WARN cloud capture system failure for ${song.id} (${st.error}); falling back to analog`);
+    // The vinyl transcode runs on the iMac: a job on a remote slot is requeued for a local run.
+    if (slot.host) { job.analogFallback = true; job.requeue = true; return; }
     return runAnalogJob(job, song); // runAnalogJob owns inflight.delete — do NOT touch it here
   } else {
     // LENGTH GUARD rejection (short-capture / long-capture): nothing was uploaded. One clear line,
@@ -2059,12 +2197,13 @@ function reapStaleOffloadStems() {
 // contention with a latency-sensitive capture). A fast analog transcode is not gated harder
 // than the existing single rip queue already serializes. The rip pump re-pumps stems on drain.
 function realtimeCaptureActive() {
-  if (!working || !activeJobId) return false;
-  const job = jobs.get(activeJobId);
-  if (!job) return false;
-  const song = songById.get(job.songId);
-  const analog = song && song.sourceType === 'analog' && !job.preferCloud;
-  return !analog;                                                // a real-time worker capture is running
+  return captureSlots.some((slot) => {
+    const job = slot.busy && jobs.get(slot.jobId);
+    if (!job) return false;
+    const song = songById.get(job.songId);
+    const analog = song && song.sourceType === 'analog' && !job.preferCloud;
+    return !analog;                                              // a real-time worker capture is running (on any slot)
+  });
 }
 
 async function pumpStems() {
@@ -2537,11 +2676,64 @@ function statusFacts() {
   return {
     manifest: { loaded: manifestLoaded, loadError: manifestLoadError, blockedReason: manifestBlockedReason, count: Object.keys(manifest).length },
     orphans: orphanState.sweptAt ? { sweptAt: orphanState.sweptAt, adoptable: orphanState.adoptable, skipped: orphanState.skipped } : null,
-    queue: { depth: queue.length, active: !!activeJobId, oldestQueuedAgeMs: queued.length ? now - Math.min(...queued) : null },
+    queue: { depth: queue.length, active: captureSlots.some((sl) => sl.busy), oldestQueuedAgeMs: queued.length ? now - Math.min(...queued) : null },
     recent: recentOutcomes, aws: { lastErrorAt: lastAwsError?.at || null, lastError: lastAwsError?.msg || null },
     timbre: timbreHealth(manifest),
   };
 }
+// Per-host health for GET /status (one row per host; disabled hosts are listed so they are visible).
+function captureHostsStatus() {
+  const hour = Date.now() - 3600_000;
+  const iso = (t) => (t ? new Date(t).toISOString() : null);
+  const rows = captureSlots.map((sl) => ({
+    host: sl.id, enabled: true, ready: sl.ready, busy: sl.busy, syncing: sl.syncing,
+    syncedAt: iso(sl.syncedAt),
+    pausedUntil: sl.pause ? iso(sl.pause.until) : null,
+    pauseReason: sl.pause ? sl.pause.reason : null,
+    lastOk: iso(sl.lastOk?.at), lastFail: sl.lastFail ? { at: iso(sl.lastFail.at), reason: sl.lastFail.reason } : null,
+    capturesLastHour: sl.okAt.filter((t) => t > hour).length,
+  }));
+  for (const h of CFG.captureHosts.filter((h) => !h.enabled)) rows.push({ host: h.name, enabled: false, ready: false, busy: false, pausedUntil: null, pauseReason: null, lastOk: null, lastFail: null, capturesLastHour: 0 });
+  return rows;
+}
+
+// ---- capture-host code sync: at boot, when the worker's code hash changes, and once a day (library export) ----
+const CAPTURE_SYNC_EVERY_MS = 5 * 60_000;
+async function syncSlot(slot) {
+  if (slot.syncing || slot.busy) return;
+  slot.syncing = true;
+  try {
+    const r = await syncCaptureHost(slot.host, { repoRoot: REPO });
+    if (r.ok) {
+      slot.ready = true; slot.syncedAt = Date.now(); slot.hash = r.hash;
+      console.error(`  capture-sync ${slot.id} ok${r.libraryExported ? ' (library exported)' : ''}`);
+    } else {
+      slot.ready = false;
+      console.error(`  capture-sync ${slot.id} FAILED: ${r.err}`);
+    }
+  } catch (e) {
+    slot.ready = false;
+    console.error(`  capture-sync ${slot.id} FAILED: ${e.message}`);
+  } finally {
+    slot.syncing = false;
+    pump();
+  }
+}
+function startCaptureSync() {
+  const remotes = captureSlots.filter((sl) => sl.host);
+  if (!remotes.length) return;
+  for (const sl of remotes) syncSlot(sl);
+  const tick = () => {
+    const hash = captureCodeHash(REPO);
+    for (const sl of remotes) {
+      if (sl.syncing || sl.busy) continue;
+      const stale = !sl.syncedAt || Date.now() - sl.syncedAt > 24 * 3600_000;
+      if (!sl.ready || sl.hash !== hash || stale) syncSlot(sl);
+    }
+  };
+  setInterval(tick, CAPTURE_SYNC_EVERY_MS).unref?.();
+}
+
 function authed(req) {
   if (!CFG.token) return !CFG.public;
   const t = bearerOf(req);
@@ -2838,7 +3030,7 @@ const server = http.createServer(async (req, res) => {
   // ok|warn|action, per-check detail, and the `repairs` the app may trigger via POST /repair.
   if (path === '/status' && req.method === 'GET') {
     if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
-    return send(res, 200, { ...buildStatus(statusFacts()), host: hostname(), version: RIP_PROTOCOL, uptimeSec: Math.round(process.uptime()) });
+    return send(res, 200, { ...buildStatus(statusFacts()), host: hostname(), version: RIP_PROTOCOL, uptimeSec: Math.round(process.uptime()), captureHosts: captureHostsStatus() });
   }
   // POST /repair {action} — the SAFE, idempotent self-heal actions /status offers (no deletes):
   //   reconcile-manifest  adopt rips present in S3 but missing from the manifest (length-checked)
@@ -3549,6 +3741,8 @@ if (CFG.timbreOffload) {
 server.listen(CFG.port, () => {
   console.error(`✓ listening on http://localhost:${CFG.port}  (analogBase=${CFG.analogBase}, bucket=${CFG.bucket}, auth=${CFG.token ? 'on' : 'off'})`);
 });
+if (captureSlots.length > 1) console.error(`  capture slots: ${captureSlots.map((sl) => sl.id).join(', ')}`);
+startCaptureSync();
 
 // ---------------- scratch GC (reclaim leftover working files) ----------------
 // The capture/transcode paths write scratch into CFG.tmp — whole-album transcodes
@@ -3563,7 +3757,7 @@ const SCRATCH_TTL_MS = Math.max(5, parseInt(process.env.POCKETDJ_SCRATCH_TTL_MIN
 const GC_KEEP_DIRS = new Set(['queue', 'stem-queue', 'jobs', 'sync-jobs', 'live']);
 function sweepScratch() {
   const now = Date.now();
-  const activeSong = (activeJobId && jobs.get(activeJobId)?.songId) || null;
+  const activeSongs = captureSlots.map((sl) => sl.busy && jobs.get(sl.jobId)?.songId).filter(Boolean);
   const stale = (p) => { try { return now - statSync(p).mtimeMs > SCRATCH_TTL_MS; } catch { return false; } };
   let n = 0;
   const drop = (p) => { try { rmSync(p, { recursive: true, force: true }); n++; } catch { /* best-effort */ } };
@@ -3571,7 +3765,7 @@ function sweepScratch() {
   try { entries = readdirSync(CFG.tmp, { withFileTypes: true }); } catch { return; }
   for (const d of entries) {
     const name = d.name, full = join(CFG.tmp, name);
-    if (activeSong && name.includes(activeSong)) continue;                 // never the active job's scratch
+    if (activeSongs.some((a) => name.includes(a))) continue;               // never an active job's scratch
     if (d.isDirectory()) {
       if (GC_KEEP_DIRS.has(name)) continue;                               // durable state / the live root
       if (/^(out-|ana-|stem-)/.test(name) && stale(full)) drop(full);     // capture + analysis/stem work dirs
@@ -3583,7 +3777,7 @@ function sweepScratch() {
   }
   try {                                                                    // stale HLS live/<songId> dirs (keep the `live` root)
     for (const d of readdirSync(HLS_DIR, { withFileTypes: true }))
-      if (d.isDirectory() && d.name !== activeSong && stale(join(HLS_DIR, d.name))) drop(join(HLS_DIR, d.name));
+      if (d.isDirectory() && !activeSongs.includes(d.name) && stale(join(HLS_DIR, d.name))) drop(join(HLS_DIR, d.name));
   } catch { /* no live dir yet */ }
   if (n) console.error(`  scratch-gc: removed ${n} stale item(s) (older than ${Math.round(SCRATCH_TTL_MS / 60000)}min)`);
 }
