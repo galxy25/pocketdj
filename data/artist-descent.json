@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-12T19:33:59Z",
+  "updated_at": "2026-12-12T19:34:06Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -1180,12 +1180,43 @@
         "Akon"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Senegalese-American singer, African.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:24Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Akon",
+          "quote": "his father is Senegalese percussionist Mor Thiam"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Akon (Aliaune Thiam), Trouble/Konvicted",
+        "note": "Senegalese father, Toucouleur family; Wikipedia African-American categories.",
+        "checked_at": "2026-12-12T19:34:04Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:04Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Senegalese-American singer, African.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Akon",
+          "variants": [
+            "Akon"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Senegalese-American singer, African.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:24Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:06Z"
+        }
+      ]
     },
     "akon eminem": {
       "artist": "Akon, Eminem",
@@ -4034,10 +4065,39 @@
       "blackArtist": true,
       "basis": "wikidata",
       "evidence": "Wikidata Q790763: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q790763)",
-      "decided_by": "wikidata-sparql",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:14:06Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "Wikidata Q790763: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q790763)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Jamaican reggae singer Barrington Levy",
+        "note": "Jamaican; nationality only, no contrary source.",
+        "checked_at": "2026-12-12T19:34:04Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Barrington Levy",
+          "variants": [
+            "Barrington Levy"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q790763: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q790763)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:06Z"
+        }
+      ]
     },
     "barry biggs": {
       "artist": "Barry Biggs",
@@ -5259,12 +5319,43 @@
         "Billy Ocean"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Billy Ocean is a Trinidad-born Black British singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:00Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Billy_Ocean",
+          "quote": "Hainsley Charles, a Grenadian musician"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Billy Ocean (Leslie Charles), Love Zone",
+        "note": "Trinidad-born, Grenadian father; categorised Black British.",
+        "checked_at": "2026-12-12T19:34:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:05Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Billy Ocean is a Trinidad-born Black British singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Billy Ocean",
+          "variants": [
+            "Billy Ocean"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Billy Ocean is a Trinidad-born Black British singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:06Z"
+        }
+      ]
     },
     "billy preston": {
       "artist": "Billy Preston",
@@ -7291,12 +7382,43 @@
         "Buju Banton"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q560642: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q560642)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:11Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Buju_Banton",
+          "quote": "a family that was directly descended from the Maroons of Jamaica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jamaican dancehall artist Buju Banton (Mark Myrie)",
+        "note": "Documented Maroon descent and reported Igbo ancestry.",
+        "checked_at": "2026-12-12T19:34:04Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:04Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q560642: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q560642)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Buju Banton",
+          "variants": [
+            "Buju Banton"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q560642: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q560642)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:11Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:06Z"
+        }
+      ]
     },
     "bunny sigler": {
       "artist": "Bunny Sigler",
@@ -12866,12 +12988,43 @@
         "Dennis Brown"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q711294: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q711294)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:11:28Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dennis_Brown",
+          "quote": "Dennis Brown was born on February 1, 1957, in Victoria Jubilee Hospital in Kingston"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jamaican reggae singer Dennis Brown (b.1957)",
+        "note": "Jamaican-born; no source says otherwise; nationality only.",
+        "checked_at": "2026-12-12T19:34:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:03Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q711294: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q711294)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dennis Brown",
+          "variants": [
+            "Dennis Brown"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q711294: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q711294)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:11:28Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:06Z"
+        }
+      ]
     },
     "des ree": {
       "artist": "Des'ree",
@@ -17885,10 +18038,39 @@
       "blackArtist": true,
       "basis": "wikidata",
       "evidence": "Wikidata Q532918: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q532918)",
-      "decided_by": "wikidata-sparql",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:14:16Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "Wikidata Q532918: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q532918)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Jamaican reggae singer Freddie McGregor",
+        "note": "Jamaican-born, Clarendon; nationality only.",
+        "checked_at": "2026-12-12T19:34:04Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Freddie McGregor",
+          "variants": [
+            "Freddie McGregor"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q532918: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q532918)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:06Z"
+        }
+      ]
     },
     "fredfades and ivan ave": {
       "artist": "Fredfades & Ivan Ave",
@@ -19309,12 +19491,43 @@
         "Gregory Isaacs"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q440898: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q440898)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:11Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Gregory_Isaacs",
+          "quote": "Born Gregory Anthony Isaacs"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jamaican reggae singer Gregory Isaacs",
+        "note": "Jamaican-born, Kingston; nationality only.",
+        "checked_at": "2026-12-12T19:34:04Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:04Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q440898: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q440898)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Gregory Isaacs",
+          "variants": [
+            "Gregory Isaacs"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q440898: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q440898)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:11Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:06Z"
+        }
+      ]
     },
     "grimes": {
       "artist": "Grimes",
@@ -22451,12 +22664,43 @@
         "Jean Beauvoir"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Jean Beauvoir is a Haitian-born singer, of African descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:11Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jean_Beauvoir",
+          "quote": "Beauvoir was born in Chicago to parents of Haitian background"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jean Beauvoir, rock bassist b.1962 Chicago",
+        "note": "Haitian parentage; Wikipedia categories African-American rock musicians.",
+        "checked_at": "2026-12-12T19:34:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:05Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Jean Beauvoir is a Haitian-born singer, of African descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jean Beauvoir",
+          "variants": [
+            "Jean Beauvoir"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Jean Beauvoir is a Haitian-born singer, of African descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:11Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:06Z"
+        }
+      ]
     },
     "jean deaux": {
       "artist": "Jean Deaux",
@@ -22477,12 +22721,43 @@
         "Jean Grae"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Jean Grae is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:33Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jean_Grae",
+          "quote": "The child of South African jazz musicians Sathima Bea Benjamin and Abdullah Ibrahim"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jean Grae (Tsidi Ibrahim), Cape Town-born NYC MC",
+        "note": "Parents are Black/Cape Coloured South African jazz musicians (Wikipedia categories Cape Coloureds, African-American rappers); no explicit 'Black' prose; no source says white.",
+        "checked_at": "2026-12-12T19:34:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:03Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Jean Grae is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jean Grae",
+          "variants": [
+            "Jean Grae"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Jean Grae is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:33Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:06Z"
+        }
+      ]
     },
     "jean grae and quelle chris": {
       "artist": "Jean Grae & Quelle Chris",
@@ -30691,12 +30966,43 @@
         "Mantronix"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Mantronix is led by Kurtis Mantronik, a Jamaican-born Black British producer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:00Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mantronix",
+          "quote": "Mantronix Makes Inroads in British Pop"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mantronix electro duo: Kurtis Mantronik and MC Tee",
+        "note": "Billboard 1986 headline calls them a Black duo (cited on Wikipedia); MC Tee Haitian-born. Caveat: Mantronik has Syrian father, Jamaican mother.",
+        "checked_at": "2026-12-12T19:34:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:05Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Mantronix is led by Kurtis Mantronik, a Jamaican-born Black British producer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mantronix",
+          "variants": [
+            "Mantronix"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Mantronix is led by Kurtis Mantronik, a Jamaican-born Black British producer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:06Z"
+        }
+      ]
     },
     "mar": {
       "artist": "Mar",
@@ -32815,12 +33121,43 @@
         "Mims"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Mims is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:11Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mims_(rapper)",
+          "quote": "Born into a Jamaican-American family in the Washington Heights neighborhood"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mims, NYC rapper (This Is Why I'm Hot)",
+        "note": "Jamaican-American family; categorised African-American rappers.",
+        "checked_at": "2026-12-12T19:34:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:05Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Mims is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mims",
+          "variants": [
+            "Mims"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Mims is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:11Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:06Z"
+        }
+      ]
     },
     "minorcan": {
       "artist": "Minorcan",
@@ -33344,12 +33681,43 @@
         "Ms. Dynamite"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: British singer of Jamaican descent, and Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:22Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ms._Dynamite",
+          "quote": "to a Jamaican father"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ms. Dynamite (Niomi McLean-Daley), A Little Deeper",
+        "note": "Jamaican father, Scottish mother; categorised Black British, 100 Great Black Britons.",
+        "checked_at": "2026-12-12T19:34:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:05Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: British singer of Jamaican descent, and Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ms. Dynamite",
+          "variants": [
+            "Ms. Dynamite"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: British singer of Jamaican descent, and Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:22Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:06Z"
+        }
+      ]
     },
     "muddy waters": {
       "artist": "Muddy Waters",
@@ -36248,12 +36616,43 @@
         "Pete Rock & CL Smooth"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American hip-hop duo from New York.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:22Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Pete_Rock",
+          "quote": "fourth of five children born to Jamaican immigrant parents"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mount Vernon NY hip-hop duo; Pete Rock page used",
+        "note": "Pete Rock has Jamaican immigrant parents; CL Smooth categorised African-American.",
+        "checked_at": "2026-12-12T19:34:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:05Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Black American hip-hop duo from New York.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pete Rock & CL Smooth",
+          "variants": [
+            "Pete Rock & CL Smooth"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American hip-hop duo from New York.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:22Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:06Z"
+        }
+      ]
     },
     "peter brown": {
       "artist": "Peter Brown",
@@ -40811,12 +41210,43 @@
         "Shaggy"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q310763: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q310763)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:34Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Shaggy_(musician)",
+          "quote": "Orville Richard Burrell was born on October 22, 1968, in Kingston"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Shaggy (Orville Burrell), Hot Shot",
+        "note": "Jamaican-born; nationality only.",
+        "checked_at": "2026-12-12T19:34:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:05Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q310763: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q310763)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Shaggy",
+          "variants": [
+            "Shaggy"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q310763: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q310763)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:06Z"
+        }
+      ]
     },
     "shahara ja": {
       "artist": "Shahara-Ja",
@@ -49478,12 +49908,44 @@
         "Tyler, the Creator"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Tyler, The Creator is an American rapper who is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:15:46Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tyler,_the_Creator",
+          "quote": "He is the son of a Nigerian Igbo father"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tyler, the Creator (Tyler Okonma), Flower Boy/IGOR albums",
+        "note": "Nigerian Igbo father, African-American mother (Wikipedia, sourced).",
+        "checked_at": "2026-12-12T19:34:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:03Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Tyler, The Creator is an American rapper who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tyler, The Creator",
+          "variants": [
+            "Tyler, The Creator",
+            "Tyler, the Creator"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Tyler, The Creator is an American rapper who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:15:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:06Z"
+        }
+      ]
     },
     "tyrese": {
       "artist": "Tyrese",
