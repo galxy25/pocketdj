@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-12T19:34:19Z",
+  "updated_at": "2026-12-12T19:34:27Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -5782,12 +5782,43 @@
         "Bloodstone"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Bloodstone was an American R&B vocal group from Kansas City whose members were Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bloodstone_(band)",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bloodstone, Kansas City R&B/soul/funk group (I Need Time, 1974); matched by name and era",
+        "note": "Ancestry is only a Wikipedia category tag for the group; no self-claim found",
+        "checked_at": "2026-12-12T19:34:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:23Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Bloodstone was an American R&B vocal group from Kansas City whose members were Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bloodstone",
+          "variants": [
+            "Bloodstone"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Bloodstone was an American R&B vocal group from Kansas City whose members were Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "blu and exile blu and exile": {
       "artist": "Blu & Exile, Blu & Exile",
@@ -7134,10 +7165,39 @@
       "blackArtist": true,
       "basis": "wikidata",
       "evidence": "Wikidata Q371493: ethnic group African Americans (https://www.wikidata.org/wiki/Q371493)",
-      "decided_by": "wikidata-sparql",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:14:46Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "Wikidata Q371493: ethnic group African Americans (https://www.wikidata.org/wiki/Q371493)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Brook Benton (Benjamin Franklin Peay, 1931-1988), R&B/pop singer; matched by name and era",
+        "note": "South Carolina Encyclopedia photo caption describes him as African American; Wikipedia also tags African-American songwriters; no self-claim found",
+        "checked_at": "2026-12-12T19:34:24Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Brook Benton",
+          "variants": [
+            "Brook Benton"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q371493: ethnic group African Americans (https://www.wikidata.org/wiki/Q371493)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "brooke valentine": {
       "artist": "Brooke Valentine",
@@ -10010,10 +10070,39 @@
       "blackArtist": true,
       "basis": "wikidata",
       "evidence": "Wikidata Q5921: ethnic group African Americans (https://www.wikidata.org/wiki/Q5921)",
-      "decided_by": "wikidata-sparql",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:14:46Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "Wikidata Q5921: ethnic group African Americans (https://www.wikidata.org/wiki/Q5921)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Chuck Berry (1926-2017), St. Louis rock and roll guitarist; matched by albums and era",
+        "note": "Ancestry is only a Wikipedia category tag; BlackPast lists him under African American History (no prose quote verified); no self-claim found",
+        "checked_at": "2026-12-12T19:34:24Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Chuck Berry",
+          "variants": [
+            "Chuck Berry"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q5921: ethnic group African Americans (https://www.wikidata.org/wiki/Q5921)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "chuck brown and the soul searchers": {
       "artist": "Chuck Brown & The Soul Searchers",
@@ -10294,10 +10383,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Clarence 'Gatemouth' Brown was a Black American blues and country guitarist from Louisiana.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:25:18Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Clarence 'Gatemouth' Brown was a Black American blues and country guitarist from Louisiana.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Clarence Gatemouth Brown (1924-2005), Louisiana/Texas blues musician; matched by album and era",
+        "note": "Ancestry is only a Wikipedia category tag; no prose statement or self-claim verified",
+        "checked_at": "2026-12-12T19:34:25Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Clarence \"Gatemouth\" Brown",
+          "variants": [
+            "Clarence \"Gatemouth\" Brown"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Clarence 'Gatemouth' Brown was a Black American blues and country guitarist from Louisiana.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "claude debussy": {
       "artist": "Claude Debussy",
@@ -13814,10 +13932,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: DJ Jazzy Jeff & The Fresh Prince: lead artist DJ Jazzy Jeff is a Black American hip-hop DJ from Philadelphia.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:25:18Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: DJ Jazzy Jeff & The Fresh Prince: lead artist DJ Jazzy Jeff is a Black American hip-hop DJ from Philadelphia.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "DJ Jazzy Jeff (Jeffrey Allen Townes, b. 1965, Philadelphia) of DJ Jazzy Jeff & the Fresh Prince; Greatest Hits and Summertime matched",
+        "note": "Ancestry evidence is only the Wikipedia category African-American DJs; no body text or own-words claim found.",
+        "checked_at": "2026-12-12T19:34:25Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "DJ Jazzy Jeff & The Fresh Prince",
+          "variants": [
+            "DJ Jazzy Jeff & The Fresh Prince"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: DJ Jazzy Jeff & The Fresh Prince: lead artist DJ Jazzy Jeff is a Black American hip-hop DJ from Philadelphia.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "dj khaled": {
       "artist": "DJ Khaled",
@@ -14512,12 +14659,43 @@
         "Donny Hathaway"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q507864: ethnic group African Americans (https://www.wikidata.org/wiki/Q507864)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:48Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Donny_Hathaway",
+          "quote": "was born into a Black American family in Chicago"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Donny Hathaway (1945-1979), American soul singer; Best of Donny Hathaway matched",
+        "note": "Wikipedia early-life text states Black American family origin.",
+        "checked_at": "2026-12-12T19:34:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:25Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q507864: ethnic group African Americans (https://www.wikidata.org/wiki/Q507864)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Donny Hathaway",
+          "variants": [
+            "Donny Hathaway"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q507864: ethnic group African Americans (https://www.wikidata.org/wiki/Q507864)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "doowap": {
       "artist": "Doowap",
@@ -15599,12 +15777,43 @@
         "Eddie Kendricks"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q1282863: ethnic group African Americans (https://www.wikidata.org/wiki/Q1282863)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:48Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Eddie_Kendricks",
+          "quote": "who was of African American heritage"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Eddie Kendricks (1939-1992), Motown singer of the Temptations; Eddie Kendricks (1973) matched",
+        "note": "Wikipedia early-years text states African American heritage.",
+        "checked_at": "2026-12-12T19:34:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:25Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q1282863: ethnic group African Americans (https://www.wikidata.org/wiki/Q1282863)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Eddie Kendricks",
+          "variants": [
+            "Eddie Kendricks"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q1282863: ethnic group African Americans (https://www.wikidata.org/wiki/Q1282863)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "eddie kirkland": {
       "artist": "Eddie Kirkland",
@@ -20390,12 +20599,43 @@
         "Heather B."
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Heather B. is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:30Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Heather_B._Gardner",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Heather B. Gardner (Takin' Mine 1996); Wikipedia article matched",
+        "note": "Ancestry evidence is only the Wikipedia category; no body text found.",
+        "checked_at": "2026-12-12T19:34:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:25Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Heather B. is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Heather B.",
+          "variants": [
+            "Heather B."
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Heather B. is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:30Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "heatwave": {
       "artist": "Heatwave",
@@ -21694,10 +21934,39 @@
       "blackArtist": true,
       "basis": "wikidata",
       "evidence": "Wikidata Q11877: ethnic group African Americans (https://www.wikidata.org/wiki/Q11877)",
-      "decided_by": "wikidata-sparql",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:14:48Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "Wikidata Q11877: ethnic group African Americans (https://www.wikidata.org/wiki/Q11877)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Ivory Joe Hunter (1914-1974), Texas-born R&B and country singer (I've Always Been Country 1974) matched",
+        "note": "Ancestry evidence is only the Wikipedia category African-American pianists.",
+        "checked_at": "2026-12-12T19:34:25Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Ivory Joe Hunter",
+          "variants": [
+            "Ivory Joe Hunter"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q11877: ethnic group African Americans (https://www.wikidata.org/wiki/Q11877)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "j balvin": {
       "artist": "J Balvin",
@@ -24649,10 +24918,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Johnny Copeland was a Black American blues guitarist and singer.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:25:30Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Johnny Copeland was a Black American blues guitarist and singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Johnny Copeland (1937-1997), Texas blues guitarist; album Copeland Special (1981) matches",
+        "note": "Wikipedia categories document African-American identity; no own-words claim found",
+        "checked_at": "2026-12-12T19:34:26Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Johnny Copeland",
+          "variants": [
+            "Johnny Copeland"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Johnny Copeland was a Black American blues guitarist and singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:30Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "johnny gill": {
       "artist": "Johnny Gill",
@@ -30193,12 +30491,43 @@
         "Lord Finesse"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lord Finesse is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:30Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lord_Finesse",
+          "quote": "African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lord Finesse (Robert Hall Jr.), Bronx rapper/producer (A Little Something For The Homiez 2003); matches Wikipedia",
+        "note": "Wikipedia categories document African-American identity",
+        "checked_at": "2026-12-12T19:34:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:26Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lord Finesse is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lord Finesse",
+          "variants": [
+            "Lord Finesse"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lord Finesse is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:30Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "lorde": {
       "artist": "Lorde",
@@ -30219,12 +30548,43 @@
         "Loretta Lynn"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Loretta Lynn is a white American country singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:30Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Loretta_Lynn",
+          "quote": "American people of Irish descent"
+        },
+        "researched": "Loretta Lynn, country singer (I Remember Patsy 1977)",
+        "note": "Wikipedia categorises her as Irish descent (also claims Cherokee heritage on mother's side, not recognized)",
+        "checked_at": "2026-12-12T19:34:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:26Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Loretta Lynn is a white American country singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Loretta Lynn",
+          "variants": [
+            "Loretta Lynn"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Loretta Lynn is a white American country singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:30Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "lorraine johnson": {
       "artist": "Lorraine Johnson",
@@ -34876,12 +35236,43 @@
         "Natalie Cole"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q231942: ethnic group African Americans (https://www.wikidata.org/wiki/Q231942)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:51Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Natalie_Cole",
+          "quote": "the first African-American recipient as well as the first R&B act to win the award"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Natalie Cole (1950-2015), R&B/jazz singer (Don't Look Back 1980; Capitol Rare Vol. 2 1999)",
+        "note": "Wikipedia documents her as African-American (Grammy first African-American recipient for Best New Artist)",
+        "checked_at": "2026-12-12T19:34:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:26Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q231942: ethnic group African Americans (https://www.wikidata.org/wiki/Q231942)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Natalie Cole",
+          "variants": [
+            "Natalie Cole"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q231942: ethnic group African Americans (https://www.wikidata.org/wiki/Q231942)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:51Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "natanya": {
       "artist": "Natanya",
@@ -36491,12 +36882,43 @@
         "Oscar Brown, Jr."
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q2032688: ethnic group African Americans (https://www.wikidata.org/wiki/Q2032688)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:51Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Oscar_Brown_Jr.",
+          "quote": "(Brown was African-American)"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Oscar Brown Jr. (1926-2005), Chicago singer/songwriter (Fresh 1974); Wikipedia matches",
+        "note": "Wikipedia states he was African-American; no own-words claim found in quick check",
+        "checked_at": "2026-12-12T19:34:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:26Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q2032688: ethnic group African Americans (https://www.wikidata.org/wiki/Q2032688)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Oscar Brown, Jr.",
+          "variants": [
+            "Oscar Brown, Jr."
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q2032688: ethnic group African Americans (https://www.wikidata.org/wiki/Q2032688)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:51Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "oshun": {
       "artist": "OSHUN",
@@ -37441,12 +37863,43 @@
         "Philip Bailey"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Philip Bailey is a Black American singer of Earth, Wind & Fire.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:30Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Philip_Bailey",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Philip Bailey (b. 1951), Earth Wind & Fire vocalist (Chinese Wall 1984); Denver native",
+        "note": "Wikipedia categories document African-American identity",
+        "checked_at": "2026-12-12T19:34:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:26Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Philip Bailey is a Black American singer of Earth, Wind & Fire.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Philip Bailey",
+          "variants": [
+            "Philip Bailey"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Philip Bailey is a Black American singer of Earth, Wind & Fire.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:30Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "phoebe bridgers": {
       "artist": "Phoebe Bridgers",
@@ -39924,12 +40377,43 @@
         "Roberta Flack & Donny Hathaway"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q231484: ethnic group African Americans (https://www.wikidata.org/wiki/Q231484)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:51Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Roberta_Flack",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Roberta Flack (lead; Wikipedia) with Donny Hathaway; 1972 duo album matched",
+        "note": "Wikipedia categorises Flack as African-American; Hathaway's Wikipedia page says he was born into a Black American family in Chicago. Research limited: WebSearch budget exhausted; only cached Wikipedia pages checked. No self-identity quote found.",
+        "checked_at": "2026-12-12T19:34:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:27Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q231484: ethnic group African Americans (https://www.wikidata.org/wiki/Q231484)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Roberta Flack & Donny Hathaway",
+          "variants": [
+            "Roberta Flack & Donny Hathaway"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q231484: ethnic group African Americans (https://www.wikidata.org/wiki/Q231484)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:51Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "roberta kelly": {
       "artist": "Roberta Kelly",
@@ -45022,12 +45506,43 @@
         "Take 6"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Take 6 is a Black American gospel and vocal group.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:44Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Take_6",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Take 6 vocal group (Huntsville, Alabama), 1988 album matched",
+        "note": "Wikipedia lists the group under African-American musical groups. Research limited: WebSearch budget exhausted; only cached Wikipedia pages checked. No self-identity quote found.",
+        "checked_at": "2026-12-12T19:34:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:27Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Take 6 is a Black American gospel and vocal group.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Take 6",
+          "variants": [
+            "Take 6"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Take 6 is a Black American gospel and vocal group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "tala and sylas": {
       "artist": "TĀLĀ & Sylas",
@@ -45266,12 +45781,43 @@
         "Tavares"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Tavares is a family group of Cape Verdean American descent, and Cape Verde is an African nation.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:44Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tavares_(band)",
+          "quote": "American musicians of Cape Verdean descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tavares (New Bedford, Massachusetts family band), 1979 and 1994 albums matched",
+        "note": "Wikipedia says the band's members are musicians of Cape Verdean descent (African-descended). Research limited: WebSearch budget exhausted; only cached Wikipedia pages checked. No self-identity quote found.",
+        "checked_at": "2026-12-12T19:34:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:27Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Tavares is a family group of Cape Verdean American descent, and Cape Verde is an African nation.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tavares",
+          "variants": [
+            "Tavares"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Tavares is a family group of Cape Verdean American descent, and Cape Verde is an African nation.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "taylor swift": {
       "artist": "Taylor Swift",
@@ -49322,12 +49868,43 @@
         "The Winans"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Winans are a Black American gospel family group.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:44Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Winans",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Winans (Detroit gospel family group), 1985 album matched",
+        "note": "Wikipedia lists the group under African-American musical groups. Research limited: WebSearch budget exhausted; only cached Wikipedia pages checked. No self-identity quote found.",
+        "checked_at": "2026-12-12T19:34:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:27Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Winans are a Black American gospel family group.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Winans",
+          "variants": [
+            "The Winans"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Winans are a Black American gospel family group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "the wrldfms tony williams": {
       "artist": "The WRLDFMS Tony Williams",
@@ -52539,12 +53116,43 @@
         "Wreckx-N-Effect"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Wreckx-N-Effect is an American hip-hop group from Ohio whose members were Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Wreckx-n-Effect",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wreckx-n-Effect, Harlem hip-hop/new jack swing group (1992 album Hard or Smooth era); matched by name and era",
+        "note": "Ancestry is only a Wikipedia category tag for the group, not a prose statement; no self-claim found",
+        "checked_at": "2026-12-12T19:34:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:23Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Wreckx-N-Effect is an American hip-hop group from Ohio whose members were Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Wreckx-N-Effect",
+          "variants": [
+            "Wreckx-N-Effect"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Wreckx-N-Effect is an American hip-hop group from Ohio whose members were Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:27Z"
+        }
+      ]
     },
     "wyclef jean": {
       "artist": "Wyclef Jean",
