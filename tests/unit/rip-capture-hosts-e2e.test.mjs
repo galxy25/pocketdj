@@ -166,8 +166,13 @@ describe('second capture host (the Air)', () => {
   }, 40_000);
 
   it('two Apple Music captures run concurrently: one on this Mac, one on the host', async () => {
+    // Hold BOTH captures open until both have started. Without the holds the local capture can finish
+    // before the host's ssh round-trip starts, and the two runs serialise by timing alone.
+    setFlag('local-hold', true); setFlag('remote-hold', true);
     const a = await post('/rip', { songId: SONG.A });
     const b = await post('/rip', { songId: SONG.B });
+    await until(async () => (events().filter((e) => e.event === 'start').length >= 2 ? true : null));
+    setFlag('local-hold', false); setFlag('remote-hold', false);
     const [ja, jb] = await Promise.all([waitTerminal(a.jobId), waitTerminal(b.jobId)]);
     expect(ja.phase, serverLog).toBe('ready');
     expect(jb.phase, serverLog).toBe('ready');
