@@ -27,4 +27,9 @@ if [ $# -eq 1 ]; then
     -e "s#(^|[;&|( ])osascript #\\1$FAKE_SHIM_DIR/osascript #g")
   exec sh -c "$fake"
 fi
+# Fault hook: <FAKE_FLAGS>/rsync-fail makes a code sync fail (rsync exit 23) without touching the host.
+if [ -n "$FAKE_FLAGS" ] && [ -f "$FAKE_FLAGS/rsync-fail" ]; then
+  echo "rsync: connection unexpectedly closed (test fault)" >&2
+  exit 23
+fi
 exec "$@"

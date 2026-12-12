@@ -1139,6 +1139,7 @@ async function reenableSlot(slot) {
 function requeueJob(slot, job, why) {
   job.hostFailedOn = [...new Set([...(job.hostFailedOn || []), slot.id])];
   job.slotId = null;
+  job.deferSince = null; // a later failure starts its own bounded wait (the old one must not carry over)
   job.hostLevel = false; job.abandoned = false; job.reason = null; job.error = null; job.hostErr = null;
   console.error(`  failover ${job.songId} off ${slot.id} (${why}) — attempt ${job.attempt || 1} unchanged`);
   inflight.set(job.resourceKey, job.jobId);
@@ -1234,6 +1235,7 @@ async function settleJob(slot, job, timedOut) {
     job.crossRequeue = false;
     job.hostFailedOn = [...new Set([...(job.hostFailedOn || []), slot.id])];
     job.slotId = null;
+    job.deferSince = null;
     job.error = null;
     console.error(`  cross-host retry ${job.songId} (${job.reason} on ${slot.id}) — attempt ${job.attempt || 1} unchanged`);
     inflight.set(job.resourceKey, job.jobId);
@@ -2824,7 +2826,17 @@ function captureHostsStatus() {
 }
 
 // ---- capture-host code sync: at boot, when the worker's code hash changes, and once a day (library export) ----
-const CAPTURE_SYNC_EVERY_MS = 5 * 60_000;
+const CAPTURE_SYNC_EVERY_MS = numEnv('RIP_TEST_CAPTURE_SYNC_MS', 5 * 60_000);
+// A failed sync. A host that already had a good sync stays in service on the code it last synced: the
+// failed refresh is logged and the next tick retries it. Only a host that was never synced is taken out.
+function syncFailed(slot, err) {
+  if (slot.syncedAt) {
+    console.error(`  capture-sync ${slot.id} refresh FAILED (keeping the last good sync in service; retry next tick): ${err}`);
+  } else {
+    slot.ready = false;
+    console.error(`  capture-sync ${slot.id} FAILED: ${err}`);
+  }
+}
 async function syncSlot(slot) {
   if (slot.syncing || slot.busy) return;
   slot.syncing = true;
@@ -2836,13 +2848,9 @@ async function syncSlot(slot) {
     if (r.ok) {
       slot.ready = true; slot.syncedAt = Date.now(); slot.hash = r.hash;
       console.error(`  capture-sync ${slot.id} ok${r.libraryExported ? ' (library exported)' : ''}`);
-    } else {
-      slot.ready = false;
-      console.error(`  capture-sync ${slot.id} FAILED: ${r.err}`);
-    }
+    } else syncFailed(slot, r.err);
   } catch (e) {
-    slot.ready = false;
-    console.error(`  capture-sync ${slot.id} FAILED: ${e.message}`);
+    syncFailed(slot, e.message);
   } finally {
     slot.syncing = false;
     slot.draining = false;
@@ -2853,15 +2861,20 @@ function startCaptureSync() {
   const remotes = captureSlots.filter((sl) => sl.host);
   if (!remotes.length) return;
   for (const sl of remotes) syncSlot(sl);
+  // Test seam: a file whose contents stand in for the code hash, so a test can make the hosts stale.
+  const hashNow = () => (process.env.RIP_TEST_CAPTURE_HASH_FILE && existsSync(process.env.RIP_TEST_CAPTURE_HASH_FILE)
+    ? readFileSync(process.env.RIP_TEST_CAPTURE_HASH_FILE, 'utf8').trim() : captureCodeHash(REPO));
   const tick = () => {
-    const hash = captureCodeHash(REPO);
+    const hash = hashNow();
     for (const sl of remotes) {
       if (sl.syncing) continue;
       const stale = !sl.syncedAt || Date.now() - sl.syncedAt > 24 * 3600_000;
       if (!sl.ready || sl.hash !== hash || stale) {
         // A busy slot is drained: no new dispatch, and the sync runs as soon as the current job settles.
-        if (sl.busy) sl.draining = true;
-        else syncSlot(sl);
+        if (sl.busy) {
+          if (!sl.draining) console.error(`  capture-sync ${sl.id}: draining (sync after the current job)`);
+          sl.draining = true;
+        } else syncSlot(sl);
       }
     }
   };

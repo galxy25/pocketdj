@@ -267,7 +267,10 @@ export async function syncCaptureCode(host, repoRoot) {
 // we never start a second export (two writers truncate the shared .am-raw.tsv). A dead owner's lock is
 // reclaimed. A young lock with no PID yet counts as busy (the owner is between mkdir and writing its PID).
 // The timeout is long on purpose: a full library export is well over 30 minutes.
-export const EXPORT_TIMEOUT_MS = 3 * 60 * 60_000;
+// A full library export takes 6-7 h on a 96k-track library (30k tracks in 2 h), so the script runs with a
+// 10 h timeout and the ssh wait is 10.5 h: the ssh timeout must always outlast the script's own.
+export const EXPORT_SCRIPT_TIMEOUT_S = 36000;
+export const EXPORT_TIMEOUT_MS = 10.5 * 3600_000;
 export async function ensureCaptureLibrary(host) {
   const lib = host.libraryXml;
   const outDir = dirname(lib);
@@ -288,7 +291,9 @@ export async function ensureCaptureLibrary(host) {
     `  rm -rf ${L}; mkdir ${L} 2>/dev/null || { echo BUSY; exit 0; }`,
     `fi`,
     `echo $$ > ${L}/pid`,
-    `cd ${host.repo} && node scripts/dump-apple-music-library.mjs --out-dir ${outDir}; rc=$?`,
+    // The daily refresh runs INCREMENTAL (no --refresh): the script takes that path whenever its TSV and state
+    // file exist. Only a missing or old-layout TSV falls back to the full export.
+    `cd ${host.repo} && node scripts/dump-apple-music-library.mjs --out-dir ${outDir} --timeout ${EXPORT_SCRIPT_TIMEOUT_S}; rc=$?`,
     `rm -rf ${L}; echo EXPORT_RC=$rc; exit $rc`,
   ].join('\n'));
   const r = await runSsh(host, script, { timeoutMs: EXPORT_TIMEOUT_MS });

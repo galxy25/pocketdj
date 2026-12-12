@@ -35,7 +35,7 @@ const until = async (fn, ms = 30_000) => {
   }
 };
 
-const SONG = { L4: 'sng_fltl00000004', L: 'sng_fltl00000001', L2: 'sng_fltl00000002', L3: 'sng_fltl00000003', A: 'sng_flta00000001', B: 'sng_fltb00000001', C: 'sng_fltc00000001',
+const SONG = { D1: 'sng_fltd00000001', D2: 'sng_fltd00000002', D3: 'sng_fltd00000003', L4: 'sng_fltl00000004', L: 'sng_fltl00000001', L2: 'sng_fltl00000002', L3: 'sng_fltl00000003', A: 'sng_flta00000001', B: 'sng_fltb00000001', C: 'sng_fltc00000001',
   S1: 'sng_flts00000001', S2: 'sng_flts00000002', S3: 'sng_flts00000003', Q: 'sng_fltq00000001' };
 const VIN = 'sng_vin000000001';
 
@@ -130,6 +130,9 @@ beforeAll(async () => {
     RIP_TEST_DIGITAL_BUFFER_MS: '-80000',
     RIP_TEST_DIGITAL_FLOOR_MS: '10000',
     RIP_TEST_BACKOFF_MS: '2000,4000,8000',
+    // the sync tick runs every second, and a file can stand in for the code hash (to make the hosts stale)
+    RIP_TEST_CAPTURE_SYNC_MS: '1000',
+    RIP_TEST_CAPTURE_HASH_FILE: join(work, 'hash-override'),
     RIP_TEST_LOCAL_PROBE_CMD: `test ! -f ${join(flags, 'local-probe-fail')}`,
     RIP_ORPHAN_SWEEP: '0',
   };
@@ -258,4 +261,30 @@ describe('host faults on the real server (shims only, nothing touches the iMac)'
     expect(j.phase, 'job log:\n' + mine).toBe('ready');
     expect(j.url).toMatch(new RegExp(`rips/${SONG.L4}\\.mp3$`));
   }, 120_000);
+  it('a refresh sync that fails while a job runs drains the slot, keeps the Air in service, and the queue keeps moving', async () => {
+    expect(await bothOpen()).toBe(true);
+    const hashFile = join(work, 'hash-override');
+    setFlag('local-hold', true);
+    setFlag('remote-hold', true);
+    const l = await post('/rip', { songId: SONG.D1 });   // the iMac holds
+    const c = await post('/rip', { songId: SONG.D2 });   // the Air is busy with this one
+    expect(await until(() => events().some((e) => e.who === 'air' && e.event === 'start' && e.song === SONG.D2))).toBeTruthy();
+    // the code hash changes and the sync's rsync fails: the Air is stale while its job runs
+    writeFileSync(hashFile, 'stale-hash');
+    setFlag('rsync-fail', true);
+    expect(await logMatch(/capture-sync air: draining/, 30_000), serverLog).toBe(true);
+    setFlag('remote-hold', false);
+    expect((await waitTerminal(c.jobId)).phase, serverLog).toBe('ready');
+    expect(await logMatch(/capture-sync air refresh FAILED/, 60_000), serverLog).toBe(true);
+    // a failed refresh of a host with a good earlier sync keeps it in service
+    expect((await hostRow('air')).ready).toBe(true);
+    // clear the fault: the next song must be dispatched to the Air, which proves draining cleared and the queue moves
+    setFlag('rsync-fail', false);
+    try { unlinkSync(hashFile); } catch { /* absent */ }
+    const d3 = await post('/rip', { songId: SONG.D3 });   // local is still held, so only the Air can take it
+    expect((await waitTerminal(d3.jobId)).phase, serverLog).toBe('ready');
+    expect(serverLog).toMatch(new RegExp(`capture ${SONG.D3} on air: uploaded`));
+    setFlag('local-hold', false);
+    expect((await waitTerminal(l.jobId)).phase).toBe('ready');
+  }, 180_000);
 });
