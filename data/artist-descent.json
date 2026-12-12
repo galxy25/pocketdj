@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-12T22:36:13Z",
+  "updated_at": "2026-12-12T23:36:38Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -29425,12 +29425,43 @@
         "Kim Weston"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Kim Weston was an African American Motown singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:26Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kim_Weston",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kim Weston, Motown soul singer (1939 births), Wikipedia",
+        "note": "Wikipedia category African-American women singers; own words not verified",
+        "checked_at": "2026-12-12T23:36:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:33Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Kim Weston was an African American Motown singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kim Weston",
+          "variants": [
+            "Kim Weston"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Kim Weston was an African American Motown singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "king draft": {
       "artist": "King Draft",
@@ -30356,12 +30387,43 @@
         "La Toya Jackson"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: La Toya Jackson is an African American singer and member of the Jackson family.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:26Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/La_Toya_Jackson",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "La Toya Jackson, Jackson family singer, Wikipedia",
+        "note": "Wikipedia category African-American women singers; own words not verified",
+        "checked_at": "2026-12-12T23:36:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:33Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: La Toya Jackson is an African American singer and member of the Jackson family.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "La Toya Jackson",
+          "variants": [
+            "La Toya Jackson"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: La Toya Jackson is an African American singer and member of the Jackson family.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "lacy j dalton": {
       "artist": "Lacy J. Dalton",
@@ -31347,12 +31409,43 @@
         "LeToya"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: LeToya Luckett is an African American singer, formerly of Destiny's Child.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:26Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/LeToya_Luckett",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "LeToya Luckett, Destiny's Child, Wikipedia (All Eyes on Me single)",
+        "note": "Wikipedia category African-American women singers; own words not verified",
+        "checked_at": "2026-12-12T23:36:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:34Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: LeToya Luckett is an African American singer, formerly of Destiny's Child.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "LeToya",
+          "variants": [
+            "LeToya"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: LeToya Luckett is an African American singer, formerly of Destiny's Child.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "level 3": {
       "artist": "Level 3",
@@ -31486,12 +31579,43 @@
         "Lil' Flip"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lil' Flip is an American rapper from Houston, Texas, who is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:34Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lil%27_Flip",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lil' Flip, Houston rapper, Wikipedia",
+        "note": "Wikipedia category African-American male rappers; own words not verified",
+        "checked_at": "2026-12-12T23:36:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:34Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lil' Flip is an American rapper from Houston, Texas, who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lil' Flip",
+          "variants": [
+            "Lil' Flip"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lil' Flip is an American rapper from Houston, Texas, who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "lil gnar": {
       "artist": "Lil Gnar",
@@ -32036,12 +32160,43 @@
         "Little Anthony & The Imperials"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Little Anthony & The Imperials is a Black American doo-wop/soul vocal group led by Little Anthony Gourdine.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:34Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Little_Anthony_and_the_Imperials",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Little Anthony & The Imperials, doo-wop group, Wikipedia",
+        "note": "Group Wikipedia category African-American musical groups; own words not verified",
+        "checked_at": "2026-12-12T23:36:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:34Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Little Anthony & The Imperials is a Black American doo-wop/soul vocal group led by Little Anthony Gourdine.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Little Anthony & The Imperials",
+          "variants": [
+            "Little Anthony & The Imperials"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Little Anthony & The Imperials is a Black American doo-wop/soul vocal group led by Little Anthony Gourdine.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "little boots": {
       "artist": "Little Boots",
@@ -33545,12 +33700,43 @@
         "Macy Gray"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Macy Gray is an American singer who is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:34Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Macy_Gray",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Macy Gray, Canton Ohio singer (Wikipedia)",
+        "note": "Wikipedia category label only; no own-words identity quote verified.",
+        "checked_at": "2026-12-12T23:36:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:34Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Macy Gray is an American singer who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Macy Gray",
+          "variants": [
+            "Macy Gray"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Macy Gray is an American singer who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "maddox": {
       "artist": "maddox",
@@ -33853,12 +34039,43 @@
         "Malcolm McLaren"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Malcolm McLaren was an English impresario and musician of white British background.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:34Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Malcolm_McLaren",
+          "quote": "English people of Portuguese-Jewish descent"
+        },
+        "researched": "Malcolm McLaren, English manager/producer (Wikipedia)",
+        "note": "Wikipedia category gives Portuguese-Jewish descent; Scottish-born father per article.",
+        "checked_at": "2026-12-12T23:36:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:34Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Malcolm McLaren was an English impresario and musician of white British background.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Malcolm McLaren",
+          "variants": [
+            "Malcolm McLaren"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Malcolm McLaren was an English impresario and musician of white British background.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "malia": {
       "artist": "MALIA",
@@ -34768,12 +34985,43 @@
         "MC Breed & DFC"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: MC Breed is an American rapper from Flint, Michigan, who is Black; DFC members are also Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:34Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/MC_Breed",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "MC Breed, Flint Michigan rapper (Wikipedia); DFC not separately researched",
+        "note": "Lead artist MC Breed; category label only.",
+        "checked_at": "2026-12-12T23:36:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:34Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: MC Breed is an American rapper from Flint, Michigan, who is Black; DFC members are also Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "MC Breed & DFC",
+          "variants": [
+            "MC Breed & DFC"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: MC Breed is an American rapper from Flint, Michigan, who is Black; DFC members are also Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "mc lyte": {
       "artist": "MC Lyte",
@@ -34895,12 +35143,43 @@
         "Me'Shell NdegéOcello"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Me'Shell NdegéOcello is an American singer-songwriter who is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:34Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Me%27Shell_Ndeg%C3%A9Ocello",
+          "quote": "African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Me'Shell NdegéOcello, singer-songwriter (Wikipedia)",
+        "note": "Wikipedia category label; own-words interview (Michigan Daily 2002) not usable, OCR noisy.",
+        "checked_at": "2026-12-12T23:36:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:35Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Me'Shell NdegéOcello is an American singer-songwriter who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Me'Shell NdegéOcello",
+          "variants": [
+            "Me'Shell NdegéOcello"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Me'Shell NdegéOcello is an American singer-songwriter who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "meco": {
       "artist": "Meco",
@@ -34952,12 +35231,43 @@
         "Meco Monardo"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Meco Monardo is a white American big band and disco musician.; first pass: False (claude-haiku-5-5: Meco Monardo was an American musician of Italian-American background, known for disco arrangements.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:50Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Meco_Monardo",
+          "quote": "American people of Italian descent"
+        },
+        "researched": "Meco (Domenico Monardo), disco producer (Wikipedia)",
+        "note": "Wikipedia category gives Italian descent.",
+        "checked_at": "2026-12-12T23:36:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:35Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Meco Monardo is a white American big band and disco musician.; first pass: False (claude-haiku-5-5: Meco Monardo was an American musician of Italian-American background, known for disco arrangements.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Meco Monardo",
+          "variants": [
+            "Meco Monardo"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Meco Monardo is a white American big band and disco musician.; first pass: False (claude-haiku-5-5: Meco Monardo was an American musician of Italian-American background, known for disco arrangements.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "med blu and madlib": {
       "artist": "MED, Blu & Madlib",
@@ -35266,12 +35576,43 @@
         "Melody Gardot"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Melody Gardot is an American jazz singer of white background.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:34Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Melody_Gardot",
+          "quote": "American people of Polish descent"
+        },
+        "researched": "Melody Gardot, jazz singer (Wikipedia)",
+        "note": "Wikipedia category gives Polish descent; grandmother Polish immigrant per article.",
+        "checked_at": "2026-12-12T23:36:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:35Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Melody Gardot is an American jazz singer of white background.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Melody Gardot",
+          "variants": [
+            "Melody Gardot"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Melody Gardot is an American jazz singer of white background.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "memphis jug band": {
       "artist": "Memphis Jug Band",
@@ -36309,12 +36650,43 @@
         "Miquel Brown"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Miquel Brown is a British-born singer of Caribbean/Black background known for disco hits.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:34Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Miquel_Brown",
+          "quote": "20th-century Black Canadian women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Miquel Brown, Canadian singer (Wikipedia)",
+        "note": "Wikipedia category label only.",
+        "checked_at": "2026-12-12T23:36:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:35Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Miquel Brown is a British-born singer of Caribbean/Black background known for disco hits.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Miquel Brown",
+          "variants": [
+            "Miquel Brown"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Miquel Brown is a British-born singer of Caribbean/Black background known for disco hits.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "missin linx": {
       "artist": "Missin' Linx",
@@ -37509,12 +37881,43 @@
         "Naughty By Nature"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Naughty By Nature is an American hip-hop trio from Newark, New Jersey, whose members are Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:34Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Naughty_by_Nature",
+          "quote": "African-American musical trios"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Naughty by Nature, hip hop trio from East Orange NJ (Wikipedia)",
+        "note": "Wikipedia category label only.",
+        "checked_at": "2026-12-12T23:36:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:35Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Naughty By Nature is an American hip-hop trio from Newark, New Jersey, whose members are Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Naughty By Nature",
+          "variants": [
+            "Naughty By Nature"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Naughty By Nature is an American hip-hop trio from Newark, New Jersey, whose members are Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "nav": {
       "artist": "NAV",
@@ -37718,12 +38121,43 @@
         "Next & Naughty by Nature"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Next is an American R&B group whose lead artist is Black; the credit is judged by the first artist.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:34Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Naughty_by_Nature",
+          "quote": "African-American musical trios"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Naughty by Nature page used as lead group; Next (R&B trio) not separately sourced",
+        "note": "Lead act Naughty by Nature; category label only.",
+        "checked_at": "2026-12-12T23:36:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:35Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Next is an American R&B group whose lead artist is Black; the credit is judged by the first artist.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Next & Naughty by Nature",
+          "variants": [
+            "Next & Naughty by Nature"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Next is an American R&B group whose lead artist is Black; the credit is judged by the first artist.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "nia archives": {
       "artist": "Nia Archives",
@@ -39548,12 +39982,43 @@
         "Pat Boone"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Pat Boone is a white American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:44Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Pat_Boone",
+          "quote": "white performers recorded rhythm and blues songs"
+        },
+        "researched": "Pat Boone (singer, 1950s): Wikipedia page",
+        "note": "Wikipedia describes the 1950s cover trend as white performers; implicit, no self-description found",
+        "checked_at": "2026-12-12T23:36:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:35Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Pat Boone is a white American singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pat Boone",
+          "variants": [
+            "Pat Boone"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Pat Boone is a white American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "pati": {
       "artist": "Pati",
@@ -39720,12 +40185,43 @@
         "Paul Anka"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Paul Anka is a white Canadian singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:44Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Paul_Anka",
+          "quote": "American people of Lebanese descent"
+        },
+        "researched": "Paul Anka (Canadian singer): Wikipedia page",
+        "note": "Wikipedia category lists Lebanese and Syrian descent (West Asian, counts as Asian); category-only evidence",
+        "checked_at": "2026-12-12T23:36:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:36Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Paul Anka is a white Canadian singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Paul Anka",
+          "variants": [
+            "Paul Anka"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Paul Anka is a white Canadian singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "paul bernard": {
       "artist": "Paul Bernard",
@@ -40456,25 +40952,87 @@
         "Pink"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Pink (Alecia Moore) is a white American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:44Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Pink_(singer)",
+          "quote": "Irish - German - Lithuanian Jew"
+        },
+        "researched": "Pink (Alecia Moore, singer): Wikipedia page",
+        "note": "Wikipedia reports Pink describes herself as Irish-German-Lithuanian Jewish (not her own words here); not African descent",
+        "checked_at": "2026-12-12T23:36:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:36Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Pink (Alecia Moore) is a white American singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pink",
+          "variants": [
+            "Pink"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Pink (Alecia Moore) is a white American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "planet asia rasco": {
       "artist": "Planet Asia, Rasco",
       "variants": [
         "Planet Asia, Rasco"
       ],
-      "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Planet Asia is a Filipino-American rapper and the lead of this credit.; first pass: False (claude-haiku-5-5: The lead artist, Planet Asia, is a Filipino-American rapper.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:34Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Planet_Asia",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Planet Asia (Jason Green, Fresno rapper); Rasco (Keida Brewer) not researched separately",
+        "note": "Wikipedia categories only; no body sentence or self-description found; Rasco not checked",
+        "checked_at": "2026-12-12T23:36:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:36Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Planet Asia is a Filipino-American rapper and the lead of this credit.; first pass: False (claude-haiku-5-5: The lead artist, Planet Asia, is a Filipino-American rapper.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Planet Asia, Rasco",
+          "variants": [
+            "Planet Asia, Rasco"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Planet Asia is a Filipino-American rapper and the lead of this credit.; first pass: False (claude-haiku-5-5: The lead artist, Planet Asia, is a Filipino-American rapper.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "planet giza": {
       "artist": "Planet Giza",
@@ -41042,12 +41600,43 @@
         "Puff Daddy"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Puff Daddy is Sean Combs, a Black American rapper and producer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:44Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sean_Combs",
+          "quote": "African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Puff Daddy (Sean John Combs, b. 1969 NYC): Wikipedia page",
+        "note": "Wikipedia categories call him African-American; no body sentence or self-description found",
+        "checked_at": "2026-12-12T23:36:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:36Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Puff Daddy is Sean Combs, a Black American rapper and producer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Puff Daddy",
+          "variants": [
+            "Puff Daddy"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Puff Daddy is Sean Combs, a Black American rapper and producer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "purple disco machine and lorenz rhode": {
       "artist": "Purple Disco Machine & Lorenz Rhode",
@@ -41792,12 +42381,43 @@
         "Raul Malo"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Raul Malo is a Cuban-American singer of European-descended background.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:44Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Raul_Malo",
+          "quote": "Malo was of maternal Spanish descent, as his grandfather had been a Spanish migrant to Cuba"
+        },
+        "researched": "Raul Malo (Cuban-American country singer, 1965-2025): Wikipedia page",
+        "note": "Cuban immigrant parents; maternal Spanish descent documented",
+        "checked_at": "2026-12-12T23:36:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:36Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Raul Malo is a Cuban-American singer of European-descended background.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Raul Malo",
+          "variants": [
+            "Raul Malo"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Raul Malo is a Cuban-American singer of European-descended background.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "rauw alejandro": {
       "artist": "Rauw Alejandro",
@@ -42156,12 +42776,43 @@
         "Redman"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Redman (Reggie Noble) is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:44Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Redman_(rapper)",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Reggie Noble, American rapper (b. 1970, Newark), Def Jam; matches Phat Groove context (hip hop).",
+        "note": "Wikipedia category only; no self-description found in fetched text.",
+        "checked_at": "2026-12-12T23:36:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:37Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Redman (Reggie Noble) is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Redman",
+          "variants": [
+            "Redman"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Redman (Reggie Noble) is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "reflection eternal": {
       "artist": "Reflection Eternal",
@@ -42580,12 +43231,43 @@
         "Ritchie Valens"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Ritchie Valens was a Mexican-American rock and roll singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:44Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Ritchie_Valens",
+          "quote": "were both of Yaqui Native Mexican descent"
+        },
+        "researched": "Ritchie Valens (Richard Valenzuela), rock and roll singer, Los Angeles; matches 1950s rock and roll context.",
+        "note": "Parents documented as Yaqui Native Mexican.",
+        "checked_at": "2026-12-12T23:36:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:37Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Ritchie Valens was a Mexican-American rock and roll singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ritchie Valens",
+          "variants": [
+            "Ritchie Valens"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Ritchie Valens was a Mexican-American rock and roll singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "rjd2": {
       "artist": "RJD2",
@@ -43568,12 +44250,43 @@
         "Rumillajta"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Rumillajta is a Bolivian Andean folk ensemble.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:44Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Rumillajta",
+          "quote": "became one of the most important progenitors of Andean music"
+        },
+        "researched": "Bolivian Andean musical quintet from La Paz (Quechua name), Wikipedia.",
+        "note": "Bolivian Andean group; the quote is about its Andean musical lineage, an indirect negative.",
+        "checked_at": "2026-12-12T23:36:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:37Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Rumillajta is a Bolivian Andean folk ensemble.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rumillajta",
+          "variants": [
+            "Rumillajta"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Rumillajta is a Bolivian Andean folk ensemble.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "run dmc": {
       "artist": "Run-DMC",
@@ -44865,12 +45578,43 @@
         "Shabaam Sahdeeq"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Shabaam Sahdeeq is a Black American rapper from Brooklyn.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:44Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Shabaam_Sahdeeq",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Marcus Vialva, Brooklyn underground rapper (b. 1974); matches Side 2 Side single context.",
+        "note": "Wikipedia category only; no self-description verified.",
+        "checked_at": "2026-12-12T23:36:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:37Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Shabaam Sahdeeq is a Black American rapper from Brooklyn.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Shabaam Sahdeeq",
+          "variants": [
+            "Shabaam Sahdeeq"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Shabaam Sahdeeq is a Black American rapper from Brooklyn.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "shaboozey and leon bridges": {
       "artist": "Shaboozey & Leon Bridges",
@@ -45116,12 +45860,43 @@
         "Sheena Easton"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Sheena Easton is a white Scottish singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:44Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Sheena_Easton",
+          "quote": "Scottish singer (born 1959)"
+        },
+        "researched": "Sheena Easton, Scottish singer (b. 1959); matches Strut single context.",
+        "note": "Scottish, a European national origin described on Wikipedia.",
+        "checked_at": "2026-12-12T23:36:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:38Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Sheena Easton is a white Scottish singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sheena Easton",
+          "variants": [
+            "Sheena Easton"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Sheena Easton is a white Scottish singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "sheila": {
       "artist": "Sheila",
@@ -46393,12 +47168,43 @@
         "Sounds Of Blackness"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Sounds Of Blackness is a Minneapolis gospel and R&B choir with predominantly Black members.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:57Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sounds_of_Blackness",
+          "quote": "This article is about African American musical group."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Minneapolis-St. Paul vocal ensemble directed by Gary Hines (Macalester); matches Black College Gospel Festival context.",
+        "note": "Group described as African American on Wikipedia; no member-level or self-claim quote verified.",
+        "checked_at": "2026-12-12T23:36:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T23:36:38Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Sounds Of Blackness is a Minneapolis gospel and R&B choir with predominantly Black members.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sounds Of Blackness",
+          "variants": [
+            "Sounds Of Blackness"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Sounds Of Blackness is a Minneapolis gospel and R&B choir with predominantly Black members.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:57Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T23:36:38Z"
+        }
+      ]
     },
     "south central cartel": {
       "artist": "South Central Cartel",
