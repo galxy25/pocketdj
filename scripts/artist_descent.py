@@ -46,9 +46,11 @@ HISTORY_CAP = 20
 PROPOSAL_CAP = 20
 EXIT_OK, EXIT_BAD, EXIT_DIFF, EXIT_EXPORT, EXIT_LOCK = 0, 2, 3, 4, 75
 EXIT_PUSH = 5
-ALLOWED_BASIS = {"wikidata", "playlist", "model", "web", "manual"}
+# "pending" = a collection artist seeded for research, not yet decided. It must be blackArtist "unknown",
+# unverified, and it only ever CREATES an entry: a pending seed never replaces an existing one.
+ALLOWED_BASIS = {"wikidata", "playlist", "model", "web", "manual", "pending"}
 COUNT_KEYS = ("upserted", "unchanged", "skipped_manual", "skipped_stale", "proposed",
-              "rejected_manual", "rejected_key")
+              "rejected_manual", "rejected_key", "skipped_seed")
 # Fields that do not count as a content change for the "unchanged" check.
 IGNORED_FOR_COMPARE = {"history", "updated_at", "replaced_at", "decided_at", "decided_by"}
 IGNORED_FOR_DIFF = {"history", "proposals"}
@@ -354,6 +356,8 @@ def _normalize_incoming(raw):
     e["verified"] = verified
     if verified and not _nonempty(e.get("evidence")):
         raise DescentError(f"{artist!r}: verified entries need non-empty evidence")
+    if e["basis"] == "pending" and (bl != "unknown" or verified):
+        raise DescentError(f"{artist!r}: a pending seed must be blackArtist \"unknown\" and unverified")
     return e, hist
 
 
@@ -420,6 +424,9 @@ def _merge(arts, entries, by, allow_manual, import_manual):
             continue
         old = arts.get(key)
         old_basis = _basis_of(old)
+        if inc["basis"] == "pending" and old is not None:
+            counts["skipped_seed"] += 1  # seeds only create; never touch a decided (or already seeded) entry
+            continue
         if inc["basis"] == "manual" and not allow_manual:
             if import_manual and old_basis != "manual":
                 pass  # import may add a manual entry where none exists or the existing one is not manual

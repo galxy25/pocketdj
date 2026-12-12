@@ -123,6 +123,40 @@ class NormAndSourceTests(Base):
 
 
 class UpsertRuleTests(Base):
+    def seed(self, artist):
+        return {"artist": artist, "variants": [artist], "blackArtist": "unknown", "basis": "pending",
+                "verified": False, "evidence": "", "decided_by": "cao-seed"}
+
+    def test_pending_seed_creates_new_entry(self):
+        counts = ad.upsert({"new one": self.seed("New One")})
+        self.assertEqual(counts["upserted"], 1)
+        self.assertEqual(self.artists()["new one"]["basis"], "pending")
+
+    def test_pending_seed_never_replaces_existing(self):
+        ad.upsert({"x": ent("X", verified=False)})           # unverified model/web true
+        counts = ad.upsert({"x": self.seed("X")})
+        self.assertEqual(counts["skipped_seed"], 1)
+        self.assertIs(self.artists()["x"]["blackArtist"], True)
+        ad.upsert({"y": self.seed("Y")})
+        counts = ad.upsert({"y": self.seed("Y")})            # re-seed: still skipped, no churn
+        self.assertEqual(counts["skipped_seed"], 1)
+
+    def test_pending_seed_must_be_unknown_and_unverified(self):
+        bad = dict(self.seed("Z"), blackArtist=True)
+        with self.assertRaises(ad.DescentError):
+            ad.upsert({"z": bad})
+        bad = dict(self.seed("Z"), verified=True, evidence={"note": "x"})
+        with self.assertRaises(ad.DescentError):
+            ad.upsert({"z": bad})
+
+    def test_research_result_replaces_pending_seed(self):
+        ad.upsert({"w": self.seed("W")})
+        counts = ad.upsert({"w": ent("W")})                  # verified web result
+        self.assertEqual(counts["upserted"], 1)
+        e = self.artists()["w"]
+        self.assertEqual((e["basis"], e["verified"], e["blackArtist"]), ("web", True, True))
+        self.assertEqual(e["history"][0]["basis"], "pending")
+
     def test_forged_manual_rejected(self):
         counts = ad.upsert({"x": ent("X", basis="manual")})
         self.assertEqual(counts["rejected_manual"], 1)
