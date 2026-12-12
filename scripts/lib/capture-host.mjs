@@ -258,17 +258,41 @@ export async function syncCaptureCode(host, repoRoot) {
 
 // Air library export for the matcher. Exported ON THE AIR (persistent IDs differ between Macs; the
 // rip skill matches by artist/title/duration when a PID is absent). Only when missing or >24h old.
+// Library export on the host. Exactly ONE export may run per host: a lock dir (<outDir>/.export.lock) holds
+// the owner's shell PID. A live owner, or any running dump-apple-music-library process, makes this BUSY:
+// we never start a second export (two writers truncate the shared .am-raw.tsv). A dead owner's lock is
+// reclaimed. A young lock with no PID yet counts as busy (the owner is between mkdir and writing its PID).
+// The timeout is long on purpose: a full library export is well over 30 minutes.
+export const EXPORT_TIMEOUT_MS = 3 * 60 * 60_000;
 export async function ensureCaptureLibrary(host) {
   const lib = host.libraryXml;
+  const outDir = dirname(lib);
   const check = await runSsh(host,
     `if [ -f ${lib} ]; then if [ -z "$(find ${lib} -mmin +1440)" ]; then echo fresh; else echo stale; fi; else echo missing; fi`,
     { timeoutMs: 30_000 });
   if (/fresh/.test(check.stdout)) return { ok: true, exported: false };
   const existed = /stale/.test(check.stdout);
-  const outDir = dirname(lib);
-  const r = await runSsh(host,
-    `export PATH=${REMOTE_PATH}:$PATH; cd ${host.repo} && mkdir -p ${outDir} && node scripts/dump-apple-music-library.mjs --out-dir ${outDir}`,
-    { timeoutMs: 2 * 60 * 60_000 });
+  const L = `${outDir}/.export.lock`;
+  const script = [
+    `export PATH=${REMOTE_PATH}:$PATH`,
+    `mkdir -p ${outDir}`,
+    `if pgrep -f '[d]ump-apple-music-library' >/dev/null 2>&1; then echo BUSY; exit 0; fi`,
+    `if ! mkdir ${L} 2>/dev/null; then`,
+    `  P=$(cat ${L}/pid 2>/dev/null)`,
+    `  if [ -n "$P" ] && kill -0 "$P" 2>/dev/null; then echo BUSY; exit 0; fi`,
+    `  if [ -z "$P" ] && [ -n "$(find ${L} -maxdepth 0 -mmin -1)" ]; then echo BUSY; exit 0; fi`,
+    `  rm -rf ${L}; mkdir ${L} 2>/dev/null || { echo BUSY; exit 0; }`,
+    `fi`,
+    `echo $$ > ${L}/pid`,
+    `cd ${host.repo} && node scripts/dump-apple-music-library.mjs --out-dir ${outDir}; rc=$?`,
+    `rm -rf ${L}; echo EXPORT_RC=$rc; exit $rc`,
+  ].join('\n');
+  const r = await runSsh(host, script, { timeoutMs: EXPORT_TIMEOUT_MS });
+  if (/BUSY/.test(r.stdout)) {
+    // Another export owns the library: keep using the copy we have, or report that none exists yet.
+    if (existed) return { ok: true, exported: false, warning: 'library export already running on host; using existing copy' };
+    return { ok: false, err: 'library export already running on host and no library exists yet' };
+  }
   if (r.code === 0) return { ok: true, exported: true };
   // A failed refresh of an EXISTING (stale) library keeps that copy usable: matching by artist/title still works.
   if (existed) return { ok: true, exported: false, warning: `library refresh failed, using the stale copy: ${tail(r.stderr, 160)}` };
