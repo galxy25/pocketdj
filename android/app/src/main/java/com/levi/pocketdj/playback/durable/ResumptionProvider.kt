@@ -32,17 +32,19 @@ class SessionRestorer(
     fun restore(snap: SessionSnapshot) {
         if (sequencer.isRunning || snap.queue.isEmpty()) return
         val decider = sequencer.editionDecider
-        // The session switch is restored first so the re-decide below sees it (absent = off).
-        sequencer.setBlackOnlySession(snap.blackOnlySession == true)
+        // The session switch is NOT taken from the snapshot: it is persisted on every toggle (prefs), so the value
+        // loaded at launch is the latest, including an idle toggle the snapshot never saw.
         val cleanOnly = decider.isActive() && sequencer.cleanOnlyProvider(snap.source.id)
-        val blackOnly = decider.isActive() && sequencer.blackOnlyRun(snap.source.id)
+        val blackOnly = sequencer.blackOnlyRun(snap.source.id)
         // Catalog not loaded yet (cold start): a re-decide would see no song and pick the wrong edition. Keep the
         // legacy variant id and leave the row unstamped instead.
-        val items = snap.toQueueItems(redecide = when {
-            !decider.isActive() -> { q -> q }          // no policy at all: the plain song id
+        val items0 = snap.toQueueItems(redecide = when {
+            !decider.isActive() && !blackOnly -> { q -> q }   // no policy at all: the plain song id
             decider.isReady() -> { q -> decider.decide(q, cleanOnly, blackOnly) }
-            else -> null                               // active but blind: legacy variant id, unstamped
+            else -> null                                      // active but blind: legacy variant id, unstamped
         })
+        // The black verdict is checked alone on every row (locked and blind rows included); fail-closed while blind.
+        val items = if (blackOnly) items0.map { decider.blackSkip(it) } else items0
         sequencer.restoreHeld(
             items = items,
             index = snap.index.coerceIn(0, items.lastIndex),

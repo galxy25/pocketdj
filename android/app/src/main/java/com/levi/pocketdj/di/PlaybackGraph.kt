@@ -217,7 +217,21 @@ class PlaybackGraph(private val app: AppGraph) : FeatureModule {
             ready = { app.catalogRepository.state.value.catalog != null && preferExplicitLoaded },
             blackCredits = { app.blackArtistCredits.state.value },
         )
-        app.appScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { app.blackArtistCredits.refresh() } }
+        // Black-artists-only: cache first at launch, then the network; the switch persists across restarts (prefs).
+        seq.blackOnlyListLoaded = { app.blackArtistCredits.state.value.loaded }
+        val blackPrefs = app.appContext.getSharedPreferences(BLACK_ONLY_PREFS, android.content.Context.MODE_PRIVATE)
+        seq.onBlackOnlySessionChanged = { on -> blackPrefs.edit().putBoolean(BLACK_ONLY_SESSION_KEY, on).apply() }
+        seq.setBlackOnlySession(blackPrefs.getBoolean(BLACK_ONLY_SESSION_KEY, false))
+        app.appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { app.blackArtistCredits.loadCached() }
+            runCatching { app.blackArtistCredits.refresh() }
+        }
+        // The credit list arriving re-decides the upcoming rows (a row dropped while unknown can come back).
+        app.appScope.launch {
+            app.blackArtistCredits.state.collect { c ->
+                if (c.loaded) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { seq.reapplyBlackOnlyUpcoming() }
+            }
+        }
         app.appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             com.levi.pocketdj.data.edition.EditionSettings.flow(app.settings).collect { preferExplicitMirror = it; preferExplicitLoaded = true }
         }
@@ -280,3 +294,7 @@ class PlaybackGraph(private val app: AppGraph) : FeatureModule {
         }
     }
 }
+
+/** Prefs file + key for the Black-artists-only session switch (persists an idle toggle across restarts). */
+internal const val BLACK_ONLY_PREFS = "pocketdj-black-only"
+internal const val BLACK_ONLY_SESSION_KEY = "session"

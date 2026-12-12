@@ -81,6 +81,21 @@ class SetlistSequencer(
     @Volatile var blackOnlySession: Boolean = false
         private set
 
+    /** Persistence hook for the session switch (set by the graph; the value survives a restart via prefs). */
+    @Volatile var onBlackOnlySessionChanged: (Boolean) -> Unit = {}
+
+    /** Is the credit list loaded? Picks the not-loaded notice over the not-researched one. */
+    @Volatile var blackOnlyListLoaded: () -> Boolean = { true }
+
+    private fun blackOnlyNotice(): String =
+        if (blackOnlyListLoaded()) BLACK_ONLY_SKIP_NOTICE else BLACK_ONLY_NOT_LOADED_NOTICE
+
+    /** A one-shot user notice from a gate outside the sequencer (a refused single / stream). */
+    fun postNotice(text: String) {
+        notice = text
+        publish()
+    }
+
     /** A run is black-only when its origin collection OR the session switch says so. */
     fun blackOnlyRun(setlistId: String?): Boolean = blackOnlySession || blackOnlyProvider(setlistId)
 
@@ -413,9 +428,7 @@ class SetlistSequencer(
         val blackOnly = blackOnlyRun(sourceSetlistId)
         for (i in queue.indices) {
             val q = queue[i]
-            if (q.uid in uids && !q.editionLocked) {
-                queue[i] = decider.decide(q.copy(variant = null, resolveId = q.id), cleanOnly, blackOnly)
-            }
+            if (q.uid in uids && !q.editionLocked) queue[i] = redecideRow(decider, q, cleanOnly, blackOnly)
         }
     }
 
@@ -643,9 +656,10 @@ class SetlistSequencer(
 
     private fun stamp(items: List<QueueItem>, setlistId: String?): List<QueueItem> {
         val decider = editionDecider
-        if (!decider.isActive()) return items
         val cleanOnly = cleanOnlyProvider(setlistId)
         val blackOnly = blackOnlyRun(setlistId)
+        // A black-only run is never handed back unstamped, even with no edition decider (fail-closed).
+        if (!decider.isActive() && !blackOnly) return items
         return items.map { stampRow(decider, it, cleanOnly, blackOnly) }
     }
 
@@ -655,7 +669,7 @@ class SetlistSequencer(
      */
     private fun stampRow(decider: EditionDecider, item: QueueItem, cleanOnly: Boolean, blackOnly: Boolean): QueueItem =
         if (item.editionLocked) {
-            if (blackOnly) decider.decide(item, cleanOnly, true).takeIf { it.blackOnlySkip } ?: item else item
+            if (blackOnly) decider.blackSkip(item) else item
         } else {
             decider.decide(item, cleanOnly, blackOnly)
         }
@@ -669,8 +683,21 @@ class SetlistSequencer(
         val src = sourceSetlistId
         val cleanOnly = cleanOnlyProvider(src)
         val blackOnly = blackOnlyRun(src)
-        if (!editionDecider.isActive() || (!cleanOnly && !blackOnly)) return items
+        if (!cleanOnly && !blackOnly) return items
         return items.map { stampRow(editionDecider, it, cleanOnly, blackOnly) }
+    }
+
+    /**
+     * One upcoming row re-decided from a clean slate: the black verdict is recomputed (a row the switch dropped comes
+     * back when it now passes) and the edition is re-stamped, so clean-only still applies after a toggle. Locked rows
+     * keep their edition and only get the black verdict.
+     */
+    private fun redecideRow(decider: EditionDecider, q: QueueItem, cleanOnly: Boolean, blackOnly: Boolean): QueueItem {
+        val cleared = q.copy(blackOnlySkip = false)
+        return when {
+            q.editionLocked -> if (blackOnly) decider.blackSkip(cleared) else cleared
+            else -> decider.decide(cleared.copy(variant = null, resolveId = q.id), cleanOnly, blackOnly)
+        }
     }
 
     /**
@@ -681,21 +708,31 @@ class SetlistSequencer(
     fun setBlackOnlySession(on: Boolean) {
         if (blackOnlySession == on) return
         blackOnlySession = on
-        if (running) {
-            val src = sourceSetlistId
-            val black = blackOnlyRun(src)
-            val cleanOnly = cleanOnlyProvider(src)
-            val decider = editionDecider
-            for (i in (index + 1) until queue.size) {
-                val q = queue[i]
-                queue[i] = when {
-                    black && decider.isActive() -> stampRow(decider, q, cleanOnly, true)
-                    !black && q.blackOnlySkip -> q.copy(blackOnlySkip = false)
-                    else -> q
-                }
+        onBlackOnlySessionChanged(on)
+        reapplyBlackOnlyUpcoming()
+        publish()
+    }
+
+    /**
+     * Re-decides every UPCOMING row against the current switches (session OR origin flag) and the current credit list.
+     * Runs on a session toggle and when the credit list loads, so a row dropped while the list was unknown comes back.
+     * Rows past the current one only; the current row finishes.
+     */
+    fun reapplyBlackOnlyUpcoming() {
+        if (!running) return
+        val src = sourceSetlistId
+        val black = blackOnlyRun(src)
+        val cleanOnly = cleanOnlyProvider(src)
+        val decider = editionDecider
+        for (i in (index + 1) until queue.size) {
+            val q = queue[i]
+            queue[i] = when {
+                black -> if (q.blackOnlySkip) redecideRow(decider, q, cleanOnly, true) else stampRow(decider, q, cleanOnly, true)
+                q.blackOnlySkip -> redecideRow(decider, q, cleanOnly, false)
+                else -> q
             }
-            queueEdited()
         }
+        reconcilePreload()
         publish()
     }
 
@@ -1540,6 +1577,7 @@ class SetlistSequencer(
         val raisedBy = sourceSetlistId
         val allCleanSkipped = queue.isNotEmpty() && queue.all { it.cleanOnlySkip }
         val allBlackSkipped = queue.isNotEmpty() && queue.all { it.blackOnlySkip }
+        val blackNotice = blackOnlyNotice()
         stopRun(SessionEndReason.FINISHED)
         if (nothingStarted) {
             // Device mode keeps its banner signal; cloud mode (every row unplayable / failed) gets a
@@ -1547,7 +1585,7 @@ class SetlistSequencer(
             if (device) deviceQueueUnplayable = true
             deviceUnplayableSourceId = raisedBy
             notice = when {
-                allBlackSkipped -> BLACK_ONLY_SKIP_NOTICE
+                allBlackSkipped -> blackNotice
                 allCleanSkipped -> "No clean versions in this set"
                 device -> "Nothing in this set is on this device"
                 else -> "None of these tracks are playable on this device yet"
@@ -2245,7 +2283,7 @@ class SetlistSequencer(
         val fresh = if (queue.any { it.uid == item.uid }) item.freshInstance() else item
         val stamped = stampInsert(listOf(fresh)).single()
         if (stamped.skipped) {
-            notice = if (stamped.blackOnlySkip) BLACK_ONLY_SKIP_NOTICE else "Explicit - skipped in this clean-only set"
+            notice = if (stamped.blackOnlySkip) blackOnlyNotice() else "Explicit - skipped in this clean-only set"
             publish()
             return
         }
@@ -2841,3 +2879,6 @@ private const val GHOST_RUN_PREFIX = "puzzle_"
 
 /** The skip notice for a black-artists-only drop (docs/design/black-artists-only.md). */
 const val BLACK_ONLY_SKIP_NOTICE = "Not a Black artist / not yet researched — skipped (Black artists only)"
+
+/** The notice when the switch is ON but the credit list has not loaded (never the not-researched wording). */
+const val BLACK_ONLY_NOT_LOADED_NOTICE = "Black-artist list not loaded"

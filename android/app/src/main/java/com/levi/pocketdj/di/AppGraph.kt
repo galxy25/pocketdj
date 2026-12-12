@@ -308,6 +308,8 @@ class AppGraph private constructor(context: Context) {
     ).also { pc ->
         // Notification/lock-screen art for AM-Local albums (no bundled art): the memoized fallback.
         pc.artFallback = { album -> albumArtworkStore.cached(album.id) ?: run { albumArtworkStore.request(album); null } }
+        // Black-artists-only gates for the entry points the sequencer does not cover (single ▶, album, stream).
+        pc.blackCredits = blackArtistCredits
     }
 
     /**

@@ -180,7 +180,11 @@ fun NowPlayingScreen(modifier: Modifier = Modifier) {
         NowPlayingBlackOnlyMenu(
             on = seq.blackOnlySession,
             credits = blackCredits,
-            onToggle = { sequencer.setBlackOnlySession(it) },
+            onToggle = { on ->
+                // Immediate (fail-closed while unloaded); a bounded credit load follows and re-decides the upcoming rows.
+                sequencer.setBlackOnlySession(on)
+                if (on) scope.launch { runCatching { graph.blackArtistCredits.ensureLoaded() } }
+            },
         )
         NowPlayingNotice(state.notice, Modifier.padding(top = 8.dp))
         NowPlayingSeams.dspSlot?.invoke()

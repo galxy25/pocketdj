@@ -13,7 +13,14 @@ fun interface EditionDecider {
      * [blackOnly]: the origin collection carries the black-artists-only flag OR the session switch is on. A decider
      * that does not model black-only ignores it (the default), so clean-only-only deciders stay unchanged.
      */
-    fun decide(item: QueueItem, cleanOnly: Boolean, blackOnly: Boolean): QueueItem = decide(item, cleanOnly)
+    fun decide(item: QueueItem, cleanOnly: Boolean, blackOnly: Boolean): QueueItem =
+        if (blackOnly) blackSkip(item) else decide(item, cleanOnly)
+
+    /**
+     * Black-artists-only verdict for one row, applied alone (locked rows, blind restore). Fail-closed by default: a
+     * decider that cannot check a credit marks the row skipped rather than letting it through.
+     */
+    fun blackSkip(item: QueueItem): QueueItem = item.copy(blackOnlySkip = true)
 
     /** O(1) probe: could [decide] substitute anything right now? Lets play() skip the full map. */
     fun isActive(): Boolean = true
