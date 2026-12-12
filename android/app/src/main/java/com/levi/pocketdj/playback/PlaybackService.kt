@@ -931,6 +931,9 @@ class PlaybackService : MediaLibraryService() {
                     UnsupportedOperationException("search handled by the shell; player untouched"),
                 )
             }
+            // Pass-through by design: a controller's own set reaches media3's default. Black-artists-only is enforced
+            // one layer up, in the sequencer (every row, previous and jump included) and the PlaybackController gates
+            // (single, album, stream). A set that reaches the engine here is not re-checked; do not add a second gate.
             return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
         }
 

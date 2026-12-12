@@ -183,12 +183,30 @@ class AppGraph private constructor(context: Context) {
         scope = appScope,
     ).also { repo -> repo.edits = { catalogEdits.current() } }
 
-    /** Black-artists-only credit list (docs/design/black-artists-only.md): offline-first, never fails open. */
-    val blackArtistCredits: com.levi.pocketdj.data.edition.BlackArtistCreditsStore =
+    /**
+     * Black-artists-only credit list (docs/design/black-artists-only.md): disk cache first, then an interruptible
+     * network fetch with a hard timeout. Never fails open.
+     */
+    val blackArtistCredits: com.levi.pocketdj.data.edition.BlackArtistCreditsStore by lazy {
+        val creditsFile = { java.io.File(appContext.filesDir, "catalog-cache/black-artist-credits.json") }
         com.levi.pocketdj.data.edition.BlackArtistCreditsStore(
-            service = catalogService,
-            urlProvider = { com.levi.pocketdj.data.config.Endpoints.BLACK_ARTIST_CREDITS_URL },
+            cached = { creditsFile().takeIf { it.isFile }?.readBytes() },
+            fetch = { timeoutMs ->
+                kotlinx.coroutines.runInterruptible(kotlinx.coroutines.Dispatchers.IO) {
+                    httpClient.newBuilder().callTimeout(timeoutMs, TimeUnit.MILLISECONDS).build()
+                        .newCall(
+                            okhttp3.Request.Builder()
+                                .url(com.levi.pocketdj.data.config.Endpoints.BLACK_ARTIST_CREDITS_URL)
+                                .cacheControl(okhttp3.CacheControl.FORCE_NETWORK)
+                                .build(),
+                        )
+                        .execute()
+                        .use { r -> if (r.isSuccessful) r.body?.bytes() else null }
+                }
+            },
+            save = { bytes -> runCatching { creditsFile().also { it.parentFile?.mkdirs() }.writeBytes(bytes) } },
         )
+    }
 
     /** Cover-art fallback for albums with no bundled art (the whole AM-Local catalog): tokenless iTunes lookup, batched + memoized. */
     val albumArtworkStore: com.levi.pocketdj.data.catalog.AlbumArtworkStore by lazy {

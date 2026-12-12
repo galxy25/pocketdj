@@ -724,16 +724,44 @@ class SetlistSequencer(
         val black = blackOnlyRun(src)
         val cleanOnly = cleanOnlyProvider(src)
         val decider = editionDecider
-        for (i in (index + 1) until queue.size) {
+        // Every row except the one actually sounding: played rows (Previous / rewind can reach them), the held
+        // current row (a cold restore), and the upcoming tail. The sounding row finishes under the old verdict.
+        val sounding = if (held) -1 else index
+        var changed = false
+        for (i in queue.indices) {
+            if (i == sounding) continue
             val q = queue[i]
-            queue[i] = when {
+            val next = when {
                 black -> if (q.blackOnlySkip) redecideRow(decider, q, cleanOnly, true) else stampRow(decider, q, cleanOnly, true)
                 q.blackOnlySkip -> redecideRow(decider, q, cleanOnly, false)
                 else -> q
             }
+            if (next.blackOnlySkip != q.blackOnlySkip || next.cleanOnlySkip != q.cleanOnlySkip ||
+                next.variant != q.variant || next.resolveId != q.resolveId
+            ) {
+                queue[i] = next
+                changed = true
+            }
         }
-        reconcilePreload()
-        publish()
+        // Any changed row is a queue edit: Auto Up Next, the rip window and the preload all re-read the queue.
+        if (changed) queueEdited() else publish()
+    }
+
+    /**
+     * Belt and braces for a listener-chosen row (Previous, rewind): re-check the black verdict NOW against the live
+     * credits, and flag the row if it fails. Returns whether the row may play.
+     */
+    private fun rowAllowedNow(i: Int): Boolean {
+        val q = queue.getOrNull(i) ?: return false
+        if (q.skipped) return false
+        if (!blackOnlyRun(sourceSetlistId)) return true
+        val verdict = editionDecider.blackSkip(q)
+        if (verdict.blackOnlySkip) {
+            queue[i] = q.copy(blackOnlySkip = true)
+            queueEdited()
+            return false
+        }
+        return true
     }
 
     /** The edition policy every row of the CURRENT run gets (clean-only / prefer-explicit): Smart Shuffle's sprinkled recs use it. */
@@ -1471,7 +1499,7 @@ class SetlistSequencer(
                 i - 1
             }
             if (i == index) break
-            if (!queue[i].skipped) { found = true; break }
+            if (rowAllowedNow(i)) { found = true; break }
         }
         if (found) index = i
         // Smart Shuffle: the song the listener just went back from is their next-up pick - hold it there, or the per-track
@@ -2305,6 +2333,12 @@ class SetlistSequencer(
         if (!running || index <= 0) return
         val pos = (0 until minOf(index, queue.size)).firstOrNull { queue[it].uid == uid } ?: return
         if (redirected(TransportRedirect.Jump(uid))) return
+        // Black-artists-only: a played row that now fails the switch is refused, not replayed.
+        if (!rowAllowedNow(pos)) {
+            notice = blackOnlyNotice()
+            publish()
+            return
+        }
         val fromUid = currentUid()
         if (!isRestartOfCurrent(queue[pos].id)) noteAdvanceAway()
         noteUserTransport()

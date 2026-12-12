@@ -1288,6 +1288,12 @@ class PlaybackController(
             ?: return PlayOutcome.Failed("Catalog not loaded yet")
         val ripConfigured = settings.current().hasRipServer
 
+        // Black-artists-only: a non-black START song is refused outright, never silently replaced by the first black track.
+        if (sequencer.blackOnlySession && startSongId != null) {
+            val verdict = com.levi.pocketdj.data.edition.BlackOnlyGate.single(true, merged.songsById[startSongId], blackCreditsNow())
+            if (verdict is com.levi.pocketdj.data.edition.BlackOnlyGate.Verdict.Refuse) return PlayOutcome.Failed(verdict.notice)
+        }
+
         // Manifest hits only — metadata-only tracks are skipped in queues.
         val playableAll = merged.tracks(album).mapNotNull { song ->
             val action = PlayResolver.resolveBurnedFirst(song.id, rips.entry(song.id), false, burnedFile(song.id), { id, _ -> rips.effectiveStartMs(id) }, { id, st, len -> rips.analogEndMs(id, st, len) })

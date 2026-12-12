@@ -222,8 +222,9 @@ class PlaybackGraph(private val app: AppGraph) : FeatureModule {
         val blackPrefs = app.appContext.getSharedPreferences(BLACK_ONLY_PREFS, android.content.Context.MODE_PRIVATE)
         seq.onBlackOnlySessionChanged = { on -> blackPrefs.edit().putBoolean(BLACK_ONLY_SESSION_KEY, on).apply() }
         seq.setBlackOnlySession(blackPrefs.getBoolean(BLACK_ONLY_SESSION_KEY, false))
-        app.appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { app.blackArtistCredits.loadCached() }
+        // Launch: the disk copy at once, then the network with the long cap. Nothing waits on this job.
+        app.appScope.launch {
+            app.blackArtistCredits.loadCached()
             runCatching { app.blackArtistCredits.refresh() }
         }
         // The credit list arriving re-decides the upcoming rows (a row dropped while unknown can come back).

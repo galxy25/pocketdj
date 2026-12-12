@@ -107,4 +107,48 @@ class BlackOnlyToggleTest {
         assertTrue(h.seq.state.value.blackOnlySession)
         assertTrue(h.seq.state.value.queue.isEmpty())
     }
+
+    @Test
+    fun switchOnMidRun_previousAndJumpToPlayed_refuseOrSkipANonBlackPlayedRow() = runTest {
+        val h = harness(this, backgroundScope)
+        h.seq.play(rows("a", "d", "c")); h.settle()
+        h.seq.skipNext(); h.settle(); h.seq.skipNext(); h.settle()
+        assertEquals(2, h.index)
+        h.seq.setBlackOnlySession(true); h.settle()
+        assertTrue("played non-black row is re-decided", h.seq.state.value.queue[1].blackOnlySkip)
+        h.seq.jumpToPlayed(h.seq.state.value.queue[1].uid); h.settle()
+        assertEquals("jump onto the non-black row is refused", 2, h.index)
+        assertEquals(BLACK_ONLY_SKIP_NOTICE, h.seq.state.value.playbackNotice)
+        h.seq.skipPrevious(); h.settle()
+        assertEquals("previous steps past the non-black row to the black one", 0, h.index)
+    }
+
+    @Test
+    fun coldRestore_heldCurrentRow_isRedecidedWhenCreditsLoad() = runTest {
+        var loaded = false
+        val h = harness(this, backgroundScope, loadedNow = { if (loaded) credits else BlackArtistCredits.NOT_LOADED })
+        h.seq.setBlackOnlySession(true)
+        h.seq.play(rows("a", "c"), startPaused = true); h.settle()
+        assertTrue("stamped skipped before the credits loaded", h.seq.state.value.queue[0].blackOnlySkip)
+        assertTrue(h.seq.state.value.isHeldForResume)
+        loaded = true
+        h.seq.reapplyBlackOnlyUpcoming(); h.settle()
+        assertFalse("held current row comes back once the list is known", h.seq.state.value.queue[0].blackOnlySkip)
+        assertTrue(h.seq.state.value.isHeldForResume)
+    }
+
+    @Test
+    fun queueChangedHook_firesWhenTheSwitchChangesRows() = runTest {
+        val h = harness(this, backgroundScope)
+        h.seq.play(rows("a", "d")); h.settle()
+        var fired = 0
+        h.seq.hooks.add(object : SequencerListener {
+            override fun onQueueChanged(generation: Long) { fired++ }
+        })
+        h.seq.setBlackOnlySession(true); h.settle()
+        assertTrue("turning ON changed a row and fired the hook", fired > 0)
+        val afterOn = fired
+        h.seq.setBlackOnlySession(false); h.settle()
+        assertTrue("turning OFF changed a row and fired the hook", fired > afterOn)
+    }
 }

@@ -1,6 +1,5 @@
 package com.levi.pocketdj.data.edition
 
-import com.levi.pocketdj.data.catalog.CatalogService
 import com.levi.pocketdj.data.catalog.IndexSong
 import com.levi.pocketdj.playback.sequencer.BLACK_ONLY_NOT_LOADED_NOTICE
 import com.levi.pocketdj.playback.sequencer.BLACK_ONLY_SKIP_NOTICE
@@ -11,8 +10,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -85,53 +82,61 @@ object BlackOnlyGate {
 }
 
 /**
- * Memoized, offline-first loader for the credits document (same contract as the catalog indexes via
- * [CatalogService.loadDocument]: conditional GET, cache only after a valid decode, last-good on failure). Never
- * throws; a cold offline start stays [BlackArtistCredits.NOT_LOADED].
+ * The credit list, offline-first. Two sources, neither holds a lock another caller waits on:
+ * - [cached] reads the disk copy (lock-free, on IO); a cold cache stays NOT_LOADED.
+ * - [fetch] is the network, given a hard timeout. It must be interruptible (the app wires OkHttp through
+ *   runInterruptible + callTimeout) so [ensureLoaded] can actually return on time.
+ * A bad or missing document never replaces a good loaded list. Never throws.
  */
 class BlackArtistCreditsStore(
-    private val service: CatalogService,
-    private val urlProvider: () -> String,
+    private val cached: () -> ByteArray?,
+    private val fetch: suspend (timeoutMs: Long) -> ByteArray?,
+    private val save: (ByteArray) -> Unit = {},
+    /** Where the disk read runs; tests pass an inline dispatcher so virtual time is not advanced by a thread hop. */
+    private val io: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO,
 ) {
-    private val mutex = Mutex()
     private val _state = MutableStateFlow(BlackArtistCredits.NOT_LOADED)
     val state: StateFlow<BlackArtistCredits> = _state.asStateFlow()
 
-    /** Disk cache only (no network): the fast path at launch and on a play that needs the list now. */
-    suspend fun loadCached(): BlackArtistCredits = mutex.withLock {
-        if (_state.value.loaded) return@withLock _state.value
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val f = service.cacheFile(urlProvider())
-                if (f.isFile) BlackOnly.decode(f.readBytes())?.let { _state.value = BlackArtistCredits(it, loaded = true) }
-            }
-        }
-        _state.value
-    }
-
-    /**
-     * Credits for a decision that cannot wait: cache first, then the network for at most [timeoutMs]. Returns whatever
-     * is loaded; NOT_LOADED keeps the switch fail-closed.
-     */
-    suspend fun ensureLoaded(timeoutMs: Long = 3_000): BlackArtistCredits {
+    /** Disk cache only. Takes no lock, so it never waits behind a network refresh. */
+    suspend fun loadCached(): BlackArtistCredits {
         if (_state.value.loaded) return _state.value
-        loadCached()
-        if (_state.value.loaded) return _state.value
-        withTimeoutOrNull(timeoutMs) { refresh() }
+        val bytes = runCatching { withContext(io) { cached() } }.getOrNull()
+        bytes?.let { BlackOnly.decode(it) }?.let { set -> if (!_state.value.loaded) _state.value = BlackArtistCredits(set, loaded = true) }
         return _state.value
     }
 
-    suspend fun refresh(): BlackArtistCredits = mutex.withLock {
-        val prior = _state.value
-        val result = try {
-            service.loadDocument(urlProvider(), warm = prior.loaded, decode = BlackOnly::decode)
+    /** Network refresh with a [timeoutMs] cap (launch uses the long cap; a play never waits on it). */
+    suspend fun refresh(timeoutMs: Long = LAUNCH_TIMEOUT_MS): BlackArtistCredits {
+        val bytes = try {
+            withTimeoutOrNull(timeoutMs) { fetch(timeoutMs) }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             null
         }
-        val set = result?.value
-        if (set != null) _state.value = BlackArtistCredits(set, loaded = true)
-        _state.value
+        val set = bytes?.let { BlackOnly.decode(it) }
+        if (set != null) {
+            _state.value = BlackArtistCredits(set, loaded = true)
+            runCatching { save(bytes) }
+        }
+        return _state.value
+    }
+
+    /**
+     * Credits for a decision that cannot wait: cache first, then the network for at most [timeoutMs] (default 3 s).
+     * Returns whatever is loaded; NOT_LOADED keeps the switch fail-closed.
+     */
+    suspend fun ensureLoaded(timeoutMs: Long = ENSURE_TIMEOUT_MS): BlackArtistCredits {
+        if (_state.value.loaded) return _state.value
+        loadCached()
+        if (_state.value.loaded) return _state.value
+        runCatching { refresh(timeoutMs) }
+        return _state.value
+    }
+
+    companion object {
+        const val ENSURE_TIMEOUT_MS: Long = 3_000
+        const val LAUNCH_TIMEOUT_MS: Long = 20_000
     }
 }
