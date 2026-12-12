@@ -821,7 +821,10 @@ function resolveVariantRow(songId) {
 }
 const findSongOrVariant = (id) => songById.get(id) || resolveVariantRow(id);
 
-function acceptRip(songId, ripFromCloud = false, adhoc = null) {
+// opts.noAutoStem: bulk/content rips (e.g. the AIC vinyl feeder) want AUDIO ONLY — skip the
+// AUTO PIPELINE stems(→lyrics) chase for this job (and, for an analog album rip, for every song
+// it cuts). Persisted with the job so retries + restart-resume keep it. Explicit /stemify still works.
+function acceptRip(songId, ripFromCloud = false, adhoc = null, opts = {}) {
   let song = songId && findSongOrVariant(songId);
   // AD-HOC rip: a freshly-recognized Apple Music track (PocketDJ recognizer "add to
   // Apple Music + burn") that isn't in any indexed source yet. The digital worker
@@ -856,9 +859,15 @@ function acceptRip(songId, ripFromCloud = false, adhoc = null) {
   const existingId = inflight.get(resourceKey);
   if (existingId && jobs.has(existingId)) {
     const job = jobs.get(existingId);
+    // A normal (auto-pipeline) request joining an audio-only bulk job upgrades it: the user's
+    // rip must still chase stems. Never the reverse (a bulk request can't strip a user's chase).
+    // Only an explicit USER rip (/rip, or /rip-collection without the flag) upgrades — NOT acceptStem's
+    // internal rip-first call: a one-song /stemify mid-album is already served by kickWantedStem at
+    // album completion, and upgrading would auto-stem (and bill) every song on the album.
+    if (job.noAutoStem && opts.userRip && !opts.noAutoStem) { job.noAutoStem = false; persistQueue(job); }
     return { job, status: 'inflight', url: job.url || null };
   }
-  const job = { jobId: randomUUID(), songId, resourceKey, preferCloud: wantCloud, phase: 'queued', createdAt: Date.now(), attempt: 1, adhoc: adhocDesc };
+  const job = { jobId: randomUUID(), songId, resourceKey, preferCloud: wantCloud, phase: 'queued', createdAt: Date.now(), attempt: 1, adhoc: adhocDesc, noAutoStem: !!opts.noAutoStem };
   jobs.set(job.jobId, job);
   inflight.set(resourceKey, job.jobId);
   persistQueue(job); // durable: survives a restart (retry budget included)
@@ -932,7 +941,7 @@ function cancelOne(songId, canceledAlbums) {
 // On startup any leftover files are re-enqueued (idempotent — skipped if already ripped).
 const queueFile = (songId) => join(QUEUE_DIR, `${songId}.json`);
 function persistQueue(job) {
-  try { writeFileSync(queueFile(job.songId), JSON.stringify({ songId: job.songId, jobId: job.jobId, resourceKey: job.resourceKey, preferCloud: !!job.preferCloud, createdAt: job.createdAt, attempt: job.attempt || 1, adhoc: job.adhoc || null })); } catch { /* ignore */ }
+  try { writeFileSync(queueFile(job.songId), JSON.stringify({ songId: job.songId, jobId: job.jobId, resourceKey: job.resourceKey, preferCloud: !!job.preferCloud, createdAt: job.createdAt, attempt: job.attempt || 1, adhoc: job.adhoc || null, noAutoStem: !!job.noAutoStem })); } catch { /* ignore */ }
 }
 function clearQueue(songId) { try { rmSync(queueFile(songId)); } catch { /* not present */ } }
 
@@ -981,6 +990,7 @@ function scheduleRetry(job, prevMsg) {
     jobId: randomUUID(), songId: job.songId, resourceKey: job.resourceKey,
     preferCloud: !!job.preferCloud, phase: 'queued', createdAt: job.createdAt || Date.now(), attempt: next,
     adhoc: job.adhoc || null,  // carry the ad-hoc descriptor so a restart mid-retry can resume it
+    noAutoStem: !!job.noAutoStem,  // audio-only bulk rip stays audio-only across retries
   };
   jobs.set(retry.jobId, retry);
   // keep single-flight: this resource stays inflight (pointing at the retry job) across the gap.
@@ -1085,7 +1095,7 @@ function resumePending() {
     const perSong = preferCloud || song.sourceType !== 'analog';
     const resourceKey = perSong ? songId : song.albumId;
     if (inflight.has(resourceKey)) continue;
-    const job = { jobId: randomUUID(), songId, resourceKey, preferCloud, phase: 'queued', createdAt: rec.createdAt || Date.now(), attempt: rec.attempt || 1, adhoc: rec.adhoc || null };
+    const job = { jobId: randomUUID(), songId, resourceKey, preferCloud, phase: 'queued', createdAt: rec.createdAt || Date.now(), attempt: rec.attempt || 1, adhoc: rec.adhoc || null, noAutoStem: !!rec.noAutoStem };
     jobs.set(job.jobId, job);
     inflight.set(resourceKey, job.jobId);
     setPhase(job, 'queued');
@@ -1256,7 +1266,7 @@ async function runAnalogJob(job, song) {
   // AUTO PIPELINE: freshly cut album songs chase stems (→ lyrics) unprompted. acceptStem is
   // idempotent (fresh-version skip, inflight dedup, cutImpossible → ineligible), so already-
   // stemmed and boundary-less songs fall out for free.
-  if (CFG.autoStemOnRip) for (const s of songsByAlbum.get(album.id) || []) acceptStem(s.id);
+  if (CFG.autoStemOnRip && !job.noAutoStem) for (const s of songsByAlbum.get(album.id) || []) acceptStem(s.id);
 }
 
 const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
@@ -1477,7 +1487,7 @@ async function runDigitalJob(job, song) {
     // forces (dedup:false) so the worker's skip-if-on-S3 can never resurrect the partial's vector.
     offloadTimbre(song.id, { force: repairFlag(song.id, 'timbre') });
     kickWantedStem(song.id);  // rip→stem chain: a waiting stem can now separate this mp3
-    if (CFG.autoStemOnRip) acceptStem(song.id);  // AUTO PIPELINE: stems (→ lyrics) unprompted
+    if (CFG.autoStemOnRip && !job.noAutoStem) acceptStem(song.id);  // AUTO PIPELINE: stems (→ lyrics) unprompted
     inflight.delete(job.resourceKey);
   } else if (job.preferCloud && song.sourceType === 'analog') {
     // Tier-2 fallback: an exact-match analog cloud rip that didn't capture → vinyl. Fall
@@ -2873,7 +2883,7 @@ const server = http.createServer(async (req, res) => {
     // Optional ad-hoc descriptor: lets a freshly-recognized track (not in any indexed
     // source) be captured by artist+title. Ignored when the songId is already known.
     const adhoc = (title && artist) ? { title, artist, appleMusicId, lengthMs } : null;
-    const r = acceptRip(songId, ripFromCloud, adhoc);
+    const r = acceptRip(songId, ripFromCloud, adhoc, { userRip: true });
     // One line per request, whatever the outcome: a 2xx that creates no job must never be
     // invisible (the Sep 2026 outage was a silent 200 refusal on every passive rip).
     console.log(`  POST /rip ${songId} → ${r.status}${r.job ? ` job=${r.job.jobId.slice(0, 8)}` : ''}`);
@@ -2890,7 +2900,7 @@ const server = http.createServer(async (req, res) => {
   // above — public when no token is configured). No length limit: it is async and the
   // durable queue scales out as needed.
   if (path === '/rip-collection' && req.method === 'POST') {
-    const { songIds, ripFromCloud } = await readJson(req);
+    const { songIds, ripFromCloud, noAutoStem } = await readJson(req);
     const all = Array.isArray(songIds) ? [...new Set(songIds)] : [];
     // Studio artifacts are device-local — SKIP them (with a logged reason) and continue,
     // so one studio row in a mixed collection never fails the whole batch (see STUDIO_ID).
@@ -2898,7 +2908,7 @@ const server = http.createServer(async (req, res) => {
     if (studio.length) console.error(`  rip-collection: skipped ${studio.length} studio id(s) (device-local artifacts): ${studio.join(', ')}`);
     const ids = all.filter((id) => !isStudioId(id));
     const results = ids.map((id) => {
-      const r = acceptRip(id, ripFromCloud);
+      const r = acceptRip(id, ripFromCloud, null, { noAutoStem: !!noAutoStem, userRip: !noAutoStem });
       return { songId: id, status: r.status, jobId: r.job ? r.job.jobId : null, url: r.url || (r.job && r.job.url) || null };
     });
     const counts = results.reduce((c, r) => { c[r.status] = (c[r.status] || 0) + 1; c.total++; return c; },
