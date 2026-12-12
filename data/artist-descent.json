@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-12T19:34:06Z",
+  "updated_at": "2026-12-12T19:34:19Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -11700,12 +11700,43 @@
         "D-Nice"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: D-Nice is an American rapper and DJ from New York, a Black artist.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:47Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/D-Nice",
+          "quote": "21st-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Derrick T. Jones, US DJ/rapper of Boogie Down Productions (Harlem/Bronx), matching To tha Rescue 1991 era",
+        "note": "Ancestry from Wikipedia category only (no prose self-ID found); no own-words claim found",
+        "checked_at": "2026-12-12T19:34:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:10Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: D-Nice is an American rapper and DJ from New York, a Black artist.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "D-Nice",
+          "variants": [
+            "D-Nice"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: D-Nice is an American rapper and DJ from New York, a Black artist.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "d smoke": {
       "artist": "D Smoke",
@@ -11956,13 +11987,44 @@
       "variants": [
         "Damae, Londonbeat"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Lead credit Damae is an unrecognised electronic artist; Londonbeat is a white British group.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Damae' as the lead artist, so I cannot judge the credit.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:37Z",
-      "verified": false,
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Damae",
+          "quote": "to a German father and Romanian mother"
+        },
+        "researched": "Damae (Daniela Klein), German singer; credited lead on 'I've Been Thinking About You' (feat. Londonbeat, 2005); Londonbeat is a separate group",
+        "note": "Lead artist Damae born Cologne to German father and Romanian mother; Londonbeat members mixed, not lead",
+        "checked_at": "2026-12-12T19:34:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:10Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Lead credit Damae is an unrecognised electronic artist; Londonbeat is a white British group.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Damae' as the lead artist, so I cannot judge the credit.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Damae, Londonbeat",
+          "variants": [
+            "Damae, Londonbeat"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lead credit Damae is an unrecognised electronic artist; Londonbeat is a white British group.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Damae' as the lead artist, so I cannot judge the credit.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:37Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "damedot": {
       "artist": "Damedot",
@@ -12821,12 +12883,43 @@
         "Delores Hall"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Delores Hall is a Black American singer and actress.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:58Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Delores_Hall",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Delores Hall, American stage and television actress and singer; Hall-Mark (1973 RCA LP); Hair",
+        "note": "Wikipedia categorises her as African-American. Category text only, not prose. Prior decision true; search budget exhausted, no independent prose source or self-claim found.",
+        "checked_at": "2026-12-12T19:34:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:17Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Delores Hall is a Black American singer and actress.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Delores Hall",
+          "variants": [
+            "Delores Hall"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Delores Hall is a Black American singer and actress.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "deltron 3030": {
       "artist": "Deltron 3030",
@@ -14375,12 +14468,43 @@
         "Donny & Marie Osmond"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Donny and Marie Osmond are a white American Mormon family act.; first pass: False (claude-haiku-5-5: Donny and Marie Osmond are white American siblings from the Osmond family.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:02Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Donny_%26_Marie_Osmond",
+          "quote": "American families of Welsh ancestry"
+        },
+        "researched": "Donny & Marie Osmond, Utah family pop act; Goin' Coconuts (1978)",
+        "note": "Wikipedia categorises the family as American families of Welsh ancestry. Category text only, not prose.",
+        "checked_at": "2026-12-12T19:34:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:17Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Donny and Marie Osmond are a white American Mormon family act.; first pass: False (claude-haiku-5-5: Donny and Marie Osmond are white American siblings from the Osmond family.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Donny & Marie Osmond",
+          "variants": [
+            "Donny & Marie Osmond"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Donny and Marie Osmond are a white American Mormon family act.; first pass: False (claude-haiku-5-5: Donny and Marie Osmond are white American siblings from the Osmond family.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:02Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "donny hathaway": {
       "artist": "Donny Hathaway",
@@ -15254,12 +15378,43 @@
         "Earl Grant"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q1277063: ethnic group African Americans (https://www.wikidata.org/wiki/Q1277063)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:41Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.blackpast.org/african-american-history/grant-earl-1931-1970/",
+          "quote": "People in African American History"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Earl Grant (1931-1970), organist/singer of The End (1958)",
+        "note": "BlackPast files him under African American History; no explicit self-ID found, so medium confidence",
+        "checked_at": "2026-12-12T19:34:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:14Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q1277063: ethnic group African Americans (https://www.wikidata.org/wiki/Q1277063)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Earl Grant",
+          "variants": [
+            "Earl Grant"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q1277063: ethnic group African Americans (https://www.wikidata.org/wiki/Q1277063)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:41Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "earl sweatshirt and the alchemist": {
       "artist": "Earl Sweatshirt & The Alchemist",
@@ -16321,10 +16476,39 @@
       "blackArtist": true,
       "basis": "wikidata",
       "evidence": "Wikidata Q433912: ethnic group African Americans (https://www.wikidata.org/wiki/Q433912)",
-      "decided_by": "wikidata-sparql",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:14:43Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "Wikidata Q433912: ethnic group African Americans (https://www.wikidata.org/wiki/Q433912)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Erroll Garner (1921-1977), Pittsburgh jazz pianist; That's My Kick (1967)",
+        "note": "Wikipedia categorises him as African-American. Category text only, not prose. Search budget exhausted before a BlackPast or prose source could be checked.",
+        "checked_at": "2026-12-12T19:34:17Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Erroll Garner",
+          "variants": [
+            "Erroll Garner"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q433912: ethnic group African Americans (https://www.wikidata.org/wiki/Q433912)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:43Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "eruption": {
       "artist": "Eruption",
@@ -18320,12 +18504,43 @@
         "G.C. Cameron"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: G.C. Cameron is a Black American soul singer from Motown.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:58Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/G._C._Cameron",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "G.C. Cameron (born 1945, Jackson, Mississippi), Motown soul singer; Love Songs & Other Tragedies (1974)",
+        "note": "Wikipedia categorises him as African-American. Category text only, not prose. Search budget exhausted before a prose source.",
+        "checked_at": "2026-12-12T19:34:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:17Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: G.C. Cameron is a Black American soul singer from Motown.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "G.C. Cameron",
+          "variants": [
+            "G.C. Cameron"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: G.C. Cameron is a Black American soul singer from Motown.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "g eazy": {
       "artist": "G-Eazy",
@@ -18720,12 +18935,43 @@
         "George Russell"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q535308: ethnic group African Americans (https://www.wikidata.org/wiki/Q535308)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:43Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/George_Russell_(composer)",
+          "quote": "Russell, who as a half black man was dismayed by race relations in the United States"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "George Russell (1923-2009), jazz composer; New York, N.Y. and Jazz in the Space Age (1960)",
+        "note": "Wikipedia states he is a half Black man. This is a Wikipedia statement, not the artist's own words. Prior decision true.",
+        "checked_at": "2026-12-12T19:34:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:18Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q535308: ethnic group African Americans (https://www.wikidata.org/wiki/Q535308)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "George Russell",
+          "variants": [
+            "George Russell"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q535308: ethnic group African Americans (https://www.wikidata.org/wiki/Q535308)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:43Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "georgia anne muldrow": {
       "artist": "Georgia Anne Muldrow",
@@ -19829,12 +20075,43 @@
         "Gwen Stefani"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Gwen Stefani is a white American singer.; first pass: False (claude-haiku-5-5: Gwen Stefani is a white American singer.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:38Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Gwen_Stefani",
+          "quote": "Her father, Dennis Stefani, is Italian American"
+        },
+        "researched": "Gwen Stefani, No Doubt/solo singer, Love. Angel. Music. Baby (2004)",
+        "note": "Father Italian American, mother Irish-American per Wikipedia",
+        "checked_at": "2026-12-12T19:34:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:14Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Gwen Stefani is a white American singer.; first pass: False (claude-haiku-5-5: Gwen Stefani is a white American singer.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Gwen Stefani",
+          "variants": [
+            "Gwen Stefani"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Gwen Stefani is a white American singer.; first pass: False (claude-haiku-5-5: Gwen Stefani is a white American singer.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:38Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "gyptian": {
       "artist": "Gyptian",
@@ -20414,12 +20691,43 @@
         "Honey Cone"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Honey Cone was an American vocal group with Black members.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:47Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Honey_Cone",
+          "quote": "African-American girl groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Honey Cone, American R&B girl group (Hot Wax), Sweet Replies (1971)",
+        "note": "Group classification from Wikipedia category; members not individually sourced",
+        "checked_at": "2026-12-12T19:34:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:14Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Honey Cone was an American vocal group with Black members.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Honey Cone",
+          "variants": [
+            "Honey Cone"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Honey Cone was an American vocal group with Black members.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "horse feathers": {
       "artist": "Horse Feathers",
@@ -21019,12 +21327,43 @@
         "Ill Al Skratch"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Ill Al Skratch is a Black American hip hop duo from Brooklyn.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:47Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ill_Al_Skratch",
+          "quote": "African-American musical duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ill Al Skratch, New York hip hop duo, Keep It Movin' (1997)",
+        "note": "Ancestry from Wikipedia category only",
+        "checked_at": "2026-12-12T19:34:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:15Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Ill Al Skratch is a Black American hip hop duo from Brooklyn.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ill Al Skratch",
+          "variants": [
+            "Ill Al Skratch"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Ill Al Skratch is a Black American hip hop duo from Brooklyn.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "imagination": {
       "artist": "Imagination",
@@ -21506,10 +21845,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: J.J. Fad was a Black hip hop trio from Los Angeles.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:24:58Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: J.J. Fad was a Black hip hop trio from Los Angeles.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "J.J. Fad, female rap trio from Los Angeles area (Rialto per some sources); Not Just a Fad (1990)",
+        "note": "Wikipedia categorises the group as African-American rappers. Category text only, not prose. Prior decision true; search results did not confirm member ancestry.",
+        "checked_at": "2026-12-12T19:34:18Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "J.J. Fad",
+          "variants": [
+            "J.J. Fad"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: J.J. Fad was a Black hip hop trio from Los Angeles.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "j kwon": {
       "artist": "J-Kwon",
@@ -23081,12 +23449,43 @@
         "Jerry Goldsmith"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Jerry Goldsmith was a Jewish American film composer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:47Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Jerry_Goldsmith",
+          "quote": "His grandparents were Jewish immigrants from Europe"
+        },
+        "researched": "Jerry Goldsmith, film composer, Logan's Run (1976)",
+        "note": "Wikipedia: parents and grandparents of Jewish European background",
+        "checked_at": "2026-12-12T19:34:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:15Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Jerry Goldsmith was a Jewish American film composer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jerry Goldsmith",
+          "variants": [
+            "Jerry Goldsmith"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Jerry Goldsmith was a Jewish American film composer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "jerry knight": {
       "artist": "Jerry Knight",
@@ -23488,10 +23887,39 @@
       "blackArtist": true,
       "basis": "wikidata",
       "evidence": "Wikidata Q435600: ethnic group African Americans (https://www.wikidata.org/wiki/Q435600)",
-      "decided_by": "wikidata-sparql",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:14:41Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "Wikidata Q435600: ethnic group African Americans (https://www.wikidata.org/wiki/Q435600)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Jimmy Reed (1925-1976), blues singer, The Best Of Jimmy Reed (1961)",
+        "note": "Ancestry from Wikipedia category only; no prose self-ID found",
+        "checked_at": "2026-12-12T19:34:15Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Jimmy Reed",
+          "variants": [
+            "Jimmy Reed"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q435600: ethnic group African Americans (https://www.wikidata.org/wiki/Q435600)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:41Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "jimmy rushing": {
       "artist": "Jimmy Rushing",
@@ -23853,12 +24281,43 @@
         "John Denver"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: John Denver was a white American singer-songwriter.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:47Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/John_Denver",
+          "quote": "American people of German descent"
+        },
+        "researched": "John Denver (Henry John Deutschendorf Jr.), singer-songwriter, Rocky Mountain High (1972)",
+        "note": "Wikipedia category records German descent; negative based on category only",
+        "checked_at": "2026-12-12T19:34:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:15Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: John Denver was a white American singer-songwriter.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "John Denver",
+          "variants": [
+            "John Denver"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: John Denver was a white American singer-songwriter.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "john forte": {
       "artist": "John Forte",
@@ -24406,12 +24865,43 @@
         "Jonny Chingas"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Jonny Chingas, a Chicano Latin artist on Pachuco Volume 1, is Mexican-American, not Black or African-descended.; first pass: unknown (claude-haiku-5-5: I am not sure of the ethnicity of Jonny Chingas.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:58Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Jonny_Chingas",
+          "quote": "was a Mexican American musician known for his electronic and soul songs"
+        },
+        "researched": "Jonny Chingas (Raul Garcia, 1939-1992), Pachuco Volume 1 (1980)",
+        "note": "Mexican American per Wikipedia; no African descent documented",
+        "checked_at": "2026-12-12T19:34:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:15Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Jonny Chingas, a Chicano Latin artist on Pachuco Volume 1, is Mexican-American, not Black or African-descended.; first pass: unknown (claude-haiku-5-5: I am not sure of the ethnicity of Jonny Chingas.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jonny Chingas",
+          "variants": [
+            "Jonny Chingas"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Jonny Chingas, a Chicano Latin artist on Pachuco Volume 1, is Mexican-American, not Black or African-descended.; first pass: unknown (claude-haiku-5-5: I am not sure of the ethnicity of Jonny Chingas.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "jordan rakei": {
       "artist": "Jordan Rakei",
@@ -27281,12 +27771,43 @@
         "Kui Lee"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Kui Lee was a Native Hawaiian and Chinese-Hawaiian singer-songwriter.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:47Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Kui_Lee",
+          "quote": "Lee was a descendant of native Hawaiians"
+        },
+        "researched": "Kui Lee (1932-1966), Hawaiian songwriter, The Extraordinary Kui Lee (1966)",
+        "note": "Wikipedia: descendant of native Hawaiians, Chinese and Scots",
+        "checked_at": "2026-12-12T19:34:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:16Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Kui Lee was a Native Hawaiian and Chinese-Hawaiian singer-songwriter.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kui Lee",
+          "variants": [
+            "Kui Lee"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Kui Lee was a Native Hawaiian and Chinese-Hawaiian singer-songwriter.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "kuna maze": {
       "artist": "Kuna Maze",
@@ -28397,12 +28918,43 @@
         "Leon Ware"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Leon Ware is a Black American singer-songwriter and producer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:58Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Leon_Ware",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Detroit soul singer-songwriter/producer, Musical Massage 1976 and Undercover 1987 (Wikipedia)",
+        "note": "Wikipedia category African-American male singer-songwriters (ancestry via category; no own-words quote found).",
+        "checked_at": "2026-12-12T19:34:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:18Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Leon Ware is a Black American singer-songwriter and producer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Leon Ware",
+          "variants": [
+            "Leon Ware"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Leon Ware is a Black American singer-songwriter and producer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "leroy van dyke": {
       "artist": "Leroy Van Dyke",
@@ -29938,10 +30490,39 @@
       "blackArtist": true,
       "basis": "wikidata",
       "evidence": "Wikidata Q322465: ethnic group African Americans (https://www.wikidata.org/wiki/Q322465)",
-      "decided_by": "wikidata-sparql",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:14:41Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "Wikidata Q322465: ethnic group African Americans (https://www.wikidata.org/wiki/Q322465)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Lowell Fulson (1921-1999), blues guitarist, Now! (1967)",
+        "note": "Ancestry from Wikipedia category only; article also says he stated Cherokee ancestry through his father, so confidence is medium",
+        "checked_at": "2026-12-12T19:34:16Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Lowell Fulson",
+          "variants": [
+            "Lowell Fulson"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q322465: ethnic group African Americans (https://www.wikidata.org/wiki/Q322465)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:41Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "lsg": {
       "artist": "LSG",
@@ -31829,12 +32410,43 @@
         "MC Shan"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: MC Shan is a Black American hip hop artist from Queens.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:58Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/MC_Shan",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Queens rapper, Juice Crew, Play It Again Shan 1990 (Wikipedia)",
+        "note": "Wikipedia category 20th-century African-American male rappers (no own-words quote found).",
+        "checked_at": "2026-12-12T19:34:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:18Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: MC Shan is a Black American hip hop artist from Queens.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "MC Shan",
+          "variants": [
+            "MC Shan"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: MC Shan is a Black American hip hop artist from Queens.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "mckinley dixon": {
       "artist": "McKinley Dixon",
@@ -34056,10 +34668,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Nancy Sinatra is a white American singer.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:24:58Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Nancy Sinatra is a white American singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Singer, Country, My Way 1967 (Wikipedia)",
+        "note": "Wikipedia: both parents of Italian ancestry.",
+        "checked_at": "2026-12-12T19:34:18Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Nancy Sinatra",
+          "variants": [
+            "Nancy Sinatra"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Nancy Sinatra is a white American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "nancy wilson": {
       "artist": "Nancy Wilson",
@@ -34067,12 +34708,43 @@
         "Nancy Wilson"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q467690: ethnic group African Americans (https://www.wikidata.org/wiki/Q467690)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:41Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Nancy_Wilson_(jazz_singer)",
+          "quote": "African-American jazz musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nancy Wilson (b. 1937 Chillicothe, Ohio; d. 2018), jazz singer; 1962 album matches the 1960s jazz career",
+        "note": "Wikipedia category tags; no own-words claim found",
+        "checked_at": "2026-12-12T19:34:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:16Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q467690: ethnic group African Americans (https://www.wikidata.org/wiki/Q467690)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nancy Wilson",
+          "variants": [
+            "Nancy Wilson"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q467690: ethnic group African Americans (https://www.wikidata.org/wiki/Q467690)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:41Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "nao": {
       "artist": "Nao",
@@ -35185,12 +35857,43 @@
         "Odetta"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q237633: ethnic group African Americans (https://www.wikidata.org/wiki/Q237633)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:41Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Odetta",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Odetta (Odetta Holmes, 1930-2008), folk singer; Sometimes I Feel Like Cryin' (1962) matches",
+        "note": "Wikipedia category tags; no own-words claim found",
+        "checked_at": "2026-12-12T19:34:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:16Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q237633: ethnic group African Americans (https://www.wikidata.org/wiki/Q237633)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Odetta",
+          "variants": [
+            "Odetta"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q237633: ethnic group African Americans (https://www.wikidata.org/wiki/Q237633)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:41Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "odunsi the engine": {
       "artist": "Odunsi (The Engine)",
@@ -38742,12 +39445,43 @@
         "Res"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Res is a Black American soul/R&B singer.; first pass: unknown (claude-haiku-5-5: I do not recognise Res well enough to identify the artist's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:48Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Res_(singer)",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Singer-songwriter, How I Do 2001 (Wikipedia; Philadelphia-born)",
+        "note": "Wikipedia category African-American women singer-songwriters (no own-words quote found).",
+        "checked_at": "2026-12-12T19:34:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:18Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Res is a Black American soul/R&B singer.; first pass: unknown (claude-haiku-5-5: I do not recognise Res well enough to identify the artist's background.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Res",
+          "variants": [
+            "Res"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Res is a Black American soul/R&B singer.; first pass: unknown (claude-haiku-5-5: I do not recognise Res well enough to identify the artist's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "return to forever": {
       "artist": "Return to Forever",
@@ -39852,12 +40586,43 @@
         "Roy Hamilton"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Roy Hamilton was a Black American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:47Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Roy_Hamilton",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Roy Hamilton (1929-1969), singer; Soft 'n Warm (1960) matches",
+        "note": "Wikipedia category tags; no own-words claim found",
+        "checked_at": "2026-12-12T19:34:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:16Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Roy Hamilton was a Black American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Roy Hamilton",
+          "variants": [
+            "Roy Hamilton"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Roy Hamilton was a Black American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "roy woods": {
       "artist": "Roy Woods",
@@ -41365,12 +42130,43 @@
         "Sharon Jones & The Dap-Kings"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Sharon Jones, the lead singer of the Dap-Kings, was a Black American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:47Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sharon_Jones",
+          "quote": "21st-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sharon Jones (1956-2016) with the Dap-Kings; Soul Time! (2011) matches the singer",
+        "note": "Wikipedia category tags; no own-words claim found",
+        "checked_at": "2026-12-12T19:34:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:16Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Sharon Jones, the lead singer of the Dap-Kings, was a Black American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sharon Jones & The Dap-Kings",
+          "variants": [
+            "Sharon Jones & The Dap-Kings"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Sharon Jones, the lead singer of the Dap-Kings, was a Black American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "shawn benson": {
       "artist": "Shawn Benson",
@@ -42155,12 +42951,43 @@
         "Snooky Pryor"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Snooky Pryor was a Black American blues harmonica player.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:47Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Snooky_Pryor",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Snooky Pryor (b. Lambert, Mississippi; d. 2006), Chicago blues harmonica; Snooky (1987) matches",
+        "note": "Wikipedia category tags; no own-words claim found",
+        "checked_at": "2026-12-12T19:34:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:16Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Snooky Pryor was a Black American blues harmonica player.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Snooky Pryor",
+          "variants": [
+            "Snooky Pryor"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Snooky Pryor was a Black American blues harmonica player.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "snoop dogg": {
       "artist": "Snoop Dogg",
@@ -42541,12 +43368,43 @@
         "Soul II Soul"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Soul II Soul is a British group fronted by Jazzie B, of Black British and Afro-Caribbean descent, with Black members.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Soul_II_Soul",
+          "quote": "Black British musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "London group, Club Classics Vol. One 1989 (Wikipedia)",
+        "note": "Wikipedia category Black British musical groups (group-level; no own-words quote found).",
+        "checked_at": "2026-12-12T19:34:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:18Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Soul II Soul is a British group fronted by Jazzie B, of Black British and Afro-Caribbean descent, with Black members.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Soul II Soul",
+          "variants": [
+            "Soul II Soul"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Soul II Soul is a British group fronted by Jazzie B, of Black British and Afro-Caribbean descent, with Black members.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "soul supreme": {
       "artist": "Soul Supreme",
@@ -44683,12 +45541,43 @@
         "Terence Trent D'Arby"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Terence Trent D'Arby is an American-born singer of African American descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Terence_Trent_D%27Arby",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Soul singer (Wikipedia; Sananda Maitreya), Introducing the Hardline 1987; born Manhattan 1962, mother Frances Howard",
+        "note": "Wikipedia category 20th-century African-American male singers; father described as Scots-Irish and Native American (Wikipedia). No own-words quote found.",
+        "checked_at": "2026-12-12T19:34:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:18Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Terence Trent D'Arby is an American-born singer of African American descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Terence Trent D'Arby",
+          "variants": [
+            "Terence Trent D'Arby"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Terence Trent D'Arby is an American-born singer of African American descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "terrace martin": {
       "artist": "Terrace Martin",
@@ -46409,12 +47298,43 @@
         "The Harmonizing Four"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Harmonizing Four is a Black American gospel vocal group.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:47Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Harmonizing_Four",
+          "quote": "The Harmonizing Four was an American black gospel quartet"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Harmonizing Four, gospel quartet organized 1927; Tommie, Lonnie & Me (1970) matches the group",
+        "note": "Group described as a black gospel quartet; no own-words claim found",
+        "checked_at": "2026-12-12T19:34:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:17Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Harmonizing Four is a Black American gospel vocal group.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Harmonizing Four",
+          "variants": [
+            "The Harmonizing Four"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Harmonizing Four is a Black American gospel vocal group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "the head and the heart": {
       "artist": "The Head and the Heart",
@@ -47434,12 +48354,43 @@
         "The Platters"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Platters were an American vocal group whose lead members were Black, led by Tony Williams.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Platters",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "American vocal group, 1952 (Wikipedia), 10th Anniversary Album 1967",
+        "note": "Group-level: Wikipedia category African-American musical groups.",
+        "checked_at": "2026-12-12T19:34:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:19Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Platters were an American vocal group whose lead members were Black, led by Tony Williams.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Platters",
+          "variants": [
+            "The Platters"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Platters were an American vocal group whose lead members were Black, led by Tony Williams.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "the pointer sisters": {
       "artist": "the Pointer Sisters",
@@ -52056,10 +53007,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Young-Holt Unlimited was a Chicago soul-jazz trio with Black members such as Eldee Young and Isaac Redd Holt.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:24:58Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Young-Holt Unlimited was a Chicago soul-jazz trio with Black members such as Eldee Young and Isaac Redd Holt.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Young-Holt Unlimited (Chicago soul/jazz ensemble); co-founder Redd Holt, Brunswick Top 40 R&B / Soulful Strut matches",
+        "note": "Ancestry shown for co-founder Redd Holt (drummer); Eldee Young page has no ancestry category; no own-words claim found",
+        "checked_at": "2026-12-12T19:34:17Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Young-Holt Unlimited",
+          "variants": [
+            "Young-Holt Unlimited"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Young-Holt Unlimited was a Chicago soul-jazz trio with Black members such as Eldee Young and Isaac Redd Holt.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:19Z"
+        }
+      ]
     },
     "young jeezy": {
       "artist": "Young Jeezy",
