@@ -11,6 +11,8 @@ Export:   ~/.africanintellect/content-audio/black-artists.json (read copy: histo
     artist_descent.py export [--out PATH] [--lock-timeout S]
     artist_descent.py diff CTO_FILE [--overlay OVERLAY_FILE]
     artist_descent.py resolve ARTIST_CREDIT
+    artist_descent.py keys < NAMES.json          (JSON array of names in, [{name,key,status,decided,prior_decision}] out)
+    artist_descent.py task-texts                 (the CTO research instructions + backfill rules, read by AST)
     artist_descent.py commit
 
 Exit codes: 0 ok; 2 bad input / validation / corrupt master / refused write; 3 diff mismatch;
@@ -20,9 +22,10 @@ Git runs outside the master lock (except commit, export and the reconcile step),
 
 Consumers must never offer an exclude-Black filter; this tool provides no such option.
 Env overrides: ARTIST_DESCENT_MASTER, ARTIST_DESCENT_EXPORT, ARTIST_DESCENT_NORM_PY,
-ARTIST_DESCENT_ALLOW_FALLBACK_NORM=1, ARTIST_DESCENT_COMMIT_AUTHOR.
+ARTIST_DESCENT_ALLOW_FALLBACK_NORM=1, ARTIST_DESCENT_COMMIT_AUTHOR, DESCENT_CTO_MUSIC_DIR, DESCENT_BACKFILL_PY.
 """
 import argparse
+import ast
 import copy
 import fcntl
 import importlib.util
@@ -41,6 +44,8 @@ from pathlib import Path
 CTO_NORM_PY = Path.home() / ".africanintellect/runtime/africanintellect/non-profit/tools/video/music/black_artists.py"
 DEFAULT_MASTER = Path.home() / ".pocketdj/descent/pocketdj/data/artist-descent.json"
 DEFAULT_EXPORT = Path.home() / ".africanintellect/content-audio/black-artists.json"
+CTO_MUSIC_DIR = Path.home() / ".africanintellect/runtime/africanintellect/non-profit/tools/video/music"
+BACKFILL_PY = Path.home() / ".africanintellect/content-audio/bin/descent_backfill.py"
 SCHEMA = 2
 HISTORY_CAP = 20
 PROPOSAL_CAP = 20
@@ -831,6 +836,77 @@ def resolve(credit, artists=None):
     return "unknown"
 
 
+# ------------------------------------------------------------------ keys (app research requests)
+def keys_for(names, artists=None):
+    """[{name, key, status, decided, prior_decision}] for raw artist names. status is resolve()'s
+    black | not_black | unknown. decided is true when the master entry for the key is manual or verified."""
+    if artists is None:
+        artists = load_master()["artists"]
+    out = []
+    for n in names:
+        key = norm(n)
+        e = artists.get(key) if key else None
+        out.append({
+            "name": n,
+            "key": key,
+            "status": resolve(n, artists),
+            "decided": bool(e) and (e.get("verified") is True or _basis_of(e) == "manual"),
+            "prior_decision": e.get("blackArtist") if e else None,
+        })
+    return out
+
+
+def _read_names_stdin():
+    try:
+        raw = json.load(sys.stdin)
+    except ValueError as e:
+        raise DescentError(f"keys expects a JSON array of names on stdin: {e}")
+    if not isinstance(raw, list) or not all(isinstance(x, str) for x in raw):
+        raise DescentError("keys expects a JSON array of strings on stdin")
+    return raw
+
+
+# ------------------------------------------------------------------ task texts (CTO research prompt)
+def task_texts():
+    """The CTO's TASK_INSTRUCTIONS (artist_research.py) and the NATIONALITY_RULE / WIKI_HINT strings
+    (descent_backfill.py), read by AST so no module side effects run. Paths: DESCENT_CTO_MUSIC_DIR,
+    DESCENT_BACKFILL_PY."""
+    music = Path(os.environ.get("DESCENT_CTO_MUSIC_DIR") or CTO_MUSIC_DIR).expanduser()
+    gen = Path(os.environ.get("DESCENT_BACKFILL_PY") or BACKFILL_PY).expanduser()
+
+    def const(path, name):
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        except (OSError, SyntaxError) as e:
+            raise DescentError(f"cannot read {path}: {e}")
+        assigns = {}
+        for node in tree.body:
+            if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+                assigns[node.targets[0].id] = node.value
+
+        def ev(node, depth=0):
+            # Plain strings, "a" + "b" concatenation, and references to other module-level string constants.
+            if depth > 20:
+                raise DescentError(f"{path}: constant nesting too deep")
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                return node.value
+            if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+                return ev(node.left, depth + 1) + ev(node.right, depth + 1)
+            if isinstance(node, ast.Name) and node.id in assigns:
+                return ev(assigns[node.id], depth + 1)
+            raise DescentError(f"{name} in {path} is not a string built from literals and constants")
+
+        if name not in assigns:
+            raise DescentError(f"{name} not found in {path}")
+        return ev(assigns[name])
+
+    return {
+        "instructions": const(music / "artist_research.py", "TASK_INSTRUCTIONS"),
+        "nationality_rule": const(gen, "NATIONALITY_RULE"),
+        "wiki_hint": const(gen, "WIKI_HINT"),
+    }
+
+
 # ------------------------------------------------------------------ CLI
 def _load_results(path):
     p = Path(path).expanduser()
@@ -884,6 +960,9 @@ def main(argv=None):
     p = sub.add_parser("resolve", help="black / not_black / unknown for a track credit")
     p.add_argument("artist_credit")
 
+    sub.add_parser("keys", help="JSON names on stdin -> [{name, key, status, decided, prior_decision}]")
+    sub.add_parser("task-texts", help="the CTO research instructions and backfill rules as JSON")
+
     pc = sub.add_parser("commit", help="commit and push the master and history file")
     pc.add_argument("--lock-timeout", type=float, default=30)
 
@@ -908,6 +987,12 @@ def main(argv=None):
             return EXIT_OK if zero else EXIT_DIFF
         if a.cmd == "resolve":
             print(resolve(a.artist_credit))
+            return EXIT_OK
+        if a.cmd == "keys":
+            _emit(keys_for(_read_names_stdin()))
+            return EXIT_OK
+        if a.cmd == "task-texts":
+            _emit(task_texts())
             return EXIT_OK
         if a.cmd == "commit":
             return _finish(commit_cmd(a.lock_timeout))

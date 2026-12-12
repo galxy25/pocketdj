@@ -2608,6 +2608,121 @@ function mintMusicKitToken() {
   return _mkCache;
 }
 
+// ---- POST /descent-research: app-requested African-descent research ----------------------
+// The "Black artists only" switch (docs/design/black-artists-only.md). An app that meets catalog
+// artists the master has not decided yet POSTs their names. Each unknown, undecided name becomes
+// one COO session task in the CTO's research format (same shape as descent_backfill.py writes);
+// the CTO's pipeline applies results through artist_descent.py. Nothing here writes the master.
+const DESCENT_CAP = 200;
+const DESCENT_NAME_MAX = 200;
+const DESCENT_PY = join(REPO, 'scripts', 'artist_descent.py');
+const SESSION_TASKS_DIR = (process.env.SESSION_TASKS || join(homedir(), '.africanintellect', 'session-tasks')).replace(/^~/, homedir());
+const DESCENT_STATE_FILE = join(SESSION_TASKS_DIR, 'cao-descent-backfill-state.json');
+// The task text is the CTO's TASK_INSTRUCTIONS + descent_backfill.py's NATIONALITY_RULE and WIKI_HINT,
+// all read at request time by `artist_descent.py task-texts`, so nothing here can drift from the CTO's copy.
+// Drop control characters, trim, length-cap (by code point), dedupe, keep the first DESCENT_CAP.
+function cleanDescentNames(raw) {
+  const seen = new Set();
+  const out = [];
+  for (const v of raw) {
+    if (typeof v !== 'string') continue;
+    const s = Array.from(v.replace(/[\u0000-\u001f\u007f-\u009f]/g, '').trim()).slice(0, DESCENT_NAME_MAX).join('').trim();
+    if (!s || seen.has(s)) continue;
+    seen.add(s);
+    out.push(s);
+    if (out.length >= DESCENT_CAP) break;
+  }
+  return out;
+}
+function runDescentPy(args, stdin) {
+  return new Promise((resolveP, reject) => {
+    const child = execFile('python3', [DESCENT_PY, ...args], { timeout: 60_000, maxBuffer: 16 * 1024 * 1024 },
+      (err, stdout, stderr) => {
+        if (err) return reject(new Error(`artist_descent ${args[0]} failed: ${String(stderr || err.message).trim().slice(0, 300)}`));
+        try { resolveP(JSON.parse(stdout)); } catch { reject(new Error(`artist_descent ${args[0]} printed bad JSON`)); }
+      });
+    child.stdin.end(stdin);
+  });
+}
+// The state file is the dedupe memory. A missing file is a fresh start; an unreadable one is an error
+// (writing over it would forget every queued key).
+function readDescentState() {
+  let raw;
+  try { raw = readFileSync(DESCENT_STATE_FILE, 'utf8'); } catch (e) {
+    if (e.code === 'ENOENT') return { sent: {}, tasks: [] };
+    throw e;
+  }
+  const st = JSON.parse(raw);
+  if (!st || typeof st !== 'object') throw new Error('descent state file is not an object');
+  st.sent = st.sent && typeof st.sent === 'object' ? st.sent : {};
+  st.tasks = Array.isArray(st.tasks) ? st.tasks : [];
+  return st;
+}
+function writeJsonAtomic(file, obj) {
+  mkdirSync(dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.tmp`;
+  writeFileSync(tmp, JSON.stringify(obj, null, 1) + '\n');
+  renameSync(tmp, file);
+}
+// Serialize queueing: two requests must not both read the state before either records its keys.
+let descentChain = Promise.resolve();
+function withDescentLock(fn) {
+  const run = descentChain.then(fn);
+  descentChain = run.catch(() => {});
+  return run;
+}
+function utcStamp(d = new Date()) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}`;
+}
+async function queueDescentResearch(rawNames) {
+  const names = cleanDescentNames(rawNames);
+  const keyed = await runDescentPy(['keys'], JSON.stringify(names));
+  const state = readDescentState();
+  const seenKeys = new Set();
+  const rows = [];
+  let skipped = 0;
+  for (const k of keyed) {
+    // Skip: duplicate key, unusable name, already decided (black, not_black, or a manual/verified entry),
+    // or already queued in an earlier task. Only unknown, undecided names go to research.
+    if (!k.key || seenKeys.has(k.key)) { skipped++; continue; }
+    seenKeys.add(k.key);
+    if (k.status === 'black' || k.status === 'not_black' || k.decided || state.sent[k.key]) { skipped++; continue; }
+    rows.push(k);
+  }
+  if (!rows.length) return { queued: 0, skipped, task: null };
+
+  const texts = (await runDescentPy(['task-texts'], '')) || {};
+  const base = `music-artist-descent-app-${utcStamp()}`;
+  let slug = base;
+  for (let n = 2; existsSync(join(SESSION_TASKS_DIR, 'inbox', `cao-${slug}.json`)); n++) slug = `${base}-${n}`;
+  const inputPath = join(SESSION_TASKS_DIR, 'inputs', 'music', `${slug}.jsonl`);
+  const outputPath = join(SESSION_TASKS_DIR, 'results', 'music', `${slug}.json`);
+  const taskPath = join(SESSION_TASKS_DIR, 'inbox', `cao-${slug}.json`);
+  mkdirSync(dirname(inputPath), { recursive: true });
+  writeFileSync(inputPath, rows.map((r) => JSON.stringify({
+    key: r.key, name: r.name, variants: [r.name], context: {},
+    prior: { decision: r.prior_decision ?? null, note: '', needs_browser: [] },
+  })).join('\n') + '\n');
+  const n = rows.length;
+  const task = {
+    from: 'cao', reply_to: 'aic-apps-f8',
+    title: `Music backfill (app request): African-descent evidence for ${n} artist${n === 1 ? '' : 's'}`,
+    model: 'haiku',
+    instructions: `${String(texts.instructions || '').trimEnd()}\n\n${texts.nationality_rule || ''}\n\n${texts.wiki_hint || ''}\n`,
+    inputs: [inputPath], output: outputPath, batch_hint: 25,
+    notes: 'PocketDJ app request (Black artists only switch) via POST /descent-research. Apply with '
+      + 'artist_research.py apply-results <output> (quotes re-fetched; writes through artist_descent.py). '
+      + 'Please also tell the CAO (PocketDJ session) when it lands.',
+  };
+  mkdirSync(dirname(taskPath), { recursive: true });
+  writeFileSync(taskPath, JSON.stringify(task, null, 1) + '\n');
+  for (const r of rows) state.sent[r.key] = slug;
+  state.tasks.push({ slug, task: taskPath, output: outputPath, artists: n, source: 'app' });
+  writeJsonAtomic(DESCENT_STATE_FILE, state);
+  return { queued: n, skipped, task: slug };
+}
+
 async function readJson(req, maxBytes = 32 * 1024 * 1024) {
   return new Promise((res) => {
     let b = ''; let over = false;
@@ -2915,6 +3030,21 @@ const server = http.createServer(async (req, res) => {
       { ready: 0, queued: 0, inflight: 0, unknown: 0, total: 0 });
     console.log(`  POST /rip-collection → ${JSON.stringify(counts)}`);
     return send(res, 200, { results, counts });
+  }
+  // POST /descent-research {artists:[...]} — the Black-artists-only switch asks for research on
+  // artists the master has not decided. User tier, like /rip. See queueDescentResearch above.
+  if (path === '/descent-research' && req.method === 'POST') {
+    if (!authed(req)) return send(res, 401, { error: 'unauthorized' });
+    const body = await readJson(req);
+    if (!Array.isArray(body?.artists)) return send(res, 400, { error: 'artists must be an array of names' });
+    try {
+      const r = await withDescentLock(() => queueDescentResearch(body.artists));
+      console.log(`  POST /descent-research names=${body.artists.length} → queued=${r.queued} skipped=${r.skipped}${r.task ? ` task=${r.task}` : ''}`);
+      return send(res, 200, r);
+    } catch (e) {
+      console.error(`  ✗ POST /descent-research failed: ${e.message}`);
+      return send(res, 500, { error: 'descent research queue failed' });
+    }
   }
   // POST /backfill-cuts — slice a per-song cut chunk for EVERY analog manifest entry that lacks
   // one (`cutKey`), straight from the raw album source (NO whole-album re-transcode), so albums
