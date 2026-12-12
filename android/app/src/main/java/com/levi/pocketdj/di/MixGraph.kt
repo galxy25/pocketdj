@@ -1362,6 +1362,12 @@ class CatalogResolverSources(private val app: AppGraph) : MixResolverSources {
         is com.levi.pocketdj.mix.model.MixSource.Setlist -> false
     }
     override fun songsById(): Map<String, IndexSong> = catalog()?.songsById.orEmpty()
+    override fun blackOnly(source: com.levi.pocketdj.mix.model.MixSource): Boolean = when (source) {
+        is com.levi.pocketdj.mix.model.MixSource.Pocket -> app.collections.pocket(source.value)?.blackOnly == true
+        is com.levi.pocketdj.mix.model.MixSource.Playlist -> app.collections.playlist(source.value)?.blackOnly == true
+        is com.levi.pocketdj.mix.model.MixSource.Setlist -> false
+    }
+    override fun blackCredits(): com.levi.pocketdj.data.edition.BlackArtistCredits = app.blackArtistCredits.state.value
 }
 
 /** iOS `CollectionsStore.declaredMemberCount(for:)`: members the collection declares, resolved or not. */

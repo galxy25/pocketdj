@@ -27,6 +27,9 @@ object Endpoints {
     val APPLE_MUSIC_INDEX_URL: String get() = "$CATALOG_BASE/apple-music-index.json"
     val DIGITAL_INDEX_URL: String get() = "$CATALOG_BASE/digital-index.json"
 
+    /** Black-artists-only credit list (eligible-black exact artist strings only; docs/design/black-artists-only.md). */
+    val BLACK_ARTIST_CREDITS_URL: String get() = "$CATALOG_BASE/black-artist-credits.json"
+
     /** Online-search host config — read at launch so the aoss host can rotate. */
     val SEARCH_CONFIG_URL: String get() = RemoteEndpoints.url(EndpointKey.SEARCH_CONFIG_URL)
 

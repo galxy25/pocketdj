@@ -57,7 +57,7 @@ class NextRowPreloader(var enabled: Boolean = true) {
             }
             if (n == index) return null
             val c = queue[n]
-            if (!c.cleanOnlySkip) { next = c; break }
+            if (!c.skipped) { next = c; break }
         }
         if (next == null) return null
         if (next.uid == cur.uid || next.id == cur.id) return null // replay path: seek to start, no duplicate item

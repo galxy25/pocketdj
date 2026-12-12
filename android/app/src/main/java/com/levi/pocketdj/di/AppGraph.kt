@@ -183,6 +183,13 @@ class AppGraph private constructor(context: Context) {
         scope = appScope,
     ).also { repo -> repo.edits = { catalogEdits.current() } }
 
+    /** Black-artists-only credit list (docs/design/black-artists-only.md): offline-first, never fails open. */
+    val blackArtistCredits: com.levi.pocketdj.data.edition.BlackArtistCreditsStore =
+        com.levi.pocketdj.data.edition.BlackArtistCreditsStore(
+            service = catalogService,
+            urlProvider = { com.levi.pocketdj.data.config.Endpoints.BLACK_ARTIST_CREDITS_URL },
+        )
+
     /** Cover-art fallback for albums with no bundled art (the whole AM-Local catalog): tokenless iTunes lookup, batched + memoized. */
     val albumArtworkStore: com.levi.pocketdj.data.catalog.AlbumArtworkStore by lazy {
         val artHttp = httpClient.newBuilder().callTimeout(15, TimeUnit.SECONDS).build()
@@ -364,6 +371,7 @@ class AppGraph private constructor(context: Context) {
             CollectionsStore(f, writer = VersionedJsonWriter(f, bgWriterExecutor))
         }.also { store ->
             store.catalogProvider = { catalogRepository.state.value.catalog }
+            store.blackCreditsProvider = { blackArtistCredits.state.value }
             // P2-SURF-1: a rec playback scope never outlives its queue (installed before any play can happen).
             store.onPlaybackReplaced = { browseGraph.endRecPlaybackScope() }
             // COL-8: Apple Music write-back seams (queue is lazy; nothing read until first use).

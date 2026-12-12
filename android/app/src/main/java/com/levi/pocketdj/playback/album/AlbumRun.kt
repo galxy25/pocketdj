@@ -51,7 +51,7 @@ object AlbumRun {
         if (!replays) {
             val seg = tl.next(base)
             val following = queue.getOrNull(pos + 1)
-            if (seg != null && following != null && !following.cleanOnlySkip && SongVariant.baseId(following.id) == seg.songId) next = seg
+            if (seg != null && following != null && !following.skipped && SongVariant.baseId(following.id) == seg.songId) next = seg
         }
         val prevSeg = tl.previous(base)
         val before = queue.getOrNull(pos - 1)

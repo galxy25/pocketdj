@@ -204,13 +204,20 @@ class PlaybackGraph(private val app: AppGraph) : FeatureModule {
             val origin = app.collections.originCollection(id)?.second
             origin != null && (app.collections.pocket(origin)?.cleanOnly ?: app.collections.playlist(origin)?.cleanOnly) == true
         }
+        // Black-artists-only: the origin collection's flag (the session flag is added by the sequencer itself).
+        seq.blackOnlyProvider = { id ->
+            val origin = app.collections.originCollection(id)?.second
+            origin != null && (app.collections.pocket(origin)?.blackOnly ?: app.collections.playlist(origin)?.blackOnly) == true
+        }
         seq.editionDecider = com.levi.pocketdj.data.edition.PolicyEditionDecider(
             preferExplicit = { preferExplicitMirror },
             song = { id -> app.catalogRepository.state.value.catalog?.songsById?.get(id) },
             isStored = { id -> app.servicesGraph.burnStore.isReadyInLedger(id) }, // ledger-only: runs on Main per row
             // Collections load synchronously in their store init; the catalog and the edition setting arrive async.
             ready = { app.catalogRepository.state.value.catalog != null && preferExplicitLoaded },
+            blackCredits = { app.blackArtistCredits.state.value },
         )
+        app.appScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { app.blackArtistCredits.refresh() } }
         app.appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             com.levi.pocketdj.data.edition.EditionSettings.flow(app.settings).collect { preferExplicitMirror = it; preferExplicitLoaded = true }
         }

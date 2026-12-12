@@ -36,6 +36,8 @@ data class SequencerState(
     val queueGeneration: Long = 0,
     /** P2-PB-2: bumps on every current-row change. */
     val transitionSeq: Long = 0,
+    /** The session-wide Black-artists-only switch (persisted by the session writer as an optional field). */
+    val blackOnlySession: Boolean = false,
 ) {
     /** The repeat mode playback actually obeys (and every repeat surface must show): OFF while forced off. */
     val effectiveRepeatMode: RepeatMode get() = if (repeatForcedOff) RepeatMode.OFF else repeatMode
@@ -51,7 +53,7 @@ data class SequencerState(
 
     /** [upcoming] minus clean-only skip rows (never played): what prefetch, presign, widget and guest payloads should see. */
     val upcomingPlayable: List<QueueItem>
-        get() = upcoming.filterNot { it.cleanOnlySkip }
+        get() = upcoming.filterNot { it.skipped }
 
     /** The already-played head, oldest first. */
     val played: List<QueueItem>

@@ -118,6 +118,11 @@ class CollectionsStore(
      */
     var catalogProvider: (() -> MergedCatalog?)? = null
 
+    /** The black-artists-only credit list (NOT_LOADED until fetched; the rule then skips every row). */
+    var blackCreditsProvider: () -> com.levi.pocketdj.data.edition.BlackArtistCredits = {
+        com.levi.pocketdj.data.edition.BlackArtistCredits.NOT_LOADED
+    }
+
     /**
      * STU-7 Studio seam (iOS `studioLookup`): resolve a studio id to title + REAL length so counts /
      * runtime / realize / playNow include studio items. null = unwired = studio ids drop out.
@@ -1730,13 +1735,32 @@ class CollectionsStore(
     /** Playback companions — same resolution + order, studio ids KEPT. */
     fun playableIdsForPlaylist(playlistId: String): List<String> {
         val pl = playlist(playlistId) ?: return emptyList()
-        return collectionCatalog().songsInPlaylist(pl).map { it.id }
+        return blackOnlyDrop(pl.blackOnly == true, collectionCatalog().songsInPlaylist(pl))
     }
 
     fun playableIdsForPocket(pocketId: String): List<String> {
         val seen = HashSet<String>()
-        return collectionCatalog().resolvePocketSongs(pocketId, seen).map { it.id }
+        return blackOnlyDrop(pocket(pocketId)?.blackOnly == true, collectionCatalog().resolvePocketSongs(pocketId, seen))
     }
+
+    /**
+     * The research queue for a collection: distinct artist names of its songs that the black-artist credit list does not
+     * hold. The list holds positives only, so this cannot tell "not Black" from "not yet researched"; the rip server dedupes.
+     */
+    fun unresearchedArtists(pocketId: String?, playlistId: String?): List<String> {
+        val songs = when {
+            pocketId != null -> collectionCatalog().resolvePocketSongs(pocketId, HashSet())
+            playlistId != null -> playlist(playlistId)?.let { collectionCatalog().songsInPlaylist(it) }.orEmpty()
+            else -> emptyList()
+        }
+        val credits = blackCreditsProvider().credits
+        return songs.map { it.artist }.filter { it.isNotBlank() && it !in credits }.distinct().sorted()
+    }
+
+    /** Black-artists-only applied to a collection's resolved songs (identity when the flag is off). */
+    private fun blackOnlyDrop(blackOnly: Boolean, songs: List<com.levi.pocketdj.data.catalog.IndexSong>): List<String> =
+        songs.filter { !blackOnly || !com.levi.pocketdj.data.edition.BlackOnly.isSkipped(it, blackCreditsProvider()) }
+            .map { it.id }
 
     /** A frozen setlist's playable ids in FROZEN ORDER (text cues drop out). */
     fun playableIdsForSetlist(setlistId: String): List<String> {
@@ -1778,8 +1802,14 @@ class CollectionsStore(
             val ctx = makeCtx() ?: return null
             val theSeed = seed ?: CollectionsFactory.uid()
             val theName = name ?: nextSetlistName(playlistId)
+            // Black-only drops first, then clean-only resolves editions (docs/design/black-artists-only.md).
             val setlist = freezeCleanOnly(
-                RealizeEngine.buildSetlist(pl, ctx, seed = theSeed, name = theName, now = now()),
+                freezeBlackOnly(
+                    RealizeEngine.buildSetlist(pl, ctx, seed = theSeed, name = theName, now = now()),
+                    pl.blackOnly == true,
+                    ctx.songsById,
+                    blackCreditsProvider(),
+                ),
                 pl.cleanOnly == true,
                 ctx.songsById,
             )
@@ -1787,6 +1817,23 @@ class CollectionsStore(
             save()
             setlist
         }
+
+    /**
+     * Black-artists-only: FREEZE the drop into the setlist. Every song row whose credit is not an exact eligible-black
+     * credit (unknown songs and an unloaded list included) is removed; text rows always stay.
+     */
+    internal fun freezeBlackOnly(
+        setlist: Setlist,
+        blackOnly: Boolean,
+        songsById: Map<String, com.levi.pocketdj.data.catalog.IndexSong>,
+        credits: com.levi.pocketdj.data.edition.BlackArtistCredits,
+    ): Setlist {
+        if (!blackOnly) return setlist
+        val tracks = setlist.tracks.filter { t ->
+            t.isText == true || !com.levi.pocketdj.data.edition.BlackOnly.isSkipped(songsById[t.songId], credits)
+        }
+        return setlist.copy(tracks = tracks, totalMs = tracks.sumOf { it.shownMs })
+    }
 
     /**
      * Clean-versions-only playlist: FREEZE the decision into the setlist (iOS CollectionsStore.swift:2200) -
@@ -2312,6 +2359,13 @@ class CollectionsStore(
     /** Stored `true`/null (never false) so an untouched collection's bytes are unchanged. */
     fun setCleanOnlyForPocket(on: Boolean, pocketId: String) =
         mutatePocket(pocketId) { it.copy(cleanOnly = if (on) true else null) }
+
+    /** Black-artists-only: stored `true`/null (never false); no inverse exists anywhere. */
+    fun setBlackOnlyForPocket(on: Boolean, pocketId: String) =
+        mutatePocket(pocketId) { it.copy(blackOnly = if (on) true else null) }
+
+    fun setBlackOnlyForPlaylist(on: Boolean, playlistId: String) =
+        mutatePlaylist(playlistId) { it.copy(blackOnly = if (on) true else null) }
 
     fun setCleanOnlyForPlaylist(on: Boolean, playlistId: String) =
         mutatePlaylist(playlistId) { it.copy(cleanOnly = if (on) true else null) }

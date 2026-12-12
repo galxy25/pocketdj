@@ -32,12 +32,15 @@ class SessionRestorer(
     fun restore(snap: SessionSnapshot) {
         if (sequencer.isRunning || snap.queue.isEmpty()) return
         val decider = sequencer.editionDecider
+        // The session switch is restored first so the re-decide below sees it (absent = off).
+        sequencer.setBlackOnlySession(snap.blackOnlySession == true)
         val cleanOnly = decider.isActive() && sequencer.cleanOnlyProvider(snap.source.id)
+        val blackOnly = decider.isActive() && sequencer.blackOnlyRun(snap.source.id)
         // Catalog not loaded yet (cold start): a re-decide would see no song and pick the wrong edition. Keep the
         // legacy variant id and leave the row unstamped instead.
         val items = snap.toQueueItems(redecide = when {
             !decider.isActive() -> { q -> q }          // no policy at all: the plain song id
-            decider.isReady() -> { q -> decider.decide(q, cleanOnly) }
+            decider.isReady() -> { q -> decider.decide(q, cleanOnly, blackOnly) }
             else -> null                               // active but blind: legacy variant id, unstamped
         })
         sequencer.restoreHeld(

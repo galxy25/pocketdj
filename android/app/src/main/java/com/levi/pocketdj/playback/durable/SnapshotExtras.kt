@@ -136,11 +136,11 @@ internal fun JsonObject.mergedAfter(extra: JsonObject): JsonObject =
 internal object SnapshotCodec {
     private val TOP = setOf(
         "schemaVersion", "sessionId", "source", "queue", "index", "positionMs", "isPlaying", "repeatMode",
-        "shuffleEnabled", "shuffleMode", "stemLock", "npMixMode", "fxLock", "djMode", "smartShuffle", "updatedAt",
+        "shuffleEnabled", "shuffleMode", "blackOnlySession", "stemLock", "npMixMode", "fxLock", "djMode", "smartShuffle", "updatedAt",
     )
     private val ROW = setOf(
         "songId", "title", "artist", "lengthMs", "repeatCount", "variant", "editionLocked", "resolveId",
-        "cleanOnlySkip", "plan", "appleMusicId", "djPlaced", "djUserNext", "smartRec",
+        "cleanOnlySkip", "blackOnlySkip", "plan", "appleMusicId", "djPlaced", "djUserNext", "smartRec",
     )
     private val SOURCE = setOf("kind", "id", "name", "originKind", "originId")
     private val STEM = setOf("enabled", "stemsOn", "muted", "volumes")

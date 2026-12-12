@@ -19,6 +19,10 @@ interface MixResolverSources {
     fun cleanOnly(source: MixSource): Boolean = false
     /** Catalog songs by id, for the clean-only edition filter. */
     fun songsById(): Map<String, IndexSong> = emptyMap()
+    /** The pocket/playlist is black-artists-only (iOS `blackOnly`); setlists are frozen at realize, never filtered here. */
+    fun blackOnly(source: MixSource): Boolean = false
+    /** The black-artists-only credit list (NOT_LOADED drops every row when the flag is on). */
+    fun blackCredits(): com.levi.pocketdj.data.edition.BlackArtistCredits = com.levi.pocketdj.data.edition.BlackArtistCredits.NOT_LOADED
 }
 
 /**
@@ -35,10 +39,16 @@ class MixResolver(
     var streamable: ((String) -> Boolean)? = null,
 ) {
     fun loadables(source: MixSource): List<MixLoadable> = when (source) {
-        is MixSource.Pocket -> loadables(sources.pocketSongIds(source.value))
-        is MixSource.Playlist -> loadables(sources.playlistSongIds(source.value))
+        is MixSource.Pocket -> loadables(blackFiltered(source, sources.pocketSongIds(source.value)))
+        is MixSource.Playlist -> loadables(blackFiltered(source, sources.playlistSongIds(source.value)))
         is MixSource.Setlist -> setlistLoadables(source.value)
     }
+
+    /** Black-artists-only drop for a pocket/playlist (before any edition filter, like iOS). Unchanged when off. */
+    private fun blackFiltered(source: MixSource, ids: List<String>): List<String> =
+        if (source !is MixSource.Setlist && sources.blackOnly(source)) {
+            com.levi.pocketdj.data.edition.BlackOnly.filter(ids, sources.songsById(), sources.blackCredits())
+        } else ids
 
     /**
      * The crate's downloadable member ids in play order (iOS `CollectionsStore.ripIds` seam):
@@ -52,8 +62,8 @@ class MixResolver(
                 .filter { it.isText != true }.map { it.songId }
         }
         val seen = HashSet<String>()
-        val deduped = raw.filter { it.isNotBlank() && seen.add(it) }
-        // iOS ripIds(forPocket/forPlaylist:) route through CleanOnly.ripIds.
+        val deduped = blackFiltered(source, raw.filter { it.isNotBlank() && seen.add(it) })
+        // iOS ripIds(forPocket/forPlaylist:) route through CleanOnly.ripIds (after the black-only drop).
         return if (source !is MixSource.Setlist && sources.cleanOnly(source)) {
             com.levi.pocketdj.data.edition.CleanOnly.ripIds(deduped, sources.songsById())
         } else deduped

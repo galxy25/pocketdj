@@ -103,7 +103,7 @@ class SessionWriter(
     private fun structurallyChanged(a: SequencerState, b: SequencerState): Boolean =
         a.queue != b.queue || a.queue.map { Triple(it.plan, it.djUserNext, it.smartRec) } != b.queue.map { Triple(it.plan, it.djUserNext, it.smartRec) } ||
             a.repeatMode != b.repeatMode || a.shuffleEnabled != b.shuffleEnabled || a.shuffleMode != b.shuffleMode ||
-            a.sourceSetlistId != b.sourceSetlistId
+            a.sourceSetlistId != b.sourceSetlistId || a.blackOnlySession != b.blackOnlySession
 
     private fun save(st: SequencerState, positionMs: Long) {
         val ctx = st.capturedContext ?: PlayContext(PlayContext.SOURCE_SETLIST)
@@ -126,6 +126,8 @@ class SessionWriter(
                 repeatMode = st.repeatMode.token,
                 shuffleEnabled = st.shuffleEnabled,
                 shuffleMode = st.shuffleMode.raw,
+                // Written from the live state every save (never inherited from extras): absent = off.
+                blackOnlySession = if (st.blackOnlySession) true else null,
                 stemLock = stemLock()?.takeIf { it.enabled },
                 npMixMode = fx?.npMixMode,
                 fxLock = fx?.fxLock,
