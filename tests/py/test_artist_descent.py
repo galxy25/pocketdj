@@ -575,6 +575,16 @@ class CommitTests(Base):
         author = self.git(self.work, "log", "-1", "--format=%an").stdout.strip()
         self.assertEqual(author, "Desc Bot")
 
+    def test_commit_subcommand_commits_an_uncommitted_master(self):
+        # import/upsert without --commit leaves the master dirty; `commit` (CLI) must pick it up.
+        rc, _, _ = self.run_main("upsert", str(self.results()))
+        self.assertEqual(rc, 0)
+        rc, out, _ = self.run_main("commit")
+        self.assertEqual(rc, 0)
+        log = subprocess.run(["git", "--git-dir", str(self.remote), "log", "--format=%s"],
+                             capture_output=True, text=True).stdout
+        self.assertIn("Artist descent", log)
+
     def test_commit_skipped_outside_a_repo(self):
         plain = self.tmp / "plain"
         os.environ["ARTIST_DESCENT_MASTER"] = str(plain / "data" / "artist-descent.json")

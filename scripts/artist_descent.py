@@ -877,7 +877,8 @@ def main(argv=None):
     p = sub.add_parser("resolve", help="black / not_black / unknown for a track credit")
     p.add_argument("artist_credit")
 
-    sub.add_parser("commit", help="commit and push the master and history file")
+    pc = sub.add_parser("commit", help="commit and push the master and history file")
+    pc.add_argument("--lock-timeout", type=float, default=30)
 
     a = ap.parse_args(argv)
     try:
