@@ -6,11 +6,20 @@ while [ "$1" = "-o" ]; do shift 2; done
 shift
 if [ $# -eq 1 ]; then
   cmd="$1"
+  # FAIL CLOSED: a remote command must never run on this machine without the shims in place.
+  if [ -z "$FAKE_SHIM_DIR" ] || [ ! -d "$FAKE_SHIM_DIR" ]; then
+    echo "fake-ssh: FAKE_SHIM_DIR is not set; refusing to run a remote command locally" >&2
+    exit 97
+  fi
   [ -n "$FAKE_SSH_LOG" ] && printf '%s\n' "$cmd" >> "$FAKE_SSH_LOG"
-  # The remote command runs HERE in tests: pkill / shortcuts / osascript must never reach the real
-  # Mac (Audio Hijack, Music, other tests' processes). FAKE_SHIM_DIR holds logging no-op shims.
-  [ -n "$FAKE_SHIM_DIR" ] && PATH="$FAKE_SHIM_DIR:$PATH" && export PATH
-  fake=$(printf '%s' "$cmd" | sed -e "s#scripts/rip-one.mjs#$FAKE_REMOTE_DIR/fake-remote-rip-one.mjs#g" -e "s#scripts/dump-apple-music-library.mjs#$FAKE_REMOTE_DIR/fake-remote-dump.mjs#g")
+  # Route the stop tools to the logging shims by rewriting the command itself: a later `export PATH=...`
+  # inside the command cannot bring the real binaries back in front of them.
+  fake=$(printf '%s' "$cmd" | sed -E \
+    -e "s#scripts/rip-one.mjs#$FAKE_REMOTE_DIR/fake-remote-rip-one.mjs#g" \
+    -e "s#scripts/dump-apple-music-library.mjs#$FAKE_REMOTE_DIR/fake-remote-dump.mjs#g" \
+    -e "s#(^|[;&|( ])pkill #\\1$FAKE_SHIM_DIR/pkill #g" \
+    -e "s#(^|[;&|( ])shortcuts #\\1$FAKE_SHIM_DIR/shortcuts #g" \
+    -e "s#(^|[;&|( ])osascript #\\1$FAKE_SHIM_DIR/osascript #g")
   exec sh -c "$fake"
 fi
 exec "$@"

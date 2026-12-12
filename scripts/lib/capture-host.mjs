@@ -33,7 +33,8 @@ export const rsyncBin = () => process.env.POCKETDJ_RSYNC_BIN || 'rsync';
 // Values that end up UNQUOTED in the remote shell (paths with ~) or as ssh targets are
 // whitelisted, so a config typo can never inject a command.
 const SAFE_NAME = /^[A-Za-z0-9_-]{1,32}$/;
-const SAFE_SSH = /^[A-Za-z0-9_.@:-]+$/;
+// A leading '-' would be read by ssh as an option, so the target must start with an alphanumeric.
+const SAFE_SSH = /^[A-Za-z0-9_.@:][A-Za-z0-9_.@:-]*$/;
 const SAFE_PATH = /^[~A-Za-z0-9_./-]+$/;
 const SAFE_PROFILE = /^[A-Za-z0-9_.-]+$/;
 
@@ -48,7 +49,7 @@ export function normalizeHost(raw, i = 0) {
   const repo = h.repo || DEFAULT_REMOTE_REPO;
   const libraryXml = h.libraryXml || DEFAULT_LIBRARY_XML;
   const awsProfile = h.awsProfile || DEFAULT_AWS_PROFILE;
-  if (!SAFE_PATH.test(repo)) throw new Error(`capture host ${name}: bad repo path`);
+  if (!SAFE_PATH.test(repo) || /^[~/]+\/?$/.test(repo)) throw new Error(`capture host ${name}: bad repo path (a bare / or ~ is not a checkout)`);
   if (!SAFE_PATH.test(libraryXml)) throw new Error(`capture host ${name}: bad libraryXml path`);
   if (!SAFE_PROFILE.test(awsProfile)) throw new Error(`capture host ${name}: bad awsProfile`);
   return { name, ssh, repo, libraryXml, awsProfile, enabled: h.enabled !== false };
@@ -105,13 +106,29 @@ const tail = (s, n = 240) => String(s || '').trim().slice(-n);
 // not the song: the host is paused and the song is requeued elsewhere without spending a song
 // attempt. Song-level reasons (no-match, wrong-track, unplayable-row, length guards, …) are the
 // song's problem and go through the normal song retry rules.
-const HOST_LEVEL_REASONS = new Set(['play-not-started', 'ah-not-recording', 'host-unreachable']);
-export function isHostLevelFailure(reason, err = '') {
-  if (HOST_LEVEL_REASONS.has(reason)) return true;
-  // osascript/AppleEvent timeouts and the -1712/-1743 family surface as play-failed with an
-  // AppleEvent message: a wedged or unauthorised Music app, not a missing track.
-  if (reason === 'play-failed' && /AppleEvent|-1712|-1743|timed out|osascript/i.test(String(err))) return true;
-  return false;
+// Reasons a host can emit. rip-one maps a skill error matching APPLEEVENT_RE to 'host-applescript-timeout'.
+export const APPLEEVENT_RE = /AppleEvent|-1712|-1743|ETIMEDOUT/;
+const HOST_LEVEL_REASONS = new Set(['play-not-started', 'ah-not-recording', 'host-unreachable',
+  'host-applescript-timeout', 'host-protocol-error', 'host-watchdog-timeout', 'host-system-streak']);
+export function isHostLevelFailure(reason) {
+  return HOST_LEVEL_REASONS.has(reason);
+}
+// Reasons a REMOTE may legitimately report. Anything else is replaced by 'system' before it is trusted.
+export const KNOWN_REMOTE_REASONS = new Set(['no-match', 'system', 'play-not-started', 'ah-not-recording',
+  'host-applescript-timeout', 'wrong-track', 'unplayable-row', 'short-capture', 'long-capture',
+  'no-matching-edition', 'play-failed']);
+// Result fields a host may fold back. Nothing else from a RESULT reaches the manifest path.
+export const RESULT_FIELDS = ['key', 'bytes', 'durationMs', 'measuredMs', 'expectedMs', 'expectedSource',
+  'lengthVerdict', 'editionMs', 'trimmedFromMs'];
+// Trust boundary: the RESULT must name the job's own song. Returns { ok, fields } or { ok:false, why }.
+export function validateRemoteResult(result, songId) {
+  if (!result || typeof result !== 'object') return { ok: false, why: 'no result object' };
+  if (result.ok !== true) return { ok: false, why: 'not a success' };
+  if (result.key !== `rips/${songId}.mp3`) return { ok: false, why: `key ${JSON.stringify(result.key)} is not rips/${songId}.mp3` };
+  if (!Number.isFinite(Number(result.bytes)) || Number(result.bytes) <= 0) return { ok: false, why: 'bytes missing' };
+  const fields = {};
+  for (const k of RESULT_FIELDS) if (result[k] !== undefined) fields[k] = result[k];
+  return { ok: true, fields };
 }
 
 // Run the worker on the host and return its verdict. A missing RESULT line is an infrastructure
@@ -168,10 +185,22 @@ export async function probeHost(host) {
 // Best-effort stop of whatever the remote is doing. Called when /rip-cancel hits a remote job:
 // killing the local ssh child alone does not stop Audio Hijack or Music on the Air.
 // The pkill patterns use the [r] trick so the remote shell running this line never matches itself.
-const REMOTE_STOP = `export PATH=${REMOTE_PATH}:$PATH; pkill -f '[r]ip-one.mjs'; pkill -f '[r]ip/rip.mjs'; shortcuts run "Rip Stop"; osascript -e 'tell application "Music" to pause'`;
-export async function remoteStop(host) {
-  const r = await runSsh(host, REMOTE_STOP, { timeoutMs: 45_000 });
-  return { ok: r.code === 0, stderr: tail(r.stderr, 160) };
+// Every worker this server starts on a host carries `--capture-job <jobId>` (rip-one passes it on to the
+// rip skill too), so a stop can target exactly the owned processes. No broad rip-one / rip.mjs patterns.
+// The "[-]" in the pattern keeps the stop's own shell from matching itself.
+export const CAPTURE_JOB_MARK = '--capture-job';
+const SAFE_JOB = /^[A-Za-z0-9-]{8,64}$/;
+export function remoteStopCommand(jobId = null) {
+  if (jobId != null && !SAFE_JOB.test(String(jobId))) throw new Error('remoteStop: bad jobId');
+  const pat = jobId ? `[-]-capture-job ${jobId}` : '[-]-capture-job ';
+  return `export PATH=${REMOTE_PATH}:$PATH; pkill -f ${shq(pat)}; shortcuts run "Rip Stop"; osascript -e 'tell application "Music" to pause'; echo STOPPED`;
+}
+// Stop whatever this host is doing. ok only when ssh succeeded AND the stop script reached its last line.
+// A failed stop (host unreachable) means a capture may still be running there: the caller keeps the slot out.
+export async function remoteStop(host, jobId = null) {
+  const r = await runSsh(host, remoteStopCommand(jobId), { timeoutMs: 45_000 });
+  const ok = r.code === 0 && /STOPPED/.test(r.stdout);
+  return { ok, stderr: tail(r.stderr, 160) || (ok ? '' : 'stop did not complete') };
 }
 
 // ---- code sync: ONLY what the remote worker needs. Never the whole repo (.claude has GBs of worktrees).
@@ -231,13 +260,19 @@ export async function syncCaptureCode(host, repoRoot) {
 // rip skill matches by artist/title/duration when a PID is absent). Only when missing or >24h old.
 export async function ensureCaptureLibrary(host) {
   const lib = host.libraryXml;
-  const check = await runSsh(host, `if [ -f ${lib} ] && [ -z "$(find ${lib} -mmin +1440)" ]; then echo fresh; else echo stale; fi`, { timeoutMs: 30_000 });
+  const check = await runSsh(host,
+    `if [ -f ${lib} ]; then if [ -z "$(find ${lib} -mmin +1440)" ]; then echo fresh; else echo stale; fi; else echo missing; fi`,
+    { timeoutMs: 30_000 });
   if (/fresh/.test(check.stdout)) return { ok: true, exported: false };
+  const existed = /stale/.test(check.stdout);
   const outDir = dirname(lib);
   const r = await runSsh(host,
     `export PATH=${REMOTE_PATH}:$PATH; cd ${host.repo} && mkdir -p ${outDir} && node scripts/dump-apple-music-library.mjs --out-dir ${outDir}`,
     { timeoutMs: 2 * 60 * 60_000 });
-  return r.code === 0 ? { ok: true, exported: true } : { ok: false, err: `library export: ${tail(r.stderr, 200)}` };
+  if (r.code === 0) return { ok: true, exported: true };
+  // A failed refresh of an EXISTING (stale) library keeps that copy usable: matching by artist/title still works.
+  if (existed) return { ok: true, exported: false, warning: `library refresh failed, using the stale copy: ${tail(r.stderr, 160)}` };
+  return { ok: false, err: `library export: ${tail(r.stderr, 200)}` };
 }
 
 // One sync: code (when the hash changed) + library export (when stale). Returns the new hash.

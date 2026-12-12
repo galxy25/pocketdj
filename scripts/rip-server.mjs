@@ -956,7 +956,7 @@ function cancelOne(songId, canceledAlbums) {
 // On startup any leftover files are re-enqueued (idempotent — skipped if already ripped).
 const queueFile = (songId) => join(QUEUE_DIR, `${songId}.json`);
 function persistQueue(job) {
-  try { writeFileSync(queueFile(job.songId), JSON.stringify({ songId: job.songId, jobId: job.jobId, resourceKey: job.resourceKey, preferCloud: !!job.preferCloud, createdAt: job.createdAt, attempt: job.attempt || 1, adhoc: job.adhoc || null, noAutoStem: !!job.noAutoStem })); } catch { /* ignore */ }
+  try { writeFileSync(queueFile(job.songId), JSON.stringify({ songId: job.songId, jobId: job.jobId, resourceKey: job.resourceKey, preferCloud: !!job.preferCloud, createdAt: job.createdAt, attempt: job.attempt || 1, adhoc: job.adhoc || null, noAutoStem: !!job.noAutoStem, hostRequeues: job.hostRequeues || 0, crossTried: !!job.crossTried })); } catch { /* ignore */ }
 }
 function clearQueue(songId) { try { rmSync(queueFile(songId)); } catch { /* not present */ } }
 
@@ -993,7 +993,7 @@ function killSlot(slot) {
     catch { try { p.kill('SIGKILL'); } catch { /* already gone */ } }
   }
   // A remote capture keeps running on the Air after its ssh child dies, so stop it there too.
-  if (slot.host) remoteStop(slot.host).then((r) => console.error(`  remote-stop ${slot.id}: ${r.ok ? 'ok' : 'failed ' + r.stderr}`));
+  if (slot.host) stopHost(slot, slot.jobId).then((ok) => console.error(`  remote-stop ${slot.id} for ${slot.jobId || 'all'}: ${ok ? 'ok' : 'NOT confirmed'}`));
 }
 function killActiveChild() { killSlot(slotLocal); }
 
@@ -1010,6 +1010,7 @@ function scheduleRetry(job, prevMsg) {
     preferCloud: !!job.preferCloud, phase: 'queued', createdAt: job.createdAt || Date.now(), attempt: next,
     adhoc: job.adhoc || null,  // carry the ad-hoc descriptor so a restart mid-retry can resume it
     noAutoStem: !!job.noAutoStem,  // audio-only bulk rip stays audio-only across retries
+    hostRequeues: job.hostRequeues || 0, crossTried: !!job.crossTried, // host-failover budget survives retries
   };
   jobs.set(retry.jobId, retry);
   // keep single-flight: this resource stays inflight (pointing at the retry job) across the gap.
@@ -1031,18 +1032,21 @@ function isAmCapture(job) {
   return !!song && (song.sourceType !== 'analog' || (!!job.preferCloud && !job.analogFallback));
 }
 const slotUsable = (slot) => !slot.pause && !slot.syncing && slot.ready;
+// Vinyl/analog work is iMac-only and is NOT gated by any Music slot's pause: only Apple Music captures
+// are dispatched to slots. (An analog job on the local slot is a plain iMac job.)
 function slotAccepts(slot, job) {
-  if (slot.busy || !slotUsable(slot)) return false;
-  if (slot.host && !isAmCapture(job)) return false;
+  if (slot.busy) return false;
+  if (!isAmCapture(job)) return slot === slotLocal;
+  if (!slotUsable(slot)) return false;
   // Host failover: a job that just failed on this host goes to the OTHER usable host. If no other
   // host is usable it may come back here (waiting on a pause would otherwise wedge the queue).
   if ((job.hostFailedOn || []).includes(slot.id) && captureSlots.some((o) => o !== slot && slotUsable(o))) return false;
   return true;
 }
-// Start every job that has a free, usable slot. Local is preferred (it is first in captureSlots).
+// Start every job that has a free slot. Local is preferred (it is first in captureSlots).
 function pump() {
   for (const slot of captureSlots) {
-    if (slot.busy || !slotUsable(slot)) continue;
+    if (slot.busy) continue;
     const i = queue.findIndex((j) => slotAccepts(slot, j));
     if (i < 0) continue;
     const [job] = queue.splice(i, 1);
@@ -1051,23 +1055,38 @@ function pump() {
   }
 }
 
-// ---- host health: pause with backoff, probe before re-enabling, cleared by a success ----
+// ---- host health: stop first, pause with backoff, probe before re-enabling, cleared by a success ----
 const HOST_BACKOFF_MS = process.env.RIP_TEST_HOST_BACKOFF_MS
   ? process.env.RIP_TEST_HOST_BACKOFF_MS.split(',').map((x) => parseInt(x, 10))
   : [2 * 60_000, 10 * 60_000, 30 * 60_000];
+// A job may bounce between hosts this many times on host-level failures; then its next failure spends an attempt.
+const HOST_REQUEUE_BUDGET = 2;
+// Consecutive remote `system` failures that count as the host being sick.
+const REMOTE_SYSTEM_STREAK_MAX = 3;
+
+// Stop whatever this host is doing for this job (the worker, the rip skill, Audio Hijack, Music).
+// ok=false means the host did not confirm the stop: the slot stays out of service until a stop succeeds.
+async function stopHost(slot, jobId = null) {
+  if (!slot.host) return true;
+  const r = await remoteStop(slot.host, jobId).catch((e) => ({ ok: false, stderr: e.message }));
+  if (!r.ok) console.error(`  remote-stop ${slot.id} NOT confirmed (${r.stderr || 'no detail'})`);
+  return r.ok;
+}
 function noteSlotFailure(slot, reason, detail = '') {
   slot.failStreak = (slot.failStreak || 0) + 1;
   const why = String(reason).slice(0, 160);
   slot.lastFail = { at: Date.now(), reason: why };
   const delay = HOST_BACKOFF_MS[Math.min(slot.failStreak - 1, HOST_BACKOFF_MS.length - 1)];
   slot.pause = { until: Date.now() + delay, reason: why, level: slot.failStreak };
-  console.error(`  host ${slot.id} PAUSED ${Math.round(delay / 1000)}s (${why}${detail ? ': ' + String(detail).slice(0, 120) : ''}); probe before re-enable`);
+  console.error(`  host ${slot.id} PAUSED ${Math.round(delay / 1000)}s (${why}${detail ? ': ' + String(detail).slice(0, 120) : ''}); stop + probe before re-enable`);
   clearTimeout(slot.pauseTimer);
   slot.pauseTimer = setTimeout(() => reenableSlot(slot), delay);
   slot.pauseTimer.unref?.();
 }
+// Called ONLY on a successful capture: it is the one event that clears the failure streaks.
 function noteSlotOk(slot) {
   slot.failStreak = 0;
+  slot.systemStreak = 0;
   const now = Date.now();
   slot.lastOk = { at: now };
   slot.okAt.push(now);
@@ -1085,7 +1104,10 @@ const probeSlot = (slot) => {
   return probeMusicHere();
 };
 async function reenableSlot(slot) {
-  if (!slot.pause) return;
+  if (!slot.pause || slot.busy) return;
+  // A remote host must confirm its stop before it is probed or re-enabled: a capture left running
+  // there would otherwise collide with the next one.
+  if (!(await stopHost(slot))) { noteSlotFailure(slot, 'host stop not confirmed'); return; }
   const r = await probeSlot(slot).catch((e) => ({ ok: false, reason: e.message }));
   if (!slot.pause) return; // raced with another path that already cleared it
   if (r.ok) {
@@ -1097,21 +1119,21 @@ async function reenableSlot(slot) {
   }
 }
 
-// A job that failed for a HOST reason goes back to the front of the queue, keeps its single-flight
-// inflight entry, and spends NO song attempt. Its song failure record is never written.
-function requeueOffHost(slot, job) {
+// Put a job back at the FRONT of the queue. It keeps its single-flight inflight entry, its attempt
+// number, and its durable record (which now carries the requeue counters). No failure is recorded.
+function requeueJob(slot, job, why) {
   job.hostFailedOn = [...new Set([...(job.hostFailedOn || []), slot.id])];
-  console.error(`  failover ${job.songId} off ${slot.id} (${job.reason || 'host failure'}) — attempt ${job.attempt || 1} unchanged`);
-  noteSlotFailure(slot, job.reason || 'host failure', job.hostErr);
-  job.hostLevel = false; job.reason = null; job.error = null; job.hostErr = null;
   job.slotId = null;
+  job.hostLevel = false; job.abandoned = false; job.reason = null; job.error = null; job.hostErr = null;
+  console.error(`  failover ${job.songId} off ${slot.id} (${why}) — attempt ${job.attempt || 1} unchanged`);
   inflight.set(job.resourceKey, job.jobId);
   persistQueue(job);
-  setPhase(job, 'queued', { message: `${slot.id} unavailable; retrying on another host` });
+  setPhase(job, 'queued', { message: `${slot.id}: ${why}; retrying on another host` });
   queue.unshift(job);
 }
 
-// One job on one slot. The same watchdog/terminal/retry logic as before, plus host failover.
+// One job on one slot: run it under the watchdog, then settle it (host failover, requeue, or the normal
+// terminal/retry logic). The slot is released last, so the next job never starts mid-settle.
 async function runOnSlot(slot, job) {
   slot.busy = true;
   slot.jobId = job.jobId;
@@ -1124,6 +1146,9 @@ async function runOnSlot(slot, job) {
     const watchdog = new Promise((_, rej) => {
       timer = setTimeout(() => {
         timedOut = true;
+        // A remote capture that blew its deadline is a host problem: abandon it (runDigitalJob will not
+        // settle it) and stop it on the host before anything else happens.
+        if (slot.host) job.abandoned = true;
         console.error(`  timeout-killed ${job.songId} after ${Math.round(deadline / 1000)}s (job ${job.jobId}, ${slot.id})`);
         killSlot(slot); // reuse the /rip-cancel group-kill so runJob's worker promise resolves
         rej(new Error(TIMEOUT_MARK));
@@ -1133,54 +1158,86 @@ async function runOnSlot(slot, job) {
     try { await Promise.race([runJob(job), watchdog]); }
     finally { clearTimeout(timer); }
     // runJob set the terminal phase itself (ready/error). A watchdog win rejects → caught below.
-    if (timedOut && job.phase !== 'error') fail(job, TIMEOUT_MARK);
+    if (timedOut && !job.abandoned && job.phase !== 'error') fail(job, TIMEOUT_MARK);
   } catch (e) {
     // any throw (incl. the watchdog) → ensure the job is failed once and inflight is consistent.
-    if (job.phase !== 'error') fail(job, e.message || String(e));
+    if (job.phase !== 'error' && !job.abandoned) fail(job, e.message || String(e));
   } finally {
-    if (!timedOut && !job.canceled && job.hostLevel) {
-      requeueOffHost(slot, job);
-    } else if (!timedOut && !job.canceled && job.requeue) {
-      // vinyl fallback of a cloud rip that ran on a remote host: it re-runs on the iMac.
-      job.requeue = false;
-      job.slotId = null;
-      setPhase(job, 'queued', { message: 'vinyl fallback on the iMac' });
-      queue.unshift(job);
-    } else {
-      // Decide retry vs terminal from the job's terminal error. A TRANSIENT failure (and not a
-      // cancel) within the attempt cap → schedule a backoff retry (which re-holds inflight);
-      // otherwise this is terminal and we drop the durable request + release inflight.
-      const errMsg = job.error || (timedOut ? TIMEOUT_MARK : '');
-      const retryable = job.phase === 'error' && !job.canceled
-        && isTransient(job, errMsg) && (job.attempt || 1) < SELFHEAL.maxAttempts;
-      if (retryable) {
-        // Clear BEFORE scheduling: the queue file is keyed by songId, so the retry's durable
-        // record shares this path. Clearing after it deleted the retry's record, leaving retries
-        // in memory only, and a server restart silently dropped every pending one.
-        clearQueue(job.songId);
-        scheduleRetry(job, errMsg); // re-holds inflight + re-persists the durable record (attempt+1)
-      } else {
-        if (job.phase === 'error' && !job.canceled && isTransient(job, errMsg)) {
-          console.error(`  gave-up ${job.songId} after ${job.attempt || 1}/${SELFHEAL.maxAttempts} attempts (${errMsg})`);
-        }
-        clearQueue(job.songId); // terminal (ready or give-up) → drop the durable request
-        // rip→stem dependency: a terminal rip FAILURE (gave up / unrippable) for a song a stem
-        // is waiting on must fail the dependent stem, else its row loops ripping→fail forever.
-        if (job.phase === 'error' && !job.canceled && !manifest[job.songId] && wantStem(job.songId)) {
-          failDependentStem(job.songId, 'source unrippable');
-        }
-        // Evict the synthesized ad-hoc row HERE (terminal only — never between a transient
-        // failure and its retry, which still needs the row) so a long-running server doesn't
-        // accumulate dead amrec_ entries. The manifest is authoritative for a successful rip.
-        if (ADHOC_ID.test(job.songId)) songById.delete(job.songId);
-      }
-    }
+    try { await settleJob(slot, job, timedOut); }
+    catch (e) { console.error(`  settle ${job.songId} failed: ${e.message}`); }
     // ALWAYS release the slot so the queue advances, even on an unexpected throw above.
     slot.busy = false;
     slot.jobId = null;
     slot.child.p = null;
     pump();
     pumpStems(); // a deferred stem may now run (the real-time capture just finished)
+  }
+}
+
+async function settleJob(slot, job, timedOut) {
+  const hostFail = !job.canceled && (job.hostLevel || job.abandoned);
+  if (hostFail) {
+    const why = job.abandoned ? 'host watchdog timeout' : (job.reason || 'host failure');
+    const detail = job.hostErr || '';
+    // Stop the job on the host FIRST, then pause the host (with the backoff ladder), then decide.
+    await stopHost(slot, job.jobId);
+    noteSlotFailure(slot, why, detail);
+    if ((job.hostRequeues || 0) < HOST_REQUEUE_BUDGET) {
+      job.hostRequeues = (job.hostRequeues || 0) + 1;
+      requeueJob(slot, job, why);
+      return;
+    }
+    // Budget spent: this song keeps bouncing between hosts. Its next failure is a SONG failure, and it
+    // spends an attempt through the ordinary retry ladder below.
+    console.error(`  host-requeue budget spent for ${job.songId} (${why}) — counting it as a song failure`);
+    job.hostLevel = false; job.abandoned = false;
+    fail(job, detail || why);
+    job.reason = job.reason || why;
+  } else if (job.requeue && !job.canceled) {
+    // vinyl fallback of a cloud rip that ran on a remote host: it re-runs on the iMac.
+    job.requeue = false;
+    job.slotId = null;
+    setPhase(job, 'queued', { message: 'vinyl fallback on the iMac' });
+    queue.unshift(job);
+    return;
+  } else if (job.crossRequeue && !job.canceled) {
+    // A remote song-level refusal: one retry on the other host before any attempt is spent.
+    job.crossRequeue = false;
+    job.hostFailedOn = [...new Set([...(job.hostFailedOn || []), slot.id])];
+    job.slotId = null;
+    job.error = null;
+    console.error(`  cross-host retry ${job.songId} (remote ${job.reason}) — attempt ${job.attempt || 1} unchanged`);
+    inflight.set(job.resourceKey, job.jobId);
+    persistQueue(job);
+    queue.unshift(job);
+    return;
+  }
+  // Decide retry vs terminal from the job's terminal error. A TRANSIENT failure (and not a
+  // cancel) within the attempt cap → schedule a backoff retry (which re-holds inflight);
+  // otherwise this is terminal and we drop the durable request + release inflight.
+  const errMsg = job.error || (timedOut ? TIMEOUT_MARK : '');
+  const retryable = job.phase === 'error' && !job.canceled
+    && isTransient(job, errMsg) && (job.attempt || 1) < SELFHEAL.maxAttempts;
+  if (retryable) {
+    // Clear BEFORE scheduling: the queue file is keyed by songId, so the retry's durable
+    // record shares this path. Clearing after it deleted the retry's record, leaving retries
+    // in memory only, and a server restart silently dropped every pending one.
+    clearQueue(job.songId);
+    scheduleRetry(job, errMsg); // re-holds inflight + re-persists the durable record (attempt+1)
+  } else {
+    if (job.phase === 'error' && !job.canceled && isTransient(job, errMsg)) {
+      console.error(`  gave-up ${job.songId} after ${job.attempt || 1}/${SELFHEAL.maxAttempts} attempts (${errMsg})`);
+    }
+    clearQueue(job.songId); // terminal (ready or give-up) → drop the durable request
+    // rip→stem dependency: a terminal rip FAILURE (gave up / unrippable) for a song a stem
+    // is waiting on must fail the dependent stem, else its row loops ripping→fail forever.
+    if (job.phase === 'error' && !job.canceled && !manifest[job.songId] && wantStem(job.songId)) {
+      failDependentStem(job.songId, 'source unrippable');
+    }
+    // Evict the synthesized ad-hoc row HERE (terminal only — never between a transient
+    // failure and its retry, which still needs the row) so a long-running server doesn't
+    // accumulate dead amrec_ entries. The manifest is authoritative for a successful rip.
+    if (ADHOC_ID.test(job.songId)) songById.delete(job.songId);
   }
 }
 
@@ -1211,7 +1268,7 @@ function resumePending() {
     const perSong = preferCloud || song.sourceType !== 'analog';
     const resourceKey = perSong ? songId : song.albumId;
     if (inflight.has(resourceKey)) continue;
-    const job = { jobId: randomUUID(), songId, resourceKey, preferCloud, phase: 'queued', createdAt: rec.createdAt || Date.now(), attempt: rec.attempt || 1, adhoc: rec.adhoc || null, noAutoStem: !!rec.noAutoStem };
+    const job = { jobId: randomUUID(), songId, resourceKey, preferCloud, phase: 'queued', createdAt: rec.createdAt || Date.now(), attempt: rec.attempt || 1, adhoc: rec.adhoc || null, noAutoStem: !!rec.noAutoStem, hostRequeues: rec.hostRequeues || 0, crossTried: !!rec.crossTried };
     jobs.set(job.jobId, job);
     inflight.set(resourceKey, job.jobId);
     setPhase(job, 'queued');
@@ -1542,13 +1599,15 @@ async function runDigitalJob(job, song) {
       } else {
         // A remote slot runs the same worker with --capture-host: the worker proxies the whole
         // capture (capture, transcode, upload) to the host and folds its RESULT. Local: unchanged.
-        const hostArgs = slot.host ? ['--capture-host', JSON.stringify(slot.host)] : [];
+        // --capture-job names this capture on the host so a stop can target exactly it (no broad pkill).
+        const hostArgs = slot.host ? ['--capture-host', JSON.stringify(slot.host), '--capture-job', job.jobId] : [];
         p = spawn('node', [CFG.worker, ...args, ...hostArgs], { cwd: REPO, detached: true });
       }
       slot.child.p = p;
       p.stdout.on('data', (d) => process.stderr.write(d));
       p.stderr.on('data', (d) => process.stderr.write(d));
-      p.on('close', () => { slot.child.p = null; res(); });
+      // Only clear the handle if it is still THIS child: an orphaned close must not blank a newer job's child.
+      p.on('close', () => { if (slot.child.p === p) slot.child.p = null; res(); });
     });
     let stA = {};
     try { stA = JSON.parse(readFileSync(sf, 'utf8')); } catch { /* ignore */ }
@@ -1576,6 +1635,8 @@ async function runDigitalJob(job, song) {
   // second time (it would wipe the retry's inflight.set and silently drop the retry). The
   // job has already terminated (phase 'error'), so bail without touching inflight.
   if (job.phase === 'error') return;
+  // The watchdog abandoned this capture (remote deadline): the job is already being settled elsewhere.
+  if (job.abandoned) return;
   // the worker wrote phases to the status file; read its final state (post-heal if it healed)
   const st = cap.st || {};
   // Only a heal that actually RETRIED has a result to report. A heal abandoned mid-way because
@@ -1590,10 +1651,43 @@ async function runDigitalJob(job, song) {
   if (job.canceled) return fail(job, 'canceled');
   const ok = st.phase === 'uploaded' && st.key;
   console.error(`  capture ${song.id} on ${slot.id}: ${ok ? 'uploaded' : (st.reason || st.phase || 'no status')}`);
+  // TRUST BOUNDARY (remote): a successful result must name THIS job's song. Anything else is a host
+  // protocol failure: no manifest write, and the host is paused.
+  if (ok && slot.host && st.key !== `rips/${song.id}.mp3`) {
+    console.error(`  REJECTED host result for ${song.id}: key ${JSON.stringify(st.key)} does not name this song`);
+    job.hostLevel = true;
+    job.reason = 'host-protocol-error';
+    job.hostErr = 'host result names another song';
+    setPhase(job, 'queued', { message: `${slot.id} returned a foreign result; retrying on another host` });
+    return;
+  }
+  // REMOTE song-level failures: one retry on the other host first; 3 consecutive `system` failures
+  // from a host mean the host itself is sick (host-level).
+  if (!ok && slot.host) {
+    if (st.reason === 'system') {
+      slot.systemStreak = (slot.systemStreak || 0) + 1;
+      if (slot.systemStreak >= REMOTE_SYSTEM_STREAK_MAX) {
+        slot.systemStreak = 0;
+        job.hostLevel = true;
+        job.reason = 'host-system-streak';
+        job.hostErr = st.error || null;
+        setPhase(job, 'queued', { message: `${slot.id}: repeated system failures; retrying on another host` });
+        return;
+      }
+    }
+    if ((st.reason === 'no-match' || st.reason === 'system') && !job.crossTried) {
+      job.crossTried = true;
+      job.crossRequeue = true;
+      job.reason = st.reason;
+      job.hostErr = st.error || null;
+      setPhase(job, 'queued', { message: `${slot.id}: ${st.reason}; trying the other host` });
+      return;
+    }
+  }
   // HOST-level failure (Music wedged, Audio Hijack dead, ssh dropped): not the song's fault. Leave the
   // job non-terminal; runOnSlot pauses this slot and requeues the song to the other host. Only with a
   // second capture host configured: a single-Mac setup keeps the heal + retry ladder exactly as before.
-  if (!ok && captureSlots.length > 1 && isHostLevelFailure(st.reason, st.error)) {
+  if (!ok && captureSlots.length > 1 && isHostLevelFailure(st.reason)) {
     job.hostLevel = true;
     job.reason = st.reason;
     job.hostErr = st.error || null;
@@ -1602,7 +1696,8 @@ async function runDigitalJob(job, song) {
     setPhase(job, 'queued', { message: `${slot.id} unavailable (${st.reason}); retrying on another host` });
     return;
   }
-  noteSlotOk(slot); // the host answered (a success, or a song-level refusal): not a host failure
+  // Only a SUCCESS clears a host's failure streaks; a song-level refusal does not.
+  if (ok) noteSlotOk(slot);
   if (ok) {
     manifest[song.id] = {
       key: st.key, ext: 'mp3', bytes: st.bytes || 0, source: 'digital',
@@ -2703,6 +2798,9 @@ async function syncSlot(slot) {
   if (slot.syncing || slot.busy) return;
   slot.syncing = true;
   try {
+    // Boot / resync: stop anything this host left running from a previous server BEFORE it can take work.
+    // An unconfirmed stop keeps the host out of service; the periodic tick retries it.
+    if (!(await stopHost(slot))) { slot.ready = false; console.error(`  capture-sync ${slot.id}: stop not confirmed; host stays out of service`); return; }
     const r = await syncCaptureHost(slot.host, { repoRoot: REPO });
     if (r.ok) {
       slot.ready = true; slot.syncedAt = Date.now(); slot.hash = r.hash;
