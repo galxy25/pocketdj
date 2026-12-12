@@ -992,8 +992,9 @@ function killSlot(slot) {
     try { process.kill(-p.pid, 'SIGKILL'); }
     catch { try { p.kill('SIGKILL'); } catch { /* already gone */ } }
   }
-  // A remote capture keeps running on the Air after its ssh child dies, so stop it there too.
-  if (slot.host) stopHost(slot, slot.jobId).then((ok) => console.error(`  remote-stop ${slot.id} for ${slot.jobId || 'all'}: ${ok ? 'ok' : 'NOT confirmed'}`));
+  // A remote capture keeps running on the Air after its ssh child dies. The stop for it is NOT fired here:
+  // runOnSlot's settle awaits it (confirmHostStop) BEFORE the slot is freed, so an unscoped stop can never
+  // land on the next job's capture.
 }
 function killActiveChild() { killSlot(slotLocal); }
 
@@ -1031,17 +1032,31 @@ function isAmCapture(job) {
   const song = songById.get(job.songId);
   return !!song && (song.sourceType !== 'analog' || (!!job.preferCloud && !job.analogFallback));
 }
-const slotUsable = (slot) => !slot.pause && !slot.syncing && slot.ready;
+const slotUsable = (slot) => !slot.pause && !slot.syncing && slot.ready && !slot.draining;
+// How long a job waits for a host it has NOT failed on before it may return to a host it did fail on.
+const FAILOVER_WAIT_MS = Number(process.env.RIP_TEST_FAILOVER_WAIT_MS) || 120_000;
+const deferTimers = new Map(); // jobId -> wake-up timer for a deferred failover
 // Vinyl/analog work is iMac-only and is NOT gated by any Music slot's pause: only Apple Music captures
 // are dispatched to slots. (An analog job on the local slot is a plain iMac job.)
 function slotAccepts(slot, job) {
   if (slot.busy) return false;
   if (!isAmCapture(job)) return slot === slotLocal;
   if (!slotUsable(slot)) return false;
-  // Host failover: a job that just failed on this host goes to the OTHER usable host. If no other
-  // host is usable it may come back here (waiting on a pause would otherwise wedge the queue).
-  if ((job.hostFailedOn || []).includes(slot.id) && captureSlots.some((o) => o !== slot && slotUsable(o))) return false;
-  return true;
+  const failed = job.hostFailedOn || [];
+  if (!failed.includes(slot.id)) return true;
+  // A host this job failed on: wait only for a host it has NOT failed on (usable now or soon), up to the bound.
+  const fresh = captureSlots.some((o) => o !== slot && !o.draining && slotUsable(o) && !failed.includes(o.id));
+  if (!fresh) return true;
+  job.deferSince = job.deferSince || Date.now();
+  if (Date.now() - job.deferSince >= FAILOVER_WAIT_MS) return true;
+  // Wake the queue when the bound expires, even if no other event happens meanwhile. The timer lives in a
+  // map, NOT on the job: a Timeout is circular and would make the job's durable record unserialisable.
+  if (!deferTimers.has(job.jobId)) {
+    const t = setTimeout(() => { deferTimers.delete(job.jobId); pump(); }, FAILOVER_WAIT_MS + 50);
+    t.unref?.();
+    deferTimers.set(job.jobId, t);
+  }
+  return false;
 }
 // Start every job that has a free slot. Local is preferred (it is first in captureSlots).
 function pump() {
@@ -1169,19 +1184,33 @@ async function runOnSlot(slot, job) {
     slot.busy = false;
     slot.jobId = null;
     slot.child.p = null;
+    if (slot.draining && slot.host) syncSlot(slot); // a pending resync runs before any new job here
     pump();
     pumpStems(); // a deferred stem may now run (the real-time capture just finished)
   }
 }
 
+// Awaited by settleJob before the slot is freed. An unconfirmed stop means a capture may still be running on
+// that host: the caller pauses the slot with the reason (reenableSlot retries the stop before any re-enable).
+async function confirmHostStop(slot, job) {
+  if (!slot.host) return true;
+  return stopHost(slot, job.jobId);
+}
+
 async function settleJob(slot, job, timedOut) {
   const hostFail = !job.canceled && (job.hostLevel || job.abandoned);
+  // Any remote job that was killed (cancel, watchdog, host failure) is stopped on the host before the slot is
+  // freed. A successful job has nothing left to stop.
+  const stopped = (slot.host && (job.canceled || timedOut || job.abandoned || hostFail))
+    ? await confirmHostStop(slot, job) : true;
+  // ONE pause per settle, with the real cause. An unconfirmed stop is part of that reason, never a replacement.
+  const cause = hostFail ? (job.abandoned ? 'host watchdog timeout' : (job.reason || 'host failure'))
+    : (job.canceled ? 'canceled' : 'watchdog timeout');
+  if (!stopped) noteSlotFailure(slot, `${cause}; host stop not confirmed`, job.hostErr || '');
   if (hostFail) {
     const why = job.abandoned ? 'host watchdog timeout' : (job.reason || 'host failure');
     const detail = job.hostErr || '';
-    // Stop the job on the host FIRST, then pause the host (with the backoff ladder), then decide.
-    await stopHost(slot, job.jobId);
-    noteSlotFailure(slot, why, detail);
+    if (stopped) noteSlotFailure(slot, why, detail);
     if ((job.hostRequeues || 0) < HOST_REQUEUE_BUDGET) {
       job.hostRequeues = (job.hostRequeues || 0) + 1;
       requeueJob(slot, job, why);
@@ -1206,7 +1235,7 @@ async function settleJob(slot, job, timedOut) {
     job.hostFailedOn = [...new Set([...(job.hostFailedOn || []), slot.id])];
     job.slotId = null;
     job.error = null;
-    console.error(`  cross-host retry ${job.songId} (remote ${job.reason}) — attempt ${job.attempt || 1} unchanged`);
+    console.error(`  cross-host retry ${job.songId} (${job.reason} on ${slot.id}) — attempt ${job.attempt || 1} unchanged`);
     inflight.set(job.resourceKey, job.jobId);
     persistQueue(job);
     queue.unshift(job);
@@ -1661,10 +1690,11 @@ async function runDigitalJob(job, song) {
     setPhase(job, 'queued', { message: `${slot.id} returned a foreign result; retrying on another host` });
     return;
   }
-  // REMOTE song-level failures: one retry on the other host first; 3 consecutive `system` failures
-  // from a host mean the host itself is sick (host-level).
-  if (!ok && slot.host) {
-    if (st.reason === 'system') {
+  // Song-level refusals (no-match, system) from EITHER host get one retry on the other usable host before an
+  // attempt is spent: a song fails only when it fails on both hosts. A remote `system` also feeds a streak:
+  // 3 in a row mean the host itself is sick (host-level).
+  if (!ok && (st.reason === 'no-match' || st.reason === 'system')) {
+    if (slot.host && st.reason === 'system') {
       slot.systemStreak = (slot.systemStreak || 0) + 1;
       if (slot.systemStreak >= REMOTE_SYSTEM_STREAK_MAX) {
         slot.systemStreak = 0;
@@ -1675,7 +1705,8 @@ async function runDigitalJob(job, song) {
         return;
       }
     }
-    if ((st.reason === 'no-match' || st.reason === 'system') && !job.crossTried) {
+    const other = captureSlots.some((o) => o !== slot && !o.draining && slotUsable(o));
+    if (!job.crossTried && other) {
       job.crossTried = true;
       job.crossRequeue = true;
       job.reason = st.reason;
@@ -2814,6 +2845,7 @@ async function syncSlot(slot) {
     console.error(`  capture-sync ${slot.id} FAILED: ${e.message}`);
   } finally {
     slot.syncing = false;
+    slot.draining = false;
     pump();
   }
 }
@@ -2824,9 +2856,13 @@ function startCaptureSync() {
   const tick = () => {
     const hash = captureCodeHash(REPO);
     for (const sl of remotes) {
-      if (sl.syncing || sl.busy) continue;
+      if (sl.syncing) continue;
       const stale = !sl.syncedAt || Date.now() - sl.syncedAt > 24 * 3600_000;
-      if (!sl.ready || sl.hash !== hash || stale) syncSlot(sl);
+      if (!sl.ready || sl.hash !== hash || stale) {
+        // A busy slot is drained: no new dispatch, and the sync runs as soon as the current job settles.
+        if (sl.busy) sl.draining = true;
+        else syncSlot(sl);
+      }
     }
   };
   setInterval(tick, CAPTURE_SYNC_EVERY_MS).unref?.();

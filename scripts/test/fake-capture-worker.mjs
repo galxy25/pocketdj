@@ -4,7 +4,7 @@
 //     holds while <FLAGS>/local-hold exists, and fails with play-not-started while <FLAGS>/local-wedge exists.
 //   REMOTE (--capture-host <json>): runs the REAL proxy from lib/capture-host.mjs (ssh stub → fake remote
 //     worker), folds the host's RESULT, writes the status file and prints RESULT exactly as rip-one does.
-import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runOnCaptureHost } from '../lib/capture-host.mjs';
 
@@ -41,6 +41,11 @@ async function main() {
   await sleep(parseInt(process.env.FAKE_CAPTURE_MS || '800', 10));
   logEv('local', 'end');
   if (FLAGS && existsSync(join(FLAGS, 'local-wedge'))) fail('play accepted but Music never reached state=playing', 'play-not-started');
+  // Fault hook: <FLAGS>/local-reason makes the iMac refuse the song with a song-level reason (e.g. no-match).
+  if (FLAGS && existsSync(join(FLAGS, 'local-reason'))) {
+    const why = readFileSync(join(FLAGS, 'local-reason'), 'utf8').trim();
+    fail(`local says ${why}`, why);
+  }
   const key = `rips/${SONG}.mp3`;
   setStatus({ phase: 'uploaded', message: 'done', key, bytes: 1000, measuredMs: 60000 });
   console.log('RESULT ' + JSON.stringify({ ok: true, key, bytes: 1000, durationMs: 60000 }));

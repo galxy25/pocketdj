@@ -258,9 +258,13 @@ describe('second capture host (the Air)', () => {
     const stopped = await until(() => sshText().includes('Rip Stop'));
     expect(stopped, 'remote stop ran over ssh').toBeTruthy();
     expect(sshText()).toMatch(/tell application "Music" to pause/);
+    // the stop names THIS job only: pkill's pattern carries the job's own --capture-job marker
+    expect(await until(() => sshText().includes(`[-]-capture-job ${f2.jobId}`)), sshText()).toBeTruthy();
     const j2 = await waitTerminal(f2.jobId);
     expect(j2.phase).toBe('error');
     expect(j2.error).toBe('canceled');
+    // the slot is freed only after the stop was confirmed: the air row is idle, not busy, when the job settles
+    expect((await hostRow('air')).busy).toBe(false);
     setFlag('remote-hold', false);
     setFlag('local-hold', false);
     const j1 = await waitTerminal(f1.jobId);
@@ -276,7 +280,7 @@ describe('second capture host (the Air)', () => {
     }
     expect(sshText()).not.toMatch(/manifest/i);
     expect(sshText()).toMatch(/AWS_PROFILE=test-writer/);
-    expect(sshText()).toMatch(/--profile 'test-writer'/);
+    expect(sshText()).toMatch(/--profile .{1,8}test-writer/);   // inside the sh -c quoting
   }, 20_000);
 
   it('GET /status lists every host with its health fields', async () => {

@@ -71,6 +71,9 @@ export function loadCaptureHosts({ env = process.env, file = join(homedir(), '.p
 
 // The remote command for a full rip-one run. NOTE what is deliberately absent: no manifest path,
 // no status file, no rip-server anything. AWS_PROFILE is the host's WRITE-ONLY profile.
+// Every remote command is sent as `sh -c <quoted script>`: the remote login shell (zsh, fish, ...) never
+// parses the script, only POSIX sh does. ~ still expands, because the inner sh parses it unquoted.
+export const remoteSh = (script) => `sh -c ${shq(script)}`;
 export function remoteRipOneCommand(host, workerArgs, { bucket, region }) {
   const args = [
     ...workerArgs.map(shq),
@@ -78,7 +81,7 @@ export function remoteRipOneCommand(host, workerArgs, { bucket, region }) {
     '--library-xml', host.libraryXml,   // raw on purpose: ~ must expand in the remote shell
     '--no-hls', '--cleanup',
   ];
-  return `export PATH=${REMOTE_PATH}:$PATH AWS_PROFILE=${host.awsProfile}; cd ${host.repo} && node scripts/rip-one.mjs ${args.join(' ')}`;
+  return remoteSh(`export PATH=${REMOTE_PATH}:$PATH AWS_PROFILE=${host.awsProfile}; cd ${host.repo} && node scripts/rip-one.mjs ${args.join(' ')}`);
 }
 
 export function runSsh(host, remoteCmd, { timeoutMs = 120_000, onChild, extraArgs = [] } = {}) {
@@ -138,10 +141,11 @@ export async function runOnCaptureHost({ host, workerArgs, bucket, region, timeo
   const r = await runSsh(host, cmd, { timeoutMs, onChild });
   const res = lastLineJson(r.stdout, 'RESULT');
   if (res && typeof res.ok === 'boolean') {
-    return { ok: res.ok, result: res, reason: res.ok ? null : (res.reason || 'system'), error: res.error || null, stderr: r.stderr };
+    // fromRemote: the reason was reported BY the host, so the caller may apply its whitelist to it.
+    return { ok: res.ok, fromRemote: true, result: res, reason: res.ok ? null : (res.reason || 'system'), error: res.error || null, stderr: r.stderr };
   }
   const why = r.signal ? `killed by ${r.signal}` : `ssh exit ${r.code}`;
-  return { ok: false, result: null, reason: 'host-unreachable', error: `no RESULT from ${host.name} (${why}): ${tail(r.stderr)}`, stderr: r.stderr };
+  return { ok: false, fromRemote: false, result: null, reason: 'host-unreachable', error: `no RESULT from ${host.name} (${why}): ${tail(r.stderr)}`, stderr: r.stderr };
 }
 
 // ---- health probe: is Music answering, and is no modal dialog up? ----
@@ -176,7 +180,7 @@ export async function probeMusicHere() {
 }
 
 export async function probeHost(host) {
-  const r = await runSsh(host, `export PATH=${REMOTE_PATH}:$PATH; cd ${host.repo} && node scripts/rip-one.mjs --probe-music`, { timeoutMs: 40_000 });
+  const r = await runSsh(host, remoteSh(`export PATH=${REMOTE_PATH}:$PATH; cd ${host.repo} && node scripts/rip-one.mjs --probe-music`), { timeoutMs: 40_000 });
   const res = lastLineJson(r.stdout, 'PROBE');
   if (res) return res;
   return { ok: false, reason: `host-unreachable: probe ${r.signal ? `killed by ${r.signal}` : `ssh exit ${r.code}`} ${tail(r.stderr, 160)}` };
@@ -193,7 +197,7 @@ const SAFE_JOB = /^[A-Za-z0-9-]{8,64}$/;
 export function remoteStopCommand(jobId = null) {
   if (jobId != null && !SAFE_JOB.test(String(jobId))) throw new Error('remoteStop: bad jobId');
   const pat = jobId ? `[-]-capture-job ${jobId}` : '[-]-capture-job ';
-  return `export PATH=${REMOTE_PATH}:$PATH; pkill -f ${shq(pat)}; shortcuts run "Rip Stop"; osascript -e 'tell application "Music" to pause'; echo STOPPED`;
+  return remoteSh(`export PATH=${REMOTE_PATH}:$PATH; pkill -f ${shq(pat)}; shortcuts run "Rip Stop"; osascript -e 'tell application "Music" to pause'; echo STOPPED`);
 }
 // Stop whatever this host is doing. ok only when ssh succeeded AND the stop script reached its last line.
 // A failed stop (host unreachable) means a capture may still be running there: the caller keeps the slot out.
@@ -267,13 +271,13 @@ export const EXPORT_TIMEOUT_MS = 3 * 60 * 60_000;
 export async function ensureCaptureLibrary(host) {
   const lib = host.libraryXml;
   const outDir = dirname(lib);
-  const check = await runSsh(host,
-    `if [ -f ${lib} ]; then if [ -z "$(find ${lib} -mmin +1440)" ]; then echo fresh; else echo stale; fi; else echo missing; fi`,
+  const check = await runSsh(host, remoteSh(
+    `if [ -f ${lib} ]; then if [ -z "$(find ${lib} -mmin +1440)" ]; then echo fresh; else echo stale; fi; else echo missing; fi`),
     { timeoutMs: 30_000 });
   if (/fresh/.test(check.stdout)) return { ok: true, exported: false };
   const existed = /stale/.test(check.stdout);
   const L = `${outDir}/.export.lock`;
-  const script = [
+  const script = remoteSh([
     `export PATH=${REMOTE_PATH}:$PATH`,
     `mkdir -p ${outDir}`,
     `if pgrep -f '[d]ump-apple-music-library' >/dev/null 2>&1; then echo BUSY; exit 0; fi`,
@@ -286,7 +290,7 @@ export async function ensureCaptureLibrary(host) {
     `echo $$ > ${L}/pid`,
     `cd ${host.repo} && node scripts/dump-apple-music-library.mjs --out-dir ${outDir}; rc=$?`,
     `rm -rf ${L}; echo EXPORT_RC=$rc; exit $rc`,
-  ].join('\n');
+  ].join('\n'));
   const r = await runSsh(host, script, { timeoutMs: EXPORT_TIMEOUT_MS });
   if (/BUSY/.test(r.stdout)) {
     // Another export owns the library: keep using the copy we have, or report that none exists yet.

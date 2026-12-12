@@ -100,8 +100,11 @@ async function remoteMain() {
   const r = await runOnCaptureHost({ host: CAPTURE_HOST, workerArgs, bucket: BUCKET, region: REGION });
   if (r.stderr) process.stderr.write(r.stderr);
   if (!r.ok) {
-    // Only reasons a host may report are trusted; anything else is a system failure.
-    const reason = KNOWN_REMOTE_REASONS.has(r.reason) ? r.reason : 'system';
+    // Only a reason the HOST reported (a parsed RESULT) goes through the whitelist. A reason this side
+    // derived (host-unreachable: no RESULT came back) is kept as is, so the server can pause the host.
+    const reason = r.fromRemote
+      ? (KNOWN_REMOTE_REASONS.has(r.reason) ? r.reason : 'system')
+      : (r.reason || 'system');
     fail(r.error || `remote capture on ${CAPTURE_HOST.name} failed`, reason);
   }
   // TRUST BOUNDARY: the host's RESULT is folded only through a whitelist, and only when it names this

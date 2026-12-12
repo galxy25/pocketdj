@@ -23,5 +23,8 @@ const ev = (event) => { if (LOG) appendFileSync(LOG, JSON.stringify({ who: 'air'
   ev('end');
   const reason = FLAGS && existsSync(join(FLAGS, 'remote-reason')) ? readFileSync(join(FLAGS, 'remote-reason'), 'utf8').trim() : '';
   if (reason) { console.log('RESULT ' + JSON.stringify({ ok: false, error: `remote says ${reason}`, reason })); process.exit(1); }
-  console.log('RESULT ' + JSON.stringify({ ok: true, key: `rips/${song}.mp3`, bytes: 2000, durationMs: 60000, measuredMs: 60000 }));
+  // Fault hook: <FLAGS>/remote-foreign-key makes the host report ANOTHER song's key (trust-boundary test).
+  const foreign = FLAGS && existsSync(join(FLAGS, 'remote-foreign-key'));
+  const key = foreign ? 'rips/sng_foreign00001.mp3' : `rips/${song}.mp3`;
+  console.log('RESULT ' + JSON.stringify({ ok: true, key, bytes: 2000, durationMs: 60000, measuredMs: 60000 }));
 })();

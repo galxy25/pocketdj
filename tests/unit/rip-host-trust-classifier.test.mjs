@@ -89,7 +89,8 @@ describe('the remote stop is scoped to the job it owns', () => {
 
   it('a boot-time stop (no job id) matches only the owned marker prefix', () => {
     const cmd = remoteStopCommand(null);
-    expect(cmd).toContain("pkill -f '[-]-capture-job '");
+    expect(cmd).toContain('[-]-capture-job ');
+    expect(cmd).toMatch(/^sh -c /);   // every remote command goes through sh -c
   });
 
   it('refuses a job id that could inject a pattern', () => {

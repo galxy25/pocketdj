@@ -4,6 +4,11 @@
 # FAKE_REMOTE_DIR. Non-shell invocations (rsync --server) run as-is.
 while [ "$1" = "-o" ]; do shift 2; done
 shift
+# Fault hook: <FAKE_FLAGS>/ssh-down makes every connection fail like an unreachable host (ssh exit 255).
+if [ -n "$FAKE_FLAGS" ] && [ -f "$FAKE_FLAGS/ssh-down" ]; then
+  echo "ssh: connect to host failed: Operation timed out" >&2
+  exit 255
+fi
 if [ $# -eq 1 ]; then
   cmd="$1"
   # FAIL CLOSED: a remote command must never run on this machine without the shims in place.
