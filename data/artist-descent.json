@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-12T20:35:14Z",
+  "updated_at": "2026-12-12T22:36:13Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -2585,12 +2585,43 @@
         "Angie Stone & Devox"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Angie Stone is a Black American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Angie_Stone",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Angie Stone (Angela Laverne Brown), Money Talks 1997; en.wikipedia",
+        "note": "Wikipedia categorizes Angie Stone as African-American; no own-words claim verified.",
+        "checked_at": "2026-12-12T22:36:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:09Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Angie Stone is a Black American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Angie Stone & Devox",
+          "variants": [
+            "Angie Stone & Devox"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Angie Stone is a Black American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "anima": {
       "artist": "ANIMA!",
@@ -4407,12 +4438,43 @@
         "Barry White & Faith Evans"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q213647: ethnic group African Americans (https://www.wikidata.org/wiki/Q213647)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:15:17Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Barry_White",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Barry White (lead, Money Talks 1997 duet), en.wikipedia",
+        "note": "Wikipedia categorizes Barry White as African-American; Faith Evans also has an African American mother per Wikipedia.",
+        "checked_at": "2026-12-12T22:36:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:09Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q213647: ethnic group African Americans (https://www.wikidata.org/wiki/Q213647)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Barry White & Faith Evans",
+          "variants": [
+            "Barry White & Faith Evans"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q213647: ethnic group African Americans (https://www.wikidata.org/wiki/Q213647)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:15:17Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "bay city rollers": {
       "artist": "Bay City Rollers",
@@ -4658,12 +4720,43 @@
         "Beethoven"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Ludwig van Beethoven was a white German composer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Ludwig_van_Beethoven",
+          "quote": "reflects the Flemish origins of the family name"
+        },
+        "researched": "Ludwig van Beethoven, German composer (1770-1827), en.wikipedia",
+        "note": "Wikipedia notes Flemish origins of the family name; European descent documented.",
+        "checked_at": "2026-12-12T22:36:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:10Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Ludwig van Beethoven was a white German composer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Beethoven",
+          "variants": [
+            "Beethoven"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Ludwig van Beethoven was a white German composer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "bell biv devoe": {
       "artist": "Bell Biv DeVoe",
@@ -4791,12 +4884,43 @@
         "Benzino"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Benzino is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Benzino",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Benzino (Raymond Scott), rapper, en.wikipedia",
+        "note": "Wikipedia categorizes Benzino as African-American male rapper; no own-words claim verified.",
+        "checked_at": "2026-12-12T22:36:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:10Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Benzino is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Benzino",
+          "variants": [
+            "Benzino"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Benzino is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "berlin": {
       "artist": "Berlin",
@@ -5238,12 +5362,43 @@
         "Big L"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Big L was a Black American rapper from Harlem.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Big_L",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Big L (Lamont Coleman), rapper, en.wikipedia",
+        "note": "Wikipedia categorizes Big L as African-American male rapper.",
+        "checked_at": "2026-12-12T22:36:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:10Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Big L was a Black American rapper from Harlem.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Big L",
+          "variants": [
+            "Big L"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Big L was a Black American rapper from Harlem.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "big punisher": {
       "artist": "Big Punisher",
@@ -5349,12 +5504,43 @@
         "Big Tymers"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Big Tymers was a duo of Black American rappers Mannie Fresh and Birdman.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Big_Tymers",
+          "quote": "African-American musical duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Big Tymers (Baby and Mannie Fresh), New Orleans duo, en.wikipedia",
+        "note": "Wikipedia categorizes Big Tymers as an African-American musical duo.",
+        "checked_at": "2026-12-12T22:36:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:10Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Big Tymers was a duo of Black American rappers Mannie Fresh and Birdman.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Big Tymers",
+          "variants": [
+            "Big Tymers"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Big Tymers was a duo of Black American rappers Mannie Fresh and Birdman.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "bigbang": {
       "artist": "BIGBANG",
@@ -6294,12 +6480,43 @@
         "Bo Diddley"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q208881: ethnic group African Americans (https://www.wikidata.org/wiki/Q208881)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:15:17Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bo_Diddley",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bo Diddley (Ellas Otha Bates), en.wikipedia",
+        "note": "Wikipedia categorizes Bo Diddley as African-American male singer; prose gives no ethnicity.",
+        "checked_at": "2026-12-12T22:36:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:10Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q208881: ethnic group African Americans (https://www.wikidata.org/wiki/Q208881)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bo Diddley",
+          "variants": [
+            "Bo Diddley"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q208881: ethnic group African Americans (https://www.wikidata.org/wiki/Q208881)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:15:17Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "bob and gene": {
       "artist": "Bob & Gene",
@@ -6642,12 +6859,43 @@
         "Bobby Vee"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Bobby Vee is a white American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Bobby_Vee",
+          "quote": "in a family of Norwegian and Finnish heritage"
+        },
+        "researched": "Bobby Vee (Robert Thomas Velline), en.wikipedia",
+        "note": "Wikipedia: family of Norwegian and Finnish heritage.",
+        "checked_at": "2026-12-12T22:36:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:10Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Bobby Vee is a white American singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bobby Vee",
+          "variants": [
+            "Bobby Vee"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Bobby Vee is a white American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "bobby womack": {
       "artist": "Bobby Womack",
@@ -6884,12 +7132,43 @@
         "Boss"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Boss is a hip hop artist from the 1990s hip hop tradition, and the artist is a Black American rapper.; first pass: unknown (claude-haiku-5-5: Name too generic to identify the artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:07Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Boss_(rapper)",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lichelle Marie Laws (Boss/Bo$$), Detroit-born rapper, Born Gangstaz (1993); Wikipedia page matched by 1993 West Coast album context",
+        "note": "Ancestry via Wikipedia category only (page body does not state race); no own-words claim found",
+        "checked_at": "2026-12-12T22:36:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:11Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Boss is a hip hop artist from the 1990s hip hop tradition, and the artist is a Black American rapper.; first pass: unknown (claude-haiku-5-5: Name too generic to identify the artist.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Boss",
+          "variants": [
+            "Boss"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Boss is a hip hop artist from the 1990s hip hop tradition, and the artist is a Black American rapper.; first pass: unknown (claude-haiku-5-5: Name too generic to identify the artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:07Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "bow wow": {
       "artist": "Bow Wow",
@@ -7484,10 +7763,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Brooke Valentine is a Black American singer.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:27:03Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Brooke Valentine is a Black American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Kanesha Nichole Brookes-Moody, Houston-born singer, Chain Letter / Girlfight (2005); Wikipedia page matched",
+        "note": "Ancestry via Wikipedia categories only; search found no self-description",
+        "checked_at": "2026-12-12T22:36:11Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Brooke Valentine",
+          "variants": [
+            "Brooke Valentine"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Brooke Valentine is a Black American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "brs kash": {
       "artist": "BRS Kash",
@@ -8646,12 +8954,43 @@
         "Carl Bean & Universal Love"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Carl Bean, the lead, is a Black American singer from Los Angeles.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:15Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Carl_Bean",
+          "quote": "was an African-American singer and activist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rev. Carl Bean, Baltimore-born singer, Hallelujah Disco (1979); Wikipedia page matched by Unity Fellowship/disco context",
+        "note": "Own-words identity claim not found in this pass",
+        "checked_at": "2026-12-12T22:36:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:11Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Carl Bean, the lead, is a Black American singer from Los Angeles.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Carl Bean & Universal Love",
+          "variants": [
+            "Carl Bean & Universal Love"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Carl Bean, the lead, is a Black American singer from Los Angeles.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:15Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "carl smith": {
       "artist": "Carl Smith",
@@ -10485,12 +10824,43 @@
         "Chubby Checker"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q317254: ethnic group African Americans (https://www.wikidata.org/wiki/Q317254)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:15:22Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Chubby_Checker",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ernest Evans, Spring Gully SC-born singer, The Twist (Wikipedia page matched)",
+        "note": "Ancestry via Wikipedia category; BlackPast entry in African American history collection could not be fetched",
+        "checked_at": "2026-12-12T22:36:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:11Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q317254: ethnic group African Americans (https://www.wikidata.org/wiki/Q317254)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Chubby Checker",
+          "variants": [
+            "Chubby Checker"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q317254: ethnic group African Americans (https://www.wikidata.org/wiki/Q317254)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:15:22Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "chuck berry": {
       "artist": "Chuck Berry",
@@ -12601,13 +12971,44 @@
       "variants": [
         "Daisy Dee"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Daisy Dee is a British hip-house DJ, and her background is not known to me as Black.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:37Z",
-      "verified": false,
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Daisy_Dee",
+          "quote": "Dutch people of Spanish descent"
+        },
+        "researched": "Desiree Rollocks, Dutch singer and TV host (Wikipedia page)",
+        "note": "Wikipedia categories describe Dutch and Spanish European descent; Curacao birthplace not treated as evidence",
+        "checked_at": "2026-12-12T22:36:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:11Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Daisy Dee is a British hip-house DJ, and her background is not known to me as Black.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Daisy Dee",
+          "variants": [
+            "Daisy Dee"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Daisy Dee is a British hip-house DJ, and her background is not known to me as Black.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:37Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "dam funk": {
       "artist": "DāM FunK",
@@ -13437,12 +13838,43 @@
         "Dee Clark"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Dee Clark was a Black American soul singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:15Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dee_Clark",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dee Clark (1938-1990, Blytheville, Arkansas, singer; 24 Great Tear Jerkers 1976 fits the Wikipedia match).",
+        "note": "Wikipedia categorises him as 20th-century African-American male singer; no self-description found.",
+        "checked_at": "2026-12-12T22:36:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:11Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Dee Clark was a Black American soul singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dee Clark",
+          "variants": [
+            "Dee Clark"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Dee Clark was a Black American soul singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:15Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "dee dee sharp": {
       "artist": "Dee Dee Sharp",
@@ -13520,12 +13952,43 @@
         "Def Jef"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Def Jef is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:15Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Def_Jef",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Def Jef (Jeffrey A. Fortson, b. 1966, Manhattan rapper; Black to the Future).",
+        "note": "Wikipedia categories list African-American male actors and African-American rappers; no self-description found.",
+        "checked_at": "2026-12-12T22:36:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:11Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Def Jef is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Def Jef",
+          "variants": [
+            "Def Jef"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Def Jef is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:15Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "def leppard": {
       "artist": "Def Leppard",
@@ -14371,12 +14834,43 @@
         "Dion"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Dion DiMucci is a white Italian-American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:15Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Dion_DiMucci",
+          "quote": "Dion was born to an Italian American family in the Bronx"
+        },
+        "researched": "Dion DiMucci (b. 1939, Bronx; 24 Great Tear Jerkers fits).",
+        "note": "Wikipedia states he was born to an Italian American family.",
+        "checked_at": "2026-12-12T22:36:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:12Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Dion DiMucci is a white Italian-American singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dion",
+          "variants": [
+            "Dion"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Dion DiMucci is a white Italian-American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:15Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "dionne warwick": {
       "artist": "Dionne Warwick",
@@ -15528,12 +16022,43 @@
         "Dr. Jeckyll & Mr. Hyde"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Dr. Jeckyll & Mr. Hyde were Black American rappers from New York.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:15Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dr._Jeckyll_%26_Mr._Hyde_(group)",
+          "quote": "African-American musical duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dr. Jeckyll & Mr. Hyde (Andre Harrell and Alonzo Brown, 1980s NYC duo; Wikipedia group page).",
+        "note": "Group page categorised as African-American musical duos; lead member Andre Harrell is categorised as African-American rapper on Wikipedia.",
+        "checked_at": "2026-12-12T22:36:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:12Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Dr. Jeckyll & Mr. Hyde were Black American rappers from New York.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dr. Jeckyll & Mr. Hyde",
+          "variants": [
+            "Dr. Jeckyll & Mr. Hyde"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Dr. Jeckyll & Mr. Hyde were Black American rappers from New York.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:15Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "dr oop": {
       "artist": "Dr. Oop",
@@ -15674,13 +16199,44 @@
       "variants": [
         "Dred Scott"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Dred Scott is a name I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:02Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dred_Scott_(rapper)",
+          "quote": "His mother was the first African-American female dancer to appear on The Ed Sullivan Show"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dred Scott (rapper and producer, Wikipedia; Nutin' Ta Lose single).",
+        "note": "Wikipedia states his mother was the first African-American female dancer on The Ed Sullivan Show and categorises him as African-American; no self-description found.",
+        "checked_at": "2026-12-12T22:36:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:12Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Dred Scott is a name I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dred Scott",
+          "variants": [
+            "Dred Scott"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Dred Scott is a name I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:02Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "dreezy": {
       "artist": "Dreezy",
@@ -16189,12 +16745,43 @@
         "E40"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: E40 is a Black American rapper from Vallejo, California.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:15Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/E-40",
+          "quote": "African-American film producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "E-40 (Earl Stevens, b. 1967, Bay Area rapper; Wikipedia).",
+        "note": "Wikipedia categorises him as African-American record and film producer; no self-description found.",
+        "checked_at": "2026-12-12T22:36:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:12Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: E40 is a Black American rapper from Vallejo, California.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "E40",
+          "variants": [
+            "E40"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: E40 is a Black American rapper from Vallejo, California.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:15Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "earl grant": {
       "artist": "Earl Grant",
@@ -19244,12 +19831,43 @@
         "Fugees (Tranzlator Crew)"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Fugees are led by Lauryn Hill, Wyclef Jean and Pras, who are Black (Haitian-American and African American).",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:26Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Fugees",
+          "quote": "his and Michel's Haitian heritage"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Fugees (Tranzlator Crew): the Fugees trio (Wyclef Jean, Lauryn Hill, Pras Michel); Tranzlator Crew was the group's earlier name",
+        "note": "Wikipedia Fugees page cites Jean and Michel's Haitian heritage (Haiti is predominantly Black); no white/European description found; no self-claim found",
+        "checked_at": "2026-12-12T22:36:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:12Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Fugees are led by Lauryn Hill, Wyclef Jean and Pras, who are Black (Haitian-American and African American).",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Fugees (Tranzlator Crew)",
+          "variants": [
+            "Fugees (Tranzlator Crew)"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Fugees are led by Lauryn Hill, Wyclef Jean and Pras, who are Black (Haitian-American and African American).",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "full force": {
       "artist": "Full Force",
@@ -22641,12 +23259,43 @@
         "Inez Andrews"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Inez Andrews was an African American gospel singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:26Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Inez_Andrews",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Inez Andrews (gospel singer, 1929-2012, Birmingham AL); matched by Hallelujah Disco 1979 gospel context",
+        "note": "Wikipedia categorizes her as African-American; no self-claim quote found",
+        "checked_at": "2026-12-12T22:36:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:12Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Inez Andrews was an African American gospel singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Inez Andrews",
+          "variants": [
+            "Inez Andrews"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Inez Andrews was an African American gospel singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "ini": {
       "artist": "INI",
@@ -24136,12 +24785,43 @@
         "Jay-Z & R. Kelly"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Credit led by Jay-Z, who is African American.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:26Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jay-Z",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jay-Z and R. Kelly (duo credit on X-Mix 77, 2004, hip hop); Jay-Z ancestry from his Wikipedia page, R. Kelly also categorized African-American on his page",
+        "note": "Wikipedia categories call Jay-Z African-American; no self-claim quote verified in this pass",
+        "checked_at": "2026-12-12T22:36:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:13Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Credit led by Jay-Z, who is African American.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jay-Z & R. Kelly",
+          "variants": [
+            "Jay-Z & R. Kelly"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Credit led by Jay-Z, who is African American.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "jay z kanye west": {
       "artist": "Jay-Z/Kanye West",
@@ -24723,12 +25403,43 @@
         "Jerry Butler"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q372820: ethnic group African Americans (https://www.wikidata.org/wiki/Q372820)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:15:25Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jerry_Butler",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jerry Butler (soul singer, b. 1939 Sunflower MS, Chicago); Great Soul Hits context",
+        "note": "Wikipedia categorizes him African-American; grew up in Cabrini-Green; no self-claim quote verified",
+        "checked_at": "2026-12-12T22:36:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T22:36:13Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q372820: ethnic group African Americans (https://www.wikidata.org/wiki/Q372820)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jerry Butler",
+          "variants": [
+            "Jerry Butler"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q372820: ethnic group African Americans (https://www.wikidata.org/wiki/Q372820)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:15:25Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T22:36:13Z"
+        }
+      ]
     },
     "jerry goldsmith": {
       "artist": "Jerry Goldsmith",
