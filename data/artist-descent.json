@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-12T19:34:34Z",
+  "updated_at": "2026-12-12T19:34:42Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -2772,12 +2772,43 @@
         "Apache Indian"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Apache Indian is a British Punjabi Sikh-born reggae/ragga artist, of South Asian descent.; first pass: False (claude-haiku-5-5: Apache Indian is a British musician of Punjabi Indian heritage.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Apache_Indian_(musician)",
+          "quote": "Born into a family of Punjabi Indians"
+        },
+        "researched": "Apache Indian (British Punjabi-born reggae/ragga artist, 1993 Boom Shack-A-Lak)",
+        "note": "Wikipedia: born into a family of Punjabi Indians (British Asian musician)",
+        "checked_at": "2026-12-12T19:34:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:41Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Apache Indian is a British Punjabi Sikh-born reggae/ragga artist, of South Asian descent.; first pass: False (claude-haiku-5-5: Apache Indian is a British musician of Punjabi Indian heritage.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Apache Indian",
+          "variants": [
+            "Apache Indian"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Apache Indian is a British Punjabi Sikh-born reggae/ragga artist, of South Asian descent.; first pass: False (claude-haiku-5-5: Apache Indian is a British musician of Punjabi Indian heritage.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "apb": {
       "artist": "APB",
@@ -2798,12 +2829,43 @@
         "Apollonia 6"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Apollonia 6 is led by Apollonia Kotero, who is of Mexican and Filipino descent rather than African.; first pass: unknown (claude-haiku-5-5: Apollonia Kotero's background is mixed and I am not certain enough to classify her.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Apollonia_Kotero",
+          "quote": "the daughter of immigrants from Mexico"
+        },
+        "researched": "Apollonia Kotero, lead of Apollonia 6 (1984 album)",
+        "note": "Wikipedia: born in San Pedro, California to immigrants from Mexico. Documented non-African family heritage.",
+        "checked_at": "2026-12-12T19:34:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:38Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Apollonia 6 is led by Apollonia Kotero, who is of Mexican and Filipino descent rather than African.; first pass: unknown (claude-haiku-5-5: Apollonia Kotero's background is mixed and I am not certain enough to classify her.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Apollonia 6",
+          "variants": [
+            "Apollonia 6"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Apollonia 6 is led by Apollonia Kotero, who is of Mexican and Filipino descent rather than African.; first pass: unknown (claude-haiku-5-5: Apollonia Kotero's background is mixed and I am not certain enough to classify her.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "apre": {
       "artist": "APRE",
@@ -3281,12 +3343,43 @@
         "Audio Two"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Audio Two is an African American hip hop duo, Milk Dee and Gizmo.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:16Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Audio_Two",
+          "quote": "African-American musical duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia match for Audio Two (matched by albums in context)",
+        "note": "Wikipedia Audio Two (Milk Dee and Gizmo) category; Hickeys Around My Neck 1988 is in their catalog.",
+        "checked_at": "2026-12-12T19:34:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:40Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Audio Two is an African American hip hop duo, Milk Dee and Gizmo.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Audio Two",
+          "variants": [
+            "Audio Two"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Audio Two is an African American hip hop duo, Milk Dee and Gizmo.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "austra": {
       "artist": "Austra",
@@ -4148,12 +4241,43 @@
         "Barry White"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q213647: ethnic group African Americans (https://www.wikidata.org/wiki/Q213647)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:59Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Barry_White",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Barry White (1944-2003), Let The Music Play (1975)",
+        "note": "Wikipedia category only; no body sentence. Self-claim not found.",
+        "checked_at": "2026-12-12T19:34:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:38Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q213647: ethnic group African Americans (https://www.wikidata.org/wiki/Q213647)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Barry White",
+          "variants": [
+            "Barry White"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q213647: ethnic group African Americans (https://www.wikidata.org/wiki/Q213647)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:59Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "barry white and faith evans": {
       "artist": "Barry White & Faith Evans",
@@ -4767,12 +4891,43 @@
         "Betty Wright"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Betty Wright was a Black American soul singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:27Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Betty_Wright",
+          "quote": "the first black female artist to score a gold album"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Betty Wright, Miami soul singer, Sinderella 1985 / Grateful 2017",
+        "note": "Wikipedia describes her as a Black artist (source-says-Black test); no self-identity quote found",
+        "checked_at": "2026-12-12T19:34:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:41Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Betty Wright was a Black American soul singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Betty Wright",
+          "variants": [
+            "Betty Wright"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Betty Wright was a Black American soul singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:27Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "beyonce": {
       "artist": "Beyoncé",
@@ -7488,10 +7643,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Bunny Sigler was an African American Philadelphia soul singer and songwriter.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:16Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Bunny Sigler was an African American Philadelphia soul singer and songwriter.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Bunny Sigler (1941-2017), Philadelphia songwriter/pianist; I've Always Wanted To Sing (1979)",
+        "note": "Wikipedia category only; no body sentence. Self-claim not found.",
+        "checked_at": "2026-12-12T19:34:38Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Bunny Sigler",
+          "variants": [
+            "Bunny Sigler"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Bunny Sigler was an African American Philadelphia soul singer and songwriter.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "burna boy": {
       "artist": "Burna Boy",
@@ -8068,12 +8252,43 @@
         "Canibus"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Canibus is an African American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:16Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Canibus",
+          "quote": "He is of Jamaican descent."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Canibus (Germaine Williams, b. 1974 Kingston), Canibus (1998)",
+        "note": "Wikipedia: born Kingston, Jamaica; Jamaican national; Jamaica predominantly Black. Self-claim not found.",
+        "checked_at": "2026-12-12T19:34:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Canibus is an African American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Canibus",
+          "variants": [
+            "Canibus"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Canibus is an African American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "canned heat": {
       "artist": "Canned Heat",
@@ -9742,12 +9957,43 @@
         "Chill Rob G"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Chill Rob G is an African American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:16Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Chill_Rob_G",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia match for Chill Rob G (matched by albums in context)",
+        "note": "Wikipedia Chill Rob G category African-American; Let Me Know Something (1996) matches the collection album.",
+        "checked_at": "2026-12-12T19:34:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:40Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Chill Rob G is an African American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Chill Rob G",
+          "variants": [
+            "Chill Rob G"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Chill Rob G is an African American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "chilly": {
       "artist": "Chilly",
@@ -10232,12 +10478,43 @@
         "Cissy Houston"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q465702: ethnic group African Americans (https://www.wikidata.org/wiki/Q465702)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:15:05Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Cissy_Houston",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Cissy Houston matched to the collection context (genre, era); category-level Wikipedia evidence",
+        "note": "Wikipedia category tag only; article prose gives Dutch and Native American ancestry, no self-claim found",
+        "checked_at": "2026-12-12T19:34:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:41Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q465702: ethnic group African Americans (https://www.wikidata.org/wiki/Q465702)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cissy Houston",
+          "variants": [
+            "Cissy Houston"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q465702: ethnic group African Americans (https://www.wikidata.org/wiki/Q465702)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:15:05Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "city girls": {
       "artist": "City Girls",
@@ -11185,12 +11462,43 @@
         "Craig Mack"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Craig Mack was an African American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:16Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Craig_Mack",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Craig Mack (1970-2018), Flava In Ya Ear (1994)",
+        "note": "Wikipedia category only; no body sentence. Self-claim not found.",
+        "checked_at": "2026-12-12T19:34:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Craig Mack was an African American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Craig Mack",
+          "variants": [
+            "Craig Mack"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Craig Mack was an African American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "crayon": {
       "artist": "Crayon",
@@ -11692,12 +12000,43 @@
         "Cypress Hill"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Cypress Hill's lead artist B-Real is Latino (Cuban and Mexican descent).; first pass: False (claude-haiku-5-5: Cypress Hill is led by Latino rapper B-Real.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:37Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Cypress_Hill",
+          "quote": "one of the few Hispanic American hip-hop groups"
+        },
+        "researched": "Cypress Hill (American hip-hop group, South Gate CA, 1988); matched by albums and genre",
+        "note": "Wikipedia describes the group as one of the few Hispanic American hip-hop groups; Latino group, not African descent",
+        "checked_at": "2026-12-12T19:34:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:41Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Cypress Hill's lead artist B-Real is Latino (Cuban and Mexican descent).; first pass: False (claude-haiku-5-5: Cypress Hill is led by Latino rapper B-Real.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cypress Hill",
+          "variants": [
+            "Cypress Hill"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Cypress Hill's lead artist B-Real is Latino (Cuban and Mexican descent).; first pass: False (claude-haiku-5-5: Cypress Hill is led by Latino rapper B-Real.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:37Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "d andre adonis": {
       "artist": "D'Andre Adonis",
@@ -12827,12 +13166,43 @@
         "Deborah Cox"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Deborah Cox is a Canadian R&B singer of Black heritage.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:27Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Deborah_Cox",
+          "quote": "becoming the first Black woman to be inducted"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Deborah Cox matched to the collection context (genre, era); category-level Wikipedia evidence",
+        "note": "Wikipedia (Deborah_Cox) calls her the first Black woman inducted into the Canadian Music Hall of Fame; ancestry via third-party source, no self-claim found",
+        "checked_at": "2026-12-12T19:34:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:42Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Deborah Cox is a Canadian R&B singer of Black heritage.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Deborah Cox",
+          "variants": [
+            "Deborah Cox"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Deborah Cox is a Canadian R&B singer of Black heritage.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:27Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "deborah washington": {
       "artist": "Deborah Washington",
@@ -13917,12 +14287,43 @@
         "DJ Eddie F, The Untouchables"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist DJ Eddie F is an African American DJ and producer associated with The Untouchables.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:16Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/DJ_Eddie_F",
+          "quote": "African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia match for DJ Eddie F, The Untouchables (matched by albums in context)",
+        "note": "Wikipedia DJ Eddie F page (Eddie F. Ferrell): text confirms the Untouchables album Let's Get It On (1994); category gives African-American. Lead artist, so decision black.",
+        "checked_at": "2026-12-12T19:34:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist DJ Eddie F is an African American DJ and producer associated with The Untouchables.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DJ Eddie F, The Untouchables",
+          "variants": [
+            "DJ Eddie F, The Untouchables"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist DJ Eddie F is an African American DJ and producer associated with The Untouchables.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "dj jazzy jeff and the fresh prince": {
       "artist": "DJ Jazzy Jeff & The Fresh Prince",
@@ -17677,12 +18078,43 @@
         "First Choice"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: First Choice was an African American vocal group from Philadelphia.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:16Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/First_Choice_(band)",
+          "quote": "African-American girl groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia match for First Choice (matched by albums in context)",
+        "note": "Wikipedia First Choice (group), Philadelphia trio; ancestry from page category only, no artist self-identification found.",
+        "checked_at": "2026-12-12T19:34:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: First Choice was an African American vocal group from Philadelphia.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "First Choice",
+          "variants": [
+            "First Choice"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: First Choice was an African American vocal group from Philadelphia.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "fitz ambrose": {
       "artist": "Fitz Ambro$e",
@@ -19080,12 +19512,43 @@
         "George Benson, Earl Klugh"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q348459: ethnic group African Americans (https://www.wikidata.org/wiki/Q348459)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:15:02Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/George_Benson",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia match for George Benson, Earl Klugh (matched by albums in context)",
+        "note": "Lead artist George Benson (Wikipedia category African-American); Earl Klugh not separately checked.",
+        "checked_at": "2026-12-12T19:34:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:39Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q348459: ethnic group African Americans (https://www.wikidata.org/wiki/Q348459)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "George Benson, Earl Klugh",
+          "variants": [
+            "George Benson, Earl Klugh"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q348459: ethnic group African Americans (https://www.wikidata.org/wiki/Q348459)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:15:02Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "george clinton": {
       "artist": "George Clinton",
@@ -21702,12 +22165,43 @@
         "Imagination"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Imagination is a British funk band whose lead singer Leee John is Black British.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:16Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Imagination_(band)",
+          "quote": "Black British musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia match for Imagination (matched by albums in context)",
+        "note": "Wikipedia Imagination (band) category Black British musical groups; drummer Errol Kennedy born Jamaica per article.",
+        "checked_at": "2026-12-12T19:34:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Imagination is a British funk band whose lead singer Leee John is Black British.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Imagination",
+          "variants": [
+            "Imagination"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Imagination is a British funk band whose lead singer Leee John is Black British.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "iman omari": {
       "artist": "Iman Omari",
@@ -22277,12 +22771,44 @@
         "J-Kwon"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Cadillac, G-Riding; claude-haiku-5-5: J-Kwon is a Black American rapper from California.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:46Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/J-Kwon",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "J-Kwon matched to the collection context (genre, era); category-level Wikipedia evidence",
+        "note": "Wikipedia category tag only (21st-century African-American male rappers); no self-claim found",
+        "checked_at": "2026-12-12T19:34:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:42Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Cadillac, G-Riding; claude-haiku-5-5: J-Kwon is a Black American rapper from California.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "J-Kwon",
+          "variants": [
+            "J Kwon",
+            "J-Kwon"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Cadillac, G-Riding; claude-haiku-5-5: J-Kwon is a Black American rapper from California.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "j rawls": {
       "artist": "J. Rawls",
@@ -27933,12 +28459,43 @@
         "Klymaxx"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Klymaxx is a Black American female R&B group.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:27Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Klymaxx",
+          "quote": "African-American girl groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Klymaxx matched to the collection context (genre, era); category-level Wikipedia evidence",
+        "note": "Wikipedia category tag only (African-American girl groups); no prose or self-claim found",
+        "checked_at": "2026-12-12T19:34:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:41Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Klymaxx is a Black American female R&B group.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Klymaxx",
+          "variants": [
+            "Klymaxx"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Klymaxx is a Black American female R&B group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:27Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "knucks": {
       "artist": "Knucks",
@@ -28430,12 +28987,43 @@
         "Kurtis Blow"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Kurtis Blow is an African American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:16Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kurtis_Blow",
+          "quote": "African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia match for Kurtis Blow (matched by albums in context)",
+        "note": "Wikipedia Kurtis Blow category African-American; Deuce 1981 is his catalog.",
+        "checked_at": "2026-12-12T19:34:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Kurtis Blow is an African American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kurtis Blow",
+          "variants": [
+            "Kurtis Blow"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Kurtis Blow is an African American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "kurupt": {
       "artist": "Kurupt",
@@ -31316,12 +31904,43 @@
         "Luke"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Luke (Luther Campbell) is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:27Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Luther_Campbell",
+          "quote": "His mother was a beautician of Bahamian ancestry and his father was a custodian of Jamaican ancestry"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Luther Campbell (Luke), Miami bass rapper, It's Your Birthday 1994",
+        "note": "Afro-Caribbean parentage (Bahamian and Jamaican) per Wikipedia; no self-identity quote found",
+        "checked_at": "2026-12-12T19:34:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:40Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Luke (Luther Campbell) is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Luke",
+          "variants": [
+            "Luke"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Luke (Luther Campbell) is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:27Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "luke bryan": {
       "artist": "Luke Bryan",
@@ -37922,10 +38541,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Paul Jabara was a Lebanese-American singer and songwriter, not Black or African-descended.; first pass: False (claude-haiku-5-5: Paul Jabara was American of Syrian-Lebanese descent, not Black.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:18Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Paul Jabara was a Lebanese-American singer and songwriter, not Black or African-descended.; first pass: False (claude-haiku-5-5: Paul Jabara was American of Syrian-Lebanese descent, not Black.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Paul Jabara, Brooklyn-born disco songwriter, De La Noche 1986",
+        "note": "Lebanese parents per Wikipedia; no African descent documented",
+        "checked_at": "2026-12-12T19:34:40Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Paul Jabara",
+          "variants": [
+            "Paul Jabara"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Paul Jabara was a Lebanese-American singer and songwriter, not Black or African-descended.; first pass: False (claude-haiku-5-5: Paul Jabara was American of Syrian-Lebanese descent, not Black.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "paul kelly": {
       "artist": "Paul Kelly",
@@ -45747,12 +46395,43 @@
         "Syreeta & G.C. Cameron"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Syreeta Wright, the lead artist, is an African American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:04Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Syreeta_Wright",
+          "quote": "Wright, who was of African-American heritage, was born in Pittsburgh"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Syreeta Wright (1946-2004), lead of the Syreeta & G.C. Cameron duo; Rich Love, Poor Love (1977) matched",
+        "note": "Wikipedia: Syreeta Wright of African-American heritage. Self-claim not found.",
+        "checked_at": "2026-12-12T19:34:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:38Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Syreeta Wright, the lead artist, is an African American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Syreeta & G.C. Cameron",
+          "variants": [
+            "Syreeta & G.C. Cameron"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Syreeta Wright, the lead artist, is an African American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:04Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "sza": {
       "artist": "SZA",
@@ -45775,10 +46454,39 @@
       "blackArtist": true,
       "basis": "wikidata",
       "evidence": "Wikidata Q358538: ethnic group African Americans (https://www.wikidata.org/wiki/Q358538)",
-      "decided_by": "wikidata-sparql",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:15:05Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "Wikidata Q358538: ethnic group African Americans (https://www.wikidata.org/wiki/Q358538)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "T-Bone Walker matched to the collection context (genre, era); category-level Wikipedia evidence",
+        "note": "Wikipedia category tag only (African-American guitarists); no self-claim found",
+        "checked_at": "2026-12-12T19:34:41Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "T-Bone Walker",
+          "variants": [
+            "T-Bone Walker"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q358538: ethnic group African Americans (https://www.wikidata.org/wiki/Q358538)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:15:05Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "t connection": {
       "artist": "T-Connection",
@@ -48286,12 +48994,43 @@
         "The Hard Boys"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Gangsta hip hop group, a genre predominantly from Black American artists.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise The Hard Boys.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:38:47Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Hard_Boys",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Hard Boys matched to the collection context (genre, era); category-level Wikipedia evidence",
+        "note": "Wikipedia category tag only (African-American musical groups); no self-claim found",
+        "checked_at": "2026-12-12T19:34:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:41Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Gangsta hip hop group, a genre predominantly from Black American artists.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise The Hard Boys.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Hard Boys",
+          "variants": [
+            "The Hard Boys"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Gangsta hip hop group, a genre predominantly from Black American artists.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise The Hard Boys.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "the harmonizing four": {
       "artist": "The Harmonizing Four",
@@ -50197,12 +50936,43 @@
         "The Weather Girls"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Weather Girls were African American singers Martha Wash and Izora Armstead.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:16Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Weather_Girls",
+          "quote": "African-American girl groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia match for The Weather Girls (matched by albums in context)",
+        "note": "Wikipedia The Weather Girls category African-American girl groups (Martha Wash, Izora Rhodes).",
+        "checked_at": "2026-12-12T19:34:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:40Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Weather Girls were African American singers Martha Wash and Izora Armstead.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Weather Girls",
+          "variants": [
+            "The Weather Girls"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Weather Girls were African American singers Martha Wash and Izora Armstead.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "the wee papa girl rappers": {
       "artist": "The Wee Papa Girl Rappers",
@@ -52614,12 +53384,43 @@
         "Vernon Burch"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Vernon Burch is an American soul singer with a Black American background.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:04Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Vernon_Burch",
+          "quote": "African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Vernon Burch, soul/funk singer, Washington DC, Chocolate City Records (Steppin' Out 1980 era); Wikipedia page matched",
+        "note": "Wikipedia category only (African-American male singers); no body sentence. Self-claim not found.",
+        "checked_at": "2026-12-12T19:34:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:38Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Vernon Burch is an American soul singer with a Black American background.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Vernon Burch",
+          "variants": [
+            "Vernon Burch"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Vernon Burch is an American soul singer with a Black American background.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:04Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "vhoor": {
       "artist": "VHOOR",
@@ -52984,12 +53785,43 @@
         "Wayne Henderson"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Wayne Henderson is a Black American funk and soul musician.; first pass: False (claude-haiku-5-5: Wayne Henderson is a white American guitarist and luthier from Virginia.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:39:13Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Wayne_Henderson_(musician)",
+          "quote": "20th-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia match for Wayne Henderson (matched by albums in context)",
+        "note": "Wikipedia Wayne Henderson (musician), Houston trombonist 1939-2014; discography lists Big Daddy's Place (1977). Matched by album list.",
+        "checked_at": "2026-12-12T19:34:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:40Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Wayne Henderson is a Black American funk and soul musician.; first pass: False (claude-haiku-5-5: Wayne Henderson is a white American guitarist and luthier from Virginia.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Wayne Henderson",
+          "variants": [
+            "Wayne Henderson"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Wayne Henderson is a Black American funk and soul musician.; first pass: False (claude-haiku-5-5: Wayne Henderson is a white American guitarist and luthier from Virginia.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:42Z"
+        }
+      ]
     },
     "wayne wonder": {
       "artist": "Wayne Wonder",
