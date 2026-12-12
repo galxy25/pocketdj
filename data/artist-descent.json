@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-12T19:34:27Z",
+  "updated_at": "2026-12-12T19:34:34Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -18635,12 +18635,43 @@
         "Funkadelic"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Funkadelic was led by George Clinton and its core members were Black American musicians from Detroit/Plainfield.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Funkadelic",
+          "quote": "African-American rock musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Funkadelic, the American rock/funk band (Wikipedia article 'Funkadelic'; band article, not the 1973 album).",
+        "note": "Wikipedia categorises the group as African-American rock musical groups; no member-level ancestry or self-claim found.",
+        "checked_at": "2026-12-12T19:34:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:31Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Funkadelic was led by George Clinton and its core members were Black American musicians from Detroit/Plainfield.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Funkadelic",
+          "variants": [
+            "Funkadelic"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Funkadelic was led by George Clinton and its core members were Black American musicians from Detroit/Plainfield.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:34Z"
+        }
+      ]
     },
     "funkapolitan": {
       "artist": "Funkapolitan",
@@ -18967,10 +18998,39 @@
       "blackArtist": true,
       "basis": "wikidata",
       "evidence": "Wikidata Q713291: ethnic group African Americans (https://www.wikidata.org/wiki/Q713291)",
-      "decided_by": "wikidata-sparql",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:14:56Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "Wikidata Q713291: ethnic group African Americans (https://www.wikidata.org/wiki/Q713291)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Eugene 'Jug' Ammons (1925-1974), Chicago tenor saxophonist; matches Heavy Sax and Nothin' But Soul.",
+        "note": "Ancestry only via Wikipedia category; no own-words claim found.",
+        "checked_at": "2026-12-12T19:34:32Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Gene Ammons",
+          "variants": [
+            "Gene Ammons"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q713291: ethnic group African Americans (https://www.wikidata.org/wiki/Q713291)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:56Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:34Z"
+        }
+      ]
     },
     "george benson": {
       "artist": "George Benson",
@@ -20727,13 +20787,44 @@
       "variants": [
         "Herb Lance"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Funk/soul artist Herb Lance whose background I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Herb Lance is not a name I can confidently place.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:38Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Herb_Lance",
+          "quote": "African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Herbert J. Lance (1925-2006), jazz/blues/gospel singer; name and genre match; The Comeback not checked against discography.",
+        "note": "Ancestry via Wikipedia category only; album match not verified.",
+        "checked_at": "2026-12-12T19:34:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:32Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Funk/soul artist Herb Lance whose background I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Herb Lance is not a name I can confidently place.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Herb Lance",
+          "variants": [
+            "Herb Lance"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Funk/soul artist Herb Lance whose background I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Herb Lance is not a name I can confidently place.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:38Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:34Z"
+        }
+      ]
     },
     "herbie hancock": {
       "artist": "Herbie Hancock",
@@ -21880,12 +21971,43 @@
         "Isaac Hayes"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q206439: ethnic group African Americans (https://www.wikidata.org/wiki/Q206439)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:56Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Isaac_Hayes",
+          "quote": "making him the third black person"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Isaac Lee Hayes Jr. (1942-2008), Stax singer-songwriter; Shaft and Black Moses match the collection.",
+        "note": "Wikipedia body text calls him the third Black person to win an Academy Award; no own-words claim found.",
+        "checked_at": "2026-12-12T19:34:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:32Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q206439: ethnic group African Americans (https://www.wikidata.org/wiki/Q206439)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Isaac Hayes",
+          "variants": [
+            "Isaac Hayes"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q206439: ethnic group African Americans (https://www.wikidata.org/wiki/Q206439)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:56Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:34Z"
+        }
+      ]
     },
     "isaac lewis": {
       "artist": "Isaac Lewis",
@@ -23290,10 +23412,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: DJ Jazzy Jeff is an African American DJ and producer.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:04Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: DJ Jazzy Jeff is an African American DJ and producer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Jeffrey Allen Townes (DJ Jazzy Jeff), Philadelphia DJ; matches On Fire (1985).",
+        "note": "Ancestry via Wikipedia category only; no own-words claim found.",
+        "checked_at": "2026-12-12T19:34:32Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Jazzy Jeff",
+          "variants": [
+            "Jazzy Jeff"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: DJ Jazzy Jeff is an African American DJ and producer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:04Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:34Z"
+        }
+      ]
     },
     "jean beauvoir": {
       "artist": "Jean Beauvoir",
@@ -24209,12 +24360,43 @@
         "Jimmy Witherspoon"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q1689472: ethnic group African Americans (https://www.wikidata.org/wiki/Q1689472)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:54Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jimmy_Witherspoon",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jimmy Witherspoon, American blues/jazz singer, Arkansas (Wikipedia 'Jimmy_Witherspoon').",
+        "note": "Wikipedia categorises him as a 20th-century African-American male singer; no self-claim found.",
+        "checked_at": "2026-12-12T19:34:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:31Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q1689472: ethnic group African Americans (https://www.wikidata.org/wiki/Q1689472)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jimmy Witherspoon",
+          "variants": [
+            "Jimmy Witherspoon"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q1689472: ethnic group African Americans (https://www.wikidata.org/wiki/Q1689472)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:54Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:34Z"
+        }
+      ]
     },
     "jmsn": {
       "artist": "JMSN",
@@ -25366,10 +25548,39 @@
       "blackArtist": true,
       "basis": "wikidata",
       "evidence": "Wikidata Q956275: ethnic group African Americans (https://www.wikidata.org/wiki/Q956275)",
-      "decided_by": "wikidata-sparql",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:14:56Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "Wikidata Q956275: ethnic group African Americans (https://www.wikidata.org/wiki/Q956275)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Joshua Daniel White (1914-1969), Greenville SC folk-blues singer; matches the Archive of Folk Music LP.",
+        "note": "Ancestry via Wikipedia category; body says he was born in the black section of Greenville. No own-words claim found.",
+        "checked_at": "2026-12-12T19:34:33Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Josh White",
+          "variants": [
+            "Josh White"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q956275: ethnic group African Americans (https://www.wikidata.org/wiki/Q956275)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:56Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:34Z"
+        }
+      ]
     },
     "joshua and corbyn besson": {
       "artist": "JOSHUA & Corbyn Besson",
@@ -26628,12 +26839,43 @@
         "KC and the Sunshine Band"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: KC and the Sunshine Band is led by KC (Harry Wayne Casey), a white American.; first pass: False (claude-haiku-5-5: KC and the Sunshine Band is led by Harry Wayne Casey, who is white.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:12Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Harry_Wayne_Casey",
+          "quote": "American people of Italian descent"
+        },
+        "researched": "Harry Wayne Casey (KC), Hialeah FL; the band's lead.",
+        "note": "Negative: Wikipedia categorises him as American people of Italian and Irish descent.",
+        "checked_at": "2026-12-12T19:34:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:33Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: KC and the Sunshine Band is led by KC (Harry Wayne Casey), a white American.; first pass: False (claude-haiku-5-5: KC and the Sunshine Band is led by Harry Wayne Casey, who is white.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "KC and the Sunshine Band",
+          "variants": [
+            "KC and the Sunshine Band"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: KC and the Sunshine Band is led by KC (Harry Wayne Casey), a white American.; first pass: False (claude-haiku-5-5: KC and the Sunshine Band is led by Harry Wayne Casey, who is white.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:12Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:34Z"
+        }
+      ]
     },
     "keak da sneak": {
       "artist": "Keak da Sneak",
@@ -27862,12 +28104,43 @@
         "Koko Taylor"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q232819: ethnic group African Americans (https://www.wikidata.org/wiki/Q232819)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:54Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Koko_Taylor",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Koko Taylor, Chicago blues singer (1928-2009) (Wikipedia 'Koko_Taylor'; The Earthshaker 1978 context).",
+        "note": "Wikipedia categorises her as an African-American women singer; no self-claim found.",
+        "checked_at": "2026-12-12T19:34:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:31Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q232819: ethnic group African Americans (https://www.wikidata.org/wiki/Q232819)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Koko Taylor",
+          "variants": [
+            "Koko Taylor"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q232819: ethnic group African Americans (https://www.wikidata.org/wiki/Q232819)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:54Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:34Z"
+        }
+      ]
     },
     "kokoroko": {
       "artist": "Kokoroko",
@@ -28012,12 +28285,43 @@
         "Kris Kross"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Kris Kross were Black American rap duo Chris Smith and Chris Kelly from Atlanta.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kris_Kross",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kris Kross, Atlanta hip-hop duo (Wikipedia 'Kris_Kross'; Ruffhouse / Tonite's Tha Night context).",
+        "note": "Wikipedia categorises the group as African-American musical groups; no member self-claim found.",
+        "checked_at": "2026-12-12T19:34:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:31Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Kris Kross were Black American rap duo Chris Smith and Chris Kelly from Atlanta.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kris Kross",
+          "variants": [
+            "Kris Kross"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Kris Kross were Black American rap duo Chris Smith and Chris Kelly from Atlanta.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:34Z"
+        }
+      ]
     },
     "krs one": {
       "artist": "KRS-One",
@@ -32579,12 +32883,43 @@
         "Mavis Staples"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Mavis Staples is an African American gospel and soul singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:04Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mavis_Staples",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mavis Staples (born 1939), gospel/R&B singer of the Staple Singers; album matches.",
+        "note": "Ancestry via Wikipedia category; claim is her own album title announced on her site, a weaker own-words signal.",
+        "checked_at": "2026-12-12T19:34:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:34Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Mavis Staples is an African American gospel and soul singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mavis Staples",
+          "variants": [
+            "Mavis Staples"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Mavis Staples is an African American gospel and soul singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:04Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:34Z"
+        }
+      ]
     },
     "max d barnes": {
       "artist": "Max D. Barnes",
@@ -33102,12 +33437,43 @@
         "Melba Moore"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q448876: ethnic group African Americans (https://www.wikidata.org/wiki/Q448876)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:54Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Melba_Moore",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Melba Moore, American singer/actress b. 1945 Newark (Wikipedia 'Melba_Moore'; Read My Lips 1985 context).",
+        "note": "Wikipedia categorises her as an African-American women singer and actress; no self-claim found.",
+        "checked_at": "2026-12-12T19:34:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:32Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q448876: ethnic group African Americans (https://www.wikidata.org/wiki/Q448876)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Melba Moore",
+          "variants": [
+            "Melba Moore"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q448876: ethnic group African Americans (https://www.wikidata.org/wiki/Q448876)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:54Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:34Z"
+        }
+      ]
     },
     "melii": {
       "artist": "Melii",
@@ -33644,10 +34010,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Michael Henderson is an African American bassist.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:04Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Michael Henderson is an African American bassist.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Michael Earl Henderson (1951-2022), bassist with Miles Davis; Slingshot (1981) matches.",
+        "note": "Ancestry via Wikipedia categories (also 20th-century African-American male singers); no own-words claim found.",
+        "checked_at": "2026-12-12T19:34:34Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Michael Henderson",
+          "variants": [
+            "Michael Henderson"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Michael Henderson is an African American bassist.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:04Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:34Z"
+        }
+      ]
     },
     "michael jackson": {
       "artist": "Michael Jackson",
@@ -35441,12 +35836,43 @@
         "New Birth"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: New Birth was a Black American soul group from Buffalo/Atlanta led by Leslie Wilson and others.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/New_Birth_(band)",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "New Birth, American musical group formed 1963 in Louisville (Wikipedia 'New_Birth_(band)'; Platinum City 1979 context).",
+        "note": "Wikipedia categorises the group as African-American musical groups; no member self-claim found.",
+        "checked_at": "2026-12-12T19:34:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-12T19:34:32Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: New Birth was a Black American soul group from Buffalo/Atlanta led by Leslie Wilson and others.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "New Birth",
+          "variants": [
+            "New Birth"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: New Birth was a Black American soul group from Buffalo/Atlanta led by Leslie Wilson and others.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:34Z"
+        }
+      ]
     },
     "newman guttman": {
       "artist": "Newman Guttman",
@@ -37381,10 +37807,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: I do not reliably know Patrick Gammon's background.; first pass: unknown (claude-haiku-5-5: Patrick Gammon is a name I do not recognise with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:18Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: I do not reliably know Patrick Gammon's background.; first pass: unknown (claude-haiku-5-5: Patrick Gammon is a name I do not recognise with confidence.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Patrick Gammon, Seattle-born singer-songwriter/pianist (1956-1996), Munich-based (Wikipedia 'Patrick_Gammon'; Don't Touch Me 1979 context).",
+        "note": "Wikipedia categorises him as an African-American pianist and African-American male singer; born Seattle. No self-claim found.",
+        "checked_at": "2026-12-12T19:34:32Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Patrick Gammon",
+          "variants": [
+            "Patrick Gammon"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not reliably know Patrick Gammon's background.; first pass: unknown (claude-haiku-5-5: Patrick Gammon is a name I do not recognise with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-12T19:34:34Z"
+        }
+      ]
     },
     "patti labelle": {
       "artist": "Patti LaBelle",
