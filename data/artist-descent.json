@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T16:36:56Z",
+  "updated_at": "2026-12-13T16:37:01Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -72008,13 +72008,44 @@
       "variants": [
         "Danity Kane"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dawn_Richard",
+          "quote": "Richard is of Louisiana Creole and Haitian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Danity Kane, American R&B/pop girl group (Danity Kane, 2006), matches albums; member Dawn Richard",
+        "note": "vocal group, all members lead; any-lead rule",
+        "checked_at": "2026-12-13T16:37:01Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:37:01Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Danity Kane",
+          "variants": [
+            "Danity Kane"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T16:37:01Z"
+        }
+      ]
     },
     "ashanti and ja rule": {
       "artist": "Ashanti & Ja Rule",
