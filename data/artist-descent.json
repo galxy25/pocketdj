@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T21:38:47Z",
+  "updated_at": "2026-12-13T21:38:55Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -7936,12 +7936,43 @@
         "Bob Marley & The Wailers"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q2525354: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q2525354)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:31Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://ca.news.yahoo.com/bob-marleys-parents-cedella-booker-140000085.html",
+          "quote": "Because my father's White, my mother's Black."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bob Marley & The Wailers, Jamaican reggae band; lead member Bob Marley (Wikipedia plus press quotes).",
+        "note": "Marley's mother Black per his own words quoted by press (Yahoo/Guardian); father described as white on Wikipedia, so nationality not used.",
+        "checked_at": "2026-12-13T21:38:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:53Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q2525354: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q2525354)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bob Marley & The Wailers",
+          "variants": [
+            "Bob Marley & The Wailers"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q2525354: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q2525354)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:31Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "bobby bland": {
       "artist": "Bobby Bland",
@@ -17373,12 +17404,43 @@
         "Dexter Wansel"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: African American songwriter and producer from Detroit.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:26Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dexter_Wansel",
+          "quote": "African-American jazz musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dexter Wansel, Philadelphia jazz/soul keyboardist and MFSB conductor (Time Is Slipping Away, 1979)",
+        "note": "Only the Wikipedia category \"African-American jazz musicians\"; no body text on ancestry.",
+        "checked_at": "2026-12-13T21:38:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:52Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: African American songwriter and producer from Detroit.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dexter Wansel",
+          "variants": [
+            "Dexter Wansel"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: African American songwriter and producer from Detroit.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "diamond d": {
       "artist": "Diamond D",
@@ -45938,13 +46000,44 @@
       "variants": [
         "NB Ridaz"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: NB Ridaz is a hip-hop name whose members I can't confirm.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this artist's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:05Z",
-      "verified": false,
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/NB_Ridaz",
+          "quote": "American rappers of Mexican descent"
+        },
+        "researched": "Wikipedia page NB Ridaz matched to context (Greatest Hits 2004)",
+        "note": "Wikipedia: NB Ridaz hip-hop group from Phoenix, Arizona; page category 'American rappers of Mexican descent'. Category text only, so not_black on category evidence.",
+        "checked_at": "2026-12-13T21:38:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:51Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: NB Ridaz is a hip-hop name whose members I can't confirm.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this artist's background.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "NB Ridaz",
+          "variants": [
+            "NB Ridaz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: NB Ridaz is a hip-hop name whose members I can't confirm.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this artist's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "nelly": {
       "artist": "Nelly",
@@ -78546,13 +78639,44 @@
       "variants": [
         "2NE1"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/2NE1",
+          "quote": "first Korean female artist to hold a world tour"
+        },
+        "researched": "2NE1, Korean K-pop girl group (2NE1 1st Mini Album, 2009)",
+        "note": "Wikipedia: Seoul-based Korean group; Asian descent, not African.",
+        "checked_at": "2026-12-13T21:38:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "2NE1",
+          "variants": [
+            "2NE1"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "2ne1 and bigbang": {
       "artist": "2NE1 & BIGBANG",
@@ -78585,13 +78709,44 @@
       "variants": [
         "Girls' Generation"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Girls%27_Generation",
+          "quote": "is a South Korean girl group"
+        },
+        "researched": "Girls' Generation (SNSD), South Korean girl group (Genie EP); Wikipedia group page matched.",
+        "note": "South Korean girl group with Korean members per Wikipedia (Asian descent).",
+        "checked_at": "2026-12-13T21:38:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Girls' Generation",
+          "variants": [
+            "Girls' Generation"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "2pm": {
       "artist": "2PM",
@@ -88920,26 +89075,88 @@
       "variants": [
         "Chanté Moore"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Chant%C3%A9_Moore",
+          "quote": "21st-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Chanté Moore, American R&B singer b. 1967 San Francisco; Wikipedia page matched.",
+        "note": "Category text on her own page; no body quote on descent.",
+        "checked_at": "2026-12-13T21:38:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Chanté Moore",
+          "variants": [
+            "Chanté Moore"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "sammie": {
       "artist": "Sammie",
       "variants": [
         "Sammie"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sammie",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sammie (Sammie Okposo), American R&B singer (Series 31873.0 EP); albums match.",
+        "note": "Category text only ('21st-century African-American male singers'); body does not state descent; Vibe interview on being a young Black man not verified.",
+        "checked_at": "2026-12-13T21:38:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:55Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sammie",
+          "variants": [
+            "Sammie"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "ball greezy": {
       "artist": "Ball Greezy",
@@ -95195,13 +95412,44 @@
       "variants": [
         "New Edition"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/New_Edition",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "New Edition, Boston R&B group (Heart Break, Gold); Wikipedia group page.",
+        "note": "Group-level Wikipedia category only; no member-level verbatim quote, so lead-member test not met by body text.",
+        "checked_at": "2026-12-13T21:38:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "New Edition",
+          "variants": [
+            "New Edition"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "cheri dennis": {
       "artist": "Cheri Dennis",
@@ -109564,13 +109812,44 @@
       "variants": [
         "Hailee Steinfeld"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Hailee_Steinfeld",
+          "quote": "whose ancestry mirrored Steinfeld's own African-American heritage."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Hailee Steinfeld, American actress and singer (Pitch Perfect, Dickinson); albums match.",
+        "note": "Wikipedia: maternal grandfather of African American heritage; no source describes her as white. Own-words identity quote not found with a URL.",
+        "checked_at": "2026-12-13T21:38:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Hailee Steinfeld",
+          "variants": [
+            "Hailee Steinfeld"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "joe armon jones and georgia anne muldrow": {
       "artist": "Joe Armon-Jones & Georgia Anne Muldrow",
@@ -112245,13 +112524,44 @@
       "variants": [
         "Janet Kay"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Janet_Kay",
+          "quote": "English people of Jamaican descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Janet Kay Bogle, English singer (Silly Games, lovers rock); albums match.",
+        "note": "Category text only ('English people of Jamaican descent', '21st-century Black British women singers'); body does not state descent.",
+        "checked_at": "2026-12-13T21:38:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Janet Kay",
+          "variants": [
+            "Janet Kay"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "jean adebambo": {
       "artist": "Jean Adebambo",
@@ -112415,13 +112725,44 @@
       "variants": [
         "Carroll Thompson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Carroll_Thompson",
+          "quote": "Thompson was born in England and is of Jamaican descent."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Carroll Thompson, English-born lovers rock singer (Hopelessly in Love, 1981)",
+        "note": "Wikipedia states she is of Jamaican descent; no self-claim found.",
+        "checked_at": "2026-12-13T21:38:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Carroll Thompson",
+          "variants": [
+            "Carroll Thompson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "winston curtis": {
       "artist": "Winston Curtis",
@@ -112966,13 +113307,44 @@
       "variants": [
         "King Princess"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/King_Princess",
+          "quote": "American people of Italian descent"
+        },
+        "researched": "King Princess (Mikaela Straus), Brooklyn singer-songwriter; albums match.",
+        "note": "Category text only: Italian, Irish, Polish and German-Jewish descent categories; no African-descent source.",
+        "checked_at": "2026-12-13T21:38:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:55Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "King Princess",
+          "variants": [
+            "King Princess"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "j balvin and carla morrison": {
       "artist": "J Balvin & Carla Morrison",
@@ -114071,13 +114443,44 @@
       "variants": [
         "Troye Sivan"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Troye_Sivan",
+          "quote": "who is of Lithuanian-Jewish descent"
+        },
+        "researched": "Troye Sivan, Australian pop singer (Blue Neighbourhood, 2016)",
+        "note": "Wikipedia describes family as Lithuanian-Jewish; not African descent.",
+        "checked_at": "2026-12-13T21:38:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Troye Sivan",
+          "variants": [
+            "Troye Sivan"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "the roots and erykah badu": {
       "artist": "The Roots & Erykah Badu",
@@ -129748,13 +130151,44 @@
       "variants": [
         "Charlotte Adigéry"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Charlotte_Adig%C3%A9ry",
+          "quote": "She is of Martinican and Guadeloupean descent."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Charlotte Adigéry, Belgian electronic artist (Zandoli EP); Wikipedia page matched.",
+        "note": "Martinican and Guadeloupean (Afro-Caribbean) descent; categories also list Yoruba descent.",
+        "checked_at": "2026-12-13T21:38:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Charlotte Adigéry",
+          "variants": [
+            "Charlotte Adigéry"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "amaria": {
       "artist": "Amaria",
@@ -137922,13 +138356,44 @@
       "variants": [
         "Xuefei Yang"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Xuefei_Yang",
+          "quote": "is a Chinese classical guitarist"
+        },
+        "researched": "Xuefei Yang, classical guitarist (Summertime EP); Wikipedia page checked.",
+        "note": "Chinese classical guitarist born in Beijing per Wikipedia.",
+        "checked_at": "2026-12-13T21:38:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Xuefei Yang",
+          "variants": [
+            "Xuefei Yang"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "ya tseen": {
       "artist": "Ya Tseen",
@@ -138764,13 +139229,44 @@
       "variants": [
         "Fazerdaze"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Fazerdaze",
+          "quote": "New Zealand people of Indonesian descent"
+        },
+        "researched": "Fazerdaze (Amelia Murray), New Zealand indie artist (Break! EP); Wikipedia page matched.",
+        "note": "Category text on her own page: Indonesian and English descent.",
+        "checked_at": "2026-12-13T21:38:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Fazerdaze",
+          "variants": [
+            "Fazerdaze"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "fela kuti": {
       "artist": "Fela Kuti",
@@ -139615,13 +140111,44 @@
       "variants": [
         "Ruel"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Ruel_(singer)",
+          "quote": "Australian people of Dutch descent"
+        },
+        "researched": "Ruel (singer, Australian, Bright Lights Red Eyes EP); Wikipedia page (singer) matched by pop catalogue.",
+        "note": "Category text on his own page: Dutch descent, not African.",
+        "checked_at": "2026-12-13T21:38:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ruel",
+          "variants": [
+            "Ruel"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "iyamah": {
       "artist": "IYAMAH",
@@ -142390,13 +142917,44 @@
       "variants": [
         "Jack DeJohnette"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jack_DeJohnette",
+          "quote": "Although of predominantly African-American heritage"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jack DeJohnette, Chicago jazz drummer (Sorcery, 1974)",
+        "note": "Wikipedia: predominantly African-American heritage; some Native American ancestry also noted. No self-claim found.",
+        "checked_at": "2026-12-13T21:38:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jack DeJohnette",
+          "variants": [
+            "Jack DeJohnette"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "bosco": {
       "artist": "BOSCO",
@@ -142949,13 +143507,44 @@
       "variants": [
         "Melanie Fiona"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Melanie_Fiona",
+          "quote": "Her parents are of Afro-Guyanese"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Melanie Fiona Hallim, Canadian R&B singer (Say Yes EP); albums match.",
+        "note": "Wikipedia: parents are Afro-Guyanese, Indo-Guyanese and Portuguese; African heritage documented, no white-descent source.",
+        "checked_at": "2026-12-13T21:38:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:55Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Melanie Fiona",
+          "variants": [
+            "Melanie Fiona"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "melanie fiona and larussell": {
       "artist": "Melanie Fiona & LaRussell",
@@ -181841,13 +182430,44 @@
       "variants": [
         "Crush"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Crush_(singer)",
+          "quote": "is a South Korean singer"
+        },
+        "researched": "Crush (Shin Hyo-seob), South Korean singer b. 1992 (with HER EP); Wikipedia singer page matched.",
+        "note": "Born in Seoul, South Korea; South Korean singer per Wikipedia.",
+        "checked_at": "2026-12-13T21:38:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Crush",
+          "variants": [
+            "Crush"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "varnish la piscine": {
       "artist": "Varnish La Piscine",
@@ -199799,13 +200419,44 @@
       "variants": [
         "Fridayy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Fridayy",
+          "quote": "Leblanc is of Haitian descent."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Fridayy (Leblanc), R&B singer (Everybody Got Somebody EP); Wikipedia page matched.",
+        "note": "Haitian descent per Wikipedia; Haiti predominantly Black; no white source.",
+        "checked_at": "2026-12-13T21:38:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Fridayy",
+          "variants": [
+            "Fridayy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "fridayy and mariah the scientist": {
       "artist": "Fridayy & Mariah the Scientist",
@@ -200579,13 +201230,44 @@
       "variants": [
         "42 Dugg"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/42_Dugg",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "42 Dugg, Detroit rapper (Gangsta Art 2, Part 3); Wikipedia page checked.",
+        "note": "Category text on his own page; no body quote found.",
+        "checked_at": "2026-12-13T21:38:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "42 Dugg",
+          "variants": [
+            "42 Dugg"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:55Z"
+        }
+      ]
     },
     "42 dugg and rylo rodriguez": {
       "artist": "42 Dugg & Rylo Rodriguez",
