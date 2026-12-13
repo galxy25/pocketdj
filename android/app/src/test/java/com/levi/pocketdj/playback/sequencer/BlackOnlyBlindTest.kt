@@ -67,14 +67,14 @@ class BlackOnlyBlindTest {
         h.seq.play(rows("c", "a", "d")); h.settle()
         assertTrue(h.seq.state.value.isHeldForResume)
         h.seq.skipNext(); h.settle()
-        assertEquals("the cursor moved, the blind row did not start", 1, h.seq.state.value.index)
+        assertEquals("blind: the advance is refused, the cursor stays", 0, h.seq.state.value.index)
         assertEquals(emptyList<String>(), h.port.loadedIds)
         assertTrue(h.seq.state.value.isHeldForResume)
         assertEquals(BLACK_ONLY_NOT_LOADED_NOTICE, h.seq.state.value.playbackNotice)
         assertTrue(h.seq.startCurrent()); h.settle()
         assertEquals(emptyList<String>(), h.port.loadedIds)
         assertTrue(h.seq.state.value.isHeldForResume)
-        // credits load: the reapply stamps the verdict; the held black row plays on the next resume
+        // credits load: the reapply stamps the verdict; the held non-black row is skipped on the next resume
         loaded = true
         h.seq.reapplyBlackOnlyUpcoming(); h.settle()
         h.seq.resumeFromHold(); h.settle()
