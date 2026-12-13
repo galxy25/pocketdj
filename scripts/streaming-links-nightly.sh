@@ -47,7 +47,10 @@ CF_PROD="$PDJ_CF_PROD"
 # recommendation-engine feature file DERIVED from them (stage 4) — the rec Lambda scores
 # against the CDN copy, so every index change must carry the derived file with it or the
 # engine drifts against a stale snapshot.
-PUBLISH_INDEXES=("public/current-index.json" "public/apple-music-index.json" "public/digital-index.json" "public/rec-features.json")
+# black-artist-credits.json: the "Black artists only" switch's list of exact Black artist credits, built
+# from the PocketDJ descent master after the folds (stage 1b). Published with current-index (PROD).
+PUBLISH_INDEXES=("public/current-index.json" "public/apple-music-index.json" "public/digital-index.json" "public/rec-features.json" "public/black-artist-credits.json")
+DESCENT_MASTER="${ARTIST_DESCENT_MASTER:-$HOME/.pocketdj/descent/pocketdj/data/artist-descent.json}"
 
 DRY_RUN=0
 [ "${1:-}" = "--dry-run" ] && DRY_RUN=1
@@ -72,7 +75,7 @@ norm_hash() {
 # scripts/lambda/rec-engine/deploy.sh).
 index_env() {
   case "$(basename "$1")" in
-    current-index.json|apple-music-index.json|rec-features.json) echo prod ;;
+    current-index.json|apple-music-index.json|rec-features.json|black-artist-credits.json) echo prod ;;
     digital-index.json) echo dev ;;
     *) echo "" ;;
   esac
@@ -149,6 +152,18 @@ mkdir -p "$(dirname "$CACHE")"
 # ---- stage 1: Apple Music links (free, id-derived) --------------------------------
 log "stage 1: fold Apple Music links (appleMusicId → appleMusicUrl)"
 run "$NODE" "$REPO/scripts/fold-apple-music-links.mjs" --apply 2>&1 | tee -a "$LOG"
+
+# ---- stage 1b: Black-artist credits (the "Black artists only" switch's data) --------
+# Rebuilt from the descent master (PocketDJ is the source of truth). Soft-fail and skip when this
+# clone has no master: the nightly must never fail over it, and an absent master must never publish an
+# empty list (the builder refuses that too).
+if [ -f "$DESCENT_MASTER" ]; then
+  log "stage 1b: build public/black-artist-credits.json from $DESCENT_MASTER"
+  run python3 "$REPO/scripts/build_black_artist_credits.py" --apply --master "$DESCENT_MASTER" 2>&1 | tee -a "$LOG" \
+    || log "⚠ black-artist credits build failed — keeping the committed copy"
+else
+  log "stage 1b: skipped black-artist credits (no descent master at $DESCENT_MASTER)"
+fi
 
 # ---- stage 2: browser-resolve a batch of Spotify + YouTube links ------------------
 # Resumable: the persistent cache means each night continues the crawl. One --index per call.

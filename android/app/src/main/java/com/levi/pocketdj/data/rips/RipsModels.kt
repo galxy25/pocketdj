@@ -187,6 +187,10 @@ data class BatchRipResult(
 @Serializable
 data class CancelItem(val songId: String, val status: String)
 
+/** `POST /descent-research` answer: how many artist names were queued for research, and how many were already settled. */
+@Serializable
+data class DescentResearchResult(val queued: Int = 0, val skipped: Int = 0)
+
 @Serializable
 internal data class BatchRipResponse(
     val results: List<BatchRipItem> = emptyList(),

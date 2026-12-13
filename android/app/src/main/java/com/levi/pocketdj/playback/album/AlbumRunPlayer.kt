@@ -48,7 +48,10 @@ class AlbumRunPlayer(
     override fun onNaturalEnd(attempt: AdvanceAttempt): Boolean {
         if (!usable()) return false
         val next = attempt.next ?: return false
-        if (next.cleanOnlySkip) return false
+        if (next.skipped) return false
+        // The next row fails the black verdict (a collection flag flipped mid-run): decline the glide, so the normal skip
+        // path plays past it. Never a pause here - the decline is a plain "not mine".
+        if (!seq.nextRowMayStart()) return false
         val st = port.albumFileState() ?: return false
         val fromBase = SongVariant.baseId(attempt.from.id)
         // The loaded run item must be the row that just ended (a stale boundary of another item never glides).
@@ -94,7 +97,7 @@ class AlbumRunPlayer(
             val cause = seq.lastTransitionCause
             if (cause != TransitionCause.USER && cause != TransitionCause.REMOTE) return false
         }
-        if (attempt.item.cleanOnlySkip || !usable()) return false
+        if (attempt.item.skipped || !usable()) return false
         val st = port.albumFileState() ?: return false
         val tl = timelines.timeline(attempt.item.id) ?: return false
         val loadedTl = timelines.timeline(st.mediaId) ?: return false

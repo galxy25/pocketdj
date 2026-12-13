@@ -17,10 +17,31 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { AWS_ENV } from './lib/aws-env.mjs';
 import { lengthGuardConfig, resolveExpectedLength, guardCaptureFile, describeVerdict } from './lib/rip-length-guard.mjs';
+import { runOnCaptureHost, probeMusicHere, APPLEEVENT_RE, KNOWN_REMOTE_REASONS, validateRemoteResult, CAPTURE_JOB_MARK } from './lib/capture-host.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const a = {};
-for (let i = 2; i < process.argv.length; i++) { const k = process.argv[i]; if (k.startsWith('--')) a[k.slice(2)] = process.argv[++i]; }
+// Boolean flags take no value (otherwise `--no-hls --cleanup` would swallow the next flag).
+const BOOL_FLAGS = new Set(['no-hls', 'cleanup', 'probe-music']);
+for (let i = 2; i < process.argv.length; i++) {
+  const k = process.argv[i];
+  if (!k.startsWith('--')) continue;
+  if (BOOL_FLAGS.has(k.slice(2))) a[k.slice(2)] = true; else a[k.slice(2)] = process.argv[++i];
+}
+if (a['probe-music']) {
+  // `rip-one --probe-music` (run over ssh by the rip server): is Music answering, no modal dialog up?
+  probeMusicHere().then((r) => { console.log('PROBE ' + JSON.stringify(r)); process.exit(0); });
+}
+// REMOTE CAPTURE HOST (the Air). The iMac passes the host config; this run is a PROXY: the whole
+// capture → transcode → upload happens on the host (see lib/capture-host.mjs), and the host's
+// RESULT is folded here exactly like a local one. The host never sees a manifest path.
+const CAPTURE_HOST = a['capture-host'] ? JSON.parse(a['capture-host']) : null;
+// The owning job's id. Passed to the rip skill too, so a host-side stop can pkill exactly this capture.
+const CAPTURE_JOB = a['capture-job'] ? String(a['capture-job']) : null;
+// Test seam: a fake rip skill (the real one drives Music and Audio Hijack).
+const SKILL = process.env.RIP_ONE_SKILL || join(REPO, '.claude/skills/rip/rip.mjs');
+const NO_HLS = !!a['no-hls'];          // remote runs: no live HLS (the iMac cannot reach the Air's segments)
+const CLEANUP = !!a.cleanup;           // remote runs: delete scratch once the upload is done (or failed)
 const SONG = a['song-id'], ARTIST = a.artist || '', TITLE = a.title || '', ALBUM = a.album || '';
 const LENGTH_MS = parseInt(a['length-ms'] || '0', 10) || null;
 // Where LENGTH_MS came from (the rip server passes it): 'catalog' | 'adhoc'. And the catalog
@@ -40,7 +61,14 @@ const STATUS = a.status;
 const TMP = (a.tmp || join(homedir(), '.pocketdj', 'rips')).replace(/^~/, homedir());
 const AH_REC_DIR = (a['ah-recordings-dir'] || join(homedir(), 'Music', 'Audio Hijack')).replace(/^~/, homedir());
 const PREROLL = parseInt(process.env.RIP_STREAM_PREROLL_BYTES || '65536', 10); // bytes before live play (the rip server tails this file)
-if (!SONG) { console.error('--song-id required'); process.exit(2); }
+if (!SONG && !a['probe-music']) { console.error('--song-id required'); process.exit(2); }
+// Scratch this run creates under TMP (removed on the remote host after the upload).
+function cleanupScratch() {
+  if (!CLEANUP || !SONG) return;
+  for (const p of [join(TMP, `${SONG}.index.json`), join(TMP, `${SONG}.csv`), join(TMP, `${SONG}.mp3`), join(TMP, `out-${SONG}`), join(TMP, 'live', SONG)]) {
+    try { rmSync(p, { recursive: true, force: true }); } catch { /* best effort */ }
+  }
+}
 // Optional per-knob timing overrides passed through to the rip skill (tests only).
 const RIP_TEST_TIMINGS = [
   ['RIP_TEST_SETTLE_MS', '--settle-ms'], ['RIP_TEST_TAIL_MS', '--tail-ms'],
@@ -59,9 +87,37 @@ function status(phase, extra = {}) {
 // reason: 'no-match' (track absent from the library → no audio captured) vs 'system'
 // (rip skill / ffmpeg / aws failed). The rip server falls back to analog for BOTH on a
 // preferCloud analog job, but logs a WARN for 'system' so a broken capture rig is visible.
-const fail = (msg, reason) => { status('error', { error: msg, ...(reason ? { reason } : {}) }); console.log('RESULT ' + JSON.stringify({ ok: false, error: msg, ...(reason ? { reason } : {}) })); process.exit(1); };
+const fail = (msg, reason) => { cleanupScratch(); status('error', { error: msg, ...(reason ? { reason } : {}) }); console.log('RESULT ' + JSON.stringify({ ok: false, error: msg, ...(reason ? { reason } : {}) })); process.exit(1); };
+
+// Remote proxy: one ssh run does the whole capture + upload on the host; we fold its RESULT.
+async function remoteMain() {
+  status('ripping', { realtime: true, ripStartedAt: Date.now(), totalMs: LENGTH_MS, message: `recording on ${CAPTURE_HOST.name}` });
+  const workerArgs = ['--song-id', SONG, '--artist', ARTIST, '--title', TITLE, '--album', ALBUM,
+    '--length-ms', String(LENGTH_MS || 0), '--length-source', LENGTH_SOURCE, '--source-type', SOURCE_TYPE,
+    ...(EXPL ? ['--explicitness', EXPL] : []),
+    ...(CAPTURE_JOB ? [CAPTURE_JOB_MARK, CAPTURE_JOB] : [])];
+  console.error(`  capture ${SONG} on host ${CAPTURE_HOST.name}`);
+  const r = await runOnCaptureHost({ host: CAPTURE_HOST, workerArgs, bucket: BUCKET, region: REGION });
+  if (r.stderr) process.stderr.write(r.stderr);
+  if (!r.ok) {
+    // Only a reason the HOST reported (a parsed RESULT) goes through the whitelist. A reason this side
+    // derived (host-unreachable: no RESULT came back) is kept as is, so the server can pause the host.
+    const reason = r.fromRemote
+      ? (KNOWN_REMOTE_REASONS.has(r.reason) ? r.reason : 'system')
+      : (r.reason || 'system');
+    fail(r.error || `remote capture on ${CAPTURE_HOST.name} failed`, reason);
+  }
+  // TRUST BOUNDARY: the host's RESULT is folded only through a whitelist, and only when it names this
+  // job's song. Phase and songId come from this process, never from the RESULT.
+  const v = validateRemoteResult(r.result, SONG);
+  if (!v.ok) fail(`host ${CAPTURE_HOST.name} returned an invalid result: ${v.why}`, 'host-protocol-error');
+  cleanupScratch();
+  status('uploaded', { message: 'done', ...v.fields });
+  console.log('RESULT ' + JSON.stringify({ ok: true, ...v.fields }));
+}
 
 async function main() {
+  if (CAPTURE_HOST) return remoteMain();
   status('searching', { message: 'locating track in Apple Music' });
   // minimal index + 1-row setlist so the rip skill resolves songId → artist/title
   const idxFile = join(TMP, `${SONG}.index.json`);
@@ -87,6 +143,7 @@ async function main() {
   // segments. We flip to `streaming` once the first segment lands.
   const before = new Set(existsSync(AH_REC_DIR) ? readdirSync(AH_REC_DIR) : []);
   const hlsDir = join(TMP, 'live', SONG);
+  // (NO_HLS: remote runs skip the live playlist; the Air's segments are not reachable from the iMac.)
   try { rmSync(hlsDir, { recursive: true, force: true }); } catch { /* ignore */ }
   mkdirSync(hlsDir, { recursive: true });
   let streamFile = null;
@@ -94,6 +151,7 @@ async function main() {
   let tailP = null;
   let ff = null;
   const startHls = (file) => {
+    if (NO_HLS) return;
     tailP = spawn('tail', ['-c', '+1', '-f', file]);
     ff = spawn('ffmpeg', [
       '-hide_banner', '-loglevel', 'error', '-i', 'pipe:0',
@@ -133,7 +191,7 @@ async function main() {
   let ripErr = '';
   await new Promise((res) => {
     const p = spawn('node', [
-      join(REPO, '.claude/skills/rip/rip.mjs'),
+      SKILL,
       '--setlist', csvFile, '--index', idxFile, '--library-xml', LIBRARY_XML,
       '--out-base', outBase, '--limit', '1', '--ah-recordings-dir', AH_REC_DIR,
       // single-track digital capture: if the song isn't in the frozen library export yet
@@ -142,6 +200,7 @@ async function main() {
       // constrained capture must never live-search-play an unverifiable edition.)
       '--search-fallback',
       ...(EXPL ? ['--require-explicitness', EXPL] : []),
+      ...(CAPTURE_JOB ? [CAPTURE_JOB_MARK, CAPTURE_JOB] : []),
       // Test seam (mirrors the rip server's RIP_TEST_* overrides): shrink the capture timings
       // so an e2e can drive the wedge/heal path in seconds against a fake rig. Unset in
       // production, where the skill's own safe defaults apply.
@@ -175,6 +234,7 @@ async function main() {
     }
   } catch { /* no manifest (skill crashed before writing one) — handled below */ }
   if (!ripped) {
+    cleanupScratch();
     // Edition-required capture with nothing produced ⇒ the required edition isn't
     // (verifiably) in the library — a TERMINAL, expected outcome for a variant rip
     // (deliberately no automatic library-adds; see the rip-server variant docs).
@@ -193,6 +253,9 @@ async function main() {
     // 'no-match' and keeps its retries.
     if (ripTrack?.status === 'wrong-track') fail(ripTrack.err || 'Music played a different track', 'wrong-track');
     if (ripTrack?.status === 'play-failed' && /no playable asset/.test(ripTrack.err || '')) fail(ripTrack.err, 'unplayable-row');
+    // A dead Music/AppleEvent layer on this machine is a HOST failure (the server pauses the host and
+    // requeues the song elsewhere), not a missing track. Shared regex: lib/capture-host.mjs APPLEEVENT_RE.
+    if (ripTrack?.status === 'play-failed' && APPLEEVENT_RE.test(ripTrack.err || '')) fail(ripTrack.err, 'host-applescript-timeout');
     // Skill died before it could judge anything (crash/spawn failure) → a rig problem.
     if (ripExit !== 0 && !ripTrack) fail('rip skill failed: ' + (ripErr.slice(-300) || `exit ${ripExit}`), 'system');
     fail('no audio captured — is the track in the library and audio routed to system output?', 'no-match');
@@ -236,7 +299,8 @@ async function main() {
   } catch (e) { fail('s3 upload failed: ' + e.message, 'system'); }
   const bytes = statSync(mp3).size;
 
+  cleanupScratch(); // remote: the upload is the last step that needs local scratch
   status('uploaded', { message: 'done', key, bytes, ...lengthInfo });
   console.log('RESULT ' + JSON.stringify({ ok: true, key, bytes, durationMs: lengthInfo.measuredMs ?? LENGTH_MS, ...lengthInfo }));
 }
-main().catch((e) => fail(e.message, 'system'));
+if (!a['probe-music']) main().catch((e) => fail(e.message, 'system'));

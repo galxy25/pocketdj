@@ -42,6 +42,8 @@ class NextRowPreloader(var enabled: Boolean = true) {
         shuffle: Boolean,
         playsRemaining: Int,
         active: Boolean,
+        /** The row may be pre-added (black-only verdict / blindness): false skips it, like a clean-only skip row. */
+        mayPreload: (QueueItem) -> Boolean = { true },
     ): Target? {
         if (!enabled || !active) return null
         val cur = queue.getOrNull(index) ?: return null
@@ -57,7 +59,7 @@ class NextRowPreloader(var enabled: Boolean = true) {
             }
             if (n == index) return null
             val c = queue[n]
-            if (!c.cleanOnlySkip) { next = c; break }
+            if (!c.skipped && mayPreload(c)) { next = c; break }
         }
         if (next == null) return null
         if (next.uid == cur.uid || next.id == cur.id) return null // replay path: seek to start, no duplicate item

@@ -44,6 +44,8 @@ data class SessionRow(
     val resolveId: String? = null,
     /** Android-only (Q94): clean-only explicit row with no clean cut; iOS ignores it. */
     val cleanOnlySkip: Boolean? = null,
+    /** Android-only: black-artists-only row with a non-black (or unknown / not loaded) artist. Absent = false. */
+    val blackOnlySkip: Boolean? = null,
     /** iOS Pocket Wheel run provenance (`Row.plan`); carried, not yet applied (P2-POC). */
     val plan: SessionPlanTag? = null,
     /** iOS: the Apple Music store id on REMOTE rows only; never written by the session. */
@@ -83,6 +85,8 @@ data class SessionSnapshot(
     val shuffleEnabled: Boolean? = null,
     /** iOS Smart Shuffle: the three-state live mode ("off" / "shuffle" / "smart"); absent = the legacy [shuffleEnabled]. */
     val shuffleMode: String? = null,
+    /** Black-artists-only session switch; written only when ON (absent = off, no schema bump). */
+    val blackOnlySession: Boolean? = null,
     val stemLock: SessionStemLock? = null,
     /** Epoch ms of the last write (informational). */
     val updatedAt: Double = 0.0,
@@ -112,6 +116,7 @@ data class SessionSnapshot(
             // never touches it) keeps the iOS id convention; any other row is re-decided below.
             resolveId = it.resolveId ?: if (it.variant != null && (locked || redecide == null)) variantStorageId(it.songId, it.variant) else it.songId,
             cleanOnlySkip = it.cleanOnlySkip ?: false,
+            blackOnlySkip = it.blackOnlySkip ?: false,
             plan = it.plan?.let { p -> PlanTag(p.runId, p.slot, p.collectionId, p.score, p.pinned) },
             // iOS parity: the next-up pick is only ever the row right after the current one (the legacy djPlaced maps the same way).
             djUserNext = i == index + 1 && (it.djUserNext ?: it.djPlaced ?: false),
@@ -157,6 +162,7 @@ data class SessionSnapshot(
             editionLocked = if (q.editionLocked) true else null,
             resolveId = q.resolveId,
             cleanOnlySkip = if (q.cleanOnlySkip) true else null,
+            blackOnlySkip = if (q.blackOnlySkip) true else null,
             plan = q.plan?.let { SessionPlanTag(it.runId, it.slot, it.collectionId, it.score, it.pinned) },
             djUserNext = if (q.djUserNext) true else null,
             smartRec = if (q.smartRec) true else null,

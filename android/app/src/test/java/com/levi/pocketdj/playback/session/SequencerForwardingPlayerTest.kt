@@ -334,4 +334,20 @@ class SequencerForwardingPlayerTest {
         p.pause(); p.seekTo(1L)
         assertTrue(ctl.userKinds.isEmpty())
     }
+
+    @Test fun heldRunPlayResumesThroughTheSession_idleOrNot_neverSoundsTheEngineBehindIt() {
+        ctl.isRunning = true
+        ctl.isHeldForResume = true
+        // engine not idle (loaded, paused): the old path sounded it directly through super.play()
+        ps.state = Player.STATE_READY
+        p.play()
+        assertEquals(listOf("resumeHeld"), ctl.calls)
+        assertTrue("the engine is not played behind the held run", ps.calls.none { it == "play" })
+        // and the idle state routes the same way
+        ctl.calls.clear(); ps.calls.clear()
+        ps.state = Player.STATE_IDLE
+        p.play()
+        assertEquals(listOf("resumeHeld"), ctl.calls)
+        assertTrue(ps.calls.none { it == "play" })
+    }
 }

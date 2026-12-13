@@ -39,6 +39,8 @@ import com.levi.pocketdj.playback.sequencer.AlbumFileState
 import com.levi.pocketdj.playback.sequencer.AppleMusicRowResolver
 import com.levi.pocketdj.playback.sequencer.AppleMusicSource
 import com.levi.pocketdj.playback.session.AppleMusicPlayerAdapter
+import com.levi.pocketdj.playback.session.AmPlayRoute
+import com.levi.pocketdj.playback.session.amPlayRoute
 import com.levi.pocketdj.playback.sequencer.CloudRowResolver
 import com.levi.pocketdj.playback.sequencer.RipOnDemandSource
 import com.levi.pocketdj.playback.session.RipOnDemandBridge
@@ -139,6 +141,15 @@ class PlaybackController(
     /** Watches a rip past the 20 s interactive wait and fires onRipReady. Null in tests. */
     private val ripTracker: RipJobTracker? = null,
 ) {
+    /** Black-artists-only credits for the gates outside the sequencer (set by AppGraph; null in tests). */
+    var blackCredits: com.levi.pocketdj.data.edition.BlackArtistCreditsStore? = null
+
+    /** The verdict for a single / album / stream while the session switch is on; fail-closed without the store. */
+    private suspend fun blackCreditsNow(): com.levi.pocketdj.data.edition.BlackArtistCredits =
+        blackCredits?.ensureLoaded() ?: com.levi.pocketdj.data.edition.BlackArtistCredits.NOT_LOADED
+
+    private fun blackCreditsSnapshot(): com.levi.pocketdj.data.edition.BlackArtistCredits =
+        blackCredits?.state?.value ?: com.levi.pocketdj.data.edition.BlackArtistCredits.NOT_LOADED
     /**
      * Cover fallback for albums with no bundled art (AM-Local): the resolved
      * AlbumArtworkStore URL (memoized; asks for it when missing). Default: none.
@@ -676,10 +687,15 @@ class PlaybackController(
     ): PlayOutcome {
         // Studio mic capture owns the audio path: nothing may start sounding into the take.
         if (!com.levi.pocketdj.studio.engine.AudioFocusPolicy.gateStartRaw("nowplaying")) return PlayOutcome.Failed("Recording in progress")
-        val gen = playGeneration.incrementAndGet()
-        lastStartHonored = false
         val merged = catalog.state.value.catalog
         val song = merged?.songsById?.get(songId)
+        // Black-artists-only session switch: a non-black single is refused with the notice (fail-closed on unknown).
+        if (sequencer.blackOnlySession) {
+            val verdict = com.levi.pocketdj.data.edition.BlackOnlyGate.single(true, song, blackCreditsNow())
+            if (verdict is com.levi.pocketdj.data.edition.BlackOnlyGate.Verdict.Refuse) return PlayOutcome.Failed(verdict.notice)
+        }
+        val gen = playGeneration.incrementAndGet()
+        lastStartHonored = false
         val ripConfigured = settings.current().hasRipServer
         // A manual ▶ of a song IN the running queue repositions the cursor (it must not queue the
         // album behind it, which would orphan the set) - see setQueueAndPlay's adoption.
@@ -832,6 +848,14 @@ class PlaybackController(
 
     /** Play an arbitrary stream (jukebox Tune-In) without disturbing a held queue. */
     suspend fun playUrl(title: String, artist: String?, url: String, seekMs: Long = 0) {
+        // Black-artists-only session: a stream plays only for an exact eligible-black artist (no artist = refused).
+        if (sequencer.blackOnlySession) {
+            val verdict = com.levi.pocketdj.data.edition.BlackOnlyGate.stream(true, artist, blackCreditsNow())
+            if (verdict is com.levi.pocketdj.data.edition.BlackOnlyGate.Verdict.Refuse) {
+                withContext(Dispatchers.Main) { sequencer.postNotice(verdict.notice) }
+                return
+            }
+        }
         withContext(Dispatchers.Main) { sequencer.playUrl(title, artist, url, seekMs) }
     }
 
@@ -862,6 +886,11 @@ class PlaybackController(
         if (RemoteControllerGate.shared.forward(RemoteRedirect.Play)) return
         if (!com.levi.pocketdj.studio.engine.AudioFocusPolicy.gateStartRaw("nowplaying.resume")) return
         if (activeBackend == ActiveBackend.APPLE_MUSIC) {
+            // A HELD run (restore / blind hold) resumes through the sequencer; the SDK's paused row never sounds behind it.
+            if (amPlayRoute(sequencer.isHeldForResume) == AmPlayRoute.RESUME_HELD) {
+                withContext(Dispatchers.Main) { sequencer.resumeFromHold() }
+                return
+            }
             withContext(Dispatchers.Main) { amController?.play() ?: run { amMonitor.noteIntentionalPause(false) } }
             if (amController == null) appleMusicBackend?.resume()
         } else {
@@ -975,6 +1004,8 @@ class PlaybackController(
             canSkip = { sequencer.isRunning },
             // A session stop is the full set stop (abandon the run + disarm), not a bare engine stop.
             onStop = { scope.launch { stop() } },
+            isHeld = { sequencer.isHeldForResume },
+            resumeHeld = { sequencer.resumeFromHold() },
         ).also { amAdapter = it }
     }
 
@@ -1266,10 +1297,21 @@ class PlaybackController(
             ?: return PlayOutcome.Failed("Catalog not loaded yet")
         val ripConfigured = settings.current().hasRipServer
 
+        // Black-artists-only: a non-black START song is refused outright, never silently replaced by the first black track.
+        if (sequencer.blackOnlySession && startSongId != null) {
+            val verdict = com.levi.pocketdj.data.edition.BlackOnlyGate.single(true, merged.songsById[startSongId], blackCreditsNow())
+            if (verdict is com.levi.pocketdj.data.edition.BlackOnlyGate.Verdict.Refuse) return PlayOutcome.Failed(verdict.notice)
+        }
+
         // Manifest hits only — metadata-only tracks are skipped in queues.
-        val playable = merged.tracks(album).mapNotNull { song ->
+        val playableAll = merged.tracks(album).mapNotNull { song ->
             val action = PlayResolver.resolveBurnedFirst(song.id, rips.entry(song.id), false, burnedFile(song.id), { id, _ -> rips.effectiveStartMs(id) }, { id, st, len -> rips.analogEndMs(id, st, len) })
             (action as? PlayAction.Stream)?.let { song to it }
+        }
+        // Black-artists-only session: the album queue keeps only black rows (the session flag is read once here).
+        val playable = if (!sequencer.blackOnlySession) playableAll else {
+            com.levi.pocketdj.data.edition.BlackOnlyGate.filterAlbum(true, playableAll, { it.first }, blackCreditsNow())
+                .also { if (it.isEmpty() && playableAll.isNotEmpty()) return PlayOutcome.Failed(com.levi.pocketdj.playback.sequencer.BLACK_ONLY_SKIP_NOTICE) }
         }
         if (playable.isEmpty()) {
             // Fall back to the single-song ladder (may trigger a rip).

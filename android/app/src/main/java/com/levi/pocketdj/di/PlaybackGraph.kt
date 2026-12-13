@@ -204,15 +204,51 @@ class PlaybackGraph(private val app: AppGraph) : FeatureModule {
             val origin = app.collections.originCollection(id)?.second
             origin != null && (app.collections.pocket(origin)?.cleanOnly ?: app.collections.playlist(origin)?.cleanOnly) == true
         }
+        // Black-artists-only: the origin collection's flag (the session flag is added by the sequencer itself).
+        seq.blackOnlyProvider = { id ->
+            val origin = app.collections.originCollection(id)?.second
+            origin != null && (app.collections.pocket(origin)?.blackOnly ?: app.collections.playlist(origin)?.blackOnly) == true
+        }
         seq.editionDecider = com.levi.pocketdj.data.edition.PolicyEditionDecider(
             preferExplicit = { preferExplicitMirror },
             song = { id -> app.catalogRepository.state.value.catalog?.songsById?.get(id) },
             isStored = { id -> app.servicesGraph.burnStore.isReadyInLedger(id) }, // ledger-only: runs on Main per row
             // Collections load synchronously in their store init; the catalog and the edition setting arrive async.
             ready = { app.catalogRepository.state.value.catalog != null && preferExplicitLoaded },
+            blackCredits = { app.blackArtistCredits.state.value },
         )
+        // Black-artists-only: cache first at launch, then the network; the switch persists across restarts (prefs).
+        seq.blackOnlyListLoaded = { app.blackArtistCredits.state.value.loaded }
+        val blackPrefs = app.appContext.getSharedPreferences(BLACK_ONLY_PREFS, android.content.Context.MODE_PRIVATE)
+        seq.onBlackOnlySessionChanged = { on -> blackPrefs.edit().putBoolean(BLACK_ONLY_SESSION_KEY, on).apply() }
+        // A collection's black-only flag flipped (pocket / playlist): the running set re-applies its verdicts and window.
+        // Posted to Main: a flag can change from an import on a background thread; the sequencer is Main-only.
+        app.collections.onBlackOnlyFlagsChanged = { app.appScope.launch(kotlinx.coroutines.Dispatchers.Main) { seq.blackOnlyChanged() } }
+        seq.setBlackOnlySession(blackPrefs.getBoolean(BLACK_ONLY_SESSION_KEY, false))
+        // Launch: the disk copy at once, then the network with the long cap. Nothing waits on this job.
+        app.appScope.launch {
+            app.blackArtistCredits.loadCached()
+            runCatching { app.blackArtistCredits.refresh() }
+        }
+        // The credit list arriving re-decides the upcoming rows (a row dropped while unknown can come back).
+        app.appScope.launch {
+            app.blackArtistCredits.state.collect { c ->
+                if (c.loaded) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { seq.reapplyBlackOnlyUpcoming() }
+            }
+        }
+        // The decider turning ready (catalog loaded / edition setting read) re-applies the black verdict to the upcoming
+        // rows: a cold restore installed them unstamped, and nothing else would stamp them.
+        app.appScope.launch {
+            app.catalogRepository.state.collect { st ->
+                if (st.catalog != null) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { seq.reapplyBlackOnlyUpcoming() }
+            }
+        }
         app.appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            com.levi.pocketdj.data.edition.EditionSettings.flow(app.settings).collect { preferExplicitMirror = it; preferExplicitLoaded = true }
+            com.levi.pocketdj.data.edition.EditionSettings.flow(app.settings).collect {
+                val becameReady = !preferExplicitLoaded
+                preferExplicitMirror = it; preferExplicitLoaded = true
+                if (becameReady) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { seq.reapplyBlackOnlyUpcoming() }
+            }
         }
         seq.outcomes = outcomes
         // Smart Shuffle: the three-state live shuffle (the reserved Now Playing set carries `smart` from the Play menu).
@@ -273,3 +309,7 @@ class PlaybackGraph(private val app: AppGraph) : FeatureModule {
         }
     }
 }
+
+/** Prefs file + key for the Black-artists-only session switch (persists an idle toggle across restarts). */
+internal const val BLACK_ONLY_PREFS = "pocketdj-black-only"
+internal const val BLACK_ONLY_SESSION_KEY = "session"

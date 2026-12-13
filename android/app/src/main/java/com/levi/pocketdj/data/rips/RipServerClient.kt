@@ -318,6 +318,20 @@ class RipServerClient(
     }
 
     /**
+     * `POST /descent-research` (docs/design/black-artists-only.md): queue artist names the Black-artist research has not
+     * settled. Names are trimmed, deduped and capped at [DESCENT_RESEARCH_CAP] client-side; the server dedupes again.
+     */
+    suspend fun descentResearch(artists: List<String>): DescentResearchResult {
+        val names = artists.map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(DESCENT_RESEARCH_CAP)
+        val config = requireConfig()
+        val body = buildJsonObject {
+            put("artists", kotlinx.serialization.json.JsonArray(names.map(::JsonPrimitive)))
+        }.toString().toRequestBody("application/json".toMediaType())
+        val request = builder(config, url(config, "descent-research")).post(body).build()
+        return execute(request) { text -> json.decodeFromString<DescentResearchResult>(text) }
+    }
+
+    /**
      * `POST /stemify` — fire-and-forget stem request for ONE song (iOS `RipsStore.stemify`).
      * Returns the job view, or null when refused / unreachable / undecodable (never throws except
      * cancellation). Fenced ids never reach the network.
@@ -570,6 +584,9 @@ class RipServerClient(
         }
     }
 }
+
+/** Client-side cap on one `/descent-research` POST (the server enforces the same ceiling). */
+const val DESCENT_RESEARCH_CAP = 200
 
 /**
  * The POST /rip body (iOS RipsStore): `{"songId":…}` plus `"ripFromCloud":true` ONLY when the

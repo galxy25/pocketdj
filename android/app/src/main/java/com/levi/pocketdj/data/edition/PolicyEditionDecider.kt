@@ -14,12 +14,21 @@ class PolicyEditionDecider(
     private val song: (String) -> IndexSong?,
     private val isStored: (String) -> Boolean,
     private val ready: () -> Boolean = { true },
+    /** The credit list the black-artists-only rule reads (NOT_LOADED => every row is skipped under the switch). */
+    private val blackCredits: () -> BlackArtistCredits = { BlackArtistCredits.NOT_LOADED },
 ) : EditionDecider {
     override fun isActive(): Boolean = true
     override fun isReady(): Boolean = ready()
 
-    override fun decide(item: QueueItem, cleanOnly: Boolean): QueueItem {
+    override fun decide(item: QueueItem, cleanOnly: Boolean): QueueItem = decide(item, cleanOnly, blackOnly = false)
+
+    override fun blackSkip(item: QueueItem): QueueItem =
+        item.copy(blackOnlySkip = BlackOnly.isSkipped(song(SongVariant.baseId(item.id)), blackCredits()))
+
+    override fun decide(item: QueueItem, cleanOnly: Boolean, blackOnly: Boolean): QueueItem {
         val base = SongVariant.baseId(item.id)
+        // Black-artists-only drops first (independent of editions); a dropped row is never edition-stamped.
+        if (blackOnly) blackSkip(item).takeIf { it.blackOnlySkip }?.let { return it }
         // Q94: a clean-only run never plays an explicit row that has no clean cut. Stamp, never remove.
         if (cleanOnly && EditionPolicy.isSkipped(song(base))) return item.copy(cleanOnlySkip = true)
         val d = EditionPolicy.decide(song(base), cleanOnly, preferExplicit())

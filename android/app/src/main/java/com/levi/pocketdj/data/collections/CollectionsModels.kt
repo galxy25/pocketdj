@@ -143,6 +143,8 @@ data class Pocket(
     val amSyncDirection: String? = null,
     /** Clean-only; stored `true`/null (never false) so untouched bytes never change. */
     val cleanOnly: Boolean? = null,
+    /** Black-artists-only; stored `true`/null (never false). Optional, no schema bump. */
+    val blackOnly: Boolean? = null,
     /** Recommendations OFF marker; stored `false`/null (never true). */
     val recsEnabled: Boolean? = null,
     /**
@@ -265,6 +267,8 @@ data class Playlist(
     val sourceSyncedAt: Double? = null,
     val amSyncDirection: String? = null,
     val cleanOnly: Boolean? = null,
+    /** Black-artists-only; stored `true`/null. Optional, no schema bump. */
+    val blackOnly: Boolean? = null,
     val recsEnabled: Boolean? = null,
     /** Persisted when set; stripped on export/import; see [Pocket.amPlaylistId]. */
     val amPlaylistId: String? = null,

@@ -357,4 +357,26 @@ class AlbumGlideSequencerTest {
         r.seq.handleEnded("u_1"); r.settle()
         assertEquals(listOf("u_1", "u_2"), r.port.loads.map { it.item.id })
     }
+
+    @Test fun blackOnlyFlagFlippedMidRun_nextRowFails_glideDeclines_andTheSkipPlaysPastWithoutAStrandedPause() = runTest {
+        val r = rig(mapOf("gl_1" to 0L, "gl_2" to 180_000L, "gl_3" to 360_000L))
+        val credits = com.levi.pocketdj.data.edition.BlackArtistCredits(setOf("Jill Scott"), loaded = true)
+        val songs = mapOf(
+            "gl_1" to com.levi.pocketdj.data.catalog.IndexSong(id = "gl_1", artist = "Jill Scott", name = "gl_1"),
+            "gl_2" to com.levi.pocketdj.data.catalog.IndexSong(id = "gl_2", artist = "Nobody", name = "gl_2"),
+            "gl_3" to com.levi.pocketdj.data.catalog.IndexSong(id = "gl_3", artist = "Jill Scott", name = "gl_3"),
+        )
+        r.seq.editionDecider = com.levi.pocketdj.data.edition.PolicyEditionDecider({ null }, { songs[it] }, { false }, blackCredits = { credits })
+        var flag = false
+        r.seq.blackOnlyProvider = { flag }
+        r.seq.play(rows("gl_1" to 150_000, "gl_2" to 120_000, "gl_3" to 100_000)); r.settle()
+        // the collection flag flips WITHOUT a reapply (the bug): gl_2 is not yet flagged when the side ends
+        flag = true
+        r.port.fileMs = 180_200
+        r.seq.handleEnded("gl_1"); r.settle()
+        assertFalse("no stranded pause", r.port.calls.contains("pause"))
+        assertEquals("the failing row is passed, the next allowed row plays", "gl_3", r.seq.currentSongId)
+        assertFalse(r.seq.isHeldForResume)
+        assertTrue(r.port.loads.any { it.item.id == "gl_3" })
+    }
 }
