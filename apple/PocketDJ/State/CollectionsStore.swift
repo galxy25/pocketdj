@@ -182,6 +182,7 @@ final class CollectionsStore {
         if let data = try? Data(contentsOf: fileURL), let doc = try? CollectionsCodec.decode(data) {
             pockets = doc.pockets
             playlists = doc.playlists
+            noteBlackFlags()    // bulk load: one scan (silent at init, nothing wired yet)
             setlists = doc.setlists
             folders = doc.folders
             lastAddTarget = doc.lastAddTarget
@@ -2684,6 +2685,12 @@ final class CollectionsStore {
         return BlackOnly.filter(ids: ids, songsById: app.songsById, credits: blackCreditsSnapshot)
     }
 
+    /// Does this collection (playlist or pocket) carry the "Black artists only" flag? nil/unknown ⇒ false.
+    func isCollectionBlack(_ id: String?) -> Bool {
+        guard let id else { return false }
+        return playlist(id)?.blackOnly == true || pocket(id)?.blackOnly == true
+    }
+
     /// Recomputes the flagged-collection set; fires `onBlackOnlyChanged` when it differs from the last seen.
     private func noteBlackFlags() {
         let sig = (playlists.filter { $0.blackOnly == true }.map { "pl:" + $0.id }
@@ -2986,6 +2993,7 @@ final class CollectionsStore {
         // orphans, as before); upsert dedupes by setlist id so a re-import doesn't duplicate them.
         for sl in incSetlists where playlists.contains(where: { $0.id == sl.playlistId }) { upsertSetlist(sl) }
         dropDanglingRefs()
+        noteBlackFlags()     // an import/merge may carry or drop a "Black artists only" flag
         save()
         // Report the number PROCESSED (added or merged) — every incoming item is restored either way.
         return (incPockets.count, incPlaylists.count, incSetlists.count)
@@ -3155,11 +3163,17 @@ final class CollectionsStore {
 
     private func mutatePocket(_ id: String, _ body: (inout Pocket) -> Void) {
         guard let i = pockets.firstIndex(where: { $0.id == id }) else { return }
-        body(&pockets[i]); pockets[i].updatedAt = now; save()
+        let wasBlack = pockets[i].blackOnly == true
+        body(&pockets[i]); pockets[i].updatedAt = now
+        if (pockets[i].blackOnly == true) != wasBlack { noteBlackFlags() }
+        save()
     }
     private func mutatePlaylist(_ id: String, _ body: (inout Playlist) -> Void) {
         guard let i = playlists.firstIndex(where: { $0.id == id }) else { return }
-        body(&playlists[i]); playlists[i].updatedAt = now; save()
+        let wasBlack = playlists[i].blackOnly == true
+        body(&playlists[i]); playlists[i].updatedAt = now
+        if (playlists[i].blackOnly == true) != wasBlack { noteBlackFlags() }
+        save()
     }
 
     // MARK: Recently-played stamps
@@ -3296,7 +3310,6 @@ final class CollectionsStore {
     private func save() {
         // Every mutator funnels through here, so this is the one honest memo key.
         membershipRevision &+= 1
-        noteBlackFlags()   // a flag toggle, import or merge re-decides running and upcoming rows
         // ENCODE + WRITE OFF THE MAIN THREAD. This used to JSONEncode the whole document and
         // write it synchronously right here — O(document) on the main actor for EVERY mutation.
         // Play/Shuffle on a large source playlist upserts a Now Playing setlist holding the
@@ -3403,6 +3416,7 @@ final class CollectionsStore {
     func clear() {
         pockets = []
         playlists = []
+        noteBlackFlags()
         setlists = []
         folders = []
         lastAddTarget = nil

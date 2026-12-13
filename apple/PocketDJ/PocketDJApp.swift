@@ -995,14 +995,25 @@ struct PocketDJApp: App {
         collections.app = app     // give realize()/playNow() the catalog to resolve ids
         collections.blackCredits = blackCredits   // "Black artists only" credit list (BlackOnly)
         // A list that installs late (launch fetch or a play-time reload) re-decides a running queue.
-        blackCredits.onLoaded = { [weak setlistPlayer] in setlistPlayer?.reapplySessionGatesToUpcoming() }
+        blackCredits.onLoaded = { [weak setlistPlayer, weak mix] in
+            setlistPlayer?.reapplySessionGatesToUpcoming()
+            mix?.reapplyBlackGateToUpcoming()          // a landing re-decides Mix's upcoming decks too
+        }
         // Readiness seams (blind = credits not loaded OR catalog empty), and the switch's reach into Mix.
         collections.blackSessionOn = { [weak setlistPlayer] in setlistPlayer?.blackOnlySession ?? false }
-        collections.onBlackOnlyChanged = { [weak setlistPlayer] in setlistPlayer?.reapplySessionGatesToUpcoming() }
+        collections.onBlackOnlyChanged = { [weak setlistPlayer, weak mix] in
+            setlistPlayer?.reapplySessionGatesToUpcoming()
+            mix?.reapplyBlackGateToUpcoming()
+        }
         setlistPlayer.blackCatalogLoaded = { [weak app] in !(app?.songsById.isEmpty ?? true) }
         setlistPlayer.requestBlackCredits = { [weak blackCredits] in Task { await blackCredits?.load() } }
         setlistPlayer.onBlackOnlySessionChanged = { [weak mix] in mix?.reapplyBlackGateToUpcoming() }
-        mix.blackGate = { [weak collections] id in !(collections?.blackOnlyFiltered([id], on: false).isEmpty ?? true) }
+        // Mix: the gate is active per row (session switch OR that row's own collection flag); blind = not ready.
+        mix.blackSessionOn = { [weak setlistPlayer] in setlistPlayer?.blackOnlySession ?? false }
+        mix.blackCrateFlagged = { [weak collections] id in collections?.isCollectionBlack(id) ?? false }
+        mix.blackGate = { [weak collections] id, origin in
+            !(collections?.blackOnlyFiltered([id], on: collections?.isCollectionBlack(origin) ?? false).isEmpty ?? true)
+        }
         mix.blackBlind = { [weak collections] in collections?.blackBlind ?? true }
         collections.performerName = settings.pocketDJName   // artist stamped on performance items
         // Converted-collection source sync: every catalog assign (cache seed + refresh)
@@ -1019,9 +1030,10 @@ struct PocketDJApp: App {
         }
         // …and again once the pass reaches `.loaded` (the launch assign runs while still
         // `.loading`; an unchanged refresh never assigns at all) so the shortfall copy flips.
-        app.onCatalogLoaded = { [weak mixDownloader, weak setlistPlayer] in
+        app.onCatalogLoaded = { [weak mixDownloader, weak setlistPlayer, weak mix] in
             mixDownloader?.catalogDidChange()
             setlistPlayer?.reapplySessionGatesToUpcoming()   // the catalog landing re-decides a blind run
+            mix?.reapplyBlackGateToUpcoming()
         }
         // Feed the app-scoped sequencer the live device/cloud mode (read fresh per track).
         setlistPlayer.playbackMode = { [weak settings] in settings?.playbackMode ?? .cloud }
@@ -2332,6 +2344,7 @@ struct PocketDJApp: App {
         // is required — without it openWindow(id:) has nothing to match and silently no-ops.
         WindowGroup(id: "main") {
             RootView()
+                .overlay(alignment: .top) { BlackOnlyNoticeBanner(sequencer: setlistPlayer) }
                 // Every @AppStorage key resolves in the launch defaults — the fixture seam's
                 // missing half (see init). Production: this IS .standard; zero change.
                 .defaultAppStorage(launchDefaultsInstance)

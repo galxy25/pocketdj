@@ -361,8 +361,9 @@ final class BlackOnlyTests: XCTestCase {
 
         // List not loaded ⇒ the not-loaded notice, then the bounded wait. A list that lands in time
         // proceeds with a black song.
-        seq.blackCreditsLoaded = { false }
-        seq.awaitBlackCredits = { _ in true }
+        var landed = false
+        seq.blackCreditsLoaded = { landed }
+        seq.awaitBlackCredits = { _ in landed = true; return true }   // the list lands within the bound
         XCTAssertFalse(seq.singleSongMayPlay("sng_b1") { proceeded = true })
         XCTAssertEqual(seq.playbackNotice, SetlistPlayer.blackOnlyNotListedNotice)
         try? await Task.sleep(nanoseconds: 150_000_000)
@@ -370,6 +371,7 @@ final class BlackOnlyTests: XCTestCase {
 
         // A list that never lands in the bound ⇒ nothing plays, the notice stays.
         proceeded = false
+        landed = false
         seq.awaitBlackCredits = { _ in false }
         XCTAssertFalse(seq.singleSongMayPlay("sng_b1") { proceeded = true })
         try? await Task.sleep(nanoseconds: 150_000_000)
@@ -655,6 +657,134 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertEqual(store.blackOnlyFiltered(ids, on: true),
                        BlackOnly.filter(ids: ids, songsById: app.songsById, credits: credits.snapshot),
                        "crate flag alone applies the same filter")
+    }
+
+    // MARK: Round 2 — Mix gate, row flags, banner-facing refusal, blind play intent
+
+    private func makeMix() -> MixEngine {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [NoNetProtocol.self]
+        let rips = RipsStore(ripsBase: URL(string: "https://rips.test")!, session: URLSession(configuration: config))
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-blackonly-mix-\(UUID().uuidString).json")
+        return MixEngine(burns: BurnStore(rips: rips, fileURL: url))
+    }
+
+    private func mixItem(_ id: String, origin: String? = nil) -> MixEngine.AutoMixItem {
+        .init(loadable: MixLoadable(songId: id, title: id, artist: "A", bpm: nil, camelot: nil, key: nil,
+                                    albumId: nil, lengthMs: 180_000),
+              durationMs: 180_000, originCollectionId: origin)
+    }
+
+    /// OFF parity: an unloaded list with the switch OFF never blocks the Mix (probe inactive, next row loads).
+    func testMixOffWithCreditsUnloadedIsUnblocked() {
+        let mix = makeMix()
+        mix.blackSessionOn = { false }
+        mix.blackCrateFlagged = { _ in false }
+        mix.blackBlind = { true }
+        mix.blackGate = { _, _ in false }
+        mix.setAutoQueueForTesting([mixItem("sng_w1"), mixItem("sng_w2")])
+        let probe = mix.blackProbeForTesting(origin: nil)
+        XCTAssertFalse(probe.active)
+        XCTAssertFalse(probe.blind)
+        XCTAssertFalse(mix.blackBlindGlobal, "remote skip / play not refused with the switch OFF")
+        XCTAssertEqual(mix.nextUnplayedForTesting(), 0, "the next deck may load")
+    }
+
+    /// Switch ON while blind: the Mix holds everything (no next deck, remote refused).
+    func testMixBlindWithSwitchOnHoldsEverything() {
+        let mix = makeMix()
+        mix.blackSessionOn = { true }
+        mix.blackCrateFlagged = { _ in false }
+        mix.blackBlind = { true }
+        mix.blackGate = { _, _ in true }
+        mix.setAutoQueueForTesting([mixItem("sng_w1")])
+        let probe = mix.blackProbeForTesting(origin: nil)
+        XCTAssertTrue(probe.active)
+        XCTAssertTrue(probe.blind)
+        XCTAssertTrue(mix.blackBlindGlobal)
+        XCTAssertNil(mix.nextUnplayedForTesting())
+    }
+
+    /// A crate flag alone gates only ITS rows; a row from an unflagged collection stays free.
+    func testMixCrateFlagGatesOnlyFlaggedRows() {
+        let mix = makeMix()
+        mix.blackSessionOn = { false }
+        mix.blackCrateFlagged = { $0 == "pls_black" }
+        mix.blackBlind = { false }
+        mix.blackGate = { id, _ in id != "sng_w1" }
+        mix.setAutoQueueForTesting([mixItem("sng_w1", origin: "pls_black"), mixItem("sng_w2", origin: "pls_plain")])
+        XCTAssertEqual(mix.nextUnplayedForTesting(), 1, "the flagged w1 is refused; the unflagged w2 loads")
+    }
+
+    /// A mid-Mix switch flip drops UNPLAYED upcoming rows the gate refuses (the sounding deck is not in the queue here).
+    func testMixReapplyDropsRefusedUpcomingRows() {
+        let mix = makeMix()
+        mix.blackSessionOn = { true }
+        mix.blackCrateFlagged = { _ in false }
+        mix.blackBlind = { false }
+        mix.blackGate = { id, _ in id != "sng_w1" }
+        mix.setAutoQueueForTesting([mixItem("sng_w2"), mixItem("sng_w1"), mixItem("sng_b1")])
+        mix.reapplyBlackGateToUpcoming()
+        XCTAssertEqual(mix.autoQueueIdsForTesting, ["sng_w2", "sng_b1"])
+    }
+
+    /// Blind: a Mix re-decide drops nothing (the landing does it).
+    func testMixReapplyIsInertWhileBlind() {
+        let mix = makeMix()
+        mix.blackSessionOn = { true }
+        mix.blackCrateFlagged = { _ in false }
+        mix.blackBlind = { true }
+        mix.blackGate = { id, _ in id != "sng_w1" }
+        mix.setAutoQueueForTesting([mixItem("sng_w2"), mixItem("sng_w1")])
+        mix.reapplyBlackGateToUpcoming()
+        XCTAssertEqual(mix.autoQueueIdsForTesting, ["sng_w2", "sng_w1"])
+    }
+
+    /// A row from a FLAGGED collection honours that flag on its own ▶ (Collections), even with the switch OFF.
+    func testSingleSongGateHonoursTheRowsCollectionFlag() {
+        let seq = makeSequencer()
+        seq.blackCreditsLoaded = { true }
+        seq.blackCatalogLoaded = { true }
+        seq.setBlackOnlySession(false)
+        var proceeded = false
+        XCTAssertTrue(seq.singleSongMayPlay("sng_w1", proceed: { proceeded = true }), "OFF, no flag: untouched")
+        XCTAssertFalse(seq.singleSongMayPlay("sng_w1", collectionBlack: true, proceed: { proceeded = true }))
+        XCTAssertEqual(seq.playbackNotice, SetlistPlayer.blackOnlyRefusedNotice)
+        XCTAssertTrue(seq.singleSongMayPlay("sng_b1", collectionBlack: true, proceed: {}), "a black row passes")
+        XCTAssertFalse(proceeded)
+    }
+
+    /// An explicit play while blind records the listener's intent, so the list landing may start it.
+    func testExplicitPlayWhileBlindRequestsTheStart() async {
+        setenv("PDJ_HOLD_PLAYBACK", "1", 1)
+        defer { unsetenv("PDJ_HOLD_PLAYBACK") }
+        let seq = makeSequencer()
+        seq.setBlackOnlySession(true)
+        seq.blackCatalogLoaded = { false }          // catalog empty: blind (credits are loaded, so play isn't deferred)
+        seq.play([item("sng_b1"), item("sng_b2")])
+        await settle()
+        XCTAssertTrue(seq.blindHeld)
+        XCTAssertTrue(seq.blindPlayRequested, "an explicit play is the listener's request")
+        seq.blackCatalogLoaded = { true }
+        seq.reapplySessionGatesToUpcoming()
+        XCTAssertFalse(seq.blindHeld, "the landing starts the requested hold")
+    }
+
+    /// A crate flag turned OFF releases a blind hold (the gate is gone).
+    func testCrateFlagOffReleasesBlindHold() async {
+        setenv("PDJ_HOLD_PLAYBACK", "1", 1)
+        defer { unsetenv("PDJ_HOLD_PLAYBACK") }
+        let seq = makeSequencer()
+        var flagged = true
+        seq.blackOnlyOrigin = { _ in flagged }
+        seq.blackCatalogLoaded = { false }
+        seq.play([item("sng_b1")], sourceSetlistId: "pls_flag")
+        await settle()
+        XCTAssertTrue(seq.blindHeld)
+        flagged = false
+        seq.reapplySessionGatesToUpcoming()
+        XCTAssertFalse(seq.blindHeld)
     }
 
     /// Settle queued main-actor work (the play/start Tasks) before asserting.

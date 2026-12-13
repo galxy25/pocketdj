@@ -791,7 +791,8 @@ final class SetlistPlayer {
         if isRunning { endRipWindowSession(reason: "new-session") }
         noteUserTransport()
         _ = player.consumePendingRemotePlay(maxAge: 0)   // a fresh play answers any latched ▶
-        blindHeld = false; blindPlayRequested = false
+        blindHeld = false
+        blindPlayRequested = blindAtPlay   // an explicit play (listener / CarPlay Play) may start on landing
         self.sourceSetlistId = sourceSetlistId
         // Snapshot THIS run's history origin now (before any later playNow can mutate the shared
         // now-playing source), so every play in this run is attributed to the right set.
@@ -966,28 +967,30 @@ final class SetlistPlayer {
     /// the notice is posted and false is returned. List not loaded ⇒ the notice shows, a bounded
     /// (3 s) async wait runs, and `proceed` fires only if the list lands with the song black.
     /// Never blocks the caller. Fails closed on timeout.
-    func singleSongMayPlay(_ songId: String, proceed: @escaping @MainActor () -> Void) -> Bool {
-        guard blackOnlySession else { return true }
-        if let loaded = blackCreditsLoaded, !loaded() {
+    func singleSongMayPlay(_ songId: String, collectionBlack: Bool = false,
+                           proceed: @escaping @MainActor () -> Void) -> Bool {
+        guard blackOnlySession || collectionBlack else { return true }
+        if isBlind {
             postBlackOnlyNotice(Self.blackOnlyNotListedNotice)
             Task { [weak self] in
                 let landed = await self?.awaitBlackCredits?(3) ?? false
                 guard let self else { return }
-                guard landed else { self.postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return }
-                guard self.blackOnlySession else { return }
-                if self.refusesSingleSongPlay(songId: songId) {
-                    self.postBlackOnlyNotice(Self.blackOnlyRefusedNotice)
-                } else {
-                    proceed()
-                }
+                guard landed, !self.isBlind else { self.postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return }
+                if self.singleSongRefused(songId) { self.postBlackOnlyNotice(Self.blackOnlyRefusedNotice) } else { proceed() }
             }
             return false
         }
-        if refusesSingleSongPlay(songId: songId) {
+        if singleSongRefused(songId) {
             postBlackOnlyNotice(Self.blackOnlyRefusedNotice)
             return false
         }
         return true
+    }
+
+    /// The keep test for a single direct play: the SAME predicate the runs use. Fail closed without one.
+    private func singleSongRefused(_ songId: String) -> Bool {
+        guard let keep = blackOnlyKeep else { return true }
+        return !keep(songId)
     }
 
     /// THE start predicate (blind invariant). Every path that can make row `i` the sounding row asks
@@ -1088,7 +1091,11 @@ final class SetlistPlayer {
     /// Called on a toggle and when the credit list finishes loading.
     func reapplySessionGatesToUpcoming() {
         // OFF (no session switch, no black collection flag) ⇒ strict no-op: the pre-branch behaviour.
-        guard blackOnlyActive(sourceSetlistId: sourceSetlistId), isRunning else { return }
+        guard blackOnlyActive(sourceSetlistId: sourceSetlistId) else {
+            releaseBlindHold()        // the gate turned OFF (switch and crate): a blind hold is released
+            return
+        }
+        guard isRunning else { return }
         // Blind: never trim, drop or stamp. Hold; the landing (list or catalog) re-decides.
         if isBlind { return }
         // Readiness landed. A blind hold resumes ONLY if the listener pressed ▶ during it.
@@ -5711,13 +5718,16 @@ final class SetlistPlayer {
     /// backend already owns audio (the app was launched by an App Intent / widget that
     /// started playback first), and under the `PDJ_DISABLE_SESSION_RESTORE` seam.
     func restorePersistedSessionIfIdle() {
-        requestBlackCredits?()            // a restore may be held blind: make sure the credit list is loading
         guard let sessionStore else { return }
         let env = ProcessInfo.processInfo.environment
         guard env["PDJ_DISABLE_SESSION_RESTORE"] == nil else { return }
         guard !isRunning, coordinator.activeBackend == nil, !player.isPlaying else { return }
         sessionStore.seedFixtureIfRequested()
         guard let snap = sessionStore.load() else { return }
+        // Credits are needed only if the switch is on or the restored collection carries the flag.
+        if snap.blackOnlySession == true || blackOnlyOrigin?(snap.source.id) == true {
+            requestBlackCredits?()
+        }
         restore(from: snap)
     }
 

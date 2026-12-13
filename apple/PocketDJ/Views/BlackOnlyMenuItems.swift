@@ -81,6 +81,30 @@ struct BlackOnlyCollectionItems: View {
 
 /// "Black artists only" session toggle for Now Playing. Applies to every run until switched off (a
 /// fresh run keeps it). Turning it on also trims the upcoming, non-black songs in the live queue.
+/// Refusal feedback where the listener acted (Browse, Collections, Stem panel): the black-only notices shown as
+/// a top banner, with a haptic on iOS. Bound to `playbackNotice`, so it clears with it.
+struct BlackOnlyNoticeBanner: View {
+    let sequencer: SetlistPlayer
+    private static let texts = [SetlistPlayer.blackOnlyNotListedNotice, SetlistPlayer.blackOnlyRefusedNotice]
+
+    var body: some View {
+        if let text = sequencer.playbackNotice, Self.texts.contains(text) {
+            Text(text)
+                .font(.callout.weight(.semibold))
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .background(.thinMaterial, in: Capsule())
+                .padding(.top, 8)
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .accessibilityIdentifier("blackOnlyBanner")
+                .onAppear {
+                    #if os(iOS)
+                    UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                    #endif
+                }
+        }
+    }
+}
+
 struct BlackOnlyMenuToggle: View {
     @Environment(SetlistPlayer.self) private var sequencer
     @Environment(BlackArtistCredits.self) private var credits
