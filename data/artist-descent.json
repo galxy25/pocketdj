@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T02:38:01Z",
+  "updated_at": "2026-12-13T03:38:22Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -17857,12 +17857,43 @@
         "Eddie \"Cleanhead\" Vinson"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Eddie 'Cleanhead' Vinson was an American blues and jazz saxophonist who was Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:47Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://aaregistry.org/story/houstons-own-eddie-cleanhead-vinson/",
+          "quote": "He was a Black blues musician."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Eddie 'Cleanhead' Vinson, Houston blues saxophonist/shouter (1917-1988); Clean Head's Back in Town (1957)",
+        "note": "African American Registry describes him as a Black blues musician",
+        "checked_at": "2026-12-13T03:38:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T03:38:22Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Eddie 'Cleanhead' Vinson was an American blues and jazz saxophonist who was Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Eddie \"Cleanhead\" Vinson",
+          "variants": [
+            "Eddie \"Cleanhead\" Vinson"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Eddie 'Cleanhead' Vinson was an American blues and jazz saxophonist who was Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T03:38:22Z"
+        }
+      ]
     },
     "eddie gomez and his latin american orchestra": {
       "artist": "Eddie Gomez And His Latin American Orchestra",
@@ -28199,12 +28230,43 @@
         "Jon Lucien"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Jon Lucien is a Saint Lucian-born singer of African descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:58Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jon_Lucien",
+          "quote": "was a singer from Tortola in the British Virgin Islands"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jon Lucien (Lucien Leopold Harrigan), Rashida 1973 jazz singer from Tortola/St. Thomas",
+        "note": "Wikipedia: singer from Tortola, British Virgin Islands (predominantly Black country); no source describes him as white. Marketed as a 'black Sinatra'.",
+        "checked_at": "2026-12-13T03:38:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T03:38:22Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Jon Lucien is a Saint Lucian-born singer of African descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jon Lucien",
+          "variants": [
+            "Jon Lucien"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Jon Lucien is a Saint Lucian-born singer of African descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T03:38:22Z"
+        }
+      ]
     },
     "jonny chingas": {
       "artist": "Jonny Chingas",
