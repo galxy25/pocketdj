@@ -23,6 +23,8 @@ interface MixResolverSources {
     fun blackOnly(source: MixSource): Boolean = false
     /** The black-artists-only credit list (NOT_LOADED drops every row when the flag is on). */
     fun blackCredits(): com.levi.pocketdj.data.edition.BlackArtistCredits = com.levi.pocketdj.data.edition.BlackArtistCredits.NOT_LOADED
+    /** The session-wide "Black artists only" switch (the sequencer's). ON applies to every mix, like a run. */
+    fun blackOnlySession(): Boolean = false
 }
 
 /**
@@ -44,11 +46,18 @@ class MixResolver(
         is MixSource.Setlist -> setlistLoadables(source.value)
     }
 
-    /** Black-artists-only drop for a pocket/playlist (before any edition filter, like iOS). Unchanged when off. */
+    /**
+     * Black-artists-only drop (before any edition filter, like iOS). A run is black-only when its collection flag OR the
+     * session switch says so - the sequencer's own rule ([com.levi.pocketdj.playback.sequencer.SetlistSequencer.blackOnlyRun]).
+     * Off = unchanged. A not-loaded list keeps nothing ([BlackOnlyGate.filterAlbum]).
+     */
     private fun blackFiltered(source: MixSource, ids: List<String>): List<String> =
-        if (source !is MixSource.Setlist && sources.blackOnly(source)) {
-            com.levi.pocketdj.data.edition.BlackOnly.filter(ids, sources.songsById(), sources.blackCredits())
+        if (blackOn(source)) {
+            com.levi.pocketdj.data.edition.BlackOnlyGate.filterAlbum(true, ids, { sources.song(it) }, sources.blackCredits())
         } else ids
+
+    private fun blackOn(source: MixSource): Boolean =
+        sources.blackOnlySession() || (source !is MixSource.Setlist && sources.blackOnly(source))
 
     /**
      * The crate's downloadable member ids in play order (iOS `CollectionsStore.ripIds` seam):
@@ -86,9 +95,14 @@ class MixResolver(
 
     private fun setlistLoadables(setlistId: String): List<MixLoadable> {
         val setlist = sources.setlist(setlistId) ?: return emptyList()
+        // The session switch narrows a set too (the sequencer applies it to every run); its own collection flag never does.
+        val black = if (sources.blackOnlySession()) {
+            blackFiltered(MixSource.Setlist(setlistId), setlist.tracks.map { it.songId }).toSet()
+        } else null
         val seen = HashSet<String>()
         return setlist.tracks.mapNotNull { t ->
             if (t.isText == true || t.songId.isEmpty() || !seen.add(t.songId)) return@mapNotNull null
+            if (black != null && t.songId !in black) return@mapNotNull null
             if (!isLoadable(t.songId)) return@mapNotNull null
             val song = sources.song(t.songId)
             MixLoadable(

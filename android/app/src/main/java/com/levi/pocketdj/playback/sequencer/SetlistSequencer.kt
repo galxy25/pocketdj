@@ -719,7 +719,9 @@ class SetlistSequencer(
      * Rows past the current one only; the current row finishes.
      */
     fun reapplyBlackOnlyUpcoming() {
-        if (!running) return
+        // Blind (the catalog or edition setting not loaded yet): a verdict would read every song as unknown. The
+        // readiness flip calls this again.
+        if (!running || !editionDecider.isReady()) return
         val src = sourceSetlistId
         val black = blackOnlyRun(src)
         val cleanOnly = cleanOnlyProvider(src)
@@ -1333,6 +1335,12 @@ class SetlistSequencer(
     fun handleEnded(songId: String) {
         if (!running || index >= queue.size || !queue[index].matches(songId)) return
         noteNaturalEndOf(queue[index])
+        // Black-artists-only: a replay (repeat-ONE, a repeatCount pass) of a row the switch now fails never happens.
+        // The row finished under the old verdict; the cursor moves on instead.
+        if (!rowAllowedNow(index)) {
+            advanceToNext(AdvanceCause.NATURAL_END)
+            return
+        }
         if (effectiveRepeatMode == RepeatMode.ONE) {
             startPlayCurrent(fresh = true, inPlace = true)
             return
@@ -1483,31 +1491,43 @@ class SetlistSequencer(
     fun skipPrevious() {
         if (!running) return
         if (redirected(TransportRedirect.SkipPrevious)) return
+        val earlier = previousPlayableIndex()
+        // Black-artists-only: no earlier row may play and the sounding row now fails the switch - it is never restarted.
+        if (earlier == null && queue.getOrNull(index) != null && !rowAllowedNow(index) && queue[index].blackOnlySkip) {
+            notice = blackOnlyNotice()
+            publish()
+            return
+        }
         val fromUid = currentUid()
         djSkip?.clearPending()
         noteUserTransport()
         fireUser(UserTransport.PREV)
         exitHoldIfNeeded()
-        // Clean-only skip rows are never played: step back PAST them (iOS drops them from the queue, so
-        // previous always reaches the real previous song). All earlier rows skipped = restart the current one.
-        var i = index
-        var found = false
-        for (step in 0 until queue.size) {
-            i = if (i == 0) {
-                if (effectiveRepeatMode == RepeatMode.ALL && queue.size > 1) queue.size - 1 else break
-            } else {
-                i - 1
-            }
-            if (i == index) break
-            if (rowAllowedNow(i)) { found = true; break }
-        }
-        if (found) index = i
+        if (earlier != null) index = earlier
         // Smart Shuffle: the song the listener just went back from is their next-up pick - hold it there, or the per-track
         // re-plan files it away (it was just played, so it scores last).
         if (shuffleMode == ShuffleMode.SMART && fromUid != null && queue.getOrNull(index + 1)?.uid == fromUid) setUserNext(index + 1)
         publish()
         noteTransition(fromUid, TransitionCause.USER)
         startPlayCurrent()
+    }
+
+    /**
+     * The nearest earlier row Previous may step to: clean-only and black-only skip rows are never played, so the
+     * walk goes PAST them (iOS drops them, so previous always reaches the real previous song). Null = none (restart).
+     */
+    private fun previousPlayableIndex(): Int? {
+        var i = index
+        for (step in 0 until queue.size) {
+            i = if (i == 0) {
+                if (effectiveRepeatMode == RepeatMode.ALL && queue.size > 1) queue.size - 1 else return null
+            } else {
+                i - 1
+            }
+            if (i == index) return null
+            if (rowAllowedNow(i)) return i
+        }
+        return null
     }
 
     private fun advanceToNext(cause: AdvanceCause, noLoad: NoLoad? = null) {
@@ -1736,6 +1756,12 @@ class SetlistSequencer(
     fun resumeFromHold() {
         if (!running || !held) return
         if (redirected(TransportRedirect.SetPlaying(true))) return
+        if (blackOnlyRun(sourceSetlistId) && !editionDecider.isReady()) {
+            // Black-only and the catalog is not loaded yet: the held row is not verified, so it does not sound.
+            notice = BLACK_ONLY_NOT_LOADED_NOTICE
+            publish()
+            return
+        }
         val at = pendingResumeMs
         val cuedStart = heldByRemote && heldIsCuedStart
         lastResumeOffsetMs = at
@@ -2287,6 +2313,12 @@ class SetlistSequencer(
     fun jumpToUpcoming(uid: String, atMs: Long? = null) {
         val pos = upcomingPos(uid) ?: return
         if (redirected(TransportRedirect.Jump(uid))) return
+        // Black-artists-only: an upcoming row the switch now fails is refused, and the current row keeps playing.
+        if (!rowAllowedNow(pos) && queue[pos].blackOnlySkip) {
+            notice = blackOnlyNotice()
+            publish()
+            return
+        }
         val fromUid = currentUid()
         if (!isRestartOfCurrent(queue[pos].id)) noteAdvanceAway()
         noteUserTransport()

@@ -43,8 +43,11 @@ class SessionRestorer(
             decider.isReady() -> { q -> decider.decide(q, cleanOnly, blackOnly) }
             else -> null                                      // active but blind: legacy variant id, unstamped
         })
-        // The black verdict is checked alone on every row (locked and blind rows included); fail-closed while blind.
-        val items = if (blackOnly) items0.map { decider.blackSkip(it) } else items0
+        // Persisted black verdicts are never trusted: cleared, then recomputed from the CURRENT switch. A cold restore
+        // (catalog not ready) stamps nothing - every song would read as unknown. The sequencer re-applies the verdict
+        // when the decider becomes ready, and a blind resume is held (resumeFromHold), so nothing unverified sounds.
+        val cleared = items0.map { it.copy(blackOnlySkip = false) }
+        val items = if (blackOnly && decider.isReady()) cleared.map { decider.blackSkip(it) } else cleared
         sequencer.restoreHeld(
             items = items,
             index = snap.index.coerceIn(0, items.lastIndex),
@@ -64,6 +67,8 @@ class SessionRestorer(
             sequencer.setPendingRedecide(items.indices.filter { i -> snap.queue[i].resolveId == null && !items[i].editionLocked }
                 .map { items[it].uid }.toSet())
         }
+        // Once more after the install: a no-op while blind, the live verdict once the decider is ready.
+        sequencer.reapplyBlackOnlyUpcoming()
     }
 
     companion object {

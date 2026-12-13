@@ -1,0 +1,89 @@
+package com.levi.pocketdj.playback.durable
+
+import com.levi.pocketdj.data.catalog.IndexSong
+import com.levi.pocketdj.data.edition.BlackArtistCredits
+import com.levi.pocketdj.data.edition.PolicyEditionDecider
+import com.levi.pocketdj.playback.sequencer.BLACK_ONLY_NOT_LOADED_NOTICE
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+/** A cold restore under the black-only switch: no verdict while the catalog is blind, and no stale persisted flag. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class BlackOnlyRestoreTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private val songs = mapOf(
+        "a" to IndexSong(id = "a", artist = "Jill Scott", name = "a"),
+        "c" to IndexSong(id = "c", artist = "Nobody", name = "c"),
+    )
+    private val credits = BlackArtistCredits(setOf("Jill Scott"), loaded = true)
+
+    private fun snapshot(flagC: Boolean? = null) = SessionSnapshot(
+        sessionId = "pses_R",
+        source = SessionSourceRef("playlist", "set_x", "Friday"),
+        queue = listOf(
+            SessionRow("a", "A", "Jill Scott"),
+            SessionRow("c", "C", "Nobody", blackOnlySkip = flagC),
+        ),
+        index = 0,
+        blackOnlySession = true,
+    )
+
+    /** The catalog is blind until [ready] flips: `song()` returns null, exactly as a cold start does. */
+    private fun TestScope.dh(ready: () -> Boolean, vararg playable: String): DurableHarness {
+        val d = DurableHarness(this, tmp.root, *playable)
+        d.seq.editionDecider = PolicyEditionDecider(
+            preferExplicit = { null },
+            song = { id -> if (ready()) songs[id] else null },
+            isStored = { false },
+            ready = ready,
+            blackCredits = { credits },
+        )
+        d.seq.setBlackOnlySession(true)
+        return d
+    }
+
+    @Test
+    fun coldRestore_withSwitchOn_stampsNothing_andTheBlackHeldRowPlaysOnceReady() = runTest {
+        var ready = false
+        val d = dh({ ready }, "a", "c")
+        SessionRestorer(d.store, d.seq).restore(snapshot())
+        d.h.settle()
+        assertEquals("a blind restore must not brand rows", listOf(false, false),
+            d.seq.state.value.queue.map { it.blackOnlySkip })
+        assertTrue(d.seq.state.value.isHeldForResume)
+        // catalog arrives: the readiness flip re-applies the verdict
+        ready = true
+        d.seq.reapplyBlackOnlyUpcoming(); d.h.settle()
+        assertEquals(listOf(false, true), d.seq.state.value.queue.map { it.blackOnlySkip })
+        d.seq.resumeFromHold(); d.h.settle()
+        assertEquals("the black held row is playable", listOf("a"), d.h.port.loadedIds)
+    }
+
+    @Test
+    fun blindResume_isHeld_andNothingSounds() = runTest {
+        val d = dh({ false }, "a", "c")
+        SessionRestorer(d.store, d.seq).restore(snapshot())
+        d.h.settle()
+        d.seq.resumeFromHold(); d.h.settle()
+        assertTrue(d.h.port.loadedIds.isEmpty())
+        assertEquals(BLACK_ONLY_NOT_LOADED_NOTICE, d.seq.state.value.playbackNotice)
+    }
+
+    @Test
+    fun persistedBlackFlags_areClearedOnRestore_whenTheSwitchIsOff() = runTest {
+        val d = dh({ true }, "a", "c")
+        d.seq.setBlackOnlySession(false)
+        SessionRestorer(d.store, d.seq).restore(snapshot(flagC = true))
+        d.h.settle()
+        assertFalse("a stale persisted skip does not survive an OFF switch",
+            d.seq.state.value.queue.any { it.blackOnlySkip })
+    }
+}

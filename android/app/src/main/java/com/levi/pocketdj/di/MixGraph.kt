@@ -1368,6 +1368,7 @@ class CatalogResolverSources(private val app: AppGraph) : MixResolverSources {
         is com.levi.pocketdj.mix.model.MixSource.Setlist -> false
     }
     override fun blackCredits(): com.levi.pocketdj.data.edition.BlackArtistCredits = app.blackArtistCredits.state.value
+    override fun blackOnlySession(): Boolean = app.playbackGraph.sequencer.blackOnlySession
 }
 
 /** iOS `CollectionsStore.declaredMemberCount(for:)`: members the collection declares, resolved or not. */

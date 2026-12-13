@@ -233,8 +233,19 @@ class PlaybackGraph(private val app: AppGraph) : FeatureModule {
                 if (c.loaded) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { seq.reapplyBlackOnlyUpcoming() }
             }
         }
+        // The decider turning ready (catalog loaded / edition setting read) re-applies the black verdict to the upcoming
+        // rows: a cold restore installed them unstamped, and nothing else would stamp them.
+        app.appScope.launch {
+            app.catalogRepository.state.collect { st ->
+                if (st.catalog != null) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { seq.reapplyBlackOnlyUpcoming() }
+            }
+        }
         app.appScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            com.levi.pocketdj.data.edition.EditionSettings.flow(app.settings).collect { preferExplicitMirror = it; preferExplicitLoaded = true }
+            com.levi.pocketdj.data.edition.EditionSettings.flow(app.settings).collect {
+                val becameReady = !preferExplicitLoaded
+                preferExplicitMirror = it; preferExplicitLoaded = true
+                if (becameReady) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { seq.reapplyBlackOnlyUpcoming() }
+            }
         }
         seq.outcomes = outcomes
         // Smart Shuffle: the three-state live shuffle (the reserved Now Playing set carries `smart` from the Play menu).
