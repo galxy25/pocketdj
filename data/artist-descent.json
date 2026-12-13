@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T18:37:55Z",
+  "updated_at": "2026-12-13T19:38:12Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -14220,12 +14220,43 @@
         "Craig Chaquico"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Craig Chaquico is a white American guitarist.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Craig_Chaquico",
+          "quote": "Both were of Portuguese descent."
+        },
+        "researched": "Craig Chaquico, guitarist, Once In A Blue Universe.",
+        "note": "Wikipedia: parents Muriel and Bill were both of Portuguese descent (quote refers to the parents); no African descent documented.",
+        "checked_at": "2026-12-13T19:38:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T19:38:10Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Craig Chaquico is a white American guitarist.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Craig Chaquico",
+          "variants": [
+            "Craig Chaquico"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Craig Chaquico is a white American guitarist.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T19:38:12Z"
+        }
+      ]
     },
     "craig david": {
       "artist": "Craig David",
@@ -16416,12 +16447,43 @@
         "Debbie Gibson"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Debbie Gibson is a white American pop singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Debbie_Gibson",
+          "quote": "Italian/ Sicilian and part German and possibly some Russian"
+        },
+        "researched": "Debbie Gibson, pop singer, Out of the Blue (1997).",
+        "note": "Wikipedia: she describes herself as of Italian/Sicilian, part German and possibly Russian descent.",
+        "checked_at": "2026-12-13T19:38:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T19:38:10Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Debbie Gibson is a white American pop singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Debbie Gibson",
+          "variants": [
+            "Debbie Gibson"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Debbie Gibson is a white American pop singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T19:38:12Z"
+        }
+      ]
     },
     "deborah cox": {
       "artist": "Deborah Cox",
@@ -37417,12 +37479,43 @@
         "Leo Sayer"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Leo Sayer is an English singer-songwriter of white British background.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Leo_Sayer",
+          "quote": "His father was English and his mother was born in Maguiresbridge"
+        },
+        "researched": "Leo Sayer, English singer (Endless Flight, 1976); Wikipedia page matched",
+        "note": "Wikipedia: English singer; father English, mother born in Northern Ireland",
+        "checked_at": "2026-12-13T19:38:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T19:38:11Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Leo Sayer is an English singer-songwriter of white British background.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Leo Sayer",
+          "variants": [
+            "Leo Sayer"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Leo Sayer is an English singer-songwriter of white British background.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T19:38:12Z"
+        }
+      ]
     },
     "leon bridges": {
       "artist": "Leon Bridges",
@@ -70865,13 +70958,44 @@
       "variants": [
         "Sisqó"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sisq%C3%B3",
+          "quote": "21st-century African-American male actors"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mark Althavan Andrews, Dru Hill, Unleash the Dragon 1999 (Baltimore-born R&B singer)",
+        "note": "Ancestry only from Wikipedia category text on the artist's own page.",
+        "checked_at": "2026-12-13T19:38:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T19:38:07Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sisqó",
+          "variants": [
+            "Sisqó"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T19:38:12Z"
+        }
+      ]
     },
     "dru hill larry gold orchestra and sisqo": {
       "artist": "Dru Hill, Larry Gold, Orchestra & Sisqó",
@@ -80339,13 +80463,47 @@
       "variants": [
         "Tone Stith"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.sheenmagazine.com/?p=147098",
+          "quote": "Growing up in a Black family"
+        },
+        "self_id": {
+          "url": "https://www.sheenmagazine.com/?p=147098",
+          "quote": "Growing up in a Black family"
+        },
+        "negative": null,
+        "researched": "Antonio Tone Stith, New Jersey-born R&B singer, Can We Talk 2017",
+        "note": "Interview with Stith: R&B means everything, growing up in a Black family.",
+        "checked_at": "2026-12-13T19:38:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T19:38:08Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Tone Stith",
+          "variants": [
+            "Tone Stith"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T19:38:12Z"
+        }
+      ]
     },
     "brandy and monica": {
       "artist": "Brandy & Monica",
@@ -80743,13 +80901,44 @@
       "variants": [
         "Amel Larrieux"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Amel_Larrieux",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "American singer-songwriter born Amel Stowell (1973), Morning 2006",
+        "note": "Ancestry only from Wikipedia category text on the artist's own page.",
+        "checked_at": "2026-12-13T19:38:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T19:38:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Amel Larrieux",
+          "variants": [
+            "Amel Larrieux"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T19:38:12Z"
+        }
+      ]
     },
     "teyana taylor": {
       "artist": "Teyana Taylor",
@@ -92297,13 +92486,44 @@
       "variants": [
         "Vivian Jones"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Vivian_Jones_(singer)",
+          "quote": "21st-century Black British male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jamaican-born British reggae singer (1957-2025), Strong Love 1992, Lovers Rock",
+        "note": "Ancestry only from Wikipedia category text on the artist's own page; birthplace alone not used.",
+        "checked_at": "2026-12-13T19:38:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T19:38:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Vivian Jones",
+          "variants": [
+            "Vivian Jones"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T19:38:12Z"
+        }
+      ]
     },
     "hue b": {
       "artist": "Hue B",
@@ -94593,13 +94813,44 @@
       "variants": [
         "Angela Winbush"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Angela_Winbush",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "St. Louis-born R&B singer-songwriter (1955), Greatest Love Songs 2002",
+        "note": "Ancestry only from Wikipedia category text on the artist's own page.",
+        "checked_at": "2026-12-13T19:38:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T19:38:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Angela Winbush",
+          "variants": [
+            "Angela Winbush"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T19:38:12Z"
+        }
+      ]
     },
     "angela winbush and ronald isley": {
       "artist": "Angela Winbush & Ronald Isley",
@@ -100947,13 +101198,44 @@
       "variants": [
         "Jamie Woon"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Jamie_Woon",
+          "quote": "a Malaysian Chinese father and Scottish mother"
+        },
+        "researched": "Jamie Woon, English musician, Making Time (2015).",
+        "note": "Wikipedia: son of a Malaysian Chinese father and Scottish mother (Irish ancestry also noted).",
+        "checked_at": "2026-12-13T19:38:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T19:38:10Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jamie Woon",
+          "variants": [
+            "Jamie Woon"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T19:38:12Z"
+        }
+      ]
     },
     "glass animals": {
       "artist": "Glass Animals",
@@ -104412,13 +104694,44 @@
       "variants": [
         "Montana of 300"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Montana_of_300",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Montana of 300, American rapper (Pray for the Devil 2018, Dirty Dancin' 2017 matched to Wikipedia discography); Wikipedia page, no own-words identity source found.",
+        "note": "Ancestry rests only on the Wikipedia category text on the artist's own page; no body text states his descent.",
+        "checked_at": "2026-12-13T19:38:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T19:38:07Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Montana of 300",
+          "variants": [
+            "Montana of 300"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T19:38:12Z"
+        }
+      ]
     },
     "lightshow": {
       "artist": "Lightshow",
@@ -106230,13 +106543,44 @@
       "variants": [
         "Djavan"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Djavan",
+          "quote": "to a white father of Dutch descent and a black mother."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Djavan, Brazilian singer-songwriter, Djavan (1989) and Fonte das Cancoes (1997).",
+        "note": "Wikipedia: born to a white Dutch-descent father and a black mother (documented African family heritage). Not claimed in own words; no source describes the artist as white.",
+        "checked_at": "2026-12-13T19:38:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T19:38:10Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Djavan",
+          "variants": [
+            "Djavan"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T19:38:12Z"
+        }
+      ]
     },
     "joyce": {
       "artist": "Joyce",
@@ -134758,13 +135102,44 @@
       "variants": [
         "Laura Branigan"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Laura_Branigan",
+          "quote": "born to Irish American parents"
+        },
+        "researched": "Laura Branigan, American singer (Self Control, 1984); Wikipedia page matched",
+        "note": "Wikipedia: born to Irish American parents",
+        "checked_at": "2026-12-13T19:38:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T19:38:10Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Laura Branigan",
+          "variants": [
+            "Laura Branigan"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T19:38:12Z"
+        }
+      ]
     },
     "galcher lustwerk": {
       "artist": "Galcher Lustwerk",
@@ -139958,13 +140333,44 @@
       "variants": [
         "Weldon Irvine"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Weldon_Irvine",
+          "quote": "Irvine, an African American"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "American jazz pianist (1943-2002), The Sisters 1979",
+        "note": "Wikipedia body states African American.",
+        "checked_at": "2026-12-13T19:38:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T19:38:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Weldon Irvine",
+          "variants": [
+            "Weldon Irvine"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T19:38:12Z"
+        }
+      ]
     },
     "teyana taylor and kehlani": {
       "artist": "Teyana Taylor & Kehlani",
@@ -148202,13 +148608,47 @@
       "variants": [
         "Shamir"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://atwoodmagazine.com/sih2-shamir-interview-2022/",
+          "quote": "addresses his identity as a Black queer person"
+        },
+        "self_id": {
+          "url": "https://atwoodmagazine.com/sih2-shamir-interview-2022/",
+          "quote": "I’m a Black queer person."
+        },
+        "negative": null,
+        "researched": "Shamir Bailey, Las Vegas singer-songwriter (Ten, 2025); Wikipedia page matched",
+        "note": "Atwood Magazine (2022): describes him as a Black queer person; his own words: I’m a Black queer person.",
+        "checked_at": "2026-12-13T19:38:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T19:38:12Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Shamir",
+          "variants": [
+            "Shamir"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T19:38:12Z"
+        }
+      ]
     },
     "jesse powell": {
       "artist": "Jesse Powell",
@@ -150633,13 +151073,44 @@
       "variants": [
         "Bonnie Raitt"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Bonnie_Raitt",
+          "quote": "Raitt is of Scottish ancestry"
+        },
+        "researched": "Bonnie Raitt, blues singer, Just Like That... (2022).",
+        "note": "Wikipedia: Raitt is of Scottish ancestry; no African-descent evidence.",
+        "checked_at": "2026-12-13T19:38:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T19:38:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bonnie Raitt",
+          "variants": [
+            "Bonnie Raitt"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T19:38:12Z"
+        }
+      ]
     },
     "sofi tukker and john summit": {
       "artist": "SOFI TUKKER & John Summit",
@@ -186957,13 +187428,44 @@
       "variants": [
         "Jazmin Bean"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Jazmin_Bean",
+          "quote": "They are mostly of English ancestry through their father's side"
+        },
+        "researched": "Jazmin Bean (born Jasmine Adams), English singer, Worldwide Torture (2019), per Wikipedia",
+        "note": "Wikipedia: mostly English ancestry via father, Filipino ancestry via grandparents; no African descent documented",
+        "checked_at": "2026-12-13T19:38:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T19:38:10Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jazmin Bean",
+          "variants": [
+            "Jazmin Bean"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T19:38:12Z"
+        }
+      ]
     },
     "jazmin bean and cottontail": {
       "artist": "Jazmin Bean & Cottontail",
@@ -189724,13 +190226,44 @@
       "variants": [
         "Westside Gunn"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Westside_Gunn",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Buffalo rapper (Griselda), HEELS HAVE EYES 3 2025",
+        "note": "Ancestry only from Wikipedia category text on the artist's own page.",
+        "checked_at": "2026-12-13T19:38:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T19:38:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Westside Gunn",
+          "variants": [
+            "Westside Gunn"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T19:38:12Z"
+        }
+      ]
     },
     "dennis and danillo": {
       "artist": "DENNIS & Danillo",
