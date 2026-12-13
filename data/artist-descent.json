@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T00:37:01Z",
+  "updated_at": "2026-12-13T01:37:28Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -2830,12 +2830,43 @@
         "Anne Clark"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Anne Clark is an English synth-pop musician of white background.; first pass: False (claude-haiku-5-5: Anne Clark is an English singer-songwriter who is white.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Anne_Clark_(poet)",
+          "quote": "a Scottish and Welsh Protestant father"
+        },
+        "researched": "British poet and singer (Changing Places, 1983) per Wikipedia; album and genre match",
+        "note": "Wikipedia says she was born to a Roman Catholic Irish mother and a Scottish and Welsh Protestant father",
+        "checked_at": "2026-12-13T01:37:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T01:37:26Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Anne Clark is an English synth-pop musician of white background.; first pass: False (claude-haiku-5-5: Anne Clark is an English singer-songwriter who is white.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Anne Clark",
+          "variants": [
+            "Anne Clark"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Anne Clark is an English synth-pop musician of white background.; first pass: False (claude-haiku-5-5: Anne Clark is an English singer-songwriter who is white.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T01:37:28Z"
+        }
+      ]
     },
     "anne marie": {
       "artist": "Anne-Marie",
@@ -8912,12 +8943,43 @@
         "Canned Heat"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Canned Heat is a US blues-rock band whose members were mostly white.; first pass: False (claude-haiku-5-5: Canned Heat was a blues rock band led by white musicians Bob Hite and Alan Wilson.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:22Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Canned_Heat",
+          "quote": "Wilson has certainly become our finest white blues harmonica man."
+        },
+        "researched": "American blues rock band (Canned Heat, 1967) per Wikipedia; album matches",
+        "note": "Wikipedia quotes a review describing member Alan Wilson as white; one member only, not the lead",
+        "checked_at": "2026-12-13T01:37:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T01:37:26Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Canned Heat is a US blues-rock band whose members were mostly white.; first pass: False (claude-haiku-5-5: Canned Heat was a blues rock band led by white musicians Bob Hite and Alan Wilson.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Canned Heat",
+          "variants": [
+            "Canned Heat"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Canned Heat is a US blues-rock band whose members were mostly white.; first pass: False (claude-haiku-5-5: Canned Heat was a blues rock band led by white musicians Bob Hite and Alan Wilson.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T01:37:28Z"
+        }
+      ]
     },
     "cannons": {
       "artist": "Cannons",
@@ -12702,12 +12764,43 @@
         "Curren$y & Harry Fraud"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding, Trenches; claude-haiku-5-5: Lead artist Curren$y is a Black American rapper.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:08Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Curren$y",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Curren$y (New Orleans rapper, b. 1981, Wikipedia) as lead of the duo; Harry Fraud (Rory Quigley, producer) is the other half. Albums matched Curren$y's 2025-26 releases.",
+        "note": "Wikipedia category on Curren$y's own page; no body statement of ancestry found.",
+        "checked_at": "2026-12-13T01:37:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T01:37:25Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) G-Riding, Trenches; claude-haiku-5-5: Lead artist Curren$y is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Curren$y & Harry Fraud",
+          "variants": [
+            "Curren$y & Harry Fraud"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding, Trenches; claude-haiku-5-5: Lead artist Curren$y is a Black American rapper.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:08Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T01:37:28Z"
+        }
+      ]
     },
     "currensy and the alchemist": {
       "artist": "Curren$y & The Alchemist",
@@ -13515,12 +13608,43 @@
         "Danny Davis And The Nashville Brass"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Danny Davis and the Nashville Brass were a white American instrumental group led by trumpeter Danny Davis.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Danny_Davis_and_the_Nashville_Brass",
+          "quote": "into a large Irish-Catholic family in Dorchester, Massachusetts"
+        },
+        "researched": "Wikipedia Danny Davis and the Nashville Brass: bandleader Danny Davis (born George Joseph Nowlan), 1973 album Caribbean Cruise",
+        "note": "Wikipedia: born into a large Irish-Catholic family in Dorchester, Massachusetts (European heritage described; no African heritage source).",
+        "checked_at": "2026-12-13T01:37:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T01:37:28Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Danny Davis and the Nashville Brass were a white American instrumental group led by trumpeter Danny Davis.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Danny Davis And The Nashville Brass",
+          "variants": [
+            "Danny Davis And The Nashville Brass"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Danny Davis and the Nashville Brass were a white American instrumental group led by trumpeter Danny Davis.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T01:37:28Z"
+        }
+      ]
     },
     "dante s inferno": {
       "artist": "Dante's Inferno",
@@ -18273,12 +18397,43 @@
         "Erykah Badu & The Alchemist"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American singer Erykah Badu, lead artist of the credit.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:40Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Erykah_Badu",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Erykah Badu (lead) with The Alchemist (producer, b. 1977). Album Before The World Blows matched to Badu's collaboration.",
+        "note": "Lead Badu: Wikipedia category only. The Alchemist's page carries 'American people of Israeli descent' categories; not the lead, so not decisive.",
+        "checked_at": "2026-12-13T01:37:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T01:37:25Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Black American singer Erykah Badu, lead artist of the credit.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Erykah Badu & The Alchemist",
+          "variants": [
+            "Erykah Badu & The Alchemist"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American singer Erykah Badu, lead artist of the credit.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:40Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T01:37:28Z"
+        }
+      ]
     },
     "escapism refuge": {
       "artist": "Escapism Refuge",
@@ -19238,12 +19393,43 @@
         "Five Star"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Five Star was a British family group from Romford whose members, the Pearson siblings, are Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:58Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Five_Star",
+          "quote": "Black British musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "British family R&B/pop group (Silk & Steel, 1986) per Wikipedia",
+        "note": "Wikipedia category Black British musical groups; no body text or self-identification found",
+        "checked_at": "2026-12-13T01:37:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T01:37:27Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Five Star was a British family group from Romford whose members, the Pearson siblings, are Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Five Star",
+          "variants": [
+            "Five Star"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Five Star was a British family group from Romford whose members, the Pearson siblings, are Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T01:37:28Z"
+        }
+      ]
     },
     "fivio foreign": {
       "artist": "Fivio Foreign",
@@ -19440,12 +19626,43 @@
         "Floetry"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Floetry is a Black American R&B duo of Marsha Ambrosius and Natalie Stewart.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:32Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Floetry",
+          "quote": "Black British musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Floetry (UK R&B duo, Marsha Ambrosius and Natalie Stewart), Wikipedia page matches Flo'Ology/Floetic albums.",
+        "note": "Wikipedia category on the group page; no body ancestry statement verified.",
+        "checked_at": "2026-12-13T01:37:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T01:37:25Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Floetry is a Black American R&B duo of Marsha Ambrosius and Natalie Stewart.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Floetry",
+          "variants": [
+            "Floetry"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Floetry is a Black American R&B duo of Marsha Ambrosius and Natalie Stewart.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:32Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T01:37:28Z"
+        }
+      ]
     },
     "flofilz and kostral one": {
       "artist": "FloFilz & Kostral One",
@@ -27135,12 +27352,43 @@
         "Johnny Nash"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q49735: ethnic group African Americans (https://www.wikidata.org/wiki/Q49735)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:43Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Johnny_Nash",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Johnny Nash (1940-2020), Houston singer, Wikipedia article; Soul Folk 1969 matches his reggae/pop career.",
+        "note": "Ancestry rests on Wikipedia category text (African-American male singers); no own-words identity statement found.",
+        "checked_at": "2026-12-13T01:37:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T01:37:27Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q49735: ethnic group African Americans (https://www.wikidata.org/wiki/Q49735)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Johnny Nash",
+          "variants": [
+            "Johnny Nash"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q49735: ethnic group African Americans (https://www.wikidata.org/wiki/Q49735)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:43Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T01:37:28Z"
+        }
+      ]
     },
     "johnny osbourne": {
       "artist": "Johnny Osbourne",
@@ -29258,10 +29506,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Kenny Gamble is a Black American songwriter and producer, lead of the Gamble-led credit.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:22:06Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Kenny Gamble is a Black American songwriter and producer, lead of the Gamble-led credit.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Kenny Gamble (Gamble and Huff songwriter/producer, Philadelphia). Wikipedia page reached via Kenny_Gamble redirect to Gamble and Huff.",
+        "note": "Category on the Gamble and Huff page (Gamble is one of the two); no verified body statement of ancestry.",
+        "checked_at": "2026-12-13T01:37:25Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Kenny Gamble & The Floaters",
+          "variants": [
+            "Kenny Gamble & The Floaters"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Kenny Gamble is a Black American songwriter and producer, lead of the Gamble-led credit.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T01:37:28Z"
+        }
+      ]
     },
     "kenny lattimore": {
       "artist": "Kenny Lattimore",
@@ -29539,12 +29816,43 @@
         "Kevin Ross & Eric Bellinger"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Kevin Ross is a Black American singer.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:00Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kevin_Ross_(musician)",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kevin Ross (DC-born R&B singer-songwriter, Motown/Berklee, Wikipedia Kevin_Ross_(musician)) as lead; Eric Bellinger (Wikipedia category also African-American). Midnight Microdose Vol. 2 collaboration.",
+        "note": "Wikipedia categories for Kevin Ross and Eric Bellinger; no body statement verified.",
+        "checked_at": "2026-12-13T01:37:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T01:37:26Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Kevin Ross is a Black American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kevin Ross & Eric Bellinger",
+          "variants": [
+            "Kevin Ross & Eric Bellinger"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Kevin Ross is a Black American singer.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T01:37:28Z"
+        }
+      ]
     },
     "keza": {
       "artist": "KEZA",
@@ -31774,12 +32082,43 @@
         "Leroy Van Dyke"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Leroy Van Dyke is a white American country singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:58Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Leroy_Van_Dyke",
+          "quote": "American people of Dutch descent"
+        },
+        "researched": "Leroy Van Dyke (Missouri country singer), Wikipedia article; Greatest Hits 1969 matches.",
+        "note": "Negative from Wikipedia category text (American people of Dutch descent); no African-descent evidence.",
+        "checked_at": "2026-12-13T01:37:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T01:37:27Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Leroy Van Dyke is a white American country singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Leroy Van Dyke",
+          "variants": [
+            "Leroy Van Dyke"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Leroy Van Dyke is a white American country singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T01:37:28Z"
+        }
+      ]
     },
     "les coronados": {
       "artist": "Les Coronados",
@@ -33336,12 +33675,43 @@
         "Los Indios Tabajaras"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Los Indios Tabajaras is a Brazilian guitar duo of indigenous heritage.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:47Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Los_Indios_Tabajaras",
+          "quote": "Brazilian guitar duo Los Indios Tabajaras (The Tabajara Indians)"
+        },
+        "researched": "Los Indios Tabajaras (Brazilian guitar duo, brothers Antenor and Natalicio Lima, Wikipedia). Matches The Best Of.",
+        "note": "Group name identifies the Tabajara Indians (Indigenous Brazilian); no African-descent source. Negative is the group's own name on Wikipedia.",
+        "checked_at": "2026-12-13T01:37:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T01:37:26Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Los Indios Tabajaras is a Brazilian guitar duo of indigenous heritage.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Los Indios Tabajaras",
+          "variants": [
+            "Los Indios Tabajaras"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Los Indios Tabajaras is a Brazilian guitar duo of indigenous heritage.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T01:37:28Z"
+        }
+      ]
     },
     "los machis": {
       "artist": "Los Machis",
@@ -38796,13 +39166,44 @@
       "variants": [
         "Nicholas"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Nicholas is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: I don't recognise the artist Nicholas with enough certainty.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:05Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Phil_and_Brenda_Nicholas",
+          "quote": "are an African-American husband and wife gospel duo"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Phil and Brenda Nicholas, gospel duo (Wikipedia); Words Can't Express 1983 matches. The 2018 electronic album Shall Not Fade is not on this duo's page, so it likely belongs to another act.",
+        "note": "Wikipedia lead describes the duo as African-American; no own-words identity statement found.",
+        "checked_at": "2026-12-13T01:37:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T01:37:27Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Nicholas is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: I don't recognise the artist Nicholas with enough certainty.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nicholas",
+          "variants": [
+            "Nicholas"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Nicholas is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: I don't recognise the artist Nicholas with enough certainty.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T01:37:28Z"
+        }
+      ]
     },
     "nick grant": {
       "artist": "Nick Grant",
@@ -48820,12 +49221,43 @@
         "Suzanne Vega"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Suzanne Vega is a white American folk singer-songwriter from New York.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Suzanne_Vega",
+          "quote": "Her father, Richard Peck, is of English, Irish and Scottish origin."
+        },
+        "researched": "Suzanne Vega (b. 1959), Wikipedia article; Solitude Standing 1987 matches.",
+        "note": "Father's documented English, Irish and Scottish origin and mother's German-Swedish heritage; no African descent.",
+        "checked_at": "2026-12-13T01:37:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T01:37:27Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Suzanne Vega is a white American folk singer-songwriter from New York.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Suzanne Vega",
+          "variants": [
+            "Suzanne Vega"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Suzanne Vega is a white American folk singer-songwriter from New York.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T01:37:28Z"
+        }
+      ]
     },
     "sweet 6teen": {
       "artist": "Sweet 6teen",
@@ -54032,12 +54464,43 @@
         "The Wee Papa Girl Rappers"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Wee Papa Girl Rappers were a Black American female rap trio from Queens.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:47Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Wee_Papa_Girl_Rappers",
+          "quote": "English people of Saint Lucian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "British rap duo of sisters Sandra and Samantha Lawrence (The Beat, The Rhyme, The Noise, 1989) per Wikipedia",
+        "note": "Wikipedia categories Black British musical groups and English people of Saint Lucian descent; page says their father, from the Caribbean, used a Saint Lucia French Creole phrase; no self-identification source found",
+        "checked_at": "2026-12-13T01:37:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T01:37:26Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Wee Papa Girl Rappers were a Black American female rap trio from Queens.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Wee Papa Girl Rappers",
+          "variants": [
+            "The Wee Papa Girl Rappers"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Wee Papa Girl Rappers were a Black American female rap trio from Queens.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T01:37:28Z"
+        }
+      ]
     },
     "the weeknd": {
       "artist": "The Weeknd",
@@ -55052,13 +55515,44 @@
       "variants": [
         "Top Quality"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Hip hop group Top Quality whose members I can't confirm.; first pass: unknown (claude-haiku-5-5: Top Quality is an American hip-hop group I do not reliably recognise the members of.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:39:01Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Top_Quality",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Top Quality, White Plains rapper, Hit Squad member (Wikipedia); Magnum Opus 1994 matches.",
+        "note": "Ancestry rests on Wikipedia category text (21st-century African-American rappers); no own-words statement found.",
+        "checked_at": "2026-12-13T01:37:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T01:37:27Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Hip hop group Top Quality whose members I can't confirm.; first pass: unknown (claude-haiku-5-5: Top Quality is an American hip-hop group I do not reliably recognise the members of.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Top Quality",
+          "variants": [
+            "Top Quality"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Hip hop group Top Quality whose members I can't confirm.; first pass: unknown (claude-haiku-5-5: Top Quality is an American hip-hop group I do not reliably recognise the members of.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:01Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T01:37:28Z"
+        }
+      ]
     },
     "toro y moi": {
       "artist": "Toro y Moi",
@@ -58322,12 +58816,43 @@
         "Young Thug"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Young Thug is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Young_Thug",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Young Thug (Atlanta rapper, Wikipedia), matches The London and Beautiful Thugger Girls.",
+        "note": "Wikipedia category only; body does not verifiably state ancestry.",
+        "checked_at": "2026-12-13T01:37:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T01:37:26Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Young Thug is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Young Thug",
+          "variants": [
+            "Young Thug"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Young Thug is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T01:37:28Z"
+        }
+      ]
     },
     "youngboy never broke again": {
       "artist": "YoungBoy Never Broke Again",
