@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T22:39:54Z",
+  "updated_at": "2026-12-13T23:31:33Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -124708,13 +124708,44 @@
       "variants": [
         "Zella Day"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://ethnicelebs.com/zella-day",
+          "quote": "Ethnicity: Scottish, English, Italian, Swedish"
+        },
+        "researched": "Zella Day (American singer-songwriter, born 1995 Pinetop-Lakeside, Arizona; Where Does the Devil Hide EP 2020)",
+        "note": "No African descent found. Ethnicelebs (low-reliability genealogy site) lists Scottish, English, Italian, Swedish; Paste Magazine ties her heritage to Swedish maternal grandmother. Negative only.",
+        "checked_at": "2026-12-13T23:31:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T23:31:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Zella Day",
+          "variants": [
+            "Zella Day"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T23:31:33Z"
+        }
+      ]
     },
     "queen and george michael": {
       "artist": "Queen & George Michael",
