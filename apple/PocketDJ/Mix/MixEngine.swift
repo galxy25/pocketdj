@@ -2395,6 +2395,9 @@ final class MixEngine {
     /// Set by `remotePause` when it suspended a RUNNING Auto-DJ, so the matching `remotePlay`
     /// resumes the Auto-DJ too — but never resurrects one the user deliberately paused in-app.
     @ObservationIgnored private var resumeAutoOnRemotePlay = false
+    /// A start held while blind (Black artists only): the items re-enter `startAutoMix` on landing.
+    @ObservationIgnored private var blindPendingStart: (items: [AutoMixItem], shuffled: Bool, lead: Double,
+                                                       fade: Double, label: String?)?
 
     /// LOCK-SCREEN ⏸ — unlike the in-app master pause (which deliberately ENDS a running Auto-DJ
     /// and drops you to manual), the lock-screen pause SUSPENDS it: `pauseAuto()` first (machine
@@ -2442,12 +2445,14 @@ final class MixEngine {
         DiagLog.shared.telemetry("action", "mix resume (remote seam)")
         unfreezeAutoClock()
         resumeMasterPaused()
-        // Blind: the sounding deck resumes, but the machine does not advance into a row it can't verify.
-        if !blackBlindGlobal, resumeAutoOnRemotePlay, autoMixing, autoPaused { resumeAuto() }
+        // Blind: the sounding deck resumes, but the machine does not advance into a row it can't verify;
+        // the pending resume intent stays set and the landing (reapplyBlackGateToUpcoming) runs it.
+        var resumed = false
+        if !blackBlindGlobal, resumeAutoOnRemotePlay, autoMixing, autoPaused { resumeAuto(); resumed = true }
         // A RESTORED suspended mix resumed from the lock screen / car must actually run the
         // machine — restarting the deck alone left it riding one track and stalling at its end.
-        if autoResumeFromRestore, autoMixing, autoPaused { resumeAuto() }
-        resumeAutoOnRemotePlay = false
+        if autoResumeFromRestore, autoMixing, autoPaused { resumeAuto(); resumed = true }
+        if resumed { resumeAutoOnRemotePlay = false }   // consumed only once the machine really resumed
     }
 
     /// LOCK-SCREEN ⏭/⏮ — a skip while the Auto-DJ is suspended means "resume the mix on the next
@@ -4146,6 +4151,13 @@ final class MixEngine {
                       label: String? = nil) {
         guard !items.isEmpty, autoDJBlockedReason == nil else { return }
         if redirectedToRemote(.localStart) { return }      // a Backseat controller never sounds
+        // BLACK ARTISTS ONLY, blind: the start is HELD before anything is ejected or loaded. The landing
+        // starts it with these items, re-gated then.
+        if blackBlind?() == true, items.contains(where: { blackActive(origin: $0.originCollectionId) }) {
+            blindPendingStart = (items, shuffled, lead, fade, label)
+            refreshAutoStatus()
+            return
+        }
         DiagLog.shared.telemetry("action", "auto-mix start '\(label ?? "?")' items=\(items.count) shuffled=\(shuffled)")
         if !isRestoringMixSession { hasSoundedThisProcess = true }
         ensureEngine()
@@ -4171,6 +4183,9 @@ final class MixEngine {
         autoFadeHeldSince = nil
         autoAwaitLogged = nil
         autoQueue = shuffled ? items.shuffled() : items
+        // Black artists only: a refused row never claims a deck; the allowed rows keep their order.
+        autoQueue = autoQueue.filter { blackAllowed($0) }
+        guard !autoQueue.isEmpty else { refreshAutoStatus(); persistMixDeckSession(); return }
         autoLivePos = 0
         autoLiveDeck = .a
         autoPaused = false
@@ -4221,6 +4236,7 @@ final class MixEngine {
     }
 
     func stopAutoMix() {
+        blindPendingStart = nil          // an explicit stop cancels a start held while blind
         DiagLog.shared.telemetry("action", "auto-mix stop")
         autoEndedExhausted = false   // user-initiated stop by default; exhaust sites re-set it after
         // BOTH decks: stopped mid-crossfade, the incoming deck has already played too — left
@@ -4405,7 +4421,16 @@ final class MixEngine {
     /// sounding deck is always exempt. While blind nothing is dropped or unloaded; the landing re-decides.
     func reapplyBlackGateToUpcoming() {
         guard blackGate != nil else { return }
+        if let pending = blindPendingStart {
+            if blackBlind?() == true { return }            // still blind: the start stays held
+            blindPendingStart = nil
+            startAutoMix(pending.items, shuffled: pending.shuffled, lead: pending.lead,
+                         fade: pending.fade, label: pending.label)
+            return
+        }
         if blackBlindGlobal { return }
+        // The landing: a remote resume held back only by the gate now runs.
+        if resumeAutoOnRemotePlay, autoMixing, autoPaused { resumeAuto() }
         let liveSong = state(autoLiveDeck).loaded?.songId
         let standby = other(autoLiveDeck)
         let standbySong = state(standby).loaded?.songId
@@ -4565,6 +4590,8 @@ final class MixEngine {
     /// fully-consumed player replays.
     private func ensureRepeatOnePreloaded() -> Bool {
         guard let item = repeatOneItem() else { return false }
+        // Black artists only: a blind or now-refused row never replays. False ⇒ the ordinary next lane runs.
+        guard !blackBlindNow(origin: item.originCollectionId), blackAllowed(item) else { return false }
         let deck = other(autoLiveDeck)
         if state(deck).loaded?.songId == item.loadable.songId {
             autoDeckDurationMs[deck] = item.durationMs
@@ -4581,6 +4608,13 @@ final class MixEngine {
         let deck = other(autoLiveDeck)
         while !autoQueue.isEmpty {
             let item = autoQueue[0]
+            if blackBlindNow(origin: item.originCollectionId) { return false }   // blind: no wrap, nothing dropped
+            if !blackAllowed(item) {                                              // refused: skip it
+                autoQueue.removeFirst()
+                if autoLivePos > 0 { autoLivePos -= 1 }
+                if autoNextToLoad > 0 { autoNextToLoad -= 1 }
+                continue
+            }
             if state(deck).loaded?.songId == item.loadable.songId {
                 autoDeckDurationMs[deck] = item.durationMs
                 return true

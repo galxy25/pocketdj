@@ -787,6 +787,35 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertFalse(seq.blindHeld)
     }
 
+    /// A Mix started while blind is HELD: nothing starts, and the landing runs it through the gate.
+    func testMixStartWhileBlindIsHeldAndLandingRunsItGated() {
+        let mix = makeMix()
+        var blind = true
+        mix.blackSessionOn = { true }
+        mix.blackCrateFlagged = { _ in false }
+        mix.blackBlind = { blind }
+        mix.blackGate = { id, _ in id != "sng_w1" }
+        mix.startAutoMix([mixItem("sng_w1")], shuffled: false, lead: 15, fade: 3)
+        XCTAssertFalse(mix.autoMixing, "blind: the start is held")
+        XCTAssertEqual(mix.autoQueueCountForTesting, 0, "blind: nothing is queued or ejected yet")
+        blind = false
+        mix.reapplyBlackGateToUpcoming()           // the list landed: the held start runs, re-gated
+        XCTAssertFalse(mix.autoMixing, "the only row is refused: nothing starts")
+        XCTAssertEqual(mix.autoQueueCountForTesting, 0, "a refused row never claims a deck")
+    }
+
+    /// With the gate active and not blind, refused rows never claim a deck (the start filters them out).
+    func testMixStartDropsRefusedRowsBeforeAnyDeckClaimsThem() {
+        let mix = makeMix()
+        mix.blackSessionOn = { true }
+        mix.blackCrateFlagged = { _ in false }
+        mix.blackBlind = { false }
+        mix.blackGate = { id, _ in id == "sng_b1" }
+        mix.startAutoMix([mixItem("sng_w1"), mixItem("sng_w2")], shuffled: false, lead: 15, fade: 3)
+        XCTAssertFalse(mix.autoMixing)
+        XCTAssertEqual(mix.autoQueueCountForTesting, 0)
+    }
+
     /// Settle queued main-actor work (the play/start Tasks) before asserting.
     private func settle() async {
         for _ in 0..<20 { await Task.yield() }

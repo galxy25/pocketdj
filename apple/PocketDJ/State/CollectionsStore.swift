@@ -182,8 +182,8 @@ final class CollectionsStore {
         if let data = try? Data(contentsOf: fileURL), let doc = try? CollectionsCodec.decode(data) {
             pockets = doc.pockets
             playlists = doc.playlists
-            noteBlackFlags()    // bulk load: one scan (silent at init, nothing wired yet)
             setlists = doc.setlists
+            noteBlackFlags()    // bulk load: one scan, after every collection array is assigned (silent at init)
             folders = doc.folders
             lastAddTarget = doc.lastAddTarget
             recentAddTargets = doc.recentAddTargets ?? []
@@ -329,6 +329,7 @@ final class CollectionsStore {
     func deletePocket(_ id: String) {
         pockets.removeAll { $0.id == id }
         for i in pockets.indices { pockets[i].childPocketIds.removeAll { $0 == id } }
+        noteBlackFlags()     // a deleted flagged collection releases its gate
         save()
     }
     /// Membership add. `songId` is a PLAIN STRING id — STUDIO ids (`smp_`/`lp_`/`ptn_`,
@@ -438,6 +439,7 @@ final class CollectionsStore {
     func deletePlaylist(_ id: String) {
         playlists.removeAll { $0.id == id }
         setlists.removeAll { $0.playlistId == id }   // cascade: drop its frozen takes
+        noteBlackFlags()     // a deleted flagged collection releases its gate
         save()
     }
 
@@ -3393,8 +3395,8 @@ final class CollectionsStore {
               let doc = try? CollectionsCodec.decode(data) else { return }
         pockets = doc.pockets
         playlists = doc.playlists
-        noteBlackFlags()
         setlists = doc.setlists
+        noteBlackFlags()
         folders = doc.folders
         lastAddTarget = doc.lastAddTarget
         recentAddTargets = doc.recentAddTargets ?? []

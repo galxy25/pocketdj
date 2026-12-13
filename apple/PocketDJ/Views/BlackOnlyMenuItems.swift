@@ -81,27 +81,36 @@ struct BlackOnlyCollectionItems: View {
 
 /// "Black artists only" session toggle for Now Playing. Applies to every run until switched off (a
 /// fresh run keeps it). Turning it on also trims the upcoming, non-black songs in the live queue.
-/// Refusal feedback where the listener acted (Browse, Collections, Stem panel): the black-only notices shown as
-/// a top banner, with a haptic on iOS. Bound to `playbackNotice`, so it clears with it.
+/// Refusal feedback where the listener acted (Browse, Collections, Stem panel): the black-only notices as a
+/// top banner, with a haptic on iOS. Bound to `playbackNotice`, so it clears with it. It never takes touches
+/// (`allowsHitTesting(false)`), and the transition is animated by the value it watches. The notice also shows
+/// on the Now Playing panel; the banner is kept on every surface because the panel's visibility isn't
+/// reliably knowable from the app root, so suppressing it would be fragile.
 struct BlackOnlyNoticeBanner: View {
     let sequencer: SetlistPlayer
     private static let texts = [SetlistPlayer.blackOnlyNotListedNotice, SetlistPlayer.blackOnlyRefusedNotice]
 
     var body: some View {
-        if let text = sequencer.playbackNotice, Self.texts.contains(text) {
-            Text(text)
-                .font(.callout.weight(.semibold))
-                .padding(.horizontal, 14).padding(.vertical, 8)
-                .background(.thinMaterial, in: Capsule())
-                .padding(.top, 8)
-                .transition(.move(edge: .top).combined(with: .opacity))
-                .accessibilityIdentifier("blackOnlyBanner")
-                .onAppear {
-                    #if os(iOS)
-                    UINotificationFeedbackGenerator().notificationOccurred(.warning)
-                    #endif
-                }
+        let text = sequencer.playbackNotice.flatMap { Self.texts.contains($0) ? $0 : nil }
+        ZStack(alignment: .top) {
+            if let text {
+                Text(text)
+                    .font(.callout.weight(.semibold))
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(.thinMaterial, in: Capsule())
+                    .padding(.top, 8)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .accessibilityIdentifier("blackOnlyBanner")
+                    .onAppear {
+                        #if os(iOS)
+                        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                        #endif
+                    }
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .top)
+        .animation(.easeInOut(duration: 0.2), value: text)
+        .allowsHitTesting(false)
     }
 }
 
