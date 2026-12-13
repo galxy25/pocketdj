@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T22:39:26Z",
+  "updated_at": "2026-12-13T22:39:35Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -15822,12 +15822,43 @@
         "Damso"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Belgian rapper of Congolese descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:29Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Damso",
+          "quote": "Belgian rapper from Congolese descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched via Wikipedia page and album/genre context",
+        "note": "Congolese descent; no source describes artist as white/European/Asian",
+        "checked_at": "2026-12-13T22:39:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:31Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Belgian rapper of Congolese descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Damso",
+          "variants": [
+            "Damso"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Belgian rapper of Congolese descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:29Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "dan reed network": {
       "artist": "Dan Reed Network",
@@ -44784,13 +44815,44 @@
       "variants": [
         "Mike Anthony"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Mike Anthony is a reggae artist whose background is not reliably known.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist well enough to be sure.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:50Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mike_Anthony_(singer)",
+          "quote": "Born Michael Sinclair to Jamaican parents"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching given albums/genre per Wikipedia page",
+        "note": "Wikipedia nationality/parentage of a predominantly Black country; no source found describing as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:33Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Mike Anthony is a reggae artist whose background is not reliably known.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist well enough to be sure.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mike Anthony",
+          "variants": [
+            "Mike Anthony"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Mike Anthony is a reggae artist whose background is not reliably known.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist well enough to be sure.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "mike curb congregation": {
       "artist": "Mike Curb Congregation",
@@ -51513,12 +51575,43 @@
         "Queen Naija"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Queen Naija is a Black American R&B singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Queen_Naija",
+          "quote": "African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching given albums/genre per Wikipedia page",
+        "note": "Wikipedia category African-American women singers on her own page; she describes mix of Arab, African and European; no source says white.",
+        "checked_at": "2026-12-13T22:39:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:33Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Queen Naija is a Black American R&B singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Queen Naija",
+          "variants": [
+            "Queen Naija"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Queen Naija is a Black American R&B singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "queen naija and eric bellinger": {
       "artist": "Queen Naija & Eric Bellinger",
@@ -51788,12 +51881,43 @@
         "R2Bees"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q20668254: citizenship/origin Ghana + genre hiplife (https://www.wikidata.org/wiki/Q20668254)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/R2Bees",
+          "quote": "R2Bees is a Ghanaian hip hop and hiplife duo from Tema"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched via Wikipedia page and album/genre context",
+        "note": "Ghanaian duo; no source describes artist as white/European/Asian",
+        "checked_at": "2026-12-13T22:39:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:32Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q20668254: citizenship/origin Ghana + genre hiplife (https://www.wikidata.org/wiki/Q20668254)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "R2Bees",
+          "variants": [
+            "R2Bees"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q20668254: citizenship/origin Ghana + genre hiplife (https://www.wikidata.org/wiki/Q20668254)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "r2bees and burna boy": {
       "artist": "R2Bees & Burna Boy",
@@ -57033,12 +57157,43 @@
         "Sister Nancy"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q439040: citizenship/origin Jamaica + genre dancehall (https://www.wikidata.org/wiki/Q439040)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:12Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sister_Nancy",
+          "quote": "is a Jamaican dancehall deejay and singer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching given albums/genre per Wikipedia page",
+        "note": "Wikipedia nationality/parentage of a predominantly Black country; no source found describing as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:34Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q439040: citizenship/origin Jamaica + genre dancehall (https://www.wikidata.org/wiki/Q439040)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sister Nancy",
+          "variants": [
+            "Sister Nancy"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q439040: citizenship/origin Jamaica + genre dancehall (https://www.wikidata.org/wiki/Q439040)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:12Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "sivey": {
       "artist": "Sivey",
@@ -60829,12 +60984,43 @@
         "Tekno"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q22807439: citizenship/origin Nigeria + genre Afrobeats (https://www.wikidata.org/wiki/Q22807439)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:12:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tekno_(musician)",
+          "quote": "Nigerian singer, songwriter and record producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched via Wikipedia page and album/genre context",
+        "note": "Nigerian national; no source describes artist as white/European/Asian",
+        "checked_at": "2026-12-13T22:39:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:30Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q22807439: citizenship/origin Nigeria + genre Afrobeats (https://www.wikidata.org/wiki/Q22807439)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tekno",
+          "variants": [
+            "Tekno"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q22807439: citizenship/origin Nigeria + genre Afrobeats (https://www.wikidata.org/wiki/Q22807439)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:12:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "temple haze and narou": {
       "artist": "Temple Haze & narou",
@@ -75406,13 +75592,44 @@
       "variants": [
         "Jah Cure"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jah_Cure",
+          "quote": "is a Jamaican reggae musician"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched via Wikipedia page and album/genre context",
+        "note": "Jamaican national; no source describes artist as white/European/Asian",
+        "checked_at": "2026-12-13T22:39:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jah Cure",
+          "variants": [
+            "Jah Cure"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "tessanne": {
       "artist": "Tessanne",
@@ -77168,13 +77385,44 @@
       "variants": [
         "Sampha"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sampha",
+          "quote": "Sierra Leonean parents and is the youngest of five brothers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched via Wikipedia page and album/genre context",
+        "note": "Sierra Leonean parents; Black British musicians category; no source describes artist as white/European/Asian",
+        "checked_at": "2026-12-13T22:39:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:31Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sampha",
+          "variants": [
+            "Sampha"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "pixie lott": {
       "artist": "Pixie Lott",
@@ -78307,13 +78555,44 @@
       "variants": [
         "Mr. Vegas"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mr._Vegas",
+          "quote": "is a Jamaican dancehall singjay"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched via Wikipedia page and album/genre context",
+        "note": "Jamaican national; no source describes artist as white/European/Asian",
+        "checked_at": "2026-12-13T22:39:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:31Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mr. Vegas",
+          "variants": [
+            "Mr. Vegas"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "beres hammond and buju banton": {
       "artist": "Beres Hammond & Buju Banton",
@@ -78442,13 +78721,44 @@
       "variants": [
         "Lianne La Havas"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lianne_La_Havas",
+          "quote": "to a Greek father and Jamaican mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched via Wikipedia page and album/genre context",
+        "note": "Jamaican mother (Afro-Jamaican heritage); Wikipedia category Black British women singers; no source describes artist as white/European/Asian",
+        "checked_at": "2026-12-13T22:39:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lianne La Havas",
+          "variants": [
+            "Lianne La Havas"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "von d and simbad": {
       "artist": "Von D & Simbad",
@@ -78868,13 +79178,44 @@
       "variants": [
         "Simi"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Simi_(singer)",
+          "quote": "is a Nigerian singer, songwriter, and actress"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched via Wikipedia page and album/genre context",
+        "note": "Nigerian national; no source describes artist as white/European/Asian",
+        "checked_at": "2026-12-13T22:39:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:31Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Simi",
+          "variants": [
+            "Simi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "simi and 2baba": {
       "artist": "Simi & 2Baba",
@@ -81553,13 +81894,44 @@
       "variants": [
         "Jason Derulo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jason_Derulo",
+          "quote": "the son of Haitian parents"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching given albums/genre per Wikipedia page",
+        "note": "Wikipedia nationality/parentage of a predominantly Black country; no source found describing as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jason Derulo",
+          "variants": [
+            "Jason Derulo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "kdrew": {
       "artist": "KDrew",
@@ -82031,13 +82403,44 @@
       "variants": [
         "John Holt"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/John_Holt_(singer)",
+          "quote": "was a Jamaican reggae singer who first found fame as a member of The Paragons"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching given albums/genre per Wikipedia page",
+        "note": "Wikipedia nationality/parentage of a predominantly Black country; no source found describing as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "John Holt",
+          "variants": [
+            "John Holt"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "lee scratch perry": {
       "artist": "Lee \"Scratch\" Perry",
@@ -82140,13 +82543,44 @@
       "variants": [
         "Mighty Diamonds"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mighty_Diamonds",
+          "quote": "The Mighty Diamonds were a Jamaican harmony trio"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched via Wikipedia page and album/genre context",
+        "note": "Jamaican trio; no source describes artist as white/European/Asian",
+        "checked_at": "2026-12-13T22:39:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mighty Diamonds",
+          "variants": [
+            "Mighty Diamonds"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "alicia keys and ice cold": {
       "artist": "Alicia Keys & Ice Cold",
@@ -84278,13 +84712,44 @@
       "variants": [
         "Pete Rock"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Pete_Rock",
+          "quote": "born to Jamaican immigrant parents"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched via Wikipedia page and album/genre context",
+        "note": "Jamaican immigrant parents; no source describes artist as white/European/Asian",
+        "checked_at": "2026-12-13T22:39:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pete Rock",
+          "variants": [
+            "Pete Rock"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "dj spinna": {
       "artist": "DJ Spinna",
@@ -90235,13 +90700,44 @@
       "variants": [
         "Junior Reid"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Junior_Reid",
+          "quote": "Jamaican reggae and dancehall musician"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching given albums/genre per Wikipedia page",
+        "note": "Wikipedia nationality/parentage of a predominantly Black country; no source found describing as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Junior Reid",
+          "variants": [
+            "Junior Reid"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "johnny clarke": {
       "artist": "Johnny Clarke",
@@ -95153,26 +95649,88 @@
       "variants": [
         "Kashief Lindo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kashief_Lindo",
+          "quote": "Born in Kingston, Jamaica, Kashief is the son of guitarist and producer Willie Lindo"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched via Wikipedia page and album/genre context",
+        "note": "Born in Jamaica; no source describes artist as white/European/Asian",
+        "checked_at": "2026-12-13T22:39:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kashief Lindo",
+          "variants": [
+            "Kashief Lindo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "marcia aitken": {
       "artist": "Marcia Aitken",
       "variants": [
         "Marcia Aitken"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Marcia_Aitken",
+          "quote": "is a Jamaican reggae singer best known for her recordings in the late 1970s"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching given albums/genre per Wikipedia page",
+        "note": "Wikipedia nationality/parentage of a predominantly Black country; no source found describing as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Marcia Aitken",
+          "variants": [
+            "Marcia Aitken"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "submotion orchestra": {
       "artist": "Submotion Orchestra",
@@ -101475,13 +102033,44 @@
       "variants": [
         "Maleek Berry"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Maleek_Berry",
+          "quote": "is a British-Nigerian singer and record producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching given albums/genre per Wikipedia page",
+        "note": "Wikipedia nationality/parentage of a predominantly Black country; no source found describing as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Maleek Berry",
+          "variants": [
+            "Maleek Berry"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "k s r": {
       "artist": "[ K S R ]",
@@ -110838,13 +111427,44 @@
       "variants": [
         "Dawn Penn"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dawn_Penn",
+          "quote": "Dawn Penn (born 11 January 1952) is a Jamaican reggae singer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched via Wikipedia page and album/genre context",
+        "note": "Jamaican national; no source describes artist as white/European/Asian",
+        "checked_at": "2026-12-13T22:39:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:31Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dawn Penn",
+          "variants": [
+            "Dawn Penn"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "dorothee oberlinger and ensemble 1700": {
       "artist": "Dorothee Oberlinger & Ensemble 1700",
@@ -119910,13 +120530,44 @@
       "variants": [
         "JJ DOOM"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/MF_Doom",
+          "quote": "the son of a Trinidadian mother and Zimbabwean father"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched via Wikipedia page and album/genre context",
+        "note": "Duo of MF Doom (lead rapper; Zimbabwean father, African-American rappers category) and Jneiro Jarel; no source describes artist as white/European/Asian",
+        "checked_at": "2026-12-13T22:39:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "JJ DOOM",
+          "variants": [
+            "JJ DOOM"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "jj doom mf doom and jneiro jarel": {
       "artist": "JJ DOOM, MF DOOM & Jneiro Jarel",
@@ -120396,13 +121047,44 @@
       "variants": [
         "Timaya"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Timaya",
+          "quote": "is a Nigerian singer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching given albums/genre per Wikipedia page",
+        "note": "Wikipedia nationality/parentage of a predominantly Black country; no source found describing as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Timaya",
+          "variants": [
+            "Timaya"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "egwu": {
       "artist": "Egwu",
@@ -127579,13 +128261,44 @@
       "variants": [
         "Yung6ix"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Yung6ix",
+          "quote": "Nigerian rapper (born 1989)"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching given albums/genre per Wikipedia page",
+        "note": "Wikipedia nationality/parentage of a predominantly Black country; no source found describing as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yung6ix",
+          "variants": [
+            "Yung6ix"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "falz": {
       "artist": "Falz",
@@ -128772,13 +129485,47 @@
       "variants": [
         "Luedji Luna"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.cartacapital.com.br/?p=8447",
+          "quote": "Para mim, ser mulher negra é isso"
+        },
+        "self_id": {
+          "url": "https://www.cartacapital.com.br/?p=8447",
+          "quote": "Para mim, ser mulher negra é isso"
+        },
+        "negative": null,
+        "researched": "Artist matching given albums/genre per Wikipedia page",
+        "note": "Own words in CartaCapital interview identify her as a Black woman.",
+        "checked_at": "2026-12-13T22:39:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Luedji Luna",
+          "variants": [
+            "Luedji Luna"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "thievery corporation": {
       "artist": "Thievery Corporation",
@@ -129383,13 +130130,44 @@
       "variants": [
         "Nelson Freitas"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Nelson_Freitas",
+          "quote": "Freitas was born in the Netherlands to Cape Verdean parents."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching given albums/genre per Wikipedia page",
+        "note": "Wikipedia nationality/parentage of a predominantly Black country; no source found describing as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nelson Freitas",
+          "variants": [
+            "Nelson Freitas"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "stan getz and luiz bonfa": {
       "artist": "Stan Getz & Luiz Bonfa",
@@ -129506,13 +130284,44 @@
       "variants": [
         "Headie One"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Headie_One",
+          "quote": "He is of Ghanaian origin and can speak Twi"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched via Wikipedia page and album/genre context",
+        "note": "Ghanaian origin; Black British rappers category; no source describes artist as white/European/Asian",
+        "checked_at": "2026-12-13T22:39:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:31Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Headie One",
+          "variants": [
+            "Headie One"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "krept and konan": {
       "artist": "Krept & Konan",
@@ -131598,13 +132407,44 @@
       "variants": [
         "CKay"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/CKay",
+          "quote": "is a Nigerian singer, songwriter and record producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching given albums/genre per Wikipedia page",
+        "note": "Wikipedia nationality/parentage of a predominantly Black country; no source found describing as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "CKay",
+          "variants": [
+            "CKay"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "lady donli": {
       "artist": "Lady Donli",
@@ -162678,13 +163518,44 @@
       "variants": [
         "Ayra Starr"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ayra_Starr",
+          "quote": "is a Beninese-born Nigerian singer-songwriter and producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched via Wikipedia page and album/genre context",
+        "note": "Nigerian national; no source describes artist as white/European/Asian",
+        "checked_at": "2026-12-13T22:39:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:31Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ayra Starr",
+          "variants": [
+            "Ayra Starr"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "darkoo and rema": {
       "artist": "Darkoo & Rema",
@@ -163471,13 +164342,44 @@
       "variants": [
         "Augustus Pablo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Augustus_Pablo",
+          "quote": "was a Jamaican roots reggae and dub composer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched via Wikipedia page and album/genre context",
+        "note": "Jamaican national; no source describes artist as white/European/Asian",
+        "checked_at": "2026-12-13T22:39:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Augustus Pablo",
+          "variants": [
+            "Augustus Pablo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "silver": {
       "artist": "Silver",
@@ -168951,13 +169853,44 @@
       "variants": [
         "Heavy D"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Heavy_D",
+          "quote": "was a Jamaican-American rapper, record producer, and actor"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching given albums/genre per Wikipedia page",
+        "note": "Wikipedia nationality/parentage of a predominantly Black country; no source found describing as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Heavy D",
+          "variants": [
+            "Heavy D"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "lost boyz heavy d and soul for real": {
       "artist": "Lost Boyz, Heavy D & Soul for Real",
@@ -169328,13 +170261,44 @@
       "variants": [
         "Ycee"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ycee",
+          "quote": "is a Nigerian rapper, singer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched via Wikipedia page and album/genre context",
+        "note": "Nigerian national; no source describes artist as white/European/Asian",
+        "checked_at": "2026-12-13T22:39:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ycee",
+          "variants": [
+            "Ycee"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "mark farina": {
       "artist": "Mark Farina",
@@ -171863,13 +172827,44 @@
       "variants": [
         "Baaba Maal"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Baaba_Maal",
+          "quote": "is a Senegalese singer and guitarist born in Podor"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching given albums/genre per Wikipedia page",
+        "note": "Wikipedia nationality/parentage of a predominantly Black country; no source found describing as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Baaba Maal",
+          "variants": [
+            "Baaba Maal"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "awilo longomba": {
       "artist": "Awilo Longomba",
@@ -218732,13 +219727,44 @@
       "variants": [
         "Shaboozey"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Shaboozey",
+          "quote": "His parents are Igbo Nigerians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching given albums/genre per Wikipedia page",
+        "note": "Wikipedia nationality/parentage of a predominantly Black country; no source found describing as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Shaboozey",
+          "variants": [
+            "Shaboozey"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:35Z"
+        }
+      ]
     },
     "shaboozey and gunna": {
       "artist": "Shaboozey & Gunna",
