@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T07:41:25Z",
+  "updated_at": "2026-12-13T08:42:48Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -2165,13 +2165,44 @@
       "variants": [
         "Alina Baraz"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: R&B singer whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: I'm not sure of this singer's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:26Z",
-      "verified": false,
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Alina_Baraz",
+          "quote": "American people of Russian descent"
+        },
+        "researched": "Alina Baraz (born 1993), American singer from Cleveland; The Color of You and It Was Divine fit.",
+        "note": "Category text only: 'American people of Russian descent' and 'American people of Ukrainian descent' on the artist's page; no Black ancestry source.",
+        "checked_at": "2026-12-13T08:42:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:45Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: R&B singer whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: I'm not sure of this singer's background.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Alina Baraz",
+          "variants": [
+            "Alina Baraz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: R&B singer whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: I'm not sure of this singer's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "alina baraz and galimatias": {
       "artist": "Alina Baraz & Galimatias",
@@ -2260,12 +2291,43 @@
         "Allie X"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Canadian singer who is not Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:24Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Allie_X",
+          "quote": "Her father is of British descent."
+        },
+        "researched": "Allie X (Canadian singer, b. 1985, Oakville ON; CollXtion, Cape God)",
+        "note": "Father described as of British descent; Canadian nationality is not evidence.",
+        "checked_at": "2026-12-13T08:42:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:47Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Canadian singer who is not Black.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Allie X",
+          "variants": [
+            "Allie X"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Canadian singer who is not Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:24Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "allure": {
       "artist": "Allure",
@@ -2639,12 +2701,43 @@
         "Amerie"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American R&B singer of mixed Korean and African-American heritage.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:24Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Amerie",
+          "quote": "a Black American father, Charles Rogers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Amerie (Amerie Rogers, US R&B singer, All I Have 2002, Touch 2005)",
+        "note": "Father is a Black American (Wikipedia early life); mother Korean.",
+        "checked_at": "2026-12-13T08:42:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:47Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Black American R&B singer of mixed Korean and African-American heritage.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Amerie",
+          "variants": [
+            "Amerie"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American R&B singer of mixed Korean and African-American heritage.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:24Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "amindi": {
       "artist": "Amindi",
@@ -6454,12 +6547,43 @@
         "Bilal"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: American neo-soul singer, African American.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:14Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bilal_(American_singer)",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bilal (American singer, Bilal Oliver, 1st Born Second and Airtight's Revenge); not the Lebanese Romani singer",
+        "note": "Category-only evidence on the American singer's Wikipedia page; no own-words claim found.",
+        "checked_at": "2026-12-13T08:42:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:42Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: American neo-soul singer, African American.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bilal",
+          "variants": [
+            "Bilal"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: American neo-soul singer, African American.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:14Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "bill anderson": {
       "artist": "Bill Anderson",
@@ -18422,12 +18546,43 @@
         "Dreezy"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Black American rapper from Chicago.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:24Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dreezy",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dreezy (Seandrea Sledge, Chicago rapper, Big Dreez 2019)",
+        "note": "Ancestry rests only on the artist's own page category (21st-century African-American women rappers); no body statement.",
+        "checked_at": "2026-12-13T08:42:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:47Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Black American rapper from Chicago.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dreezy",
+          "variants": [
+            "Dreezy"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Black American rapper from Chicago.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:24Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "drew dave": {
       "artist": "Drew Dave",
@@ -20204,12 +20359,43 @@
         "Eric Hutchinson"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Eric Hutchinson is an American singer-songwriter who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:40Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Eric_Hutchinson",
+          "quote": "who is of German ancestry"
+        },
+        "researched": "Wikipedia article of this name, matched by albums/genre (American singer-songwriter, Sounds Like This)",
+        "note": "Parents documented as of Scottish and German ancestry; no African-descent evidence",
+        "checked_at": "2026-12-13T08:42:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:42Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Eric Hutchinson is an American singer-songwriter who is white.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Eric Hutchinson",
+          "variants": [
+            "Eric Hutchinson"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Eric Hutchinson is an American singer-songwriter who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:40Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "eric lau": {
       "artist": "Eric Lau",
@@ -28076,12 +28262,43 @@
         "Jay Rock"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American rapper from Compton.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:24Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jay_Rock",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jay Rock (Johnny Reed McKinzie Jr.), American rapper from Watts; Redemption and Follow Me Home fit.",
+        "note": "Category text only (African-American male rappers and songwriters); no body or own-word source.",
+        "checked_at": "2026-12-13T08:42:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:46Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Black American rapper from Compton.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jay Rock",
+          "variants": [
+            "Jay Rock"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American rapper from Compton.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:24Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "jay som": {
       "artist": "Jay Som",
@@ -31274,12 +31491,43 @@
         "Juvenile"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: New Orleans rapper, African American.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:14Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Juvenile_(rapper)",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Juvenile (New Orleans rapper, 400 Degreez); matched to album list",
+        "note": "Category-only evidence on Wikipedia; no own-words claim found.",
+        "checked_at": "2026-12-13T08:42:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:44Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: New Orleans rapper, African American.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Juvenile",
+          "variants": [
+            "Juvenile"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: New Orleans rapper, African American.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:14Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "jvkinho": {
       "artist": "JVKINHO",
@@ -35454,12 +35702,43 @@
         "Leessang"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Leessang is a South Korean hip-hop/R&B group whose members are Korean.; first pass: False (claude-haiku-5-5: South Korean hip-hop duo.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:21Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Leessang",
+          "quote": "South Korean hip-hop duo"
+        },
+        "researched": "Leessang (South Korean hip-hop trio, Library of Soul 2005, Hexagonal 2009)",
+        "note": "Wikipedia describes the group as a South Korean hip-hop duo; no African descent evidence.",
+        "checked_at": "2026-12-13T08:42:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:48Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Leessang is a South Korean hip-hop/R&B group whose members are Korean.; first pass: False (claude-haiku-5-5: South Korean hip-hop duo.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Leessang",
+          "variants": [
+            "Leessang"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Leessang is a South Korean hip-hop/R&B group whose members are Korean.; first pass: False (claude-haiku-5-5: South Korean hip-hop duo.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:21Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "lehla samia and cmg the label": {
       "artist": "Lehla Samia & CMG The Label",
@@ -50491,13 +50770,44 @@
       "variants": [
         "Romeo Santos"
       ],
-      "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Romeo Santos is a Dominican bachata artist, generally regarded as Latino.; first pass: unknown (claude-haiku-5-5: Romeo Santos is a Dominican-American bachata singer whose racial identity is ambiguous in this context)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:48Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Romeo_Santos",
+          "quote": "African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia article of this name, matched by albums/genre (Bronx-born bachata singer, Aventura)",
+        "note": "Only the Wikipedia category 'African-American male singers' on his own page; Dominican/Puerto Rican parentage not counted; no own-words claim found",
+        "checked_at": "2026-12-13T08:42:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:42Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Romeo Santos is a Dominican bachata artist, generally regarded as Latino.; first pass: unknown (claude-haiku-5-5: Romeo Santos is a Dominican-American bachata singer whose racial identity is ambiguous in this context)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Romeo Santos",
+          "variants": [
+            "Romeo Santos"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Romeo Santos is a Dominican bachata artist, generally regarded as Latino.; first pass: unknown (claude-haiku-5-5: Romeo Santos is a Dominican-American bachata singer whose racial identity is ambiguous in this context)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "roni size and reprazent": {
       "artist": "Roni Size & Reprazent",
@@ -56217,10 +56527,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: UK bassline/dance act; I cannot confirm the members' backgrounds.; first pass: unknown (claude-haiku-5-5: I don't reliably recognise this act's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:33Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: UK bassline/dance act; I cannot confirm the members' backgrounds.; first pass: unknown (claude-haiku-5-5: I don't reliably recognise this act's background.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "T2 (producer), British record producer born 1988 (bassline); the 1970 English rock band T2 does not match the bassline albums.",
+        "note": "Category text only ('Black British DJs') on the producer's page; not body text.",
+        "checked_at": "2026-12-13T08:42:45Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "T2",
+          "variants": [
+            "T2"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: UK bassline/dance act; I cannot confirm the members' backgrounds.; first pass: unknown (claude-haiku-5-5: I don't reliably recognise this act's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:33Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "tag team": {
       "artist": "Tag Team",
@@ -63558,12 +63897,43 @@
         "UGK"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Houston hip-hop group whose members are Black.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:24Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/UGK",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "UGK (Underground Kingz), Port Arthur TX hip-hop duo, 1990s-2007 albums",
+        "note": "Ancestry rests only on the group's own page category (African-American musical groups); no body statement of members' ancestry.",
+        "checked_at": "2026-12-13T08:42:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:46Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Houston hip-hop group whose members are Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "UGK",
+          "variants": [
+            "UGK"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Houston hip-hop group whose members are Black.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:24Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "ultravox": {
       "artist": "Ultravox",
@@ -69856,13 +70226,44 @@
       "variants": [
         "Keyshia Cole"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Keyshia_Cole",
+          "quote": "21st-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Keyshia Cole (born 1981), American singer; The Way It Is and A Different Me fit.",
+        "note": "Category text only (African-American women singers, record producers); no body or own-word source.",
+        "checked_at": "2026-12-13T08:42:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Keyshia Cole",
+          "variants": [
+            "Keyshia Cole"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "pnb rock": {
       "artist": "PnB Rock",
@@ -71066,13 +71467,44 @@
       "variants": [
         "Gang Starr"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Guru_(rapper)",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Gang Starr duo, lead MC Guru (Keith Elam) and DJ Premier; matched via Moment of Truth/Belly era albums",
+        "note": "Lead MC Guru's Wikipedia page lists African-American rapper category; category-only evidence.",
+        "checked_at": "2026-12-13T08:42:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Gang Starr",
+          "variants": [
+            "Gang Starr"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "rza": {
       "artist": "RZA",
@@ -78952,13 +79384,44 @@
       "variants": [
         "Major Lazer"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Diplo",
+          "quote": "He is of English and German descent."
+        },
+        "researched": "Major Lazer (electronic group; lead member Diplo, Thomas Pentz); matched to Peace Is The Mission",
+        "note": "Lead member Diplo documented as of English and German descent; group Jamaican-American label is not ancestry of lead.",
+        "checked_at": "2026-12-13T08:42:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Major Lazer",
+          "variants": [
+            "Major Lazer"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "alesso and anitta": {
       "artist": "Alesso & Anitta",
@@ -83414,13 +83877,44 @@
       "variants": [
         "Bishop Briggs"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Bishop_Briggs",
+          "quote": "English people of Scottish descent"
+        },
+        "researched": "Bishop Briggs (Sarah McIntyre, London singer, Church of Scars); matched to album list",
+        "note": "Wikipedia category English people of Scottish descent; category-only negative.",
+        "checked_at": "2026-12-13T08:42:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bishop Briggs",
+          "variants": [
+            "Bishop Briggs"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "donna summer and barbra streisand": {
       "artist": "Donna Summer & Barbra Streisand",
@@ -83882,13 +84376,44 @@
       "variants": [
         "Talib Kweli"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Talib_Kweli",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Talib Kweli (born 1975), American rapper, Brooklyn; Eardrum and Prisoner of Conscious fit.",
+        "note": "Category text only (African-American male rappers/songwriters/poets); no body or own-word source.",
+        "checked_at": "2026-12-13T08:42:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Talib Kweli",
+          "variants": [
+            "Talib Kweli"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "chante moore": {
       "artist": "Chanté Moore",
@@ -87325,13 +87850,49 @@
         "Cassidy featuring Nas & Quan",
         "Cassidy featuring Swizz Beatz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Cassidy_(rapper)",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Cassidy (Philadelphia rapper, I'm a Hustla, Ruff Ryders); matched to album list",
+        "note": "Category-only evidence on the rapper's Wikipedia page; featured variants same artist.",
+        "checked_at": "2026-12-13T08:42:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cassidy",
+          "variants": [
+            "Cassidy",
+            "Cassidy featuring Lil Wayne & Fabolous",
+            "Cassidy featuring Mashonda & Raekwon",
+            "Cassidy featuring Mário",
+            "Cassidy featuring Nas & Quan",
+            "Cassidy featuring Swizz Beatz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "cassidy with mary j blige": {
       "artist": "Cassidy with Mary J. Blige",
@@ -98842,13 +99403,44 @@
       "variants": [
         "Raekwon"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Raekwon",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Raekwon (Corey Woods, Wu-Tang Clan rapper, Only Built 4 Cuban Linx 1995)",
+        "note": "Ancestry rests only on the artist's own page category (20th-century African-American male rappers); Brooklyn/Staten Island upbringing.",
+        "checked_at": "2026-12-13T08:42:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Raekwon",
+          "variants": [
+            "Raekwon"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "montana of 300": {
       "artist": "Montana of 300",
@@ -99950,13 +100542,44 @@
       "variants": [
         "Les Nubians"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Les_Nubians",
+          "quote": "French people of Cameroonian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Les Nubians (Franco-Cameroonian sister duo from Bordeaux, Princesses Nubiennes 1998)",
+        "note": "Ancestry rests only on the group's page category (French people of Cameroonian descent) plus Black French musicians category.",
+        "checked_at": "2026-12-13T08:42:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Les Nubians",
+          "variants": [
+            "Les Nubians"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "eric roberson and les nubians": {
       "artist": "Eric Roberson & Les Nubians",
@@ -107572,13 +108195,44 @@
       "variants": [
         "Esperanza Spalding"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Esperanza_Spalding",
+          "quote": "to an African American father and a mother of Welsh, Native American, and Hispanic descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Esperanza Spalding (bassist, b. 1984 Portland OR, Esperanza 2008)",
+        "note": "Wikipedia early life: African American father; mother of Welsh, Native American and Hispanic descent.",
+        "checked_at": "2026-12-13T08:42:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Esperanza Spalding",
+          "variants": [
+            "Esperanza Spalding"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "sa ra creative partners": {
       "artist": "Sa-Ra Creative Partners",
@@ -110222,13 +110876,44 @@
       "variants": [
         "Elton John"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Elton_John",
+          "quote": "among the first and few white artists to appear on the African-American television series Soul Train"
+        },
+        "researched": "Elton John (English singer, Goodbye Yellow Brick Road era); matched to 1970s albums",
+        "note": "Wikipedia describes him among the first and few white artists on Soul Train.",
+        "checked_at": "2026-12-13T08:42:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Elton John",
+          "variants": [
+            "Elton John"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "elton john and kiki dee": {
       "artist": "Elton John & Kiki Dee",
@@ -116367,13 +117052,44 @@
       "variants": [
         "Mick Jenkins"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mick_Jenkins",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mick Jenkins (Chicago rapper, The Healing Component); matched to album list",
+        "note": "Category-only evidence on Wikipedia; no own-words claim found.",
+        "checked_at": "2026-12-13T08:42:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mick Jenkins",
+          "variants": [
+            "Mick Jenkins"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "g r l": {
       "artist": "G.R.L.",
@@ -116758,13 +117474,44 @@
       "variants": [
         "YoungBloodZ"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/YoungBloodZ",
+          "quote": "African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "YoungBloodZ, Atlanta hip-hop duo (J-Bo and Sean P); Against Da Grain fits.",
+        "note": "Category text only (African-American male rappers and musical duos) on the duo's page.",
+        "checked_at": "2026-12-13T08:42:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "YoungBloodZ",
+          "variants": [
+            "YoungBloodZ"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "frvrfriday": {
       "artist": "Frvrfriday",
@@ -130838,13 +131585,44 @@
       "variants": [
         "Robert Glasper"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Robert_Glasper",
+          "quote": "21st-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Robert Glasper (born 1978), American jazz pianist from Houston; Black Radio III and Keys To The City fit.",
+        "note": "Wikipedia category text only (African-American musicians/pianists); no body or own-word source.",
+        "checked_at": "2026-12-13T08:42:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Robert Glasper",
+          "variants": [
+            "Robert Glasper"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "robert glasper and derrick hodge": {
       "artist": "Robert Glasper & Derrick Hodge",
@@ -135457,13 +136235,47 @@
       "variants": [
         "Fousheé"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Foushe%C3%A9",
+          "quote": "Her Jamaican mother was a drummer for PEP, an all-woman 1980s Jamaican reggae band."
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/Foushe%C3%A9",
+          "quote": "Black women have been the workhorses of the music industry since time began"
+        },
+        "negative": null,
+        "researched": "Fousheé (New Jersey singer, softCORE/Pointy Heights); matched to album list",
+        "note": "Jamaican mother (Wikipedia); her own words quoted in an NME interview cited there.",
+        "checked_at": "2026-12-13T08:42:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T08:42:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Fousheé",
+          "variants": [
+            "Fousheé"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T08:42:48Z"
+        }
+      ]
     },
     "honey dijon": {
       "artist": "Honey Dijon",
