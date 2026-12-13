@@ -728,14 +728,20 @@ class PlaybackController(
         val merged = catalog.state.value.catalog
         val song = merged?.songsById?.get(songId)
         // Black-artists-only session switch: a non-black single is refused with the notice (fail-closed on unknown).
-        if (sequencer.blackOnlySession) {
-            val verdict = com.levi.pocketdj.data.edition.BlackOnlyGate.single(true, song, blackCreditsNow())
-            if (verdict is com.levi.pocketdj.data.edition.BlackOnlyGate.Verdict.Refuse) return PlayOutcome.Failed(verdict.notice)
-        }
+        // The verdict is computed only with the switch on; singleStartRoute orders the Black-only refusal BEFORE
+        // the YouTube branch (a refused YouTube song never reaches youtube.load).
+        val blackOnlySession = sequencer.blackOnlySession
+        val verdict = if (blackOnlySession) com.levi.pocketdj.data.edition.BlackOnlyGate.single(true, song, blackCreditsNow()) else null
+        val route = singleStartRoute(
+            isYouTube = com.levi.pocketdj.data.youtube.YouTubeSongsStore.videoIdFromSongId(songId) != null,
+            blackOnlySession = blackOnlySession,
+            verdict = verdict,
+        )
+        if (route is SingleStartRoute.Refuse) return PlayOutcome.Failed(route.notice)
         val gen = playGeneration.incrementAndGet()
         lastStartHonored = false
         // A YouTube single (docs/design/youtube-source.md): the embedded player, not Exo / Apple Music.
-        if (com.levi.pocketdj.data.youtube.YouTubeSongsStore.videoIdFromSongId(songId) != null) {
+        if (route == SingleStartRoute.YouTube) {
             if (!settings.current().youtubeEnabled) return PlayOutcome.Failed("YouTube is off in Settings")
             ripSession.cancel()
             stopAppleMusic()
