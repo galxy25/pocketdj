@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T08:42:48Z",
+  "updated_at": "2026-12-13T09:34:24Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -2096,13 +2096,44 @@
       "variants": [
         "Ali Gatie"
       ],
-      "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Ali Gatie is a Somali-Canadian singer, of African descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:43Z",
-      "verified": false,
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Ali_Gatie",
+          "quote": "Canadian people of Iraqi descent"
+        },
+        "researched": "Ali Gatie, Iraqi-born Canadian singer (YOU 2019, WHO HURT YOU? 2019)",
+        "note": "Category only: 'Canadian people of Iraqi descent' (infobox origin Iraqi-Canadian, born Aden Yemen); prior true not supported",
+        "checked_at": "2026-12-13T09:34:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:23Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Ali Gatie is a Somali-Canadian singer, of African descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ali Gatie",
+          "variants": [
+            "Ali Gatie"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Ali Gatie is a Somali-Canadian singer, of African descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:43Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "alicia bridges": {
       "artist": "Alicia Bridges",
@@ -6830,12 +6861,43 @@
         "Birdy"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Birdy is English singer Jasmine van den Bogaerde, who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:32Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Birdy_(singer)",
+          "quote": "Birdy has English, Belgian ( Flemish ), Dutch, and Scottish ancestry."
+        },
+        "researched": "Birdy (Jasmine van den Bogaerde), British singer (Fire Within, Beautiful Lies); albums matched",
+        "note": "Wikipedia lists English, Flemish, Dutch and Scottish ancestry.",
+        "checked_at": "2026-12-13T09:34:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:20Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Birdy is English singer Jasmine van den Bogaerde, who is white.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Birdy",
+          "variants": [
+            "Birdy"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Birdy is English singer Jasmine van den Bogaerde, who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:32Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "bitty mclean": {
       "artist": "Bitty McLean",
@@ -9666,12 +9728,43 @@
         "Cal Tjader"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Cal Tjader was a white American jazz vibraphonist. (in Levi's playlist(s) We The People); first pass: False (claude-haiku-5-5: Cal Tjader was a white American vibraphonist known for Latin jazz. (in Levi's playlist(s) We The Peopl)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:07Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Cal_Tjader",
+          "quote": "American people of Swedish descent"
+        },
+        "researched": "Cal Tjader, American Latin jazz vibraphonist (Agua Dulce, The Prophet); albums matched",
+        "note": "Category text on the artist's own Wikipedia page only.",
+        "checked_at": "2026-12-13T09:34:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:20Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Cal Tjader was a white American jazz vibraphonist. (in Levi's playlist(s) We The People); first pass: False (claude-haiku-5-5: Cal Tjader was a white American vibraphonist known for Latin jazz. (in Levi's playlist(s) We The Peopl)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cal Tjader",
+          "variants": [
+            "Cal Tjader"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Cal Tjader was a white American jazz vibraphonist. (in Levi's playlist(s) We The People); first pass: False (claude-haiku-5-5: Cal Tjader was a white American vibraphonist known for Latin jazz. (in Levi's playlist(s) We The Peopl)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:07Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "calabasas": {
       "artist": "Calabasas",
@@ -14960,13 +15053,44 @@
       "variants": [
         "Daddy Yankee"
       ],
-      "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Daddy Yankee is a Puerto Rican reggaeton artist, not identified as Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:43Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Daddy_Yankee",
+          "quote": "Puerto Rican people of African descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Daddy Yankee (Ramon Luis Ayala), Puerto Rican reggaeton artist (Barrio Fino 2004)",
+        "note": "Category only: 'Puerto Rican people of African descent' and 'Afro-Latino culture' categories; nationality not used",
+        "checked_at": "2026-12-13T09:34:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:24Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Daddy Yankee is a Puerto Rican reggaeton artist, not identified as Black.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Daddy Yankee",
+          "variants": [
+            "Daddy Yankee"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Daddy Yankee is a Puerto Rican reggaeton artist, not identified as Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:43Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "daft punk": {
       "artist": "Daft Punk",
@@ -15734,13 +15858,44 @@
       "variants": [
         "Daya"
       ],
-      "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: American pop singer Daya, a Black American artist.; first pass: unknown (claude-haiku-5-5: I am not sure of Daya's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:49Z",
-      "verified": false,
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Daya_(singer)",
+          "quote": "Her paternal grandfather was a Punjabi Indian immigrant from Delhi"
+        },
+        "researched": "Daya (singer), American (Sit Still, Look Pretty 2015)",
+        "note": "Wikipedia: Punjabi Indian paternal grandfather; German and Irish ancestry categories; prior true not supported",
+        "checked_at": "2026-12-13T09:34:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:24Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: American pop singer Daya, a Black American artist.; first pass: unknown (claude-haiku-5-5: I am not sure of Daya's background.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Daya",
+          "variants": [
+            "Daya"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: American pop singer Daya, a Black American artist.; first pass: unknown (claude-haiku-5-5: I am not sure of Daya's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:49Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "dazz band": {
       "artist": "Dazz Band",
@@ -17554,12 +17709,46 @@
         "Doechii"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Doechii is a Black American rapper from Florida.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:32Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thepinknews.com/2025/04/22/doechii-existence-music-interview/",
+          "quote": "Doechii has discussed the impact of her queer, Black identity on the music industry"
+        },
+        "self_id": {
+          "url": "https://www.thepinknews.com/2025/04/22/doechii-existence-music-interview/",
+          "quote": "my literal existence as a queer Black woman is a major contribution to the hip-hop genre"
+        },
+        "negative": null,
+        "researched": "Doechii, US rapper (Tampa; Top Dawg/Capitol), Wikipedia page matches the 2019-2024 releases in context.",
+        "note": "Press (PinkNews) describes her as Black; she describes herself as a queer Black woman in the same article. Wikipedia categories also list African-American rappers.",
+        "checked_at": "2026-12-13T09:34:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:20Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Doechii is a Black American rapper from Florida.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Doechii",
+          "variants": [
+            "Doechii"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Doechii is a Black American rapper from Florida.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:32Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "doja cat": {
       "artist": "Doja Cat",
@@ -31254,12 +31443,43 @@
         "Juicy J"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Juicy J is a Black American rapper.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:43Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Juicy_J",
+          "quote": "African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Juicy J (Jordan Houston), Memphis rapper (Mental Trillness 2, 2024)",
+        "note": "Category only: 'African-American male rappers' and related categories on his page",
+        "checked_at": "2026-12-13T09:34:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:23Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Juicy J is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Juicy J",
+          "variants": [
+            "Juicy J"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Juicy J is a Black American rapper.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:43Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "juicy j and project pat": {
       "artist": "Juicy J & Project Pat",
@@ -39740,12 +39960,46 @@
         "Mariah the Scientist"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American singer and rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:24Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.distractify.com/p/mariah-the-scientist-ethnicity",
+          "quote": "I'm a Black woman, which a lot of people, I guess, don't know"
+        },
+        "self_id": {
+          "url": "https://www.distractify.com/p/mariah-the-scientist-ethnicity",
+          "quote": "I'm a Black woman, which a lot of people, I guess, don't know"
+        },
+        "negative": null,
+        "researched": "Mariah the Scientist (Mariah Amani Buckles), American R&B singer, Atlanta; albums matched",
+        "note": "Her own words in a Distractify interview: I'm a Black woman. Quote verified in raw page fetch (Distractify URL cited).",
+        "checked_at": "2026-12-13T09:34:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:19Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Black American singer and rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Mariah the Scientist",
+          "variants": [
+            "Mariah the Scientist"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American singer and rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:24Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "marilyn chambers": {
       "artist": "Marilyn Chambers",
@@ -40531,12 +40785,43 @@
         "MC Lyte"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: MC Lyte is a Black American rapper.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:43Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/MC_Lyte",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "MC Lyte (Lana Moorer), American rapper (Lyte As a Rock 1988)",
+        "note": "Category only: 'African-American women rappers' categories on her page",
+        "checked_at": "2026-12-13T09:34:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:23Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: MC Lyte is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "MC Lyte",
+          "variants": [
+            "MC Lyte"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: MC Lyte is a Black American rapper.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:43Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "mc ren": {
       "artist": "MC Ren",
@@ -43096,12 +43381,43 @@
         "Muni Long"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Muni Long is a Black American R&B singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:43Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Muni_Long",
+          "quote": "21st-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Muni Long (Priscilla Renea Hamilton), Gifford, Florida R&B singer (Coloured 2018, Public Displays of Affection 2022), Wikipedia page matches context.",
+        "note": "Decision rests on Wikipedia category text only. No own-words identity quote found.",
+        "checked_at": "2026-12-13T09:34:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:22Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Muni Long is a Black American R&B singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Muni Long",
+          "variants": [
+            "Muni Long"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Muni Long is a Black American R&B singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:43Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "munich machine": {
       "artist": "Munich Machine",
@@ -53729,12 +54045,43 @@
         "Sky Ferreira"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Sky Ferreira is an American singer of Filipino and Chilean-German-Polish heritage, not clearly African descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:32Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Sky_Ferreira",
+          "quote": "American musicians of Portuguese descent"
+        },
+        "researched": "Sky Ferreira, Los Angeles singer-songwriter and actress (Night Time, My Time), Wikipedia page matches context.",
+        "note": "Wikipedia categories document Portuguese descent (European) and Brazilian descent; no African heritage documented. Decision rests on category text.",
+        "checked_at": "2026-12-13T09:34:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:21Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Sky Ferreira is an American singer of Filipino and Chilean-German-Polish heritage, not clearly African descent.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sky Ferreira",
+          "variants": [
+            "Sky Ferreira"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Sky Ferreira is an American singer of Filipino and Chilean-German-Polish heritage, not clearly African descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:32Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "skyy": {
       "artist": "Skyy",
@@ -67314,13 +67661,44 @@
       "variants": [
         "Shai"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Shai_(group)",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Shai, American R&B vocal group (If I Ever Fall in Love 1992, Musically Yours 2018)",
+        "note": "Category only: 'African-American musical groups' on group page; no body text on members' ancestry",
+        "checked_at": "2026-12-13T09:34:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Shai",
+          "variants": [
+            "Shai"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "flint eastwood": {
       "artist": "Flint Eastwood",
@@ -69382,13 +69760,44 @@
       "variants": [
         "Stefflon Don"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Stefflon_Don",
+          "quote": "is of Jamaican descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Stefflon Don (Stefflon Allen), British rapper (Real Ting, SECURE 2018)",
+        "note": "Wikipedia: born Birmingham and 'is of Jamaican descent'",
+        "checked_at": "2026-12-13T09:34:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Stefflon Don",
+          "variants": [
+            "Stefflon Don"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "new look": {
       "artist": "New Look",
@@ -71797,13 +72206,47 @@
       "variants": [
         "Blu & Exile"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://daily.bandcamp.com/features/blu-and-exile-miles-feature",
+          "quote": "As Blu filters his identity as a Black man through familial and historical lenses"
+        },
+        "self_id": {
+          "url": "https://daily.bandcamp.com/features/blu-and-exile-miles-feature",
+          "quote": "“Black skin,” he raps on “African Dream,”"
+        },
+        "negative": null,
+        "researched": "Blu & Exile, Los Angeles hip-hop duo (Below the Heavens, Miles); lead is Blu (Johnson Barnes III).",
+        "note": "Press describes Blu as a Black man; claims quote is his lyric as quoted in the Bandcamp Daily feature.",
+        "checked_at": "2026-12-13T09:34:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:21Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Blu & Exile",
+          "variants": [
+            "Blu & Exile"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "blu": {
       "artist": "Blu",
@@ -73732,13 +74175,44 @@
       "variants": [
         "Action Bronson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Action_Bronson",
+          "quote": "to an Albanian Muslim father and an American Jewish mother"
+        },
+        "researched": "Action Bronson (Ariyan Arslani), Queens rapper (Mr. Wonderful 2015)",
+        "note": "Wikipedia: Albanian Muslim father and American Jewish mother",
+        "checked_at": "2026-12-13T09:34:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Action Bronson",
+          "variants": [
+            "Action Bronson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "kira isabella": {
       "artist": "Kira Isabella",
@@ -73823,13 +74297,44 @@
       "variants": [
         "Kate Nash"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Kate_Nash",
+          "quote": "grew up in the town's Irish community"
+        },
+        "researched": "Kate Nash, English singer (Made of Bricks, Yesterday Was Forever); albums matched",
+        "note": "Wikipedia: grew up in London's Irish community with a Dublin-born mother; European heritage, no African ancestry source.",
+        "checked_at": "2026-12-13T09:34:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kate Nash",
+          "variants": [
+            "Kate Nash"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "the ozark mountain daredevils": {
       "artist": "The Ozark Mountain Daredevils",
@@ -76416,13 +76921,44 @@
       "variants": [
         "King Tee"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/King_T",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "King Tee (King T), Compton rapper (Act a Fool 1988, At Your Own Risk 1990), Wikipedia page King_T matches context.",
+        "note": "Decision rests on Wikipedia category text only (African-American rappers). No own-words identity quote found.",
+        "checked_at": "2026-12-13T09:34:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "King Tee",
+          "variants": [
+            "King Tee"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "wondr": {
       "artist": "WONDR",
@@ -87178,13 +87714,44 @@
       "variants": [
         "Shura"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Shura_(English_singer)",
+          "quote": "Her mother is Russian actress Valentina Yakunina"
+        },
+        "researched": "Shura (Aleksandra Yakunina-Denton), English singer, 2016-2025 albums matched",
+        "note": "Wikipedia: Russian mother and English father; European heritage documented, no African ancestry source.",
+        "checked_at": "2026-12-13T09:34:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Shura",
+          "variants": [
+            "Shura"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "tracey thorn": {
       "artist": "Tracey Thorn",
@@ -91291,13 +91858,44 @@
       "variants": [
         "B2K"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/B2K",
+          "quote": "African-American musical quartets"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "B2K, American R&B boy group (Omarion, Lil Fizz, J-Boog, Raz-B), 2002 album matched",
+        "note": "Category text on the group's Wikipedia page only.",
+        "checked_at": "2026-12-13T09:34:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "B2K",
+          "variants": [
+            "B2K"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "madlib and frezna": {
       "artist": "Madlib & Frezna",
@@ -99644,13 +100242,46 @@
         "Lil Mo",
         "Lil' Mo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lil%27_Mo",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lil' Mo, US R&B/hip-hop singer (P.S. I Love Me, 4 Ever feat. Fabolous), Wikipedia page matches context.",
+        "note": "Decision rests on Wikipedia category text only (African-American women singer-songwriters). No own-words identity quote found.",
+        "checked_at": "2026-12-13T09:34:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lil' Mo",
+          "variants": [
+            "LiL Mo",
+            "Lil Mo",
+            "Lil' Mo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "iamnobodi nick grant vanjess and freddie gibbs": {
       "artist": "IAMNOBODI, Nick Grant, VanJess & Freddie Gibbs",
@@ -103840,13 +104471,44 @@
       "variants": [
         "James & Bobby Purify"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/James_%26_Bobby_Purify",
+          "quote": "African-American musical duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "James & Bobby Purify, American soul duo (Bell Records, 1960s-70s); album matched",
+        "note": "Category text on the duo's own Wikipedia page only.",
+        "checked_at": "2026-12-13T09:34:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "James & Bobby Purify",
+          "variants": [
+            "James & Bobby Purify"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "blanda": {
       "artist": "Blanda",
@@ -104387,13 +105049,44 @@
       "variants": [
         "Seinabo Sey"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Seinabo_Sey",
+          "quote": "She is of both Swedish and Gambian ancestry."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Seinabo Sey, Swedish soul/pop singer (Pretend 2014, I'm a Dream 2018)",
+        "note": "Wikipedia: Swedish and Gambian ancestry (Gambian heritage, Gambia predominantly Black); no source describes her as white",
+        "checked_at": "2026-12-13T09:34:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Seinabo Sey",
+          "variants": [
+            "Seinabo Sey"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "smoovth": {
       "artist": "SmooVth",
@@ -109227,13 +109920,44 @@
       "variants": [
         "Hanson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Hanson_(band)",
+          "quote": "American people of Danish descent"
+        },
+        "researched": "Hanson, Tulsa sibling pop-rock band (Middle of Nowhere 1997), Wikipedia band page.",
+        "note": "Wikipedia categories document Danish, Irish and German descent for the band members; no African heritage documented. Decision rests on category text.",
+        "checked_at": "2026-12-13T09:34:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Hanson",
+          "variants": [
+            "Hanson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "missy elliott and missy elliott busta rhymes": {
       "artist": "Missy Elliott & Missy Elliott / Busta Rhymes",
@@ -121159,13 +121883,44 @@
       "variants": [
         "Say Lou Lou"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Say_Lou_Lou",
+          "quote": "Swedish people of English descent"
+        },
+        "researched": "Say Lou Lou, Australian dream-pop band (Lucid Dreaming 2014)",
+        "note": "Category only: 'Swedish people of English descent' and 'Australian people of Swedish descent' (European ancestry)",
+        "checked_at": "2026-12-13T09:34:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Say Lou Lou",
+          "variants": [
+            "Say Lou Lou"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "overjoy": {
       "artist": "Overjoy",
@@ -123530,13 +124285,44 @@
       "variants": [
         "Beverley Craven"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Beverley_Craven",
+          "quote": "Sri Lankan people of English descent"
+        },
+        "researched": "Beverley Craven, British singer (Beverley Craven 1990)",
+        "note": "Category only: 'Sri Lankan people of English descent'; born Colombo to British father",
+        "checked_at": "2026-12-13T09:34:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Beverley Craven",
+          "variants": [
+            "Beverley Craven"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "hearthug": {
       "artist": "HearThuG",
@@ -124557,13 +125343,44 @@
       "variants": [
         "Todd Rundgren"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Todd_Rundgren",
+          "quote": "His father was of Swedish descent and his mother was of Austrian and German descent"
+        },
+        "researched": "Todd Rundgren, American rock (Something/Anything? 1972)",
+        "note": "Wikipedia: Swedish, Austrian and German ancestry",
+        "checked_at": "2026-12-13T09:34:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Todd Rundgren",
+          "variants": [
+            "Todd Rundgren"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "michael gray": {
       "artist": "Michael Gray",
@@ -136282,13 +137099,47 @@
       "variants": [
         "Honey Dijon"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Honey_Dijon",
+          "quote": "very middle-class, loving African-American family"
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/Honey_Dijon",
+          "quote": "very middle-class, loving African-American family"
+        },
+        "negative": null,
+        "researched": "Honey Dijon (Honey Redmond), American DJ/producer from Chicago; albums matched",
+        "note": "Wikipedia reports her own description of her family as African-American; claim is her description relayed by Wikipedia.",
+        "checked_at": "2026-12-13T09:34:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Honey Dijon",
+          "variants": [
+            "Honey Dijon"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "honey dijon and eve": {
       "artist": "Honey Dijon & Eve",
@@ -162327,13 +163178,44 @@
       "variants": [
         "Liv.e"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Liv.e",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Liv.e, US R&B singer-songwriter (Hoopdreams 2018, Couldn't Wait to Tell You 2020), Wikipedia page matches context.",
+        "note": "Decision rests on Wikipedia category text only. No own-words identity quote found.",
+        "checked_at": "2026-12-13T09:34:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T09:34:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Liv.e",
+          "variants": [
+            "Liv.e"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T09:34:24Z"
+        }
+      ]
     },
     "pink siifu": {
       "artist": "Pink Siifu",
