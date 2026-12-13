@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T06:40:21Z",
+  "updated_at": "2026-12-13T07:41:25Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -1766,10 +1766,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Alanis Morissette is a white Canadian singer.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:16:53Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Alanis Morissette is a white Canadian singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Alanis Morissette (Canadian singer, Jagged Little Pill 1995); Wikipedia page matches",
+        "note": "Hungarian-Jewish and Irish ancestry per Wikipedia",
+        "checked_at": "2026-12-13T07:41:19Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Alanis Morissette",
+          "variants": [
+            "Alanis Morissette"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Alanis Morissette is a white Canadian singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "albert collins robert cray johnny copeland": {
       "artist": "Albert Collins, Robert Cray, Johnny Copeland",
@@ -5345,12 +5374,43 @@
         "Becky G"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Becky G is a Mexican-American singer who is not Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Becky_G",
+          "quote": "to American parents of Mexican descent"
+        },
+        "researched": "Wikipedia Becky G (singer, Inglewood CA; MALA SANTA, ESQUINAS matched)",
+        "note": "Wikipedia gives Mexican family descent (grandparents from Jalisco); no African heritage documented",
+        "checked_at": "2026-12-13T07:41:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:20Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Becky G is a Mexican-American singer who is not Black.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Becky G",
+          "variants": [
+            "Becky G"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Becky G is a Mexican-American singer who is not Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "becky g and chiquis": {
       "artist": "Becky G & Chiquis",
@@ -22937,12 +22997,43 @@
         "G Herbo"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: G Herbo is an African American rapper from Chicago.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/G_Herbo",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia G_Herbo (Herbert Wright, American rapper b. 1995; Strictly 4 My Fans, Ballin Like I'm Kobe); page matches",
+        "note": "Decision rests on Wikipedia category text only; no body source or own-words claim found.",
+        "checked_at": "2026-12-13T07:41:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:24Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: G Herbo is an African American rapper from Chicago.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "G Herbo",
+          "variants": [
+            "G Herbo"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: G Herbo is an African American rapper from Chicago.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "g mills luke otwell and kyle mcevoy": {
       "artist": "G Mills, Luke Otwell & Kyle McEvoy",
@@ -24929,12 +25020,43 @@
         "Hayley Kiyoko"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Hayley Kiyoko is an American singer of Japanese and white descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Hayley_Kiyoko",
+          "quote": "Her mother is of Japanese ancestry and her father is from Ohio and has English and Scottish ancestry."
+        },
+        "researched": "Hayley Kiyoko Alcroft, Los Angeles singer b. 1991 (Expectations, PANORAMA)",
+        "note": "Wikipedia: Japanese mother, English and Scottish paternal ancestry.",
+        "checked_at": "2026-12-13T07:41:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:23Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Hayley Kiyoko is an American singer of Japanese and white descent.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Hayley Kiyoko",
+          "variants": [
+            "Hayley Kiyoko"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Hayley Kiyoko is an American singer of Japanese and white descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "heather b": {
       "artist": "Heather B.",
@@ -25951,12 +26073,43 @@
         "IDK"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: American rapper IDK, a Black artist.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:52Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/IDK_(rapper)",
+          "quote": "to parents of Sierra Leonean and Ghanaian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia IDK (rapper, Jason Aaron Mills; Simple., F65, BRAVADO + INTiMO matched)",
+        "note": "Wikipedia: born London to parents of Sierra Leonean and Ghanaian descent; no self-identification quote verified (NPR blocked; djbooth, Clash, Thrasher pages checked without heritage quote)",
+        "checked_at": "2026-12-13T07:41:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:20Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: American rapper IDK, a Black artist.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "IDK",
+          "variants": [
+            "IDK"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: American rapper IDK, a Black artist.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:52Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "idk and fat trel": {
       "artist": "IDK & Fat Trel",
@@ -30362,12 +30515,43 @@
         "Joji"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Joji is a Japanese singer-songwriter and actor.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Joji_(musician)",
+          "quote": "to an Australian father and a Japanese mother"
+        },
+        "researched": "George Kusunoki Miller (Joji), Japanese-born musician (Piss in the Wind / Smithereens)",
+        "note": "Wikipedia: born in Osaka to an Australian father and a Japanese mother.",
+        "checked_at": "2026-12-13T07:41:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:21Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Joji is a Japanese singer-songwriter and actor.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Joji",
+          "variants": [
+            "Joji"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Joji is a Japanese singer-songwriter and actor.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "joji and giveon": {
       "artist": "Joji & GIVĒON",
@@ -31982,12 +32166,43 @@
         "Kate Voegele"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Kate Voegele is a white American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Kate_Voegele",
+          "quote": "She is of German, English, French, Irish, Scottish, and Italian descent."
+        },
+        "researched": "Wikipedia Kate Voegele (singer, Bay Village OH; A Fine Mess, Gravity Happens matched)",
+        "note": "Wikipedia lists European descent only",
+        "checked_at": "2026-12-13T07:41:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:19Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Kate Voegele is a white American singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kate Voegele",
+          "variants": [
+            "Kate Voegele"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Kate Voegele is a white American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "katy b": {
       "artist": "Katy B",
@@ -33348,12 +33563,43 @@
         "Kilo Kish"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Kilo Kish is an American singer from Chicago who is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.okayplayer.com/originals/kilo-kish-american-gurl-interview.html",
+          "quote": "an alternative Black artist who continues to explore an experimental path"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lakisha Kimberly Robinson (Kilo Kish), Orlando-born, Brooklyn-based singer (Reflections in Real Time, Mothe)",
+        "note": "Okayplayer profile describes her as a Black artist; writer's description, not her own words. Wikipedia page does not state ancestry.",
+        "checked_at": "2026-12-13T07:41:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:22Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Kilo Kish is an American singer from Chicago who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kilo Kish",
+          "variants": [
+            "Kilo Kish"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Kilo Kish is an American singer from Chicago who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "kim brown": {
       "artist": "Kim Brown",
@@ -36294,12 +36540,43 @@
         "Lil Yachty"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lil Yachty is an African American rapper from Atlanta.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lil_Yachty",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia Lil_Yachty (American rapper b. 1997; Michigan Boy Boat, TESLA EP); page matches",
+        "note": "Decision rests on Wikipedia category text only; no body source or own-words claim found.",
+        "checked_at": "2026-12-13T07:41:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:23Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lil Yachty is an African American rapper from Atlanta.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lil Yachty",
+          "variants": [
+            "Lil Yachty"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lil Yachty is an African American rapper from Atlanta.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "lilbootycall babycakes and kurly q": {
       "artist": "lilbootycall, babycakes & Kurly Q",
@@ -38399,12 +38676,43 @@
         "Macklemore"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Macklemore is a white American rapper.; first pass: False (claude-haiku-5-5: Macklemore (Ben Haggerty) is a white American rapper.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:37Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Macklemore",
+          "quote": "American people of Irish descent"
+        },
+        "researched": "Wikipedia Macklemore (Ben Haggerty, American rapper b. 1983; The Heist, GEMINI); page matches",
+        "note": "Negative rests on Wikipedia category text (Irish descent, European). No ancestry source found.",
+        "checked_at": "2026-12-13T07:41:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:24Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Macklemore is a white American rapper.; first pass: False (claude-haiku-5-5: Macklemore (Ben Haggerty) is a white American rapper.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Macklemore",
+          "variants": [
+            "Macklemore"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Macklemore is a white American rapper.; first pass: False (claude-haiku-5-5: Macklemore (Ben Haggerty) is a white American rapper.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:37Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "macklemore and ryan lewis": {
       "artist": "Macklemore & Ryan Lewis",
@@ -38496,12 +38804,43 @@
         "Madison Beer"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Madison Beer is a white American singer",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:42Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Madison_Beer",
+          "quote": "Her family is part Ashkenazi Jewish and part Moroccan Jewish"
+        },
+        "researched": "Madison Beer (US singer, As She Pleases 2018); Wikipedia page matches",
+        "note": "Wikipedia gives Ashkenazi Jewish (European) family heritage; citation marked needed",
+        "checked_at": "2026-12-13T07:41:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:19Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Madison Beer is a white American singer",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Madison Beer",
+          "variants": [
+            "Madison Beer"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Madison Beer is a white American singer",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:42Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "madlib": {
       "artist": "Madlib",
@@ -44488,12 +44827,43 @@
         "Oddisee"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Oddisee is a Washington, D.C. rapper and producer of Sudanese descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Oddisee",
+          "quote": "born to an African-American mother and a Sudanese father"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Oddisee (Kamal Mohammed), Sudanese-American rapper, Odd Seasons / En Route",
+        "note": "Wikipedia: African-American mother and Sudanese father. Own-word identity claim not verified.",
+        "checked_at": "2026-12-13T07:41:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:22Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Oddisee is a Washington, D.C. rapper and producer of Sudanese descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Oddisee",
+          "variants": [
+            "Oddisee"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Oddisee is a Washington, D.C. rapper and producer of Sudanese descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "odesza": {
       "artist": "ODESZA",
@@ -45516,12 +45886,43 @@
         "Paolo Nutini"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Paolo Nutini is a Scottish singer of Italian descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Paolo_Nutini",
+          "quote": "is a Scot of Italian descent from Barga in Tuscany"
+        },
+        "researched": "Scottish singer-songwriter b. 1987 (Caustic Love / Sunny Side Up)",
+        "note": "Wikipedia: father of Italian descent, mother of Scottish descent.",
+        "checked_at": "2026-12-13T07:41:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:22Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Paolo Nutini is a Scottish singer of Italian descent.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Paolo Nutini",
+          "variants": [
+            "Paolo Nutini"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Paolo Nutini is a Scottish singer of Italian descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "paramore": {
       "artist": "Paramore",
@@ -46321,12 +46722,43 @@
         "Petey Pablo"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Petey Pablo is an American rapper from North Carolina who is African American.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Petey_Pablo",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Moses Barrett III, Greenville NC rapper (Diary of a Sinner / Kamikaze era)",
+        "note": "Only the Wikipedia category text supports ancestry; no body statement of descent found.",
+        "checked_at": "2026-12-13T07:41:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:21Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Petey Pablo is an American rapper from North Carolina who is African American.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Petey Pablo",
+          "variants": [
+            "Petey Pablo"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Petey Pablo is an American rapper from North Carolina who is African American.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "pharaohs": {
       "artist": "Pharaohs",
@@ -48189,12 +48621,43 @@
         "Rappin' 4-Tay"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Rappin' 4-Tay is an African American rapper from Cleveland.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Rappin%27_4-Tay",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Anthony H. Forté, San Francisco rapper b. 1968 (Don't Fight the Feelin')",
+        "note": "Ancestry via Wikipedia category text only; no body statement of descent found.",
+        "checked_at": "2026-12-13T07:41:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:23Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Rappin' 4-Tay is an African American rapper from Cleveland.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rappin' 4-Tay",
+          "variants": [
+            "Rappin' 4-Tay"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Rappin' 4-Tay is an African American rapper from Cleveland.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "rapsody": {
       "artist": "Rapsody",
@@ -49241,12 +49704,43 @@
         "Rina Sawayama"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Rina Sawayama is a Japanese-British singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Rina_Sawayama",
+          "quote": "is a Japanese and British singer"
+        },
+        "researched": "Rina Sawayama, Niigata-born Japanese-British singer (SAWAYAMA, Hold the Girl)",
+        "note": "Wikipedia: Japanese singer born in Niigata, Japan; Asian descent.",
+        "checked_at": "2026-12-13T07:41:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:23Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Rina Sawayama is a Japanese-British singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rina Sawayama",
+          "variants": [
+            "Rina Sawayama"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Rina Sawayama is a Japanese-British singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "rita ora": {
       "artist": "Rita Ora",
@@ -49633,12 +50127,43 @@
         "Robin Thicke"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Robin Thicke is a white American singer.; first pass: False (claude-haiku-5-5: American singer-songwriter who is white.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:48Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Robin_Thicke",
+          "quote": "making him the first white male artist to top that chart"
+        },
+        "researched": "Wikipedia Robin_Thicke (American singer b. 1977; The Evolution of Robin Thicke, Blurred Lines); page matches",
+        "note": "Negative: Wikipedia describes him as the first white male artist to top the R&B/Hip-Hop chart. No African ancestry source.",
+        "checked_at": "2026-12-13T07:41:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:25Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Robin Thicke is a white American singer.; first pass: False (claude-haiku-5-5: American singer-songwriter who is white.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Robin Thicke",
+          "variants": [
+            "Robin Thicke"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Robin Thicke is a white American singer.; first pass: False (claude-haiku-5-5: American singer-songwriter who is white.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "robyn": {
       "artist": "Robyn",
@@ -51511,13 +52036,44 @@
       "variants": [
         "SBTRKT"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: SBTRKT (Aaron Jerome) is a British producer whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Anonymous British producer who performs masked, identity not publicly confirmed.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:38:00Z",
-      "verified": false,
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Sbtrkt",
+          "quote": "described his racial and ethnic background as \"mixed-race\" South Asian (Kenyan Goan and Scottish heritage)"
+        },
+        "researched": "Wikipedia Sbtrkt (Aaron Jerome, English producer b. 1979; Transitions, THE RAT ROAD); page matches",
+        "note": "Negative: self-described South Asian (Goan) heritage with Scottish heritage; categories English people of Indian descent. No African ancestry source.",
+        "checked_at": "2026-12-13T07:41:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:25Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: SBTRKT (Aaron Jerome) is a British producer whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Anonymous British producer who performs masked, identity not publicly confirmed.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "SBTRKT",
+          "variants": [
+            "SBTRKT"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: SBTRKT (Aaron Jerome) is a British producer whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Anonymous British producer who performs masked, identity not publicly confirmed.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "sbtrkt and jessie ware": {
       "artist": "SBTRKT & Jessie Ware",
@@ -55307,12 +55863,46 @@
         "Sylvester"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Sylvester was an African American disco and soul singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sylvester_(singer)",
+          "quote": "to a middle-class African-American family"
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/Sylvester_(singer)",
+          "quote": "came from an upper-middle class Black bourgeois family in Los Angeles"
+        },
+        "negative": null,
+        "researched": "Sylvester (singer), San Francisco disco singer (Sylvester 1977 album, All I Need 1982)",
+        "note": "Wikipedia: born in Watts to an African-American family; Sylvester's quoted words claim a Black family background.",
+        "checked_at": "2026-12-13T07:41:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:21Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Sylvester was an African American disco and soul singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Sylvester",
+          "variants": [
+            "Sylvester"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Sylvester was an African American disco and soul singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "sylvia": {
       "artist": "Sylvia",
@@ -68747,13 +69337,47 @@
       "variants": [
         "Ivy Queen"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.rollingstone.com/music/music-latin/reggaeton-black-history-ivy-queen-la-sista-tego-calderon-952508/",
+          "quote": "My relatives are black, my grandmother is black, most Puerto Ricans are black"
+        },
+        "self_id": {
+          "url": "https://www.rollingstone.com/music/music-latin/reggaeton-black-history-ivy-queen-la-sista-tego-calderon-952508/",
+          "quote": "My relatives are black, my grandmother is black, most Puerto Ricans are black"
+        },
+        "negative": null,
+        "researched": "Ivy Queen (Puerto Rican reggaeton singer); Wikipedia page matches",
+        "note": "Her own words on Black family heritage (grandmother, relatives); claim is about family, not explicitly self-described",
+        "checked_at": "2026-12-13T07:41:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Ivy Queen",
+          "variants": [
+            "Ivy Queen"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "kiezin": {
       "artist": "Kiezin",
@@ -74809,13 +75433,44 @@
       "variants": [
         "Van Morrison"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Van_Morrison",
+          "quote": "his Belfast ancestors were of Ulster Scots descent"
+        },
+        "researched": "Wikipedia Van Morrison (Belfast singer; Astral Weeks, Moondance matched)",
+        "note": "Wikipedia states Belfast ancestors were of Ulster Scots descent",
+        "checked_at": "2026-12-13T07:41:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Van Morrison",
+          "variants": [
+            "Van Morrison"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "robin schulz and marc scibilia": {
       "artist": "Robin Schulz & Marc Scibilia",
@@ -83986,13 +84641,44 @@
       "variants": [
         "Jordin Sparks"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jordin_Sparks",
+          "quote": "Her father is African American"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia Jordin_Sparks (American singer, b. 1989; Battlefield, No Restrictions); page matches",
+        "note": "Father described as African American (documented heritage); mother European. No own-words identity claim found.",
+        "checked_at": "2026-12-13T07:41:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jordin Sparks",
+          "variants": [
+            "Jordin Sparks"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "khalid": {
       "artist": "Khalid",
@@ -97371,13 +98057,44 @@
       "variants": [
         "Oh No"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Oh_No_(musician)",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Michael Woodrow Jackson (Oh No), Stones Throw producer/rapper (Dr. No's Ethiopium)",
+        "note": "Ancestry via Wikipedia category text only. Search did not find an interview.",
+        "checked_at": "2026-12-13T07:41:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Oh No",
+          "variants": [
+            "Oh No"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "silhouette brown": {
       "artist": "Silhouette Brown",
@@ -99464,13 +100181,44 @@
       "variants": [
         "AMG"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/AMG_(rapper)",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jason Lewis (AMG), Inglewood CA rapper b. 1970 (Quik Is the Name / Fixxers context)",
+        "note": "Ancestry via Wikipedia category text only; no body statement of descent found.",
+        "checked_at": "2026-12-13T07:41:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:21Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "AMG",
+          "variants": [
+            "AMG"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "amg and dj speedy": {
       "artist": "AMG & DJ Speedy",
@@ -104113,13 +104861,44 @@
       "variants": [
         "Quasimoto"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Madlib",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Quasimoto, alter ego of Madlib (Otis Lee Jackson Jr., The Unseen 2000); Wikipedia pages matched",
+        "note": "Decision rests only on Madlib's Wikipedia category text (alter ego row); body does not state ancestry",
+        "checked_at": "2026-12-13T07:41:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Quasimoto",
+          "variants": [
+            "Quasimoto"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "quasimoto and madlib": {
       "artist": "Quasimoto & Madlib",
@@ -113217,13 +113996,44 @@
       "variants": [
         "Paul Simon"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Paul_Simon",
+          "quote": "to Hungarian-Jewish parents."
+        },
+        "researched": "Paul Simon, Newark NJ singer-songwriter b. 1941 (Essential Paul Simon)",
+        "note": "Wikipedia: born to Hungarian-Jewish parents (European descent).",
+        "checked_at": "2026-12-13T07:41:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Paul Simon",
+          "variants": [
+            "Paul Simon"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "uv boi": {
       "artist": "UV boi فوق بنفسجي",
@@ -126919,13 +127729,44 @@
       "variants": [
         "Paul McCartney"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Paul_McCartney",
+          "quote": "Both of his parents were of Irish descent."
+        },
+        "researched": "Paul McCartney, Liverpool-born musician (Pipes of Peace / Pure McCartney context)",
+        "note": "Wikipedia: both parents of Irish descent (European).",
+        "checked_at": "2026-12-13T07:41:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Paul McCartney",
+          "variants": [
+            "Paul McCartney"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "laura branigan": {
       "artist": "Laura Branigan",
@@ -144844,13 +145685,44 @@
       "variants": [
         "Bat for Lashes"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Bat_for_Lashes",
+          "quote": "Khan was born on 25 October 1979, to an English mother and a Pakistani father"
+        },
+        "researched": "Wikipedia Bat_for_Lashes (Natasha Khan, English musician b. 1979; Fur and Gold, Two Suns); page matches",
+        "note": "Negative: documented Pakistani (South Asian) father; category English people of Pakistani descent. No African ancestry source.",
+        "checked_at": "2026-12-13T07:41:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bat for Lashes",
+          "variants": [
+            "Bat for Lashes"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "jade": {
       "artist": "JADE",
@@ -148590,13 +149462,45 @@
         "Rufus",
         "Rufus featuring Chaka Khan"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Chaka_Khan",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rufus band (Chicago); lead vocalist Chaka Khan (Rufus featuring Chaka Khan albums); row evidence from Chaka Khan's own Wikipedia page",
+        "note": "Ancestry via lead singer Chaka Khan's Wikipedia category text only.",
+        "checked_at": "2026-12-13T07:41:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T07:41:21Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rufus",
+          "variants": [
+            "Rufus",
+            "Rufus featuring Chaka Khan"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T07:41:25Z"
+        }
+      ]
     },
     "el general": {
       "artist": "El General",
