@@ -49,6 +49,9 @@ class AlbumRunPlayer(
         if (!usable()) return false
         val next = attempt.next ?: return false
         if (next.skipped) return false
+        // The next row fails the black verdict (a collection flag flipped mid-run): decline the glide, so the normal skip
+        // path plays past it. Never a pause here - the decline is a plain "not mine".
+        if (!seq.nextRowMayStart()) return false
         val st = port.albumFileState() ?: return false
         val fromBase = SongVariant.baseId(attempt.from.id)
         // The loaded run item must be the row that just ended (a stale boundary of another item never glides).

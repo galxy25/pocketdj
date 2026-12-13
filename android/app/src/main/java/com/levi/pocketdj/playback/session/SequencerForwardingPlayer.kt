@@ -284,6 +284,15 @@ class SequencerForwardingPlayer(
             emit(TransportLog.Cmd.PLAY, TransportLog.Verdict.idlePlay(IdlePlayVerdict.START_CURRENT))
             return
         }
+        // A HELD run (a restore, a blind hold, a remote hold) resumes through the session, whatever the engine's state: a
+        // plain super.play() would sound the engine's paused item behind the sequencer's back.
+        if (control.isHeldForResume) {
+            latch.clear()
+            pausedByListener = false
+            control.resumeFromHold()
+            emit(TransportLog.Cmd.PLAY, TransportLog.Verdict.idlePlay(IdlePlayVerdict.RESUME_HELD))
+            return
+        }
         if (isIdle()) {
             val runActive = control.isRunning || (control.hasRun && mediaItemCount == 0)
             if (!runActive) {

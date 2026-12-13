@@ -80,4 +80,37 @@ class BlackOnlyBlindTest {
         h.seq.resumeFromHold(); h.settle()
         assertEquals(listOf("a"), h.port.loadedIds)
     }
+
+    @Test
+    fun blindNaturalEnd_thenResume_advancesPastTheFinishedRow_neverReplaysIt() = runTest {
+        var loaded = false
+        val h = harness(this, backgroundScope) { loaded }
+        h.seq.play(rows("c", "a", "d")); h.settle()          // OFF, blind: "c" sounds
+        h.seq.setBlackOnlySession(true)                      // ON while blind
+        h.seq.handleEnded("c"); h.settle()                   // the row ends naturally: held, not advanced
+        assertTrue(h.seq.state.value.isHeldForResume)
+        assertEquals(0, h.seq.state.value.index)
+        assertFalse("blind: no verdict stamped on the finished row", h.seq.state.value.queue[0].blackOnlySkip)
+        loaded = true
+        h.seq.reapplyBlackOnlyUpcoming(); h.settle()
+        h.seq.resumeFromHold(); h.settle()
+        assertEquals("▶ moves past the finished row to the next allowed one", 1, h.seq.state.value.index)
+        assertEquals(listOf("c", "a"), h.port.loadedIds)
+        assertTrue("the finished row is not replayed", h.port.replays.isEmpty())
+    }
+
+    @Test
+    fun soundingRow_isFlaggedButNeverInterrupted_whenBlindClears() = runTest {
+        var loaded = false
+        val h = harness(this, backgroundScope) { loaded }
+        h.seq.play(rows("c", "a", "d")); h.settle()          // OFF, blind: "c" sounds (non-black)
+        h.seq.setBlackOnlySession(true); h.settle()
+        val pausesBefore = h.port.pauses
+        loaded = true
+        h.seq.reapplyBlackOnlyUpcoming(); h.settle()
+        assertTrue("the sounding row's stale verdict is corrected", h.seq.state.value.queue[0].blackOnlySkip)
+        assertEquals("it is never reloaded", listOf("c"), h.port.loadedIds)
+        assertEquals("nor interrupted", pausesBefore, h.port.pauses)
+        assertEquals(0, h.seq.state.value.index)
+    }
 }

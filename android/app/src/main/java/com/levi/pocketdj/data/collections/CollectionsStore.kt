@@ -2360,12 +2360,19 @@ class CollectionsStore(
     fun setCleanOnlyForPocket(on: Boolean, pocketId: String) =
         mutatePocket(pocketId) { it.copy(cleanOnly = if (on) true else null) }
 
-    /** Black-artists-only: stored `true`/null (never false); no inverse exists anywhere. */
-    fun setBlackOnlyForPocket(on: Boolean, pocketId: String) =
-        mutatePocket(pocketId) { it.copy(blackOnly = if (on) true else null) }
+    /** Fired after a black-only collection flag changes (the playback graph re-applies the running set's verdicts). */
+    var onBlackOnlyFlagsChanged: () -> Unit = {}
 
-    fun setBlackOnlyForPlaylist(on: Boolean, playlistId: String) =
+    /** Black-artists-only: stored `true`/null (never false); no inverse exists anywhere. */
+    fun setBlackOnlyForPocket(on: Boolean, pocketId: String) {
+        mutatePocket(pocketId) { it.copy(blackOnly = if (on) true else null) }
+        onBlackOnlyFlagsChanged()
+    }
+
+    fun setBlackOnlyForPlaylist(on: Boolean, playlistId: String) {
         mutatePlaylist(playlistId) { it.copy(blackOnly = if (on) true else null) }
+        onBlackOnlyFlagsChanged()
+    }
 
     fun setCleanOnlyForPlaylist(on: Boolean, playlistId: String) =
         mutatePlaylist(playlistId) { it.copy(cleanOnly = if (on) true else null) }

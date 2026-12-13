@@ -105,6 +105,9 @@ class SetlistSequencer(
      */
     val blackOnlyBlind: Boolean get() = !editionDecider.isReady() || !blackOnlyListLoaded()
 
+    /** A held run whose current row had ENDED (blind natural end): ▶ advances instead of replaying the finished row. */
+    private var endedHeld = false
+
     /** The blindness the preload window was last reconciled against. */
     private var blindSeen = false
 
@@ -767,7 +770,15 @@ class SetlistSequencer(
         val sounding = if (held) -1 else index
         val before = queue.toList()
         for (i in queue.indices) {
-            if (i == sounding) continue
+            if (i == sounding) {
+                // The sounding row is never re-decided or interrupted; only its stale black FLAG is corrected.
+                val q = queue[i]
+                if (!blind) {
+                    val want = black && decider.blackSkip(q).blackOnlySkip
+                    if (q.blackOnlySkip != want) queue[i] = q.copy(blackOnlySkip = want)
+                }
+                continue
+            }
             val q = queue[i]
             val next = when {
                 black -> if (q.blackOnlySkip) redecideRow(decider, q, cleanOnly, true) else stampRow(decider, q, cleanOnly, true)
@@ -794,6 +805,8 @@ class SetlistSequencer(
         val q = queue.getOrNull(i) ?: return false
         if (q.skipped) return false
         if (!blackOnlyRun(sourceSetlistId)) return true
+        // Blind: no verdict can be computed. Refuse WITHOUT stamping (the readiness flip re-decides the row).
+        if (blackOnlyBlind) return false
         val verdict = editionDecider.blackSkip(q)
         if (verdict.blackOnlySkip) {
             queue[i] = q.copy(blackOnlySkip = true)
@@ -838,6 +851,7 @@ class SetlistSequencer(
         endNotedUid = null
         sessionExtras.clearHeld()
         pendingRedecideUids = emptySet()
+        endedHeld = false
         if (running) {
             skipTracker?.checkpoint() // a stop / set end never advances away: still land the final fraction
             PlayEventBus.emit(PlayStopped(queue.getOrNull(index)?.id))
@@ -1256,7 +1270,7 @@ class SetlistSequencer(
         val cur = queue.getOrNull(index) ?: return false
         // The audio of the next row is already on air on this path: refuse before anything moves (the caller puts the
         // outgoing row back; blind also holds).
-        val next = if (index + 1 < queue.size) index + 1 else if (effectiveRepeatMode == RepeatMode.ALL && queue.size > 1) 0 else null
+        val next = nextStartIndex()
         if (next != null && !mayStartRow(next)) {
             refuseWhileBlind()
             return false
@@ -1521,6 +1535,7 @@ class SetlistSequencer(
     fun skipNext(fast: Boolean = false) {
         if (!running) return
         if (redirected(TransportRedirect.SkipNext)) return
+        if (refuseWhileBlind()) return
         fireUser(UserTransport.SKIP)
         var awayNoted = false
         when (djSkip?.skip(fast)) {
@@ -1538,6 +1553,7 @@ class SetlistSequencer(
     fun skipPrevious() {
         if (!running) return
         if (redirected(TransportRedirect.SkipPrevious)) return
+        if (refuseWhileBlind()) return
         val earlier = previousPlayableIndex()
         // Black-artists-only: no earlier row may play and the sounding row now fails the switch - it is never restarted.
         if (earlier == null && queue.getOrNull(index) != null && !rowAllowedNow(index) && queue[index].blackOnlySkip) {
@@ -1557,6 +1573,28 @@ class SetlistSequencer(
         publish()
         noteTransition(fromUid, TransitionCause.USER)
         startPlayCurrent()
+    }
+
+    /** The row a natural advance / the next start lands on (after a repeat-ALL wrap: 0); null = the run ends. */
+    private fun nextStartIndex(): Int? =
+        if (index + 1 < queue.size) index + 1 else if (effectiveRepeatMode == RepeatMode.ALL && queue.size > 1) 0 else null
+
+    /**
+     * Would the next row be allowed to start now? The album glide asks before it moves the deck in place: a row that
+     * fails the verdict declines the glide, and the normal skip path plays past it (never a stranded pause).
+     */
+    fun nextRowMayStart(): Boolean {
+        val n = nextStartIndex() ?: return true
+        return mayStartRow(n)
+    }
+
+    /**
+     * A black-only flag changed (a collection flag, or the session switch): re-apply the upcoming verdicts and
+     * re-target the preload window. Called by the graph for collection flag edits, the same way the switch is.
+     */
+    fun blackOnlyChanged() {
+        reapplyBlackOnlyUpcoming()
+        reconcilePreload()
     }
 
     /**
@@ -1580,7 +1618,9 @@ class SetlistSequencer(
     private fun advanceToNext(cause: AdvanceCause, noLoad: NoLoad? = null) {
         if (!running) return
         if (blackOnlyRun(sourceSetlistId) && blackOnlyBlind) {
-            refuseWhileBlind() // blind: no advance at all (the cursor stays on the row that ended or was skipped)
+            // Blind: no advance at all. The cursor stays; a natural end is remembered so ▶ moves past the finished row.
+            if (cause == AdvanceCause.NATURAL_END) endedHeld = true
+            refuseWhileBlind()
             return
         }
         djSkip?.clearPending() // any pending skip mix is superseded by this advance
@@ -1815,6 +1855,7 @@ class SetlistSequencer(
         if (refuseWhileBlind()) return
         val at = pendingResumeMs
         val cuedStart = heldByRemote && heldIsCuedStart
+        val ended = endedHeld
         lastResumeOffsetMs = at
         noteUserTransport()
         fireUser(UserTransport.PLAY)
@@ -1822,6 +1863,8 @@ class SetlistSequencer(
         redecidePending()
         playsRemaining = CollectionMembership.normalizedRepeat(queue.getOrNull(index)?.repeatCount)
         publish()
+        // The held row had already ENDED (a blind natural end): ▶ moves past it, never replays it.
+        if (ended) { advanceToNext(AdvanceCause.USER); return }
         startPlayCurrent(fresh = cuedStart, resumeAtMs = at, cued = cuedStart)
     }
 
@@ -1876,6 +1919,7 @@ class SetlistSequencer(
     /** Leave the held state (if held) and announce it; the held offset is spent. */
     private fun leaveHold(clearOffset: Boolean = true) {
         if (!held) return
+        endedHeld = false
         held = false
         heldByRemote = false
         heldIsCuedStart = false
@@ -2391,6 +2435,7 @@ class SetlistSequencer(
     fun jumpToUpcoming(uid: String, atMs: Long? = null) {
         val pos = upcomingPos(uid) ?: return
         if (redirected(TransportRedirect.Jump(uid))) return
+        if (refuseWhileBlind()) return
         // Black-artists-only: an upcoming row the switch now fails is refused, and the current row keeps playing.
         if (!rowAllowedNow(pos) && queue[pos].blackOnlySkip) {
             notice = blackOnlyNotice()
@@ -2418,6 +2463,7 @@ class SetlistSequencer(
     fun playNow(item: QueueItem) {
         if (!running) return
         if (redirected(TransportRedirect.PlayNow(item))) return
+        if (refuseWhileBlind()) return
         val fresh = if (queue.any { it.uid == item.uid }) item.freshInstance() else item
         val stamped = stampInsert(listOf(fresh)).single()
         if (stamped.skipped) {
@@ -2443,6 +2489,7 @@ class SetlistSequencer(
         if (!running || index <= 0) return
         val pos = (0 until minOf(index, queue.size)).firstOrNull { queue[it].uid == uid } ?: return
         if (redirected(TransportRedirect.Jump(uid))) return
+        if (refuseWhileBlind()) return
         // Black-artists-only: a played row that now fails the switch is refused, not replayed.
         if (!rowAllowedNow(pos)) {
             notice = blackOnlyNotice()
@@ -2646,7 +2693,8 @@ class SetlistSequencer(
     fun handlePreloadedTransition(songId: String, rendering: Boolean = true): Boolean {
         if (!running) return false
         if (held) {
-            // The engine rolled while the run is held: it must not sound. Consume the roll, pause, empty the window.
+            // OFF: exactly the old behaviour (a held run never consumes a roll). Black-only ON: the roll must not sound.
+            if (!blackOnlyRun(sourceSetlistId)) return false
             preloader.noteCleared()
             scope.launch { runCatching { port.pause() }; runCatching { port.preloadNext(null) } }
             return true
@@ -2665,7 +2713,8 @@ class SetlistSequencer(
             if (refuseWhileBlind()) return true
             scope.launch { runCatching { port.pause() } }
         }
-        if (from == null || pos < 0 || queue.getOrNull(pos)?.skipped == true) {
+        // A black-only refusal of the rolled row (ON, not blind) moves past it; OFF never takes this branch for a skip.
+        if (from == null || pos < 0 || (blackOnlyRun(sourceSetlistId) && queue.getOrNull(pos)?.blackOnlySkip == true)) {
             // The row left the queue after the engine had already committed to it: realign by reloading the cursor row.
             log("[playback] preload transition for song=$songId lost its row; advancing normally")
             if (from != null) {

@@ -115,4 +115,26 @@ class BlackOnlyRestoreTest {
         d.seq.resumeFromHold(); d.h.settle()
         assertEquals(listOf("a"), d.h.port.loadedIds)
     }
+
+    @Test
+    fun blindSkip_fromAHeldRestore_keepsTheHeldOffsetAndTheHold() = runTest {
+        val d = DurableHarness(this, tmp.root, "a", "c")
+        d.seq.editionDecider = PolicyEditionDecider(
+            preferExplicit = { null },
+            song = { id -> songs[id] },
+            isStored = { false },
+            ready = { true },
+            blackCredits = { BlackArtistCredits.NOT_LOADED },
+        )
+        d.seq.blackOnlyListLoaded = { false }     // blind: credits not loaded
+        d.seq.setBlackOnlySession(true)
+        SessionRestorer(d.store, d.seq).restore(snapshot().copy(positionMs = 83_000))
+        d.h.settle()
+        assertEquals(83_000L, d.seq.resumeOffsetMs)
+        d.seq.skipNext(); d.h.settle()
+        assertEquals("the blind skip is refused before the hold is spent", 83_000L, d.seq.resumeOffsetMs)
+        assertTrue(d.seq.state.value.isHeldForResume)
+        assertEquals(0, d.seq.state.value.index)
+        assertEquals(emptyList<String>(), d.h.port.loadedIds)
+    }
 }

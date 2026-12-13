@@ -140,4 +140,18 @@ class BlackOnlyStartPathsTest {
         h.seq.resumeFromHold(); h.settle()
         assertEquals("▶ then plays the verified row", listOf("c", "a"), h.port.loadedIds)
     }
+
+    @Test
+    fun offHeldRun_aStrayPreloadedRoll_isNotConsumedAndNotPaused() = runTest {
+        // OFF and blind (credits not loaded): the switch is off, so the held run must behave exactly as before.
+        val h = harness(preload = true)
+        h.seq.play(rows("c", "a", "d")); h.settle()
+        h.seq.onFirstAudio("c"); h.settle()
+        assertEquals("a", h.port.preloadedId)
+        h.seq.silenceForController()          // held + one pause; the window reconcile is still pending
+        assertFalse("OFF: a roll on a held run is not consumed", h.seq.handlePreloadedTransition("a"))
+        h.settle()
+        assertEquals("OFF adds no pause of its own", 1, h.port.pauses)
+        assertEquals(listOf("c"), h.port.loadedIds)
+    }
 }
