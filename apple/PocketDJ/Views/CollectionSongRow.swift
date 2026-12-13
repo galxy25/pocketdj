@@ -531,6 +531,7 @@ struct FavoriteToggle: View {
 /// button area shows the live rip phase (Searching… / Ripping mm:ss / ● Streaming live /
 /// Uploading…, ⚠ on error), matching the PWA's `RipButtons`.
 struct RowTransport: View {
+    @Environment(SetlistPlayer.self) private var sequencer
     @Environment(RipsStore.self) private var rips
     @Environment(PlayerEngine.self) private var player
     @Environment(PlaybackCoordinator.self) private var coordinator
@@ -780,6 +781,9 @@ struct RowTransport: View {
             if player.routeInAppToggle() { return }   // a Backseat controller: to the session
             isAppleMusic ? coordinator.togglePlayPause() : player.toggle(); return
         }
+        // Black artists only (session or collection): a refused row never starts; a list still
+        // loading waits (bounded) and then decides. Same single-song gate as Browse ▶.
+        guard sequencer.singleSongMayPlay(song.id, proceed: { doPlay() }) else { return }
         // The EDITION this tap should play — the SAME `EditionPolicy` decision the Play-All
         // sequencer stamps, so a single tap and Play-All can never play different cuts of the
         // same song. `cleanOnlyCollection` is rule 1's input (set by the collection detail

@@ -446,17 +446,17 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertFalse(seq.refusesSingleSongPlay(songId: "sng_b1"))   // black: allowed
     }
 
-    func testOffReDecidesUpcomingUnderCleanOnlyOrigin() {
-        // A clean-only run: the explicit black song with no clean cut (sng_b3) must stay out once the
-        // black switch goes off. Without a clean-only origin it stays.
+    func testOffIsAStrictNoOpUnderCleanOnlyOrigin() {
+        // OFF is the pre-branch behaviour: switching the black gate off never re-decides the queue, so the
+        // explicit black song with no clean cut (sng_b3) is kept, exactly as it was played.
         let seq = makeSequencer()
         seq.cleanOnlyOrigin = { $0 == "pls_clean" }
         seq.cleanOnlyDrop = { $0 == "sng_b3" }
         seq.setBlackOnlySession(true)
         seq.play([item("sng_b1"), item("sng_b2"), item("sng_b3")], sourceSetlistId: "pls_clean")
         XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2", "sng_b3"])  // play doesn't clean-drop
-        seq.setBlackOnlySession(false)                                       // OFF re-decides
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2"])
+        seq.setBlackOnlySession(false)                                       // OFF: strict no-op
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2", "sng_b3"])
 
         // Control: a non-clean-only run keeps sng_b3 when the switch goes off.
         let plain = makeSequencer()
@@ -465,6 +465,7 @@ final class BlackOnlyTests: XCTestCase {
         plain.play([item("sng_b1"), item("sng_b3")], sourceSetlistId: "pls_plain")
         plain.setBlackOnlySession(false)
         XCTAssertEqual(plain.queue.map(\.id), ["sng_b1", "sng_b3"])
+        // Control's clean-only twin: an OFF flip never trims (no-op), so a played row stays.
     }
 
     func testNotLoadedFailsClosedAndListLandingRedecides() {
@@ -485,26 +486,34 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertTrue(fired)
     }
 
-    /// Blind hold: a row that starts while the list is still loading never sounds; it holds, and the
-    /// list landing resumes it through the one start guard.
+    /// A four-row snapshot for the blind hold tests (non-black rows interleaved with black ones).
+    private static func blindSnapshot() -> PlaybackSessionStore.Snapshot {
+        PlaybackSessionStore.Snapshot(
+            sessionId: "pses_hold", source: .init(kind: "playlist", id: "pls_hold", name: "H"),
+            queue: [.init(songId: "sng_w2", title: "Loud", artist: "Cobalt", lengthMs: 240_000, repeatCount: nil),
+                    .init(songId: "sng_b1", title: "Golden", artist: "Jill Scott", lengthMs: 200_000, repeatCount: nil),
+                    .init(songId: "sng_w1", title: "Solo", artist: "Kendrick Lamar", lengthMs: 230_000, repeatCount: nil),
+                    .init(songId: "sng_b2", title: "Collab", artist: "Kendrick Lamar & SZA", lengthMs: 210_000, repeatCount: nil)],
+            index: 0, positionMs: 0, isPlaying: false, updatedAt: 0)
+    }
+
+    /// Blind hold: ▶ while the list is still loading never sounds; it holds, and the list landing resumes
+    /// it through the one start guard (the ▶ intent is what allows the resume).
     func testBlindHoldWhileListLoadingResumesWhenListLands() async {
         setenv("PDJ_HOLD_PLAYBACK", "1", 1)   // keep the run live without resolving audio
         defer { unsetenv("PDJ_HOLD_PLAYBACK") }
         let seq = makeSequencer()
-        seq.setBlackOnlySession(true)
-        var loaded = true
+        var loaded = false
         seq.blackCreditsLoaded = { loaded }
-        seq.play([item("sng_b1"), item("sng_b2")])
-        await settle()
-        XCTAssertFalse(seq.blindHeld)
-        loaded = false
-        seq.skipNext()                       // advance onto sng_b2 while the list is unloaded
+        seq.setBlackOnlySession(true)
+        seq.restore(from: Self.blindSnapshot())   // blind restore: whole queue held, not filtered
+        XCTAssertTrue(seq.isHeldForResume)
+        seq.resumeFromHold()                      // ▶ while blind: the start guard holds, nothing sounds
         await settle()
         XCTAssertTrue(seq.blindHeld, "an unloaded list holds the row; nothing sounds")
         XCTAssertEqual(seq.playbackNotice, SetlistPlayer.blackOnlyNotListedNotice)
-        XCTAssertFalse(seq.mayStartRow(seq.index))
         loaded = true
-        seq.reapplySessionGatesToUpcoming()  // the list landed: the held row resumes via the guard
+        seq.reapplySessionGatesToUpcoming()       // the list landed: the held row resumes via the guard
         XCTAssertFalse(seq.blindHeld)
     }
 
@@ -513,13 +522,11 @@ final class BlackOnlyTests: XCTestCase {
         setenv("PDJ_HOLD_PLAYBACK", "1", 1)   // keep the run live without resolving audio
         defer { unsetenv("PDJ_HOLD_PLAYBACK") }
         let seq = makeSequencer()
-        seq.setBlackOnlySession(true)
-        var loaded = true
+        var loaded = false
         seq.blackCreditsLoaded = { loaded }
-        seq.play([item("sng_b1"), item("sng_b2")])
-        await settle()
-        loaded = false
-        seq.skipNext()
+        seq.setBlackOnlySession(true)
+        seq.restore(from: Self.blindSnapshot())
+        seq.resumeFromHold()
         await settle()
         XCTAssertTrue(seq.blindHeld)
         // Still unloaded: ▶ is handled but must re-hold, never sound.
@@ -556,6 +563,98 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertTrue(seq.mayStartRow(1))
         XCTAssertFalse(seq.blindHeld)
         XCTAssertNil(seq.playbackNotice)
+    }
+
+    /// READINESS: a blind toggle ON never trims the running queue (nothing is filtered or dropped blind).
+    func testBlindToggleOnDoesNotTrimTheQueue() async {
+        setenv("PDJ_HOLD_PLAYBACK", "1", 1)
+        defer { unsetenv("PDJ_HOLD_PLAYBACK") }
+        let seq = makeSequencer()
+        var loaded = true
+        seq.blackCreditsLoaded = { loaded }
+        seq.play([item("sng_w1"), item("sng_b1"), item("sng_w2"), item("sng_b2")])   // switch OFF
+        await settle()
+        loaded = false                                       // readiness drops
+        seq.setBlackOnlySession(true)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_w1", "sng_b1", "sng_w2", "sng_b2"], "blind: no trim")
+    }
+
+    /// A restore while blind keeps the whole queue HELD (no filter); the landing re-decides and trims.
+    func testBlindRestoreKeepsWholeQueueHeldAndTrimsOnLanding() {
+        let snap = PlaybackSessionStore.Snapshot(
+            sessionId: "pses_blind", source: .init(kind: "playlist", id: "pls_blind", name: "B"),
+            queue: [.init(songId: "sng_w2", title: "Loud", artist: "Cobalt", lengthMs: 240_000, repeatCount: nil),
+                    .init(songId: "sng_b1", title: "Golden", artist: "Jill Scott", lengthMs: 200_000, repeatCount: nil),
+                    .init(songId: "sng_w1", title: "Solo", artist: "Kendrick Lamar", lengthMs: 230_000, repeatCount: nil),
+                    .init(songId: "sng_b2", title: "Collab", artist: "Kendrick Lamar & SZA", lengthMs: 210_000, repeatCount: nil)],
+            index: 0, positionMs: 0, isPlaying: false, updatedAt: 0)
+        let seq = makeSequencer()
+        var loaded = false
+        seq.blackCreditsLoaded = { loaded }
+        seq.setBlackOnlySession(true)
+        seq.restore(from: snap)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_w2", "sng_b1", "sng_w1", "sng_b2"], "blind restore: not filtered")
+        XCTAssertTrue(seq.isHeldForResume)
+        XCTAssertFalse(seq.blindHeld, "a restore hold never auto-starts audio")
+        loaded = true
+        seq.reapplySessionGatesToUpcoming()
+        // The held row (sng_w2) is ruled out: the cursor moves to the first black row; the tail is trimmed.
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_w2", "sng_b1", "sng_b2"])
+        XCTAssertEqual(seq.index, 1)
+        XCTAssertFalse(seq.blindHeld)
+    }
+
+    /// The start index maps through the filter: a dropped row before the requested start shifts it.
+    func testPlayStartIndexMapsThroughTheFilter() async {
+        setenv("PDJ_HOLD_PLAYBACK", "1", 1)
+        defer { unsetenv("PDJ_HOLD_PLAYBACK") }
+        let seq = makeSequencer()
+        seq.blackCreditsLoaded = { true }
+        seq.setBlackOnlySession(true)
+        seq.play([item("sng_w1"), item("sng_w2"), item("sng_b1")], startIndex: 2)
+        await settle()
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1"])
+        XCTAssertEqual(seq.index, 0, "requested row is the first kept row")
+    }
+
+    /// A blind ⏭ refuses and keeps the cursor: the sounding row keeps playing, nothing moves.
+    func testBlindSkipNextRefusesAndKeepsTheCursor() async {
+        setenv("PDJ_HOLD_PLAYBACK", "1", 1)
+        defer { unsetenv("PDJ_HOLD_PLAYBACK") }
+        let seq = makeSequencer()
+        var loaded = true
+        seq.blackCreditsLoaded = { loaded }
+        seq.setBlackOnlySession(true)
+        seq.play([item("sng_b1"), item("sng_b2")])
+        await settle()
+        loaded = false
+        seq.skipNext()
+        await settle()
+        XCTAssertEqual(seq.index, 0, "blind ⏭ never moves the cursor")
+        XCTAssertEqual(seq.playbackNotice, SetlistPlayer.blackOnlyNotListedNotice)
+    }
+
+    /// The one collection predicate: session switch OR crate flag; blind fails closed.
+    func testCollectionPredicateAppliesSessionOrCrateAndFailsClosedWhenBlind() async {
+        let app = await appModel()
+        let credits = BlackArtistCredits()
+        let store = store()
+        store.app = app
+        store.blackCredits = credits
+        let ids = ["sng_b1", "sng_w1", "sng_w2"]
+        var session = false
+        store.blackSessionOn = { session }
+        XCTAssertEqual(store.blackOnlyFiltered(ids, on: false), ids, "switch and crate both off: untouched")
+        session = true
+        XCTAssertEqual(store.blackOnlyFiltered(ids, on: false), [], "blind (credits not loaded): nothing kept")
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))
+        XCTAssertEqual(store.blackOnlyFiltered(ids, on: false),
+                       BlackOnly.filter(ids: ids, songsById: app.songsById, credits: credits.snapshot),
+                       "switch on, loaded: the shared filter")
+        session = false
+        XCTAssertEqual(store.blackOnlyFiltered(ids, on: true),
+                       BlackOnly.filter(ids: ids, songsById: app.songsById, credits: credits.snapshot),
+                       "crate flag alone applies the same filter")
     }
 
     /// Settle queued main-actor work (the play/start Tasks) before asserting.

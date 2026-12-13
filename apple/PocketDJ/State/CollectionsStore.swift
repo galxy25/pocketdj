@@ -2668,11 +2668,29 @@ final class CollectionsStore {
         }
     }
 
-    /// Applies `BlackOnly` to a resolved id list when `on` (the collection's flag). Off ⇒ untouched.
-    /// Uses the live catalog and credit list.
+    /// READINESS: blind = the credit list is not loaded OR the catalog is empty (one definition).
+    var blackBlind: Bool { blackCredits?.loaded != true || (app?.songsById.isEmpty ?? true) }
+    /// Session switch seam (SetlistPlayer owns the switch). nil ⇒ off.
+    @ObservationIgnored var blackSessionOn: (() -> Bool)?
+    /// Fired when the set of "Black artists only" collection flags changes (toggle, import, merge, reload).
+    @ObservationIgnored var onBlackOnlyChanged: (() -> Void)?
+    @ObservationIgnored private var blackFlagSignature: [String] = []
+
+    /// THE one black-only predicate for every consumer (Mix, intents, views): applies when the collection
+    /// flag (`on`) OR the session switch is in force. Blind ⇒ fail closed (nothing kept). Off ⇒ untouched.
     func blackOnlyFiltered(_ ids: [String], on: Bool) -> [String] {
-        guard on else { return ids }
-        return BlackOnly.filter(ids: ids, songsById: app?.songsById ?? [:], credits: blackCreditsSnapshot)
+        guard on || (blackSessionOn?() ?? false) else { return ids }
+        guard !blackBlind, let app else { return [] }
+        return BlackOnly.filter(ids: ids, songsById: app.songsById, credits: blackCreditsSnapshot)
+    }
+
+    /// Recomputes the flagged-collection set; fires `onBlackOnlyChanged` when it differs from the last seen.
+    private func noteBlackFlags() {
+        let sig = (playlists.filter { $0.blackOnly == true }.map { "pl:" + $0.id }
+                 + pockets.filter { $0.blackOnly == true }.map { "po:" + $0.id }).sorted()
+        guard sig != blackFlagSignature else { return }
+        blackFlagSignature = sig
+        onBlackOnlyChanged?()
     }
 
     func isCleanOnly(sourceSetlistId id: String?) -> Bool {
@@ -3278,6 +3296,7 @@ final class CollectionsStore {
     private func save() {
         // Every mutator funnels through here, so this is the one honest memo key.
         membershipRevision &+= 1
+        noteBlackFlags()   // a flag toggle, import or merge re-decides running and upcoming rows
         // ENCODE + WRITE OFF THE MAIN THREAD. This used to JSONEncode the whole document and
         // write it synchronously right here — O(document) on the main actor for EVERY mutation.
         // Play/Shuffle on a large source playlist upserts a Now Playing setlist holding the
@@ -3361,6 +3380,7 @@ final class CollectionsStore {
               let doc = try? CollectionsCodec.decode(data) else { return }
         pockets = doc.pockets
         playlists = doc.playlists
+        noteBlackFlags()
         setlists = doc.setlists
         folders = doc.folders
         lastAddTarget = doc.lastAddTarget
