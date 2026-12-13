@@ -816,6 +816,48 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertEqual(mix.autoQueueCountForTesting, 0)
     }
 
+    /// A lock-screen ⏸ suspends a running Auto-DJ. A credits landing must NOT restart it: only a lock-screen ▶
+    /// that the blind gate actually held back is owed a resume, and this ⏸ never was.
+    func testLockScreenPauseStaysPausedAcrossCreditsLanding() throws {
+        let mix = MixEngine(burns: try MixBurnFixture.burnStore(ids: ["sng_w1", "sng_w2"]))
+        mix.ensureEngine()
+        try XCTSkipUnless(mix.isReady, "no audio device on this test host")
+        var blind = false
+        mix.blackSessionOn = { true }
+        mix.blackCrateFlagged = { _ in false }
+        mix.blackBlind = { blind }
+        mix.blackGate = { _, _ in true }
+        mix.startAutoMix([mixItem("sng_w1"), mixItem("sng_w2")], shuffled: false, lead: 15, fade: 3)
+        XCTAssertTrue(mix.autoMixing)
+        mix.remotePause()                                  // lock-screen ⏸
+        XCTAssertTrue(mix.autoPaused)
+        blind = true
+        mix.reapplyBlackGateToUpcoming()                   // credits go unloaded mid-pause
+        blind = false
+        mix.reapplyBlackGateToUpcoming()                   // the credits landing
+        XCTAssertTrue(mix.autoPaused, "a landing never restarts a lock-screen pause")
+        XCTAssertFalse(mix.isPlaying(.a), "the audio stays paused")
+        mix.teardown()
+    }
+
+    /// A start held while blind is superseded by a later start: when the hold would land after crate B is
+    /// playing, crate A must never replace it.
+    func testLaterStartSupersedesHeldStart() throws {
+        let mix = MixEngine(burns: try MixBurnFixture.burnStore(ids: ["sng_w1", "sng_w2"]))
+        var blind = true
+        mix.blackSessionOn = { true }
+        mix.blackCrateFlagged = { _ in false }
+        mix.blackBlind = { blind }
+        mix.blackGate = { _, _ in true }
+        mix.startAutoMix([mixItem("sng_w1")], shuffled: false, lead: 15, fade: 3)     // crate A: held
+        XCTAssertEqual(mix.autoQueueCountForTesting, 0, "A is held, not queued")
+        blind = false
+        mix.startAutoMix([mixItem("sng_w2")], shuffled: false, lead: 15, fade: 3)     // crate B starts
+        XCTAssertEqual(mix.autoQueueIdsForTesting, ["sng_w2"])
+        mix.reapplyBlackGateToUpcoming()                   // the landing must not replay A
+        XCTAssertEqual(mix.autoQueueIdsForTesting, ["sng_w2"], "a held start A never replaces B")
+    }
+
     /// Settle queued main-actor work (the play/start Tasks) before asserting.
     private func settle() async {
         for _ in 0..<20 { await Task.yield() }

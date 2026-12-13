@@ -2300,6 +2300,7 @@ final class MixEngine {
 
     func pauseBoth() {
         dlog("ui: pauseBoth run=\(engine.isRunning ? 1 : 0)")
+        resumeDeferredForBlind = false   // a user pause cancels a lock-screen ▶ held back by the blind gate
         masterPausedDecks = Set(Deck.allCases.filter { state($0).isPlaying })   // what the lock-screen ▶ resumes
         if autoMixing && !autoPaused { endAutoLoop() }     // a manual master-Pause during a RUNNING Auto-DJ ends it
         suppressStickyUpdates = true; defer { suppressStickyUpdates = false }   // batch — see the flag
@@ -2398,6 +2399,10 @@ final class MixEngine {
     /// A start held while blind (Black artists only): the items re-enter `startAutoMix` on landing.
     @ObservationIgnored private var blindPendingStart: (items: [AutoMixItem], shuffled: Bool, lead: Double,
                                                        fade: Double, label: String?)?
+    /// A lock-screen ▶ that `blackBlindGlobal` blocked from resuming the suspended Auto-DJ. Only THIS flag
+    /// lets the landing resume: `resumeAutoOnRemotePlay` alone is set by every lock-screen ⏸ and must not
+    /// restart audio the user paused.
+    @ObservationIgnored private var resumeDeferredForBlind = false
 
     /// LOCK-SCREEN ⏸ — unlike the in-app master pause (which deliberately ENDS a running Auto-DJ
     /// and drops you to manual), the lock-screen pause SUSPENDS it: `pauseAuto()` first (machine
@@ -2448,7 +2453,10 @@ final class MixEngine {
         // Blind: the sounding deck resumes, but the machine does not advance into a row it can't verify;
         // the pending resume intent stays set and the landing (reapplyBlackGateToUpcoming) runs it.
         var resumed = false
-        if !blackBlindGlobal, resumeAutoOnRemotePlay, autoMixing, autoPaused { resumeAuto(); resumed = true }
+        if resumeAutoOnRemotePlay, autoMixing, autoPaused {
+            if blackBlindGlobal { resumeDeferredForBlind = true }     // the landing consumes this, only this
+            else { resumeAuto(); resumed = true }
+        }
         // A RESTORED suspended mix resumed from the lock screen / car must actually run the
         // machine — restarting the deck alone left it riding one track and stalling at its end.
         if autoResumeFromRestore, autoMixing, autoPaused { resumeAuto(); resumed = true }
@@ -4150,6 +4158,7 @@ final class MixEngine {
     func startAutoMix(_ items: [AutoMixItem], shuffled: Bool, lead: Double, fade: Double,
                       label: String? = nil) {
         guard !items.isEmpty, autoDJBlockedReason == nil else { return }
+        blindPendingStart = nil                            // a later start supersedes any start held while blind
         if redirectedToRemote(.localStart) { return }      // a Backseat controller never sounds
         // BLACK ARTISTS ONLY, blind: the start is HELD before anything is ejected or loaded. The landing
         // starts it with these items, re-gated then.
@@ -4237,6 +4246,7 @@ final class MixEngine {
 
     func stopAutoMix() {
         blindPendingStart = nil          // an explicit stop cancels a start held while blind
+        resumeDeferredForBlind = false
         DiagLog.shared.telemetry("action", "auto-mix stop")
         autoEndedExhausted = false   // user-initiated stop by default; exhaust sites re-set it after
         // BOTH decks: stopped mid-crossfade, the incoming deck has already played too — left
@@ -4279,6 +4289,7 @@ final class MixEngine {
         checkpointEngineStall()          // resuming mid-stall: the fresh end stamps below must only be
                                          // shifted by the stall time that FOLLOWS them
         autoPaused = false
+        resumeDeferredForBlind = false
         resumeAutoOnRemotePlay = false   // ANY resume consumes the remote-restore intent — a later
                                          // deliberate in-app pause must not be resurrected by a stray
                                          // remote play (Siri / CarPlay reconnect re-sends).
@@ -4429,8 +4440,11 @@ final class MixEngine {
             return
         }
         if blackBlindGlobal { return }
-        // The landing: a remote resume held back only by the gate now runs.
-        if resumeAutoOnRemotePlay, autoMixing, autoPaused { resumeAuto() }
+        // The landing: a remote ▶ that blind held back runs now. Consumes ONLY the deferred flag.
+        if resumeDeferredForBlind {
+            resumeDeferredForBlind = false
+            if autoMixing, autoPaused { resumeAuto() }
+        }
         let liveSong = state(autoLiveDeck).loaded?.songId
         let standby = other(autoLiveDeck)
         let standbySong = state(standby).loaded?.songId
@@ -4505,6 +4519,8 @@ final class MixEngine {
         autoTransitionRepeatOne = false
         autoTransitionWrap = false
         resumeAutoOnRemotePlay = false
+        resumeDeferredForBlind = false
+        blindPendingStart = nil
         remotePausedAt = nil
         engineStallAt = nil     // a stale stall park must never shift the NEXT mix's fresh clocks
         autoMixing = false
@@ -6445,6 +6461,7 @@ final class MixEngine {
         pendingFadeRestore = nil
         autoResumeEndDeck = nil
         resumeAutoOnRemotePlay = false
+        resumeDeferredForBlind = false
         remotePausedAt = nil
         engineStallAt = nil
         autoDeckEndsAt = [:]                 // re-stamped by resumeAuto from live positions
