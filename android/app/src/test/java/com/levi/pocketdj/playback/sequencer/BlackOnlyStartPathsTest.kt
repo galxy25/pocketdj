@@ -154,4 +154,44 @@ class BlackOnlyStartPathsTest {
         assertEquals("OFF adds no pause of its own", 1, h.port.pauses)
         assertEquals(listOf("c"), h.port.loadedIds)
     }
+
+    @Test
+    fun cleanOnlySkippedRolledRow_onAndNotBlind_takesTheLostRowPath_andNeverSounds() = runTest {
+        // "x" is black-eligible but explicit with no clean cut, so a clean-only run skips it. It is armed in slot 1 while
+        // the run is still clean-only OFF; the clean-only stamp arrives through the black-only reapply BEFORE the roll.
+        val all = mapOf(
+            "a" to IndexSong(id = "a", artist = "Jill Scott", name = "a"),
+            "x" to IndexSong(id = "x", artist = "Jill Scott", name = "x", explicit = true, appleMusicId = "1"),
+            "d" to IndexSong(id = "d", artist = "Jill Scott", name = "d"),
+        )
+        val h = SequencerHarness(this, backgroundScope, setOf("a", "x", "d"))
+        h.seq.editionDecider = PolicyEditionDecider({ null }, { id -> all[id] }, { false }, blackCredits = { credits })
+        h.seq.blackOnlyListLoaded = { true }
+        h.seq.preloadEnabled = true
+        h.seq.cleanOnlyProvider = { false }
+        h.seq.play(rows("a", "x", "d")); h.settle()
+        h.seq.onFirstAudio("a"); h.settle()
+        assertEquals("x", h.port.preloadedId)
+        h.seq.cleanOnlyProvider = { true }                 // the clean-only flag flips
+        h.seq.setBlackOnlySession(true)                    // the reapply stamps x clean-only skipped (reconcile pending)
+        assertTrue(h.seq.state.value.queue[1].cleanOnlySkip)
+        assertTrue("the engine rolls onto x", h.seq.handlePreloadedTransition("x"))
+        h.settle()
+        assertEquals("x never sounds", listOf("a", "d"), h.port.loadedIds)
+        assertFalse(h.seq.state.value.isHeldForResume)
+    }
+
+    @Test
+    fun blindPreloadedRoll_setsTheEndedHold_soResumeAdvancesPastTheEndedRow() = runTest {
+        val h = blindOnRun(preload = true, settleToggle = false)
+        assertTrue(h.seq.handlePreloadedTransition("a"))
+        h.settle()
+        assertTrue(h.seq.state.value.isHeldForResume)
+        creditsLoaded = true
+        h.seq.reapplyBlackOnlyUpcoming(); h.settle()
+        h.seq.resumeFromHold(); h.settle()
+        assertEquals("▶ moves past the row that ended, onto the rolled row", 1, h.index)
+        assertEquals(listOf("c", "a"), h.port.loadedIds)
+        assertTrue("the finished row is never replayed", h.port.replays.isEmpty())
+    }
 }

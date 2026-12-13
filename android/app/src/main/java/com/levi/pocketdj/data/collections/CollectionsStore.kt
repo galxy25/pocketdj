@@ -2510,21 +2510,32 @@ class CollectionsStore(
         setlists: List<Setlist> = emptyList(),
         folders: List<PlaylistFolder> = emptyList(),
         clearFolderOnInsert: Boolean = false,
-    ): ImportSummary = synchronized(lock) {
-        val r = CollectionFile.Merge.merge(
-            current = CollectionFile.Sets(this.pockets, this.playlists, this.setlists, this.folders),
-            incomingFolders = folders, incomingPockets = pockets, incomingPlaylists = playlists,
-            incomingSetlists = setlists, nowMs = now(), clearFolderOnInsert = clearFolderOnInsert,
-        )
-        val before = _state.value
-        if (r.sets.pockets != before.pockets || r.sets.playlists != before.playlists ||
-            r.sets.setlists != before.setlists || r.sets.folders != before.folders
-        ) {
-            publish { it.copy(pockets = r.sets.pockets, playlists = r.sets.playlists, setlists = r.sets.setlists, folders = r.sets.folders) }
-            save()
+    ): ImportSummary {
+        val (summary, blackFlagsChanged) = synchronized(lock) {
+            val r = CollectionFile.Merge.merge(
+                current = CollectionFile.Sets(this.pockets, this.playlists, this.setlists, this.folders),
+                incomingFolders = folders, incomingPockets = pockets, incomingPlaylists = playlists,
+                incomingSetlists = setlists, nowMs = now(), clearFolderOnInsert = clearFolderOnInsert,
+            )
+            val before = _state.value
+            val blackBefore = blackOnlyFlags(before.pockets, before.playlists)
+            if (r.sets.pockets != before.pockets || r.sets.playlists != before.playlists ||
+                r.sets.setlists != before.setlists || r.sets.folders != before.folders
+            ) {
+                publish { it.copy(pockets = r.sets.pockets, playlists = r.sets.playlists, setlists = r.sets.setlists, folders = r.sets.folders) }
+                save()
+            }
+            val changed = blackOnlyFlags(r.sets.pockets, r.sets.playlists) != blackBefore
+            Pair(ImportSummary(ImportKind.COLLECTIONS_JSON, r.pockets, r.playlists, r.setlists, r.folders, r.added, r.merged, r.unchanged), changed)
         }
-        ImportSummary(ImportKind.COLLECTIONS_JSON, r.pockets, r.playlists, r.setlists, r.folders, r.added, r.merged, r.unchanged)
+        // Outside the lock: a black-only flag the merge flipped must reach a running set (the hook posts to Main).
+        if (blackFlagsChanged) onBlackOnlyFlagsChanged()
+        return summary
     }
+
+    /** id -> blackOnly for every pocket and playlist: the merge's change test for the black-only hook. */
+    private fun blackOnlyFlags(pockets: List<Pocket>, playlists: List<Playlist>): Map<String, Boolean?> =
+        pockets.associate { "pocket:${it.id}" to it.blackOnly } + playlists.associate { "playlist:${it.id}" to it.blackOnly }
 
     /** Import a `CollectionsDocument` JSON envelope (setlists are not imported). Ids preserved; a re-import is a no-op. */
     fun importCollection(data: ByteArray): ImportSummary {

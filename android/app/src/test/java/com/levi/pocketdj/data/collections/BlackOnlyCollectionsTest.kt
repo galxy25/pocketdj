@@ -85,4 +85,17 @@ class BlackOnlyCollectionsTest {
         // not loaded: every song row goes (never fails open), the cue stays
         assertEquals(listOf(""), store.freezeBlackOnly(setlist, true, songs, BlackArtistCredits.NOT_LOADED).tracks.map { it.songId })
     }
+
+    @Test
+    fun mergeImported_thatFlipsABlackOnlyFlag_firesTheHook_andAnIdenticalMergeDoesNot() {
+        val store = CollectionsStore(file = File(tmp.root, CollectionsStore.FILE_NAME))
+        var fired = 0
+        store.onBlackOnlyFlagsChanged = { fired++ }
+        val pk = Pocket(id = "pkt_m", name = "M", blackOnly = true, createdAt = 1.0, updatedAt = 1.0)
+        store.mergeImported(pockets = listOf(pk))
+        assertEquals(true, store.pockets.single().blackOnly)
+        assertEquals("the merge changed the flag: the running set must hear about it", 1, fired)
+        store.mergeImported(pockets = listOf(pk))
+        assertEquals("an identical merge changes no flag", 1, fired)
+    }
 }

@@ -39,6 +39,8 @@ import com.levi.pocketdj.playback.sequencer.AlbumFileState
 import com.levi.pocketdj.playback.sequencer.AppleMusicRowResolver
 import com.levi.pocketdj.playback.sequencer.AppleMusicSource
 import com.levi.pocketdj.playback.session.AppleMusicPlayerAdapter
+import com.levi.pocketdj.playback.session.AmPlayRoute
+import com.levi.pocketdj.playback.session.amPlayRoute
 import com.levi.pocketdj.playback.sequencer.CloudRowResolver
 import com.levi.pocketdj.playback.sequencer.RipOnDemandSource
 import com.levi.pocketdj.playback.session.RipOnDemandBridge
@@ -884,6 +886,11 @@ class PlaybackController(
         if (RemoteControllerGate.shared.forward(RemoteRedirect.Play)) return
         if (!com.levi.pocketdj.studio.engine.AudioFocusPolicy.gateStartRaw("nowplaying.resume")) return
         if (activeBackend == ActiveBackend.APPLE_MUSIC) {
+            // A HELD run (restore / blind hold) resumes through the sequencer; the SDK's paused row never sounds behind it.
+            if (amPlayRoute(sequencer.isHeldForResume) == AmPlayRoute.RESUME_HELD) {
+                withContext(Dispatchers.Main) { sequencer.resumeFromHold() }
+                return
+            }
             withContext(Dispatchers.Main) { amController?.play() ?: run { amMonitor.noteIntentionalPause(false) } }
             if (amController == null) appleMusicBackend?.resume()
         } else {
@@ -997,6 +1004,8 @@ class PlaybackController(
             canSkip = { sequencer.isRunning },
             // A session stop is the full set stop (abandon the run + disarm), not a bare engine stop.
             onStop = { scope.launch { stop() } },
+            isHeld = { sequencer.isHeldForResume },
+            resumeHeld = { sequencer.resumeFromHold() },
         ).also { amAdapter = it }
     }
 

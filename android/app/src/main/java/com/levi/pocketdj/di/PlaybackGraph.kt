@@ -222,7 +222,8 @@ class PlaybackGraph(private val app: AppGraph) : FeatureModule {
         val blackPrefs = app.appContext.getSharedPreferences(BLACK_ONLY_PREFS, android.content.Context.MODE_PRIVATE)
         seq.onBlackOnlySessionChanged = { on -> blackPrefs.edit().putBoolean(BLACK_ONLY_SESSION_KEY, on).apply() }
         // A collection's black-only flag flipped (pocket / playlist): the running set re-applies its verdicts and window.
-        app.collections.onBlackOnlyFlagsChanged = { seq.blackOnlyChanged() }
+        // Posted to Main: a flag can change from an import on a background thread; the sequencer is Main-only.
+        app.collections.onBlackOnlyFlagsChanged = { app.appScope.launch(kotlinx.coroutines.Dispatchers.Main) { seq.blackOnlyChanged() } }
         seq.setBlackOnlySession(blackPrefs.getBoolean(BLACK_ONLY_SESSION_KEY, false))
         // Launch: the disk copy at once, then the network with the long cap. Nothing waits on this job.
         app.appScope.launch {

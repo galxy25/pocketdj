@@ -648,6 +648,7 @@ class SetlistSequencer(
         canonicalOrder = null
         running = true
         held = false
+        endedHeld = false // a previous run's blind natural-end hold must never leak into this run
         heldByRemote = false
         heldIsCuedStart = false
         sessionId = "pses_" + java.util.UUID.randomUUID().toString().uppercase()
@@ -1619,8 +1620,7 @@ class SetlistSequencer(
         if (!running) return
         if (blackOnlyRun(sourceSetlistId) && blackOnlyBlind) {
             // Blind: no advance at all. The cursor stays; a natural end is remembered so ▶ moves past the finished row.
-            if (cause == AdvanceCause.NATURAL_END) endedHeld = true
-            refuseWhileBlind()
+            refuseWhileBlind(ended = cause == AdvanceCause.NATURAL_END)
             return
         }
         djSkip?.clearPending() // any pending skip mix is superseded by this advance
@@ -1895,7 +1895,7 @@ class SetlistSequencer(
      * current row (a sounding start is silenced) and the not-loaded notice says why. The readiness flip re-applies the
      * verdict and a later ▶ plays the verified rows. True = refused.
      */
-    private fun refuseWhileBlind(): Boolean {
+    private fun refuseWhileBlind(ended: Boolean = false): Boolean {
         if (!running || !blackOnlyRun(sourceSetlistId) || !blackOnlyBlind) return false
         meter?.transitionAbandoned("black-only-blind") // unconditional: a dead-air transition opened by the advance must close
         if (!held) {
@@ -1904,8 +1904,10 @@ class SetlistSequencer(
             heldByRemote = false
             heldIsCuedStart = false
             pendingResumeMs = null
+            endedHeld = ended // a fresh hold carries exactly this refusal's ended-ness (F1: never a stale flag)
             hooks.emit { it.onHeld() }
         } else {
+            if (ended) endedHeld = true
             scope.launch { runCatching { port.pause() } }
         }
         // A held run has no window: the engine's slot 1 goes too, so it cannot roll onto a row the gate refused.
@@ -2707,14 +2709,17 @@ class SetlistSequencer(
         preloadToken++
         preloadJob?.cancel()
         preloadJob = null
+        var refused = false
         if (pos >= 0 && !mayStartRow(pos)) {
-            // The engine already rolled onto slot 1: it must not sound. Blind holds (pauses); a failing row is cut and
-            // the run moves past it (the lost-row path below).
-            if (refuseWhileBlind()) return true
+            // The engine already rolled onto slot 1: it must not sound. Blind holds (a roll is the natural end of the row it
+            // followed, so ▶ then moves past that row).
+            if (refuseWhileBlind(ended = true)) return true
+            // ON and not blind: the rolled row may not sound, whatever the reason (a black refusal OR a clean-only skip).
+            // Silence the engine and take the lost-row path, which moves past it. Never carry on with it.
             scope.launch { runCatching { port.pause() } }
+            refused = true
         }
-        // A black-only refusal of the rolled row (ON, not blind) moves past it; OFF never takes this branch for a skip.
-        if (from == null || pos < 0 || (blackOnlyRun(sourceSetlistId) && queue.getOrNull(pos)?.blackOnlySkip == true)) {
+        if (from == null || pos < 0 || refused) {
             // The row left the queue after the engine had already committed to it: realign by reloading the cursor row.
             log("[playback] preload transition for song=$songId lost its row; advancing normally")
             if (from != null) {

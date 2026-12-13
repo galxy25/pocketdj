@@ -113,4 +113,20 @@ class BlackOnlyBlindTest {
         assertEquals("nor interrupted", pausesBefore, h.port.pauses)
         assertEquals(0, h.seq.state.value.index)
     }
+
+    @Test
+    fun endedHold_doesNotLeakIntoAnotherCollectionsRun() = runTest {
+        var loaded = false
+        val h = harness(this, backgroundScope) { loaded }
+        h.seq.play(rows("c", "a", "d")); h.settle()          // OFF, blind: "c" sounds
+        h.seq.setBlackOnlySession(true)
+        h.seq.handleEnded("c"); h.settle()                   // blind natural end: held with endedHeld
+        assertTrue(h.seq.state.value.isHeldForResume)
+        loaded = true
+        h.seq.reapplyBlackOnlyUpcoming(); h.settle()
+        h.seq.play(rows("a", "d"), startPaused = true); h.settle()   // another collection starts held
+        h.seq.resumeFromHold(); h.settle()
+        assertEquals("row 0 of the new run plays and is not skipped", listOf("c", "a"), h.port.loadedIds)
+        assertEquals(0, h.seq.state.value.index)
+    }
 }

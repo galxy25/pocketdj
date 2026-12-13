@@ -113,6 +113,12 @@ object AppleMusicAdapterStateMap {
         .build()
 }
 
+/** Where a play request on the Apple Music face goes: a HELD run resumes through the sequencer, else the SDK plays. */
+enum class AmPlayRoute { RESUME_HELD, ENGINE }
+
+/** The pure routing rule for a play request (the adapter and the controller both use it; JVM-testable). */
+fun amPlayRoute(held: Boolean): AmPlayRoute = if (held) AmPlayRoute.RESUME_HELD else AmPlayRoute.ENGINE
+
 /**
  * While an Apple Music row plays, THIS is the MediaSession's player (decision D2): the notification /
  * lock screen / Android Auto show the AM row's title, artist, art, position, and next/previous reach the
@@ -131,6 +137,9 @@ class AppleMusicPlayerAdapter(
     /** A session stop (notification / Auto / headset): the controller's full set stop. */
     onStop: () -> Unit = { engineControl.stop() },
     private val board: SessionSwitchboard = SessionSwitchboard.shared,
+    /** The sequencer holds the run (a restore / blind hold): ▶ resumes the HELD run, never the SDK's paused row. */
+    private val isHeld: () -> Boolean = { false },
+    private val resumeHeld: () -> Unit = {},
 ) : SimpleBasePlayer(looper), TransportOwner {
 
     override val engine: String = "am"
@@ -215,7 +224,10 @@ class AppleMusicPlayerAdapter(
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
         if (playWhenReady) {
-            engineControl.play()
+            when (amPlayRoute(isHeld())) {
+                AmPlayRoute.RESUME_HELD -> resumeHeld()
+                AmPlayRoute.ENGINE -> engineControl.play()
+            }
         } else {
             engineControl.pause()
         }
