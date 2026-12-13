@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T03:38:32Z",
+  "updated_at": "2026-12-13T04:38:54Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -1362,12 +1362,43 @@
         "Afu-Ra"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Afu-Ra is a Black American hip hop artist of African heritage.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Afu-Ra",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Afu-Ra matched by Wikipedia page and album context (2001: A Rhyme Odyssey)",
+        "note": "Wikipedia category on the artist page (21st-century African-American rappers).",
+        "checked_at": "2026-12-13T04:38:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:51Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Afu-Ra is a Black American hip hop artist of African heritage.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Afu-Ra",
+          "variants": [
+            "Afu-Ra"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Afu-Ra is a Black American hip hop artist of African heritage.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "ag": {
       "artist": "AG",
@@ -9833,12 +9864,43 @@
         "Carly Rae Jepsen"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Carly Rae Jepsen is a Canadian singer who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:15:46Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Carly_Rae_Jepsen",
+          "quote": "She is of Danish"
+        },
+        "researched": "Canadian pop singer (Tug of War, Curiosity, E-MO-TION); Wikipedia page matched",
+        "note": "Wikipedia: she is of Danish, English and Scottish descent; no African ancestry documented",
+        "checked_at": "2026-12-13T04:38:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:52Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Carly Rae Jepsen is a Canadian singer who is white.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Carly Rae Jepsen",
+          "variants": [
+            "Carly Rae Jepsen"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Carly Rae Jepsen is a Canadian singer who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:15:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "carly simon": {
       "artist": "Carly Simon",
@@ -14060,12 +14122,43 @@
         "DaBaby"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding, Trenches; claude-haiku-5-5: Black American rapper from North Carolina.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:19Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/DaBaby",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jonathan Lyndale Kirk (DaBaby), Charlotte rapper (Kirk, Baby on Baby); Wikipedia",
+        "note": "Ancestry evidence is the Wikipedia category only; no own-words identity source fetched.",
+        "checked_at": "2026-12-13T04:38:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:54Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) G-Riding, Trenches; claude-haiku-5-5: Black American rapper from North Carolina.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DaBaby",
+          "variants": [
+            "DaBaby"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding, Trenches; claude-haiku-5-5: Black American rapper from North Carolina.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:19Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "dabrye": {
       "artist": "Dabrye",
@@ -15380,12 +15473,43 @@
         "Demi Lovato"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Demi Lovato is an American singer who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:15:46Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Demi_Lovato",
+          "quote": "Her mother is of Irish descent."
+        },
+        "researched": "American pop singer (Don't Forget, Demi); Wikipedia page matched",
+        "note": "Wikipedia: father of Nuevomexicano descent (Spanish and Native American ancestors), mother of Irish descent; no African ancestry documented",
+        "checked_at": "2026-12-13T04:38:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:52Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Demi Lovato is an American singer who is white.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Demi Lovato",
+          "variants": [
+            "Demi Lovato"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Demi Lovato is an American singer who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:15:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "demi lovato and the maine": {
       "artist": "Demi Lovato & The Maine",
@@ -20881,12 +21005,43 @@
         "Four Tet"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: White British producer Kieran Hebden.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:08Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Four_Tet",
+          "quote": "English people of Indian descent"
+        },
+        "researched": "Kieran Hebden, English electronic musician (Four Tet albums); Wikipedia",
+        "note": "Wikipedia category: English people of Indian descent (Asian descent); South African descent category does not establish African descent since Asian descent is documented.",
+        "checked_at": "2026-12-13T04:38:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:52Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: White British producer Kieran Hebden.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Four Tet",
+          "variants": [
+            "Four Tet"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: White British producer Kieran Hebden.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:08Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "four tops": {
       "artist": "Four Tops",
@@ -26368,13 +26523,44 @@
       "variants": [
         "Jax"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Jax is a name on a single with hype/party moods, and I cannot confirm the artist.; first pass: unknown (claude-haiku-5-5: Jax is not an artist I can identify with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:50Z",
-      "verified": false,
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Jax_(singer)",
+          "quote": "American people of Italian descent"
+        },
+        "researched": "Jax (singer), American Idol contestant, East Brunswick NJ; single Get Up Everybody matched by Wikipedia page",
+        "note": "Category-only negative: Wikipedia categories list Italian and Croatian descent",
+        "checked_at": "2026-12-13T04:38:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:51Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Jax is a name on a single with hype/party moods, and I cannot confirm the artist.; first pass: unknown (claude-haiku-5-5: Jax is not an artist I can identify with confidence.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jax",
+          "variants": [
+            "Jax"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Jax is a name on a single with hype/party moods, and I cannot confirm the artist.; first pass: unknown (claude-haiku-5-5: Jax is not an artist I can identify with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "jay dee": {
       "artist": "Jay Dee",
@@ -27500,12 +27686,43 @@
         "Jill Scott"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q232592: ethnic group African Americans (https://www.wikidata.org/wiki/Q232592)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:11:41Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jill_Scott_(singer)",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jill Scott (singer), Philadelphia singer-songwriter (Who Is Jill Scott?, Woman); Wikipedia",
+        "note": "Ancestry evidence is the Wikipedia category only; no own-words identity source fetched.",
+        "checked_at": "2026-12-13T04:38:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:53Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q232592: ethnic group African Americans (https://www.wikidata.org/wiki/Q232592)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jill Scott",
+          "variants": [
+            "Jill Scott"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q232592: ethnic group African Americans (https://www.wikidata.org/wiki/Q232592)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:11:41Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "jim ed brown": {
       "artist": "Jim Ed Brown",
@@ -28321,10 +28538,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5: White American singer-songwriter.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:16:08Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: White American singer-songwriter.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "John Mayer, Connecticut singer-songwriter (Continuum, Battle Studies); Wikipedia",
+        "note": "Wikipedia category: Jewish American singers.",
+        "checked_at": "2026-12-13T04:38:53Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "John Mayer",
+          "variants": [
+            "John Mayer"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: White American singer-songwriter.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:08Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "john robinson pierce": {
       "artist": "John Robinson Pierce",
@@ -28347,10 +28593,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: John Scofield is a white American jazz guitarist.; first pass: False (claude-haiku-5-5: John Scofield is a white American jazz guitarist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:58Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: John Scofield is a white American jazz guitarist.; first pass: False (claude-haiku-5-5: John Scofield is a white American jazz guitarist.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "John Scofield (b. Dayton, Ohio 1951), jazz guitarist; albums Choice Cuts sampler matched by Wikipedia page",
+        "note": "Category-only evidence on own page; search found no source describing him as white; flag for CAO review since the category is unsourced in the body",
+        "checked_at": "2026-12-13T04:38:51Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "John Scofield",
+          "variants": [
+            "John Scofield"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: John Scofield is a white American jazz guitarist.; first pass: False (claude-haiku-5-5: John Scofield is a white American jazz guitarist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "john thomas": {
       "artist": "John Thomas",
@@ -32309,12 +32584,43 @@
         "Kylie Minogue"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Kylie Minogue is an Australian singer who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:15:46Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Kylie_Minogue",
+          "quote": "Minogue is of Irish"
+        },
+        "researched": "Australian pop singer (Body Language, X, Light Years); Wikipedia page matched",
+        "note": "Wikipedia: Minogue is of Irish, English and Welsh descent (no African ancestry documented)",
+        "checked_at": "2026-12-13T04:38:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:52Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Kylie Minogue is an Australian singer who is white.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kylie Minogue",
+          "variants": [
+            "Kylie Minogue"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Kylie Minogue is an Australian singer who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:15:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "l da headtoucha": {
       "artist": "L Da Headtoucha",
@@ -34692,12 +34998,43 @@
         "Lloyd"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American R&B singer Lloyd Polite.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:19Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lloyd_(singer)",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lloyd Polite Jr., New Orleans/Decatur R&B singer (Southside, Street Love); Wikipedia",
+        "note": "Ancestry evidence is the Wikipedia category only; no own-words identity source fetched.",
+        "checked_at": "2026-12-13T04:38:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:53Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Black American R&B singer Lloyd Polite.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lloyd",
+          "variants": [
+            "Lloyd"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American R&B singer Lloyd Polite.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:19Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "lloyd banks": {
       "artist": "Lloyd Banks",
@@ -36475,12 +36812,43 @@
         "Mandy Moore"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: White American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:19Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Mandy_Moore",
+          "quote": "She is of Irish, English, and Russian-Jewish descent."
+        },
+        "researched": "Mandy Moore, American singer-actress (So Real, Silver Landings); Wikipedia",
+        "note": "Wikipedia: Irish, English and Russian-Jewish descent.",
+        "checked_at": "2026-12-13T04:38:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:54Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: White American singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mandy Moore",
+          "variants": [
+            "Mandy Moore"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: White American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:19Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "mangrymade": {
       "artist": "Mangrymade",
@@ -41237,13 +41605,44 @@
       "variants": [
         "Nonchalant"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Nonchalant is a 1990s hip hop act whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Nonchalant is a generic name with no identifiable artist I can confirm.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:18Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Nonchalant",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nonchalant (Tanya Pointer), DC rapper, MCA Records; Wikipedia page matched by birth year and DC origin",
+        "note": "Category-only evidence on own Wikipedia page; no self-identification found",
+        "checked_at": "2026-12-13T04:38:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:51Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Nonchalant is a 1990s hip hop act whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Nonchalant is a generic name with no identifiable artist I can confirm.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nonchalant",
+          "variants": [
+            "Nonchalant"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Nonchalant is a 1990s hip hop act whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Nonchalant is a generic name with no identifiable artist I can confirm.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "norah jones": {
       "artist": "Norah Jones",
@@ -41458,12 +41857,43 @@
         "O.C."
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: O.C. (Omar Credle) is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:50Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/O.C._(rapper)",
+          "quote": "20th-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "O.C. matched by Wikipedia page and album context (Jewelz, Presents The Saturday Nite Agenda)",
+        "note": "Wikipedia category on the artist page (20th-century African-American rappers); no body quote found.",
+        "checked_at": "2026-12-13T04:38:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:51Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: O.C. (Omar Credle) is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "O.C.",
+          "variants": [
+            "O.C."
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: O.C. (Omar Credle) is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "oag": {
       "artist": "OAG",
@@ -43698,12 +44128,43 @@
         "Playboi Carti"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American rapper from Atlanta.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:19Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Playboi_Carti",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Playboi Carti (Jordan Carter), Atlanta rapper (Die Lit, Whole Lotta Red); Wikipedia",
+        "note": "Ancestry evidence is the Wikipedia category only; no own-words identity source fetched.",
+        "checked_at": "2026-12-13T04:38:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:54Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Black American rapper from Atlanta.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Playboi Carti",
+          "variants": [
+            "Playboi Carti"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American rapper from Atlanta.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:19Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "playboi carti and travis scott": {
       "artist": "Playboi Carti & Travis Scott",
@@ -46136,12 +46597,43 @@
         "Ro James"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Ro James is an African American R&B singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ro_James",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ro James matched by Wikipedia page and album context (ELDORADO, Smoke - EP)",
+        "note": "Wikipedia category on the artist page (African-American male singer-songwriters); body text also says African-American descent but quote used is the category.",
+        "checked_at": "2026-12-13T04:38:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:50Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Ro James is an African American R&B singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ro James",
+          "variants": [
+            "Ro James"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Ro James is an African American R&B singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "rob araujo": {
       "artist": "Rob Araujo",
@@ -47144,12 +47636,43 @@
         "Run-DMC"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Run-DMC is a Black American hip hop group.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:50Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Run-DMC",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Run-DMC matched by Wikipedia page and album context (The Good Old Days, Street Mix)",
+        "note": "Wikipedia category on the group page (African-American musical groups); group evidence.",
+        "checked_at": "2026-12-13T04:38:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:51Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Run-DMC is a Black American hip hop group.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Run-DMC",
+          "variants": [
+            "Run-DMC"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Run-DMC is a Black American hip hop group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "russ": {
       "artist": "Russ",
@@ -50455,12 +50978,43 @@
         "Sporty Thievz"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Philadelphia hip-hop group on Ruffhouse Records, with Black members.; first pass: unknown (claude-haiku-5-5: Sporty Thievz is a Los Angeles hip hop group whose membership I can't confirm.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:38:16Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sporty_Thievz",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yonkers NY hip hop trio (1997); Wikipedia page matched by name and genre",
+        "note": "Group's own Wikipedia page carries the category 'African-American musical groups'; no body statement, decision rests on category text",
+        "checked_at": "2026-12-13T04:38:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:52Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Philadelphia hip-hop group on Ruffhouse Records, with Black members.; first pass: unknown (claude-haiku-5-5: Sporty Thievz is a Los Angeles hip hop group whose membership I can't confirm.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sporty Thievz",
+          "variants": [
+            "Sporty Thievz"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Philadelphia hip-hop group on Ruffhouse Records, with Black members.; first pass: unknown (claude-haiku-5-5: Sporty Thievz is a Los Angeles hip hop group whose membership I can't confirm.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "spunkadelic": {
       "artist": "Spunkadelic",
@@ -53515,12 +54069,43 @@
         "The Chiffons"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Chiffons are a Black American girl group.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:50Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Chiffons",
+          "quote": "African-American girl groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Chiffons matched by Wikipedia page and album context (24 More Great Heartbreakers & Tear Jerkers)",
+        "note": "Wikipedia category on the group page (African-American girl groups); group evidence.",
+        "checked_at": "2026-12-13T04:38:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:51Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Chiffons are a Black American girl group.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Chiffons",
+          "variants": [
+            "The Chiffons"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Chiffons are a Black American girl group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "the choirs of mount zion baptist church": {
       "artist": "The Choirs Of Mount Zion Baptist Church",
@@ -64490,13 +65075,44 @@
       "variants": [
         "Deadmau5"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Deadmau5",
+          "quote": "His ancestry includes German , Swiss , and English heritage."
+        },
+        "researched": "Joel Zimmerman (deadmau5), Canadian electronic musician (while (1<2)); Wikipedia",
+        "note": "Wikipedia: ancestry includes German, Swiss and English heritage.",
+        "checked_at": "2026-12-13T04:38:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Deadmau5",
+          "variants": [
+            "Deadmau5"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "goldfish": {
       "artist": "Goldfish",
@@ -66936,13 +67552,44 @@
       "variants": [
         "Prince"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Prince_(musician)",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Prince Rogers Nelson, Minneapolis musician (Prince, 1999, Ultimate); Wikipedia",
+        "note": "Ancestry evidence is the Wikipedia category only; Louisiana grandparents noted in body but not stated as African descent.",
+        "checked_at": "2026-12-13T04:38:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Prince",
+          "variants": [
+            "Prince"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "prince and the new power generation": {
       "artist": "Prince & The New Power Generation",
@@ -81444,13 +82091,44 @@
       "variants": [
         "Isaiah Rashad"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Isaiah_Rashad",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Isaiah Rashad (Joel McClain), Chattanooga rapper (The House Is Burning); Wikipedia",
+        "note": "Ancestry evidence is the Wikipedia category only; no own-words identity source fetched.",
+        "checked_at": "2026-12-13T04:38:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T04:38:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Isaiah Rashad",
+          "variants": [
+            "Isaiah Rashad"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T04:38:54Z"
+        }
+      ]
     },
     "tokimonsta bibi bourelly and jean deaux": {
       "artist": "TOKiMONSTA, Bibi Bourelly & Jean Deaux",
