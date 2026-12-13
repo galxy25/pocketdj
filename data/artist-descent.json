@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T22:39:44Z",
+  "updated_at": "2026-12-13T22:39:50Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -71298,12 +71298,43 @@
         "Zeebra"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Zeebra is a Japanese rapper of Asian descent.; first pass: False (claude-haiku-5-5: Zeebra is a Japanese rapper.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:39:23Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Zeebra",
+          "quote": "is a Japanese hip hop rapper and DJ who made his first appearance in 1995."
+        },
+        "researched": "Zeebra, Japanese hip hop rapper and DJ (Futureshock Singles 2000, The Anthology 2000 match); Wikipedia page used.",
+        "note": "Wikipedia describes him as a Japanese rapper; no African descent found.",
+        "checked_at": "2026-12-13T22:39:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:50Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Zeebra is a Japanese rapper of Asian descent.; first pass: False (claude-haiku-5-5: Zeebra is a Japanese rapper.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Zeebra",
+          "variants": [
+            "Zeebra"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Zeebra is a Japanese rapper of Asian descent.; first pass: False (claude-haiku-5-5: Zeebra is a Japanese rapper.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:50Z"
+        }
+      ]
     },
     "zeigeist": {
       "artist": "Zeigeist",
@@ -76558,13 +76589,44 @@
       "variants": [
         "SHINee"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Shinee",
+          "quote": "is a South Korean boy band"
+        },
+        "researched": "Wikipedia Shinee (K-pop boy group, Replay EP)",
+        "note": "Wikipedia: South Korean boy band; Korean members, Asian descent.",
+        "checked_at": "2026-12-13T22:39:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "SHINee",
+          "variants": [
+            "SHINee"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:50Z"
+        }
+      ]
     },
     "chris brown x tyga": {
       "artist": "Chris Brown X Tyga",
@@ -92057,13 +92119,44 @@
       "variants": [
         "Sheek Louch"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sheek_Louch",
+          "quote": "He is of Jamaican and African-American descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia Sheek_Louch (Lox member, Beast Mode EP)",
+        "note": "Wikipedia body: of Jamaican and African-American descent. No self-claim found in search; decision rests on ancestry.",
+        "checked_at": "2026-12-13T22:39:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sheek Louch",
+          "variants": [
+            "Sheek Louch"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:50Z"
+        }
+      ]
     },
     "j balvin and bad bunny": {
       "artist": "J Balvin & Bad Bunny",
@@ -100873,13 +100966,44 @@
       "variants": [
         "Azealia Banks"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Azealia_Banks",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Azealia Banks (born 1991, NYC rapper); 1991 EP, Chi Chi and Anna Wintour match the career",
+        "note": "Wikipedia category '21st-century African-American women rappers' on the matching artist page; body only says raised in Harlem",
+        "checked_at": "2026-12-13T22:39:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:48Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Azealia Banks",
+          "variants": [
+            "Azealia Banks"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:50Z"
+        }
+      ]
     },
     "ryn weaver": {
       "artist": "Ryn Weaver",
@@ -127890,13 +128014,44 @@
       "variants": [
         "Tom Browne"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tom_Browne_(trumpeter)",
+          "quote": "African-American jazz musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tom Browne (trumpeter), born 1954, American jazz trumpeter; Mo' Jamaica Funk (1994) and R'N'Browne (1999) match the Wikipedia discography",
+        "note": "Wikipedia category 'African-American jazz musicians' on the matching artist page; no body text on ancestry",
+        "checked_at": "2026-12-13T22:39:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:48Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tom Browne",
+          "variants": [
+            "Tom Browne"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:50Z"
+        }
+      ]
     },
     "john clark": {
       "artist": "John Clark",
@@ -156191,13 +156346,44 @@
       "variants": [
         "Solar"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Solar_(singer)",
+          "quote": "is a South Korean singer, songwriter, and actress signed to RBW"
+        },
+        "researched": "Solar (Kim Yong-sun), South Korean singer of Mamamoo, solo EP 容: Face (2022) matches the collection album; Wikipedia page used.",
+        "note": "Wikipedia describes her as a South Korean singer (Korean/Asian ancestry); no African descent found.",
+        "checked_at": "2026-12-13T22:39:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Solar",
+          "variants": [
+            "Solar"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:50Z"
+        }
+      ]
     },
     "eladio carrion jon z and noriel": {
       "artist": "Eladio Carrión, Jon Z & Noriel",
@@ -178896,13 +179082,44 @@
       "variants": [
         "Jacob Latimore"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jacob_Latimore",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jacob Latimore (born 1996, Milwaukee singer-actor); Closure EP (2023) not listed on the page but the R&B singer and actor matches",
+        "note": "Wikipedia category '21st-century African-American male singers' on the matching artist page; no body text on ancestry",
+        "checked_at": "2026-12-13T22:39:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:48Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jacob Latimore",
+          "variants": [
+            "Jacob Latimore"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:50Z"
+        }
+      ]
     },
     "anne sophie mutter mohamed hiber hwayoon lee lionel martin elias david moncado samuel nebyu matthew lipman margarita balanas and dominik wagner": {
       "artist": "Anne-Sophie Mutter, Mohamed Hiber, Hwayoon Lee, Lionel Martin, Elias David Moncado, Samuel Nebyu, Matthew Lipman, Margarita Balanas & Dominik Wagner",
@@ -198791,13 +199008,44 @@
       "variants": [
         "Trevor Jackson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Trevor_Jackson_(performer)",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Trevor Howard Lawrence Jackson (performer), Indianapolis-born American actor and R&B singer (Grown-ish, Black-ish); Wikipedia page used.",
+        "note": "Decision rests on his Wikipedia category 'African-American male singers'; Essence/Blavity identity quotes not verifiable (Cloudflare block, paraphrase only).",
+        "checked_at": "2026-12-13T22:39:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Trevor Jackson",
+          "variants": [
+            "Trevor Jackson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:50Z"
+        }
+      ]
     },
     "keiyaa": {
       "artist": "KeiyaA",
@@ -200676,13 +200924,44 @@
       "variants": [
         "Yola"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Yola_(singer)",
+          "quote": "British people of Jamaican descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yola (Yolanda Claire Quartey), Bristol-born British singer, Easy Eye Sound artist, My Way EP 2024 matches; Wikipedia page used.",
+        "note": "Decision rests on Wikipedia categories 'British people of Jamaican descent' and 'Black British'; no own-words source fetchable (NPR and Music Connection blocked).",
+        "checked_at": "2026-12-13T22:39:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yola",
+          "variants": [
+            "Yola"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:50Z"
+        }
+      ]
     },
     "kele": {
       "artist": "Kele",
