@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T17:37:39Z",
+  "updated_at": "2026-12-13T18:37:55Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -5804,12 +5804,43 @@
         "Bell Biv DeVoe"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Bell Biv DeVoe is a Black American vocal group.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bell_Biv_DeVoe",
+          "quote": "African-American musical trios"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bell Biv DeVoe, artist of that name matched by the Wikipedia page for the listed albums/genres (wikipedia_url).",
+        "note": "Bell Biv DeVoe (R&B trio, Poison 1990), Wikipedia category text only; no body source for ancestry or self-identification found.",
+        "checked_at": "2026-12-13T18:37:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:51Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Bell Biv DeVoe is a Black American vocal group.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bell Biv DeVoe",
+          "variants": [
+            "Bell Biv DeVoe"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Bell Biv DeVoe is a Black American vocal group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "bell telephone laboratories": {
       "artist": "Bell Telephone Laboratories",
@@ -36088,12 +36119,43 @@
         "Kut Klose"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Kut Klose is a Black American R&B/soul group (Surrender, 1995), with members from the US R&B scene.; first pass: unknown (claude-haiku-5-5: I'm not sure of Kut Klose's members or their backgrounds.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:21Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kut_Klose",
+          "quote": "African-American girl groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kut Klose, Atlanta R&B girl trio formed 1993 (Wikipedia match; Surrender 1995)",
+        "note": "Category text only on the group's own Wikipedia page (African-American girl groups); no member-level body quote found.",
+        "checked_at": "2026-12-13T18:37:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:54Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Kut Klose is a Black American R&B/soul group (Surrender, 1995), with members from the US R&B scene.; first pass: unknown (claude-haiku-5-5: I'm not sure of Kut Klose's members or their backgrounds.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kut Klose",
+          "variants": [
+            "Kut Klose"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Kut Klose is a Black American R&B/soul group (Surrender, 1995), with members from the US R&B scene.; first pass: unknown (claude-haiku-5-5: I'm not sure of Kut Klose's members or their backgrounds.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:21Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "kutcorners": {
       "artist": "Kutcorners",
@@ -72126,13 +72188,44 @@
       "variants": [
         "Ida Corr"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ida_Corr",
+          "quote": "is a Danish singer, songwriter and music producer of Gambian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ida Corr, Danish singer born 1977 in Aarhus (Wikipedia match; Singled Out 2012)",
+        "note": "Wikipedia: Gambian descent via a Gambian father; no source describes her as white or European/Asian.",
+        "checked_at": "2026-12-13T18:37:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ida Corr",
+          "variants": [
+            "Ida Corr"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "ida corr and fedde le grand": {
       "artist": "Ida Corr & Fedde le Grand",
@@ -74688,13 +74781,44 @@
       "variants": [
         "Eddie Henderson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.oberlin.edu/node/35086",
+          "quote": "the first African American to compete for a national figure skating championship"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Eddie Henderson, American jazz trumpeter born 1940 in New York (Wikipedia match; Blue Break Beats Vol. 5 and Collective Portrait context)",
+        "note": "Oberlin profile states he was the first African American to compete for a national figure skating championship; family background (Cotton Club dancer, Charioteers singer parents) per West Side Spirit.",
+        "checked_at": "2026-12-13T18:37:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Eddie Henderson",
+          "variants": [
+            "Eddie Henderson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "blu and exile": {
       "artist": "Blu & Exile",
@@ -90132,13 +90256,44 @@
       "variants": [
         "Dry & Heavy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Dry_%26_Heavy",
+          "quote": "Japanese reggae and dub band"
+        },
+        "researched": "Dry & Heavy, Japanese reggae and dub band formed 1991 (Wikipedia match; Full Contact 2000)",
+        "note": "Wikipedia describes the band as a Japanese reggae and dub band; members are Japanese.",
+        "checked_at": "2026-12-13T18:37:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dry & Heavy",
+          "variants": [
+            "Dry & Heavy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "dennis brown and bongo herman": {
       "artist": "Dennis Brown & Bongo Herman",
@@ -90836,13 +90991,47 @@
       "variants": [
         "Alabama Shakes"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Brittany_Howard",
+          "quote": "Her mother is white, of English and Irish ancestry while her father is African American."
+        },
+        "self_id": {
+          "url": "https://andscape.com/features/brittany-howard-on-her-new-album-jaime/",
+          "quote": "My experience is a black experience."
+        },
+        "negative": null,
+        "researched": "US rock band (Boys & Girls, 2012); frontwoman Brittany Howard",
+        "note": "Frontperson Brittany Howard has an African American father (Wikipedia); own words in Andscape interview",
+        "checked_at": "2026-12-13T18:37:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Alabama Shakes",
+          "variants": [
+            "Alabama Shakes"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "dave matthews band": {
       "artist": "Dave Matthews Band",
@@ -93071,13 +93260,44 @@
       "variants": [
         "Mickey Avalon"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Mickey_Avalon",
+          "quote": "His paternal grandparents were Holocaust survivors who were imprisoned at Auschwitz"
+        },
+        "researched": "Mickey Avalon, American rapper (Los Angeles), 2006 album",
+        "note": "Wikipedia: raised Jewish; paternal grandparents were Holocaust survivors imprisoned at Auschwitz (European ancestry)",
+        "checked_at": "2026-12-13T18:37:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mickey Avalon",
+          "variants": [
+            "Mickey Avalon"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "darius": {
       "artist": "Darius",
@@ -100236,13 +100456,44 @@
       "variants": [
         "Quin NFN"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Quin_NFN",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Quin NFN, Austin, Texas rapper (Check, 2019; 4Nun, 2019), born 2001",
+        "note": "Wikipedia category only: 21st-century African-American rappers; no contrary source",
+        "checked_at": "2026-12-13T18:37:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:55Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Quin NFN",
+          "variants": [
+            "Quin NFN"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "strapp": {
       "artist": "Strapp",
@@ -103522,13 +103773,44 @@
       "variants": [
         "Digable Planets"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Digable_Planets",
+          "quote": "African-American musical trios"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Digable Planets, artist of that name matched by the Wikipedia page for the listed albums/genres (wikipedia_url).",
+        "note": "Digable Planets (jazz rap trio, Blowout Comb 1994), Wikipedia category text only.",
+        "checked_at": "2026-12-13T18:37:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Digable Planets",
+          "variants": [
+            "Digable Planets"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "indica": {
       "artist": "INDICA",
@@ -104963,13 +105245,44 @@
       "variants": [
         "Tei Shi"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Tei_Shi",
+          "quote": "She is the granddaughter of Holocaust survivors and was raised Jewish"
+        },
+        "researched": "Tei Shi (Valerie Teicher Barbosa), Argentine-Colombian-Canadian singer (Verde EP, 2015)",
+        "note": "Wikipedia: granddaughter of Holocaust survivors, raised Jewish (European ancestry); Colombian nationality not used",
+        "checked_at": "2026-12-13T18:37:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:55Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tei Shi",
+          "variants": [
+            "Tei Shi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "tva": {
       "artist": "TVÅ",
@@ -110076,13 +110389,44 @@
       "variants": [
         "Billy Stewart"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Billy_Stewart",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "American R&B singer (1937-1970; Chess Records)",
+        "note": "Decision rests only on Wikipedia category text",
+        "checked_at": "2026-12-13T18:37:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Billy Stewart",
+          "variants": [
+            "Billy Stewart"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "omarcameup": {
       "artist": "OmarCameUp",
@@ -127092,13 +127436,44 @@
       "variants": [
         "Maxi Priest"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Maxi_Priest",
+          "quote": "British reggae vocalist of Jamaican descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Maxi Priest, British reggae singer (Max Alfred Elliott), 1996 best-of",
+        "note": "Wikipedia: Jamaican descent; category Black British male singers; no source describes him as white",
+        "checked_at": "2026-12-13T18:37:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Maxi Priest",
+          "variants": [
+            "Maxi Priest"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "maxi priest and shaggy": {
       "artist": "Maxi Priest & Shaggy",
@@ -128267,13 +128642,44 @@
       "variants": [
         "Brownstone"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Brownstone_(group)",
+          "quote": "African-American girl groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Brownstone, artist of that name matched by the Wikipedia page for the listed albums/genres (wikipedia_url).",
+        "note": "Brownstone (R&B vocal group, From the Bottom Up 1995), Wikipedia category text only; all singing members are leads.",
+        "checked_at": "2026-12-13T18:37:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Brownstone",
+          "variants": [
+            "Brownstone"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "jpegmafia and denzel curry": {
       "artist": "JPEGMAFIA & Denzel Curry",
@@ -134011,13 +134417,44 @@
       "variants": [
         "Nicolette Larson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Nicolette_Larson",
+          "quote": "American people of Swedish descent"
+        },
+        "researched": "Nicolette Larson, American country-rock singer (Nicolette, 1978)",
+        "note": "Wikipedia category: American people of Swedish descent (European); no African descent source",
+        "checked_at": "2026-12-13T18:37:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nicolette Larson",
+          "variants": [
+            "Nicolette Larson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "10cc": {
       "artist": "10cc",
@@ -138518,13 +138955,44 @@
       "variants": [
         "H-Town"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/H-Town_(group)",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "H-Town, artist of that name matched by the Wikipedia page for the listed albums/genres (wikipedia_url).",
+        "note": "H-Town (Houston R&B group, Fever for da Flavor 1993), Wikipedia category text only.",
+        "checked_at": "2026-12-13T18:37:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "H-Town",
+          "variants": [
+            "H-Town"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "tyus and ye ali": {
       "artist": "TYuS & Ye Ali",
@@ -161234,13 +161702,44 @@
       "variants": [
         "Richard Marx"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Richard_Marx",
+          "quote": "His father was of German-Jewish descent."
+        },
+        "researched": "Richard Marx, American pop singer (Repeat Offender, 1989)",
+        "note": "Wikipedia: father of German-Jewish descent; category American people of German-Jewish descent; no African descent source",
+        "checked_at": "2026-12-13T18:37:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:55Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Richard Marx",
+          "variants": [
+            "Richard Marx"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "damien jurado": {
       "artist": "Damien Jurado",
@@ -165077,13 +165576,44 @@
       "variants": [
         "Gregory Porter"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Gregory_Porter",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Gregory Porter, American jazz singer born 1971 in Sacramento, raised in Bakersfield (Wikipedia match; Christmas Wish 2023)",
+        "note": "Category text only on the artist's own Wikipedia page (African-American male singers, African-American jazz musicians); no body quote found.",
+        "checked_at": "2026-12-13T18:37:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Gregory Porter",
+          "variants": [
+            "Gregory Porter"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "gregory porter and samara joy": {
       "artist": "Gregory Porter & Samara Joy",
@@ -166625,13 +167155,44 @@
       "variants": [
         "Oumou Sangaré"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Oumou_Sangar%C3%A9",
+          "quote": "Malian Wassoulou singer of Fulani descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Oumou Sangaré, Malian Wassoulou singer (Timbuktu, 2022)",
+        "note": "Wikipedia: Malian singer of Fulani (West African) descent; no source describes her as white",
+        "checked_at": "2026-12-13T18:37:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Oumou Sangaré",
+          "variants": [
+            "Oumou Sangaré"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "hixtape and hardy": {
       "artist": "HIXTAPE & HARDY",
@@ -178542,13 +179103,47 @@
       "variants": [
         "Brittany Howard"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Brittany_Howard",
+          "quote": "Her mother is white, of English and Irish ancestry while her father is African American."
+        },
+        "self_id": {
+          "url": "https://andscape.com/features/brittany-howard-on-her-new-album-jaime/",
+          "quote": "My experience is a black experience."
+        },
+        "negative": null,
+        "researched": "Alabama Shakes frontwoman, solo artist (Jaime, 2019)",
+        "note": "Father African American per Wikipedia; own words in Andscape interview",
+        "checked_at": "2026-12-13T18:37:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Brittany Howard",
+          "variants": [
+            "Brittany Howard"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "kelvin momo and george lesley": {
       "artist": "Kelvin Momo & George Lesley",
@@ -191692,13 +192287,44 @@
       "variants": [
         "CL"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/CL_(rapper)",
+          "quote": "South Korean rapper and singer"
+        },
+        "researched": "CL (Lee Chae-rin), South Korean rapper, ALPHA 2021 K-pop match on Wikipedia",
+        "note": "Wikipedia describes her as a South Korean rapper and singer; no African descent documented.",
+        "checked_at": "2026-12-13T18:37:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T18:37:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "CL",
+          "variants": [
+            "CL"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T18:37:55Z"
+        }
+      ]
     },
     "anyma ora": {
       "artist": "ANYMA ORA'",
