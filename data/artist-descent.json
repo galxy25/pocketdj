@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T20:38:29Z",
+  "updated_at": "2026-12-13T21:38:47Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -27335,12 +27335,43 @@
         "Idris Muhammad"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Savanna; claude-haiku-5-5: African American jazz/funk drummer from New Orleans.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:26Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Idris_Muhammad",
+          "quote": "20th-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Idris Muhammad (New Orleans jazz drummer, 1939-2014) on en.wikipedia; Turn This Mutha Out (1977) matches.",
+        "note": "Wikipedia category only (African-American musicians / drummers).",
+        "checked_at": "2026-12-13T21:38:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:44Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Savanna; claude-haiku-5-5: African American jazz/funk drummer from New Orleans.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Idris Muhammad",
+          "variants": [
+            "Idris Muhammad"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Savanna; claude-haiku-5-5: African American jazz/funk drummer from New Orleans.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "iggy azalea": {
       "artist": "Iggy Azalea",
@@ -33013,12 +33044,43 @@
         "K.Will"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: South Korean singer, of Korean ethnicity.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:26Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/K.Will",
+          "quote": "is a South Korean singer"
+        },
+        "researched": "K.Will (Kim Hyung-soo, South Korean singer, b.1981) on en.wikipedia; The 3rd Album matches.",
+        "note": "South Korean singer (Asian nationality, no African heritage documented).",
+        "checked_at": "2026-12-13T21:38:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:45Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: South Korean singer, of Korean ethnicity.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "K.Will",
+          "variants": [
+            "K.Will"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: South Korean singer, of Korean ethnicity.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "kaasi": {
       "artist": "KAASI",
@@ -47802,12 +47864,43 @@
         "Oneohtrix Point Never"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Daniel Lopatin, a white American electronic musician.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:26Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Oneohtrix_Point_Never",
+          "quote": "American people of Russian-Jewish descent"
+        },
+        "researched": "Oneohtrix Point Never (Daniel Lopatin, Zones Without People 2009) on en.wikipedia.",
+        "note": "Russian-Jewish (European) descent; category text only.",
+        "checked_at": "2026-12-13T21:38:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:46Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Daniel Lopatin, a white American electronic musician.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Oneohtrix Point Never",
+          "variants": [
+            "Oneohtrix Point Never"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Daniel Lopatin, a white American electronic musician.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "onyx": {
       "artist": "Onyx",
@@ -67810,12 +67903,43 @@
         "Wham!"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Wham! was fronted by George Michael and Andrew Ridgeley, both white British.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:13Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/George_Michael",
+          "quote": "was a Greek Cypriot restaurateur who emigrated"
+        },
+        "researched": "Wham! (English pop duo, Bushey; Make It Big 1984 matched)",
+        "note": "George Michael's father was a Greek Cypriot restaurateur (documented non-African heritage); Andrew Ridgeley English; no lead of African descent",
+        "checked_at": "2026-12-13T21:38:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:43Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Wham! was fronted by George Michael and Andrew Ridgeley, both white British.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Wham!",
+          "variants": [
+            "Wham!"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Wham! was fronted by George Michael and Andrew Ridgeley, both white British.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "whirlwind": {
       "artist": "Whirlwind",
@@ -73635,13 +73759,44 @@
       "variants": [
         "Foxy Brown"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Foxy_Brown_(rapper)",
+          "quote": "Marchand is a Trinidadian-American of Dougla (mixed Afro-Trinidadian and Indo-Trinidadian and Chinese-Trinidadian descent)."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Foxy Brown (rapper, Trinidadian-American, Ill Na Na 1996) on en.wikipedia; hip-hop albums match (reggae albums belong to the Jamaican singer page).",
+        "note": "Explicit Afro-Trinidadian ancestry (mixed) on Wikipedia.",
+        "checked_at": "2026-12-13T21:38:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Foxy Brown",
+          "variants": [
+            "Foxy Brown"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "lamont dozier": {
       "artist": "Lamont Dozier",
@@ -80041,13 +80196,44 @@
       "variants": [
         "gnash"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Gnash_(musician)",
+          "quote": "Nash is of English, Norwegian, German, Scottish, Irish, Swedish, and Lenape descent."
+        },
+        "researched": "Gnash (American musician, us 2016) on en.wikipedia.",
+        "note": "Wikipedia lists English, Norwegian, German and other European descent (page reads Nash; citation needed).",
+        "checked_at": "2026-12-13T21:38:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "gnash",
+          "variants": [
+            "gnash"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "mr joseph": {
       "artist": "Mr Joseph",
@@ -88316,13 +88502,44 @@
       "variants": [
         "Kygo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Kygo",
+          "quote": "is a Singapore-born Norwegian DJ"
+        },
+        "researched": "Kygo (Norwegian DJ, b.1991) on en.wikipedia; Kids in Love matches.",
+        "note": "Singapore-born Norwegian DJ (Asian birthplace, European nationality).",
+        "checked_at": "2026-12-13T21:38:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kygo",
+          "variants": [
+            "Kygo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "kygo and oliver nelson": {
       "artist": "Kygo & Oliver Nelson",
@@ -88342,13 +88559,44 @@
       "variants": [
         "Deante' Hitchcock"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Deante%27_Hitchcock",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Deante' Hitchcock (American rapper, Atlanta, b.1993) on en.wikipedia; album and genre context matches; ancestry from category only.",
+        "note": "Wikipedia category only (African-American male rappers); no body text on heritage.",
+        "checked_at": "2026-12-13T21:38:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Deante' Hitchcock",
+          "variants": [
+            "Deante' Hitchcock"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "nina sky and electric bodega": {
       "artist": "Nina Sky & Electric Bodega",
@@ -94877,13 +95125,44 @@
       "variants": [
         "JID"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/JID",
+          "quote": "African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "JID (Destin Route, Atlanta rapper, b.1989) on en.wikipedia; DiCaprio 2 and God Does Like Ugly match.",
+        "note": "Wikipedia category only (African-American male rappers).",
+        "checked_at": "2026-12-13T21:38:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "JID",
+          "variants": [
+            "JID"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "3way kru": {
       "artist": "3WAY KRU",
@@ -94955,13 +95234,44 @@
       "variants": [
         "René & Angela"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Angela_Winbush",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "René & Angela (American R&B duo, René Moore and Angela Winbush; Street Called Desire 1985 matched)",
+        "note": "Lead vocalist Angela Winbush: Wikipedia category African-American women singer-songwriters (category only); group category African-American musical duos",
+        "checked_at": "2026-12-13T21:38:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "René & Angela",
+          "variants": [
+            "René & Angela"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "angela winbush": {
       "artist": "Angela Winbush",
@@ -96034,13 +96344,44 @@
       "variants": [
         "Timbaland & Magoo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Timbaland",
+          "quote": "African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Timbaland & Magoo (Norfolk VA hip-hop duo; Welcome To Our World 1997 matched)",
+        "note": "Lead Timbaland (Timothy Mosley): Wikipedia category African-American record producers on his page (category only); duo category African-American musical duos",
+        "checked_at": "2026-12-13T21:38:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Timbaland & Magoo",
+          "variants": [
+            "Timbaland & Magoo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "charli baltimore": {
       "artist": "Charli Baltimore",
@@ -106651,13 +106992,44 @@
       "variants": [
         "Onra"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Onra",
+          "quote": "His father is of Vietnamese descent."
+        },
+        "researched": "Onra (Arnaud Bernard, Paris beatmaker, b.1981) on en.wikipedia; Long Distance and Nihon Kizuna match.",
+        "note": "Father of Vietnamese descent per Wikipedia; mother not documented, so decision rests on Asian-descent source.",
+        "checked_at": "2026-12-13T21:38:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Onra",
+          "variants": [
+            "Onra"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "emilio santiago": {
       "artist": "Emílio Santiago",
@@ -108104,13 +108476,47 @@
       "variants": [
         "Djonga"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Djonga",
+          "quote": "Black culture is strong in my family, and so samba was always present at parties"
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/Djonga",
+          "quote": "Black culture is strong in my family, and so samba was always present at parties"
+        },
+        "negative": null,
+        "researched": "Djonga (Gustavo Pereira Marques), Brazilian rapper, Wikipedia",
+        "note": "Own recollection quoted on Wikipedia: Black culture is strong in his family; also campaigns on Black empowerment",
+        "checked_at": "2026-12-13T21:38:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Djonga",
+          "variants": [
+            "Djonga"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "sango and vhoor": {
       "artist": "Sango & VHOOR",
@@ -109497,13 +109903,44 @@
       "variants": [
         "Moneybagg Yo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Moneybagg_Yo",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Moneybagg Yo (DeMario White Jr., Memphis rapper; Heartless 2017 matched)",
+        "note": "Wikipedia category African-American rappers on the artist's own page (category only)",
+        "checked_at": "2026-12-13T21:38:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Moneybagg Yo",
+          "variants": [
+            "Moneybagg Yo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "fulgeance": {
       "artist": "Fulgeance",
@@ -120423,13 +120860,44 @@
       "variants": [
         "24hrs"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/24hrs_(rapper)",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "24hrs (Robert Dozier Davis III, Oakland/Atlanta rapper; Open 2016 matched)",
+        "note": "Wikipedia category African-American male rappers on the artist's own page (category only)",
+        "checked_at": "2026-12-13T21:38:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "24hrs",
+          "variants": [
+            "24hrs"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "mizan k": {
       "artist": "Mizan K",
@@ -124047,13 +124515,44 @@
       "variants": [
         "Kraftwerk"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Kraftwerk",
+          "quote": "is a German electronic band formed in Düsseldorf in 1970"
+        },
+        "researched": "Kraftwerk (German electronic band, Dusseldorf, 1970) on en.wikipedia; Computer World matches.",
+        "note": "German band (European nationality, no African heritage documented).",
+        "checked_at": "2026-12-13T21:38:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kraftwerk",
+          "variants": [
+            "Kraftwerk"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "brandi carlile": {
       "artist": "Brandi Carlile",
@@ -128737,13 +129236,44 @@
       "variants": [
         "Rubi Rose"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Rubi_Rose",
+          "quote": "is a lawyer of half African-American and half-Japanese descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rubi Rose (Rubi Rose Benton, Lexington KY rapper; For The Streets 2020 matched)",
+        "note": "Father described as half African-American; mother Eritrean born in Ethiopia",
+        "checked_at": "2026-12-13T21:38:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rubi Rose",
+          "variants": [
+            "Rubi Rose"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "the code and william singe": {
       "artist": "The Code & William Singe",
@@ -134622,13 +135152,44 @@
       "variants": [
         "Ramsey Lewis"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ramsey_Lewis",
+          "quote": "African-American jazz pianists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ramsey Lewis matched via Wikipedia page https://en.wikipedia.org/wiki/Ramsey_Lewis; albums Mother Nature's Son (1968); genres Jazz",
+        "note": "Wikipedia category 'African-American jazz pianists' on the artist's own page; no body-text ancestry statement found. Category text only.",
+        "checked_at": "2026-12-13T21:38:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ramsey Lewis",
+          "variants": [
+            "Ramsey Lewis"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "geraldine hunt": {
       "artist": "Geraldine Hunt",
@@ -135154,13 +135715,44 @@
       "variants": [
         "L'Impératrice"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/L%27Imp%C3%A9ratrice",
+          "quote": "French pop music groups"
+        },
+        "researched": "L'Imperatrice (Paris French band, formed 2012) on en.wikipedia; Odyssee EP and Vanille fraise match.",
+        "note": "Paris-based French band (category text); no African heritage documented.",
+        "checked_at": "2026-12-13T21:38:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "L'Impératrice",
+          "variants": [
+            "L'Impératrice"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "nicolette larson": {
       "artist": "Nicolette Larson",
@@ -139517,13 +140109,44 @@
       "variants": [
         "John Coltrane"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/John_Coltrane",
+          "quote": "African-American jazz composers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "John Coltrane matched via Wikipedia page https://en.wikipedia.org/wiki/John_Coltrane; albums Giant Steps (2020 Remaster) (1959), Meditations (1966); genres Jazz",
+        "note": "Wikipedia category 'African-American jazz composers' on the artist's own page; no body-text ancestry statement found. Decision rests on category text only.",
+        "checked_at": "2026-12-13T21:38:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "John Coltrane",
+          "variants": [
+            "John Coltrane"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "john mellencamp": {
       "artist": "John Mellencamp",
@@ -143229,13 +143852,44 @@
       "variants": [
         "Marques Houston"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Marques_Houston",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Marques Houston (American R&B singer, b.1981) on en.wikipedia; Dark Water EP context matches.",
+        "note": "Wikipedia category only (African-American male singers/actors).",
+        "checked_at": "2026-12-13T21:38:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Marques Houston",
+          "variants": [
+            "Marques Houston"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "carly rae jepsen and rufus wainwright": {
       "artist": "Carly Rae Jepsen & Rufus Wainwright",
@@ -157434,13 +158088,44 @@
       "variants": [
         "B-Lovee"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/B-Lovee",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "B-Lovee matched via Wikipedia page https://en.wikipedia.org/wiki/B-Lovee; albums Misunderstood (2022); genres Hip-Hop/Rap",
+        "note": "Wikipedia category '21st-century African-American male rappers' on the artist's own page; also 'American rappers of Jamaican descent'. Category text only.",
+        "checked_at": "2026-12-13T21:38:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "B-Lovee",
+          "variants": [
+            "B-Lovee"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "william clark green": {
       "artist": "William Clark Green",
@@ -158071,13 +158756,44 @@
       "variants": [
         "Tenille Townes"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Tenille_Townes",
+          "quote": "Canadian people of Ukrainian descent"
+        },
+        "researched": "Tenille Townes (Canadian country singer, b.1994) on en.wikipedia; Masquerades matches.",
+        "note": "Ukrainian descent per category text on her page.",
+        "checked_at": "2026-12-13T21:38:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tenille Townes",
+          "variants": [
+            "Tenille Townes"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "yahritza y su esencia": {
       "artist": "Yahritza Y Su Esencia",
@@ -158156,13 +158872,44 @@
       "variants": [
         "El General"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/El_General",
+          "quote": "El General is of Jamaican descent."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "El General (Panamanian reggae/reggaeton artist, b.1969) on en.wikipedia; Estas Buena and Originales albums match.",
+        "note": "Jamaican descent (Afro-Caribbean origin) per Wikipedia; no white/European description found.",
+        "checked_at": "2026-12-13T21:38:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "El General",
+          "variants": [
+            "El General"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "juls projexx and tay iwar": {
       "artist": "Juls, Projexx & Tay Iwar",
@@ -166473,13 +167220,44 @@
       "variants": [
         "Lady London"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lady_London",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lady London (Bronx-born rapper, b.1995) on en.wikipedia; S.O.U.L. (2023) matches.",
+        "note": "Category on her page; body also says Jamaican mother and Trinidadian father (not quoted as ancestry).",
+        "checked_at": "2026-12-13T21:38:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lady London",
+          "variants": [
+            "Lady London"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "lady london and b boy stance": {
       "artist": "Lady London & B-Boy Stance",
@@ -177072,13 +177850,44 @@
       "variants": [
         "Hanna"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Hanna_(Russian_singer)",
+          "quote": "Russian singer and model"
+        },
+        "researched": "Hanna (Russian singer and model, b.1991) on en.wikipedia; Russian nationality.",
+        "note": "Russian singer; European nationality with no African heritage documented.",
+        "checked_at": "2026-12-13T21:38:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Hanna",
+          "variants": [
+            "Hanna"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "ronin": {
       "artist": "Ronin",
@@ -181869,13 +182678,44 @@
       "variants": [
         "Mike Shinoda"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Mike_Shinoda",
+          "quote": "Shinoda is a third-generation Japanese American"
+        },
+        "researched": "Mike Shinoda (Linkin Park, b.1977) on en.wikipedia; THE CRIMSON CHAPTER EP matches.",
+        "note": "Third-generation Japanese American (Asian descent) per Wikipedia.",
+        "checked_at": "2026-12-13T21:38:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mike Shinoda",
+          "variants": [
+            "Mike Shinoda"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "mike shinoda and kailee morgue": {
       "artist": "Mike Shinoda & Kailee Morgue",
@@ -185839,13 +186679,44 @@
       "variants": [
         "Samara Cyn"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Samara_Cyn",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Samara Cyn matched via Wikipedia page https://en.wikipedia.org/wiki/Samara_Cyn; albums The Drive Home (2024); genres Hip-Hop/Rap",
+        "note": "Wikipedia category '21st-century African-American women rappers' on the artist's own page; category text only.",
+        "checked_at": "2026-12-13T21:38:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Samara Cyn",
+          "variants": [
+            "Samara Cyn"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "alawari": {
       "artist": "Alawari",
@@ -193079,13 +193950,44 @@
       "variants": [
         "Yeah Yeah Yeahs"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Karen_O",
+          "quote": "the daughter of a Korean mother and a Polish-American father"
+        },
+        "researched": "Yeah Yeah Yeahs (New York indie rock trio; Cool It Down 2022 matched)",
+        "note": "Lead vocalist Karen O documented as of Korean and Polish-American descent; no African-descent lead member found",
+        "checked_at": "2026-12-13T21:38:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yeah Yeah Yeahs",
+          "variants": [
+            "Yeah Yeah Yeahs"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "collard": {
       "artist": "Collard",
@@ -197995,13 +198897,44 @@
       "variants": [
         "Lola Brooke"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lola_Brooke",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lola Brooke (Brooklyn rapper, b.1994) on en.wikipedia; iight bet! matches.",
+        "note": "Wikipedia category only (African-American women rappers).",
+        "checked_at": "2026-12-13T21:38:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lola Brooke",
+          "variants": [
+            "Lola Brooke"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "nemzzz": {
       "artist": "Nemzzz",
@@ -213927,13 +214860,44 @@
       "variants": [
         "Kaliber 44"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Kaliber_44",
+          "quote": "Kaliber 44 is a Polish hip hop group, formed in 1993 in Katowice"
+        },
+        "researched": "Kaliber 44 (Polish hip hop group, Katowice, formed 1993) on en.wikipedia; album context matches.",
+        "note": "Polish group (European nationality, no African heritage documented).",
+        "checked_at": "2026-12-13T21:38:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T21:38:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kaliber 44",
+          "variants": [
+            "Kaliber 44"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T21:38:47Z"
+        }
+      ]
     },
     "molesta": {
       "artist": "Molesta",
