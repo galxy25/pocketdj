@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T11:35:22Z",
+  "updated_at": "2026-12-13T12:35:46Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -4062,12 +4062,43 @@
         "A$AP Rocky"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American rapper from Harlem.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:19Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/ASAP_Rocky",
+          "quote": "his mother, Rina \"Renee\" Black, is of Black American descent."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "A$AP Rocky (Rakim Mayers), US rapper; Testing 2018 album",
+        "note": "Mother of Black American descent per Wikipedia; body text, not category.",
+        "checked_at": "2026-12-13T12:35:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:44Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Black American rapper from Harlem.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "A$AP Rocky",
+          "variants": [
+            "A$AP Rocky"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American rapper from Harlem.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:19Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "ash": {
       "artist": "Ash",
@@ -5763,12 +5794,43 @@
         "Ben E. King"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q356140: ethnic group African Americans (https://www.wikidata.org/wiki/Q356140)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:33Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ben_E._King",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ben E. King (Benjamin Earl Nelson, 1938-2015, American singer), Wikipedia page; Stand by Me era albums match.",
+        "note": "Wikipedia category only; body gives Henderson NC birth and Harlem upbringing, no ancestry sentence.",
+        "checked_at": "2026-12-13T12:35:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:42Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q356140: ethnic group African Americans (https://www.wikidata.org/wiki/Q356140)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ben E. King",
+          "variants": [
+            "Ben E. King"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q356140: ethnic group African Americans (https://www.wikidata.org/wiki/Q356140)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:33Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "ben gibbard": {
       "artist": "Ben Gibbard",
@@ -16692,12 +16754,43 @@
         "Des'ree"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Des'ree is a British singer of Jamaican and Ghanaian heritage, so she is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:29Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Des%27ree",
+          "quote": "20th-century Black British women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Des'ree (British soul singer, b. 1968 Croydon), Wikipedia page; matches Supernatural and Essential Soul Love.",
+        "note": "Wikipedia category only (also British people of Barbadian and Guyanese descent).",
+        "checked_at": "2026-12-13T12:35:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:42Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Des'ree is a British singer of Jamaican and Ghanaian heritage, so she is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Des'ree",
+          "variants": [
+            "Des'ree"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Des'ree is a British singer of Jamaican and Ghanaian heritage, so she is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:29Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "dessa": {
       "artist": "Dessa",
@@ -16705,12 +16798,43 @@
         "Dessa"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Minneapolis rapper Dessa, a white American artist.; first pass: False (claude-haiku-5-5: Dessa is a white American rapper and singer from Minneapolis.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:49Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Dessa",
+          "quote": "Her father is white and her mother Puerto Rican"
+        },
+        "researched": "Dessa, Minneapolis rapper/Doomtree; Castor, The Twin and Chime match",
+        "note": "Father documented as white; Puerto Rican mother is not African-descent evidence",
+        "checked_at": "2026-12-13T12:35:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:42Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Minneapolis rapper Dessa, a white American artist.; first pass: False (claude-haiku-5-5: Dessa is a white American rapper and singer from Minneapolis.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dessa",
+          "variants": [
+            "Dessa"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Minneapolis rapper Dessa, a white American artist.; first pass: False (claude-haiku-5-5: Dessa is a white American rapper and singer from Minneapolis.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:49Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "destin conrad": {
       "artist": "DESTIN CONRAD",
@@ -20167,12 +20291,43 @@
         "Elijah Blake"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Elijah Blake is a Black American singer-songwriter.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:56Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Elijah_Blake",
+          "quote": "American musicians of Haitian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Elijah Blake, R&B singer (The Gemini 2026); albums match Wikipedia page",
+        "note": "Wikipedia category 'American musicians of Haitian descent'; no own-words identity claim verified in search",
+        "checked_at": "2026-12-13T12:35:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:42Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Elijah Blake is a Black American singer-songwriter.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Elijah Blake",
+          "variants": [
+            "Elijah Blake"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Elijah Blake is a Black American singer-songwriter.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:56Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "elina duni rob luft fred thomas and matthieu michel": {
       "artist": "Elina Duni, Rob Luft, Fred Thomas & Matthieu Michel",
@@ -28250,12 +28405,43 @@
         "James Darren"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: American actor and singer who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:29Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/James_Darren",
+          "quote": "He was of Italian descent"
+        },
+        "researched": "James William Ercolani (James Darren), Philadelphia singer (This One's from the Heart 1999); Wikipedia page matches",
+        "note": "Italian descent documented",
+        "checked_at": "2026-12-13T12:35:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:46Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: American actor and singer who is white.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "James Darren",
+          "variants": [
+            "James Darren"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: American actor and singer who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:29Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "james tenney": {
       "artist": "James Tenney",
@@ -29301,12 +29487,43 @@
         "Jeremih"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: American R&B singer who is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:29Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jeremih",
+          "quote": "African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jeremih, R&B singer (Late Nights 2015); Wikipedia page matches",
+        "note": "Wikipedia category only (right artist page)",
+        "checked_at": "2026-12-13T12:35:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:46Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: American R&B singer who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jeremih",
+          "variants": [
+            "Jeremih"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: American R&B singer who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:29Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "jermaine jackson": {
       "artist": "Jermaine Jackson",
@@ -39426,11 +39643,22 @@
         "Mack 10"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: American rapper who is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:29Z",
-      "verified": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mack_10",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mack 10, rapper (Based on a True Story 1997); Wikipedia page matches",
+        "note": "Wikipedia category only (right artist page)",
+        "checked_at": "2026-12-13T12:35:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:46Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: American rapper who is Black.",
       "prior_decision": {
         "blackArtist": true,
@@ -39446,7 +39674,37 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
-      "history": []
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mack 10",
+          "variants": [
+            "Mack 10"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: American rapper who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:29Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: American rapper who is Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Artist/group matching collection context (Based On a True Story, Based On A True Story)",
+            "note": "Wikipedia category African-American.",
+            "checked_at": "2026-12-12T18:43:41Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "macklemore": {
       "artist": "Macklemore",
@@ -43134,12 +43392,43 @@
         "MistaJam"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: MistaJam is a British DJ of Caribbean descent, per my recollection.; first pass: unknown (claude-haiku-5-5: I am not certain of MistaJam's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:05Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/MistaJam",
+          "quote": "English people of Ghanaian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "MistaJam (Nottingham DJ/radio presenter, b. 1983), Wikipedia page; matches In The Mix DJ mix.",
+        "note": "Wikipedia category only (also 'Black British DJs'); ancestry via category text.",
+        "checked_at": "2026-12-13T12:35:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:42Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: MistaJam is a British DJ of Caribbean descent, per my recollection.; first pass: unknown (claude-haiku-5-5: I am not certain of MistaJam's background.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "MistaJam",
+          "variants": [
+            "MistaJam"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: MistaJam is a British DJ of Caribbean descent, per my recollection.; first pass: unknown (claude-haiku-5-5: I am not certain of MistaJam's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "mitch geist": {
       "artist": "Mitch Geist",
@@ -44175,13 +44464,44 @@
       "variants": [
         "Nao"
       ],
-      "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Nao is a British singer of Japanese heritage, not Black.; first pass: unknown (claude-haiku-5-5: Not sure of this artist's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:05Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Nao_(singer)",
+          "quote": "She is of Jamaican, Vincentian and Grenadinian descent."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nao (singer), British singer; For All We Know 2016 (matches Wikipedia Nao (singer))",
+        "note": "Wikipedia states Jamaican, Vincentian and Grenadinian descent. Prior row said false; source contradicts.",
+        "checked_at": "2026-12-13T12:35:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:44Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Nao is a British singer of Japanese heritage, not Black.; first pass: unknown (claude-haiku-5-5: Not sure of this artist's background.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nao",
+          "variants": [
+            "Nao"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Nao is a British singer of Japanese heritage, not Black.; first pass: unknown (claude-haiku-5-5: Not sure of this artist's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "nas": {
       "artist": "Nas",
@@ -56620,12 +56940,43 @@
         "Sunday Service Choir"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Kanye West's gospel choir, made up mostly of Black singers.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:19Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sunday_Service_Choir",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kanye West-founded gospel group (Jesus Is Born 2019), Wikipedia group page",
+        "note": "Group's own page category African-American musical groups; lead Kanye West not separately quoted",
+        "checked_at": "2026-12-13T12:35:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:43Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Kanye West's gospel choir, made up mostly of Black singers.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sunday Service Choir",
+          "variants": [
+            "Sunday Service Choir"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Kanye West's gospel choir, made up mostly of Black singers.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:19Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "sunni colon": {
       "artist": "Sunni Colón",
@@ -57734,12 +58085,43 @@
         "Tate McRae"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Tate McRae is a white Canadian pop singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:08Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Tate_McRae",
+          "quote": "Canadian people of Scottish descent"
+        },
+        "researched": "Canadian singer-songwriter from Calgary (SO CLOSE TO WHAT??? deluxe)",
+        "note": "Wikipedia category gives Scottish descent",
+        "checked_at": "2026-12-13T12:35:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:43Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Tate McRae is a white Canadian pop singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tate McRae",
+          "variants": [
+            "Tate McRae"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Tate McRae is a white Canadian pop singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:08Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "tavares": {
       "artist": "Tavares",
@@ -63644,12 +64026,43 @@
         "Toosii"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Black American rapper.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:19Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Toosii",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nau'Jour Grainger, Syracuse rapper (NAUJOUR 2023)",
+        "note": "Wikipedia categories African-American; Revolt/Uproxx interviews on being a Black man found in search but no verified quote",
+        "checked_at": "2026-12-13T12:35:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:43Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Toosii",
+          "variants": [
+            "Toosii"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Black American rapper.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:19Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "toosii and khalid": {
       "artist": "Toosii & Khalid",
@@ -70716,13 +71129,44 @@
       "variants": [
         "Ella Henderson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Ella_Henderson",
+          "quote": "British people of Scottish descent"
+        },
+        "researched": "English singer (Chapter One, Glorious EP), The X Factor 2014",
+        "note": "Wikipedia category gives Scottish descent",
+        "checked_at": "2026-12-13T12:35:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ella Henderson",
+          "variants": [
+            "Ella Henderson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "dababy and nicki minaj": {
       "artist": "DaBaby & Nicki Minaj",
@@ -74117,13 +74561,44 @@
       "variants": [
         "Bazzi"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Bazzi_(singer)",
+          "quote": "His mother is American and his father is a Lebanese immigrant"
+        },
+        "researched": "Bazzi (singer) of Michigan (COSMIC 2018); Wikipedia page matches",
+        "note": "Father Lebanese immigrant; no African-descent source",
+        "checked_at": "2026-12-13T12:35:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bazzi",
+          "variants": [
+            "Bazzi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "j holiday": {
       "artist": "J. Holiday",
@@ -76850,13 +77325,44 @@
       "variants": [
         "Jamie Foxx"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jamie_Foxx",
+          "quote": "African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jamie Foxx, actor-singer (Unpredictable 2005); Wikipedia page matches",
+        "note": "Wikipedia categories only (African-American male actors and singers); no body quote on ancestry found",
+        "checked_at": "2026-12-13T12:35:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jamie Foxx",
+          "variants": [
+            "Jamie Foxx"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "the dream and fabolous": {
       "artist": "The-Dream & Fabolous",
@@ -85978,13 +86484,44 @@
       "variants": [
         "Plies"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Plies_(rapper)",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Algernod Lanier Washington, Fort Myers rapper (Definition of Real, The Real Testament)",
+        "note": "Wikipedia categories African-American; no own-words identity claim verified",
+        "checked_at": "2026-12-13T12:35:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Plies",
+          "variants": [
+            "Plies"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "outkast with gangsta boo and eco": {
       "artist": "Outkast with Gangsta Boo & Eco",
@@ -96461,13 +96998,44 @@
       "variants": [
         "Giorgio Moroder"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Giorgio_Moroder",
+          "quote": "grew up in a mixed Ladin -, Italian- and German-speaking environment in South Tyrol"
+        },
+        "researched": "Giorgio Moroder, Italian producer (From Here to Eternity 1977); Wikipedia page matches",
+        "note": "European (South Tyrol Ladin/Italian/German) background; no African-descent source",
+        "checked_at": "2026-12-13T12:35:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Giorgio Moroder",
+          "variants": [
+            "Giorgio Moroder"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "luther vandross and beyonce": {
       "artist": "Luther Vandross & Beyoncé",
@@ -101120,13 +101688,44 @@
       "variants": [
         "Kenny Chesney"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Kenny_Chesney",
+          "quote": "He is of English and Irish descent"
+        },
+        "researched": "Kenny Chesney, country singer (Greatest Hits 1996); Wikipedia page matches",
+        "note": "English and Irish descent documented",
+        "checked_at": "2026-12-13T12:35:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kenny Chesney",
+          "variants": [
+            "Kenny Chesney"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "daft punk paul williams": {
       "artist": "Daft Punk/Paul Williams",
@@ -102515,13 +103114,44 @@
       "variants": [
         "Gilberto Gil"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Gilberto_Gil",
+          "quote": "Afro-Brazilian male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Gilberto Gil, Brazilian singer-songwriter (Refavela 1977); Wikipedia page matches",
+        "note": "Wikipedia category only; Brazilian nationality not used; no white descriptor found",
+        "checked_at": "2026-12-13T12:35:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Gilberto Gil",
+          "variants": [
+            "Gilberto Gil"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "rudimental and major lazer": {
       "artist": "Rudimental & Major Lazer",
@@ -108526,13 +109156,44 @@
       "variants": [
         "Rex Orange County"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Rex_Orange_County",
+          "quote": "British people of Irish descent"
+        },
+        "researched": "Alexander O'Connor, British musician (Bcos U Will Never B Free, WHO CARES?)",
+        "note": "Wikipedia category gives Irish descent",
+        "checked_at": "2026-12-13T12:35:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rex Orange County",
+          "variants": [
+            "Rex Orange County"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "kenna": {
       "artist": "Kenna",
@@ -119107,13 +119768,44 @@
       "variants": [
         "The Jimi Hendrix Experience"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jimi_Hendrix",
+          "quote": "Hendrix was of African-American and alleged Cherokee descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jimi Hendrix, lead of the Experience (Are You Experienced 1967); lead member used",
+        "note": "Lead member Hendrix documented as African-American descent",
+        "checked_at": "2026-12-13T12:35:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Jimi Hendrix Experience",
+          "variants": [
+            "The Jimi Hendrix Experience"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "neiked": {
       "artist": "NEIKED",
@@ -122447,13 +123139,44 @@
       "variants": [
         "The Jacka"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Jacka",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Shaheed Akbar (The Jacka), Pittsburg CA rapper, 2002 self-titled album; Wikipedia page matches",
+        "note": "Wikipedia category only (right artist page); no body or self-identification quote found",
+        "checked_at": "2026-12-13T12:35:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Jacka",
+          "variants": [
+            "The Jacka"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "kazi": {
       "artist": "Kazi",
@@ -130308,13 +131031,44 @@
       "variants": [
         "Jona Lewie"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Jona_Lewie",
+          "quote": "His mother was Scottish."
+        },
+        "researched": "Jona Lewie, British singer (1974 album, Wikipedia match)",
+        "note": "Wikipedia: born into a Jewish family; mother Scottish. European descent documented; no African heritage.",
+        "checked_at": "2026-12-13T12:35:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jona Lewie",
+          "variants": [
+            "Jona Lewie"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "mild high club": {
       "artist": "Mild High Club",
@@ -180082,13 +180836,44 @@
       "variants": [
         "Olivia Rodrigo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Olivia_Rodrigo",
+          "quote": "She is half-Filipina and identifies as Filipino American"
+        },
+        "researched": "Olivia Rodrigo, US pop singer (drivers license)",
+        "note": "Half-Filipina, identifies as Filipino American (Asian descent).",
+        "checked_at": "2026-12-13T12:35:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Olivia Rodrigo",
+          "variants": [
+            "Olivia Rodrigo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "aby coulibaly": {
       "artist": "Aby Coulibaly",
@@ -191065,13 +191850,44 @@
       "variants": [
         "Keith Jarrett"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Keith_Jarrett",
+          "quote": "to a mother of Slovenian descent."
+        },
+        "researched": "Keith Jarrett, US jazz/classical pianist (Carl Philipp Emanuel Bach 2023)",
+        "note": "Mother of Slovenian descent per Wikipedia; no African heritage listed.",
+        "checked_at": "2026-12-13T12:35:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T12:35:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Keith Jarrett",
+          "variants": [
+            "Keith Jarrett"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T12:35:46Z"
+        }
+      ]
     },
     "malik bawa": {
       "artist": "Malik Bawa",
