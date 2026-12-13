@@ -48,6 +48,9 @@ DRY_RUN=0
 mkdir -p "$(dirname "$LOG")"
 log() { echo "[am-sync-nightly $(date -u +%FT%TZ)] $*" | tee -a "$LOG"; }
 run() { if [ "$DRY_RUN" = 1 ]; then echo "DRYRUN: $*" | tee -a "$LOG"; else "$@"; fi; }
+# Levi's rule: exit 0 only if the run REALLY passed. Steps that must not abort the ship (OpenSearch,
+# timbre fold) set SOFT_FAIL=1; cleanup() (the EXIT trap) turns an otherwise-clean exit into exit 1.
+SOFT_FAIL=0
 
 # Single-instance lock (mkdir is atomic; macOS has no flock). The 04:00 launchd run and a
 # manual invocation share one clone — without this they reset --hard under each other.
@@ -64,8 +67,10 @@ acquire_lock() {
   rm -rf "$LOCK_DIR" && mkdir "$LOCK_DIR" 2>/dev/null && echo $$ > "$LOCK_DIR/pid"
 }
 cleanup() {
+  local rc=$?
   if [ -n "${TMP:-}" ]; then rm -rf "$TMP"; fi
   if [ "$(cat "$LOCK_DIR/pid" 2>/dev/null || true)" = "$$" ]; then rm -rf "$LOCK_DIR"; fi
+  if [ "$rc" = 0 ] && [ "$SOFT_FAIL" = 1 ]; then log "✗ finished with soft failures — exiting 1"; exit 1; fi
 }
 if [ "$DRY_RUN" != 1 ]; then
   acquire_lock || { log "another sync run holds the lock (pid $(cat "$LOCK_DIR/pid" 2>/dev/null || echo '?')) — skipping"; exit 0; }
@@ -157,7 +162,7 @@ ship() {
       --endpoint "$ES_ENDPOINT" --index pocketdj \
       --profile "${AWS_PROFILE:-$PDJ_PROFILE}" --region "${AWS_REGION:-$PDJ_REGION}" \
       --sources "$ES_SOURCES" ${LYRICS_ARG[@]+"${LYRICS_ARG[@]}"} \
-      || log "⚠ OpenSearch reindex failed (non-fatal) — online search may lag until the next run"
+      || { log "⚠ OpenSearch reindex failed — online search may lag until the next run"; SOFT_FAIL=1; }
   fi
 }
 
@@ -189,7 +194,7 @@ if "$NODE" "$REPO/scripts/fold-cloud-timbre.mjs" >>"$LOG" 2>&1    && "$NODE" "$R
     run "$GIT" commit -m "Recs: fold cloud timbre vectors $(date -u +%FT%TZ)"
   fi
 else
-  log "timbre fold failed (non-fatal) — see log"
+  log "timbre fold failed — see log"; SOFT_FAIL=1
 fi
 
 if cmp -s "$MERGED" "$INDEX"; then

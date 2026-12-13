@@ -39,16 +39,29 @@ struct MixResolver {
     /// (drops notes/text/un-burned). Deduped by songId, first-seen wins.
     func loadables(for source: MixSource) -> [MixLoadable] {
         switch source {
-        case .pocket(let id):   return loadables(songIds: collections.playableIds(forPocket: id))
-        case .playlist(let id): return loadables(songIds: collections.playableIds(forPlaylist: id))
-        case .setlist(let id):  return setlistLoadables(id)
+        // "Black artists only" on the crate's own collection drops non-black songs (BlackOnly).
+        case .pocket(let id):   return loadables(songIds: collections.blackOnlyFiltered(
+                                    collections.playableIds(forPocket: id),
+                                    on: collections.pocket(id)?.blackOnly == true))
+        case .playlist(let id): return loadables(songIds: collections.blackOnlyFiltered(
+                                    collections.playableIds(forPlaylist: id),
+                                    on: collections.playlist(id)?.blackOnly == true))
+        case .setlist(let id):
+            // Black artists only (session switch): a setlist's refused songs never load.
+            let rows = setlistLoadables(id)
+            let keep = Set(collections.blackOnlyFiltered(rows.map(\.songId), on: false))
+            return rows.filter { keep.contains($0.songId) }
         }
     }
 
     /// A pocket (or any ordered id list): resolve each id against the catalog (or the studio store
     /// for a performance item), keep loadables.
     /// The deck-loadable subset of arbitrary song ids, in order (a Pocket Wheel Mix run, W7).
-    func loadables(forSongIds ids: [String]) -> [MixLoadable] { loadables(songIds: ids) }
+    func loadables(forSongIds ids: [String]) -> [MixLoadable] {
+        // Black artists only (session switch; a Wheel run has no crate flag): refused songs never load.
+        let keep = Set(collections.blackOnlyFiltered(ids, on: false))
+        return loadables(songIds: ids).filter { keep.contains($0.songId) }
+    }
 
     private func loadables(songIds: [String]) -> [MixLoadable] {
         var seen = Set<String>()

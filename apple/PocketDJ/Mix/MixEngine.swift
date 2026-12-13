@@ -1429,6 +1429,8 @@ final class MixEngine {
 
     // Auto-mix queue introspection (auto-reset + collection-downloader progressive-append tests).
     var autoQueueCountForTesting: Int { autoQueue.count }
+    /// Test seam: seed the upcoming queue without starting a mix.
+    func setAutoQueueForTesting(_ items: [AutoMixItem]) { autoQueue = items }
     var autoNextToLoadForTesting: Int { autoNextToLoad }
     /// Complete the in-flight crossfade NOW (tests can't wait out a wall-clock fade).
     func finishAutoCrossfadeForTesting() { if autoFadeStartedAt != nil { finishAutoCrossfade() } }
@@ -2298,6 +2300,7 @@ final class MixEngine {
 
     func pauseBoth() {
         dlog("ui: pauseBoth run=\(engine.isRunning ? 1 : 0)")
+        resumeDeferredForBlind = false   // a user pause cancels a lock-screen ▶ held back by the blind gate
         masterPausedDecks = Set(Deck.allCases.filter { state($0).isPlaying })   // what the lock-screen ▶ resumes
         if autoMixing && !autoPaused { endAutoLoop() }     // a manual master-Pause during a RUNNING Auto-DJ ends it
         suppressStickyUpdates = true; defer { suppressStickyUpdates = false }   // batch — see the flag
@@ -2393,6 +2396,13 @@ final class MixEngine {
     /// Set by `remotePause` when it suspended a RUNNING Auto-DJ, so the matching `remotePlay`
     /// resumes the Auto-DJ too — but never resurrects one the user deliberately paused in-app.
     @ObservationIgnored private var resumeAutoOnRemotePlay = false
+    /// A start held while blind (Black artists only): the items re-enter `startAutoMix` on landing.
+    @ObservationIgnored private var blindPendingStart: (items: [AutoMixItem], shuffled: Bool, lead: Double,
+                                                       fade: Double, label: String?)?
+    /// A lock-screen ▶ that `blackBlindGlobal` blocked from resuming the suspended Auto-DJ. Only THIS flag
+    /// lets the landing resume: `resumeAutoOnRemotePlay` alone is set by every lock-screen ⏸ and must not
+    /// restart audio the user paused.
+    @ObservationIgnored private var resumeDeferredForBlind = false
 
     /// LOCK-SCREEN ⏸ — unlike the in-app master pause (which deliberately ENDS a running Auto-DJ
     /// and drops you to manual), the lock-screen pause SUSPENDS it: `pauseAuto()` first (machine
@@ -2440,11 +2450,17 @@ final class MixEngine {
         DiagLog.shared.telemetry("action", "mix resume (remote seam)")
         unfreezeAutoClock()
         resumeMasterPaused()
-        if resumeAutoOnRemotePlay, autoMixing, autoPaused { resumeAuto() }
+        // Blind: the sounding deck resumes, but the machine does not advance into a row it can't verify;
+        // the pending resume intent stays set and the landing (reapplyBlackGateToUpcoming) runs it.
+        var resumed = false
+        if resumeAutoOnRemotePlay, autoMixing, autoPaused {
+            if blackBlindGlobal { resumeDeferredForBlind = true }     // the landing consumes this, only this
+            else { resumeAuto(); resumed = true }
+        }
         // A RESTORED suspended mix resumed from the lock screen / car must actually run the
         // machine — restarting the deck alone left it riding one track and stalling at its end.
-        if autoResumeFromRestore, autoMixing, autoPaused { resumeAuto() }
-        resumeAutoOnRemotePlay = false
+        if autoResumeFromRestore, autoMixing, autoPaused { resumeAuto(); resumed = true }
+        if resumed { resumeAutoOnRemotePlay = false }   // consumed only once the machine really resumed
     }
 
     /// LOCK-SCREEN ⏭/⏮ — a skip while the Auto-DJ is suspended means "resume the mix on the next
@@ -2452,6 +2468,7 @@ final class MixEngine {
     /// Skipping into a suspended machine would play one track and stall in silence at its end.
     func remoteSkip(fadeSeconds: Double) {
         if redirectedToRemote(.skipNext) { return }
+        if blackBlindGlobal { return }   // blind (Black artists only in force): the skip is refused, cursor holds
         caused(.system) { remoteSkipBody(fadeSeconds: fadeSeconds) }
     }
 
@@ -4141,7 +4158,15 @@ final class MixEngine {
     func startAutoMix(_ items: [AutoMixItem], shuffled: Bool, lead: Double, fade: Double,
                       label: String? = nil) {
         guard !items.isEmpty, autoDJBlockedReason == nil else { return }
+        blindPendingStart = nil                            // a later start supersedes any start held while blind
         if redirectedToRemote(.localStart) { return }      // a Backseat controller never sounds
+        // BLACK ARTISTS ONLY, blind: the start is HELD before anything is ejected or loaded. The landing
+        // starts it with these items, re-gated then.
+        if blackBlind?() == true, items.contains(where: { blackActive(origin: $0.originCollectionId) }) {
+            blindPendingStart = (items, shuffled, lead, fade, label)
+            refreshAutoStatus()
+            return
+        }
         DiagLog.shared.telemetry("action", "auto-mix start '\(label ?? "?")' items=\(items.count) shuffled=\(shuffled)")
         if !isRestoringMixSession { hasSoundedThisProcess = true }
         ensureEngine()
@@ -4167,6 +4192,9 @@ final class MixEngine {
         autoFadeHeldSince = nil
         autoAwaitLogged = nil
         autoQueue = shuffled ? items.shuffled() : items
+        // Black artists only: a refused row never claims a deck; the allowed rows keep their order.
+        autoQueue = autoQueue.filter { blackAllowed($0) }
+        guard !autoQueue.isEmpty else { refreshAutoStatus(); persistMixDeckSession(); return }
         autoLivePos = 0
         autoLiveDeck = .a
         autoPaused = false
@@ -4217,6 +4245,8 @@ final class MixEngine {
     }
 
     func stopAutoMix() {
+        blindPendingStart = nil          // an explicit stop cancels a start held while blind
+        resumeDeferredForBlind = false
         DiagLog.shared.telemetry("action", "auto-mix stop")
         autoEndedExhausted = false   // user-initiated stop by default; exhaust sites re-set it after
         // BOTH decks: stopped mid-crossfade, the incoming deck has already played too — left
@@ -4259,6 +4289,7 @@ final class MixEngine {
         checkpointEngineStall()          // resuming mid-stall: the fresh end stamps below must only be
                                          // shifted by the stall time that FOLLOWS them
         autoPaused = false
+        resumeDeferredForBlind = false
         resumeAutoOnRemotePlay = false   // ANY resume consumes the remote-restore intent — a later
                                          // deliberate in-app pause must not be resurrected by a stray
                                          // remote play (Siri / CarPlay reconnect re-sends).
@@ -4360,6 +4391,80 @@ final class MixEngine {
     /// machine transitions on a clock, so an unloaded deck is not a no-op: the crossfade either
     /// fades into silence or REPLAYS whatever retired track the deck still holds. Returns the
     /// loaded item's queue index, or nil when nothing unplayed can be loaded at all.
+    // MARK: Black artists only — the Mix gate (session switch OR the song's own crate flag)
+    /// The session switch as the app reports it. nil ⇒ off.
+    @ObservationIgnored var blackSessionOn: (() -> Bool)?
+    /// Does this collection id carry the "Black artists only" flag? Per-song origin, not per Mix.
+    @ObservationIgnored var blackCrateFlagged: ((String?) -> Bool)?
+    /// The SAME predicate as the collections side: (songId, originCollectionId) ⇒ may this row be played.
+    /// Only consulted while the gate is active for that row.
+    @ObservationIgnored var blackGate: ((String, String?) -> Bool)?
+    /// READINESS (credits not loaded OR catalog empty). nil ⇒ ready.
+    @ObservationIgnored var blackBlind: (() -> Bool)?
+
+    /// Is the gate in force for a row from `origin`? Session switch OR that crate's flag.
+    func blackActive(origin: String?) -> Bool {
+        (blackSessionOn?() ?? false) || (blackCrateFlagged?(origin) ?? false)
+    }
+    /// May this queued row load/sound? Inactive ⇒ always true (OFF parity); active ⇒ the shared predicate.
+    func blackAllowed(_ item: AutoMixItem) -> Bool {
+        guard blackActive(origin: item.originCollectionId) else { return true }
+        return blackGate?(item.loadable.songId, item.originCollectionId) ?? false
+    }
+    /// Active AND blind for this row: nothing loads, nothing is dropped.
+    func blackBlindNow(origin: String?) -> Bool {
+        blackActive(origin: origin) && (blackBlind?() ?? false)
+    }
+    /// Remote transport has no row: blind if the gate is in force for ANY queued row (or the session).
+    var blackBlindGlobal: Bool {
+        guard (blackSessionOn?() ?? false) || autoQueue.contains(where: { blackActive(origin: $0.originCollectionId) }) else { return false }
+        return blackBlind?() ?? false
+    }
+    /// Test probe: (active, blind) for a row from `origin`.
+    func blackProbeForTesting(origin: String?) -> (active: Bool, blind: Bool) {
+        (blackActive(origin: origin), blackBlindNow(origin: origin))
+    }
+    /// Test probe: the index the engine would pick next for loading (nil ⇒ none, or blind).
+    func nextUnplayedForTesting() -> Int? { nextUnplayedQueueIndex() }
+
+    /// Session switch OR a crate flag changed mid-Mix: drop UNPLAYED upcoming rows the gate now refuses,
+    /// and re-check a preloaded, NOT-yet-sounding standby deck (unload it and re-pick if refused). The
+    /// sounding deck is always exempt. While blind nothing is dropped or unloaded; the landing re-decides.
+    func reapplyBlackGateToUpcoming() {
+        guard blackGate != nil else { return }
+        if let pending = blindPendingStart {
+            if blackBlind?() == true { return }            // still blind: the start stays held
+            blindPendingStart = nil
+            startAutoMix(pending.items, shuffled: pending.shuffled, lead: pending.lead,
+                         fade: pending.fade, label: pending.label)
+            return
+        }
+        if blackBlindGlobal { return }
+        // The landing: a remote ▶ that blind held back runs now. Consumes ONLY the deferred flag.
+        if resumeDeferredForBlind {
+            resumeDeferredForBlind = false
+            if autoMixing, autoPaused { resumeAuto() }
+        }
+        let liveSong = state(autoLiveDeck).loaded?.songId
+        let standby = other(autoLiveDeck)
+        let standbySong = state(standby).loaded?.songId
+        var refused = Set<String>()
+        for k in stride(from: autoQueue.count - 1, through: 0, by: -1) {
+            let item = autoQueue[k]
+            let sid = item.loadable.songId
+            if sid == liveSong || recorder?.hasPlayed(sid) == true { continue }
+            guard !blackAllowed(item) else { continue }
+            refused.insert(sid)
+            autoQueue.remove(at: k)
+            if autoNextToLoad > k { autoNextToLoad -= 1 }
+            if autoLivePos > k { autoLivePos -= 1 }
+        }
+        if let standbySong, standbySong != liveSong, refused.contains(standbySong) {
+            clearDeck(standby)                 // the preloaded standby is not sounding: unload it
+            if autoMixing { _ = ensureNextPreloaded() }   // and re-pick the next allowed row
+        }
+    }
+
     @discardableResult
     private func loadNextUnplayed(onto deck: Deck, excludingDeck exclude: Deck? = nil) -> Int? {
         var deferred = Set<String>()
@@ -4382,7 +4487,9 @@ final class MixEngine {
         let skip = exclude.flatMap { state($0).loaded?.songId }
         for (i, item) in autoQueue.enumerated() {
             let sid = item.loadable.songId
+            if blackBlindNow(origin: item.originCollectionId) { return nil }   // blind: no next deck loads
             if sid == skip || skipping.contains(sid) { continue }
+            if !blackAllowed(item) { continue }                                  // refused rows never load
             if recorder?.hasPlayed(sid) == true { continue }
             return i
         }
@@ -4412,6 +4519,8 @@ final class MixEngine {
         autoTransitionRepeatOne = false
         autoTransitionWrap = false
         resumeAutoOnRemotePlay = false
+        resumeDeferredForBlind = false
+        blindPendingStart = nil
         remotePausedAt = nil
         engineStallAt = nil     // a stale stall park must never shift the NEXT mix's fresh clocks
         autoMixing = false
@@ -4497,6 +4606,8 @@ final class MixEngine {
     /// fully-consumed player replays.
     private func ensureRepeatOnePreloaded() -> Bool {
         guard let item = repeatOneItem() else { return false }
+        // Black artists only: a blind or now-refused row never replays. False ⇒ the ordinary next lane runs.
+        guard !blackBlindNow(origin: item.originCollectionId), blackAllowed(item) else { return false }
         let deck = other(autoLiveDeck)
         if state(deck).loaded?.songId == item.loadable.songId {
             autoDeckDurationMs[deck] = item.durationMs
@@ -4513,6 +4624,13 @@ final class MixEngine {
         let deck = other(autoLiveDeck)
         while !autoQueue.isEmpty {
             let item = autoQueue[0]
+            if blackBlindNow(origin: item.originCollectionId) { return false }   // blind: no wrap, nothing dropped
+            if !blackAllowed(item) {                                              // refused: skip it
+                autoQueue.removeFirst()
+                if autoLivePos > 0 { autoLivePos -= 1 }
+                if autoNextToLoad > 0 { autoNextToLoad -= 1 }
+                continue
+            }
             if state(deck).loaded?.songId == item.loadable.songId {
                 autoDeckDurationMs[deck] = item.durationMs
                 return true
@@ -4846,7 +4964,10 @@ final class MixEngine {
         // retired deck already holds the replayed track — the next advance re-preloads it.
         if !repeatedOne {
             while autoNextToLoad < autoQueue.count {
-                let ok = loadAuto(autoQueue[autoNextToLoad], onto: from)
+                let cand = autoQueue[autoNextToLoad]
+                if blackBlindNow(origin: cand.originCollectionId) { break }   // blind: don't load the next deck
+                if !blackAllowed(cand) { autoNextToLoad += 1; continue }        // refused: never preloaded
+                let ok = loadAuto(cand, onto: from)
                 autoNextToLoad += 1
                 if ok { break }
             }
@@ -4872,10 +4993,18 @@ final class MixEngine {
     private func ensureNextPreloaded() -> Bool {
         let deck = other(autoLiveDeck)
         let p = autoLivePos + 1
+        if p < autoQueue.count, blackBlindNow(origin: autoQueue[p].originCollectionId) { return false }
         var j = p
         var deferred: [String] = []
         while j < autoQueue.count {
             let next = autoQueue[j]
+            if !blackAllowed(next) {
+                // Black artists only: a refused row is never preloaded. If this (not-sounding) deck holds it, unload it.
+                if state(deck).loaded?.songId == next.loadable.songId { clearDeck(deck) }
+                autoQueue.remove(at: j)
+                if autoNextToLoad > j { autoNextToLoad -= 1 }
+                continue
+            }
             if state(deck).loaded?.songId == next.loadable.songId {
                 // Already preloaded — or a queue DUPLICATE of what this deck still holds, which is
                 // equally fine: `beginAutoCrossfade` re-schedules the segment via `restart`, so
@@ -6332,6 +6461,7 @@ final class MixEngine {
         pendingFadeRestore = nil
         autoResumeEndDeck = nil
         resumeAutoOnRemotePlay = false
+        resumeDeferredForBlind = false
         remotePausedAt = nil
         engineStallAt = nil
         autoDeckEndsAt = [:]                 // re-stamped by resumeAuto from live positions

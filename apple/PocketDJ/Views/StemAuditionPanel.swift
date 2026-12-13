@@ -10,6 +10,7 @@ import SwiftUI
 /// CENTERED "Play All" that starts every stem in sync (all audible, from 0:00) so you can then
 /// mute / solo specific stems live. Uses the same control idioms as the inline player.
 struct StemAuditionPanel: View {
+    @Environment(SetlistPlayer.self) private var sequencer
     @Environment(BurnStore.self) private var burns
     @Environment(ProfileSourceStore.self) private var profileSource: ProfileSourceStore?
     let song: (id: String, title: String, artist: String)
@@ -200,6 +201,8 @@ struct StemAuditionPanel: View {
 
     private func prepare() async {
         if player.loadedSongId == song.id, player.ready { phase = .ready; return }
+        // Black artists only: a refused song never loads into the audition (notice; bounded wait if loading).
+        guard sequencer.singleSongMayPlay(song.id, proceed: { Task { await prepare() } }) else { return }
         // A "Pocket DJ" profile item's stems are already on disk (app-managed, no burn/no scope) —
         // load them directly; only rip/burn ids need the burn-to-local step below.
         if ProfileSourceStore.isProfileSongId(song.id), let urls = profileSource?.stemURLs(id: song.id) {

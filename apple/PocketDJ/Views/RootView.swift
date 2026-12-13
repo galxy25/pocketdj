@@ -7,6 +7,7 @@ struct RootView: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(CollectionsStore.self) private var collections
     @Environment(RipsStore.self) private var rips
+    @Environment(BlackArtistCredits.self) private var blackCredits
     @Environment(PlayerEngine.self) private var player
     @Environment(BurnStore.self) private var burns
     @Environment(SetlistPlayer.self) private var sequencer
@@ -368,6 +369,8 @@ struct RootView: View {
             // position below, so anything that relied on "the catalog is loaded by then" still
             // does; the two waits now just overlap instead of serializing.
             let catalogLoad = Task { await app.loadIfNeeded() }
+            // "Black artists only" credit list: offline-first, never blocks launch (BlackOnly).
+            Task { await blackCredits.load() }
             // iCloud session sync: pull any NEWER cloud session documents BEFORE the two
             // durable-session restores below read their files — a fresh device (a beta
             // tester's second install) restores the cloud session, not an empty one.
@@ -858,6 +861,13 @@ struct RootView: View {
         case .browseSearch:
             // The search term itself rides `pendingBrowseQuery`, consumed by BrowseView.
             section = .browse
+        case .section(let tab):
+            // `pocketdj app open --tab …` wire names → the tab. An unknown name leaves the tab alone.
+            let tabs: [String: Section] = [
+                "browser": .browse, "history": .history, "playlists": .playlists, "mix": .mix,
+                "producer": .performance, "jukebox": .jukebox, "games": .games, "settings": .settings,
+            ]
+            section = tabs[tab] ?? section
         }
         if let push {
             Task { @MainActor in

@@ -57,7 +57,7 @@ object EditionPolicy {
      * (a clean-only RESTRICTION is skip-not-fallback and never substitutes).
      */
     fun allowsVocalsMutedSubstitution(item: com.levi.pocketdj.playback.sequencer.QueueItem, collectionCleanOnly: Boolean): Boolean =
-        !collectionCleanOnly && !item.editionLocked && !item.cleanOnlySkip &&
+        !collectionCleanOnly && !item.editionLocked && !item.skipped &&
             item.variant != null && item.resolveId != item.id
 
     /** Ordered storage ids: [wanted, base, other] with fallback; [wanted] only without. */

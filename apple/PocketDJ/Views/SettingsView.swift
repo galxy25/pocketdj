@@ -80,6 +80,9 @@ struct SettingsView: View {
             editsSection
             backupSection
             resetSection
+            #if os(macOS)
+            cliSection
+            #endif
             debugSection
         }
         .formStyle(.grouped)
@@ -1081,6 +1084,11 @@ struct SettingsView: View {
             Text("App updates (new views + data migrations) ship via the App Store.")
         }
     }
+
+    #if os(macOS)
+    /// The embedded `pocketdj` command-line tool: install/uninstall + CLI access (Mac only).
+    private var cliSection: some View { CommandLineToolSettingsSection(settings: settings) }
+    #endif
 
     // MARK: Debug (audio capture-session diagnostics — see DebugView)
 

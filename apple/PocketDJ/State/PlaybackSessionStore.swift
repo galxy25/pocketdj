@@ -138,6 +138,9 @@ final class PlaybackSessionStore {
         /// The session's NOW PLAYING DJ MODE (np-dj-mode §1) + the selector's wave / pocket state —
         /// optional/defaulted like Mix Mode (nil = off), so no schema bump. Restored HELD.
         var djMode: DJModeState? = nil
+        /// The session's "Black artists only" switch (`SetlistPlayer.blackOnlySession`). Optional and
+        /// absent ⇒ off, so pre-feature snapshots decode unchanged. No schema bump.
+        var blackOnlySession: Bool? = nil
         /// Epoch ms of the last write (informational — a session never expires on its own).
         var updatedAt: Double
     }

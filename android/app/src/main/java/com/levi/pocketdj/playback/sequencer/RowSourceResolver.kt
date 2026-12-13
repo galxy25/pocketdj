@@ -26,7 +26,7 @@ data class StreamSource(val action: PlayAction.Stream) : RowSource {
 
 /** Nothing can play this row here; the sequencer advances ([AdvanceCause.UNPLAYABLE_HERE]). */
 data class UnplayableSource(val reason: Reason) : RowSource {
-    enum class Reason { STUDIO_LOCAL, METADATA_ONLY, NOT_ON_DEVICE, CLEAN_ONLY_EXPLICIT }
+    enum class Reason { STUDIO_LOCAL, METADATA_ONLY, NOT_ON_DEVICE, CLEAN_ONLY_EXPLICIT, BLACK_ONLY_NOT_BLACK }
     override val backend: String get() = "none"
 }
 

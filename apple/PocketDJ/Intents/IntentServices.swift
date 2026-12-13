@@ -16,6 +16,9 @@ enum IntentRoute: Hashable {
     /// Land on the Browser tab (the system.search intent parks the query separately
     /// on `pendingBrowseQuery` — BrowseView owns the search field's state).
     case browseSearch
+    /// Land on a top-level tab. The wire names are the `pocketdj app open --tab` values
+    /// (browser, history, playlists, mix, producer, jukebox, games, settings); RootView maps them.
+    case section(String)
 }
 
 /// The bridge App Intents use to reach the LIVE app-scoped stores/engines.
@@ -322,8 +325,10 @@ final class IntentServices {
         for src in sources {
             let part: [String]
             switch src {
-            case .pocket(let id):   part = collections.playableIds(forPocket: id)
-            case .playlist(let id): part = collections.playableIds(forPlaylist: id)
+            case .pocket(let id):   part = collections.blackOnlyFiltered(collections.playableIds(forPocket: id),
+                                                                         on: collections.pocket(id)?.blackOnly == true)
+            case .playlist(let id): part = collections.blackOnlyFiltered(collections.playableIds(forPlaylist: id),
+                                                                         on: collections.playlist(id)?.blackOnly == true)
             case .setlist(let id):  part = collections.playableIds(forSetlist: id)
             }
             for id in part where seen.insert(id).inserted { ids.append(id) }

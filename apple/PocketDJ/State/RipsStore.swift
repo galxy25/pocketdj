@@ -1139,6 +1139,30 @@ final class RipsStore {
     /// `.unknown`. True once the server fails closed on media the requester does not own in
     /// their cloud library and reports the miss as a 404.
     @discardableResult
+    /// "Black artists only" research request: POST `/descent-research` with the artist names the
+    /// user's collection plays that the black-artist list doesn't confirm (cap 200). The server
+    /// queues the COO research task and answers `{queued, skipped}`. Returns the queued count, or
+    /// nil on any failure (no server, auth rejected, network). Same base URL + bearer as `/rip`.
+    func requestDescentResearch(artists: [String]) async -> Int? {
+        guard hasServer else { return nil }
+        let names = Array(Set(artists).prefix(200)).sorted()
+        guard !names.isEmpty else { return 0 }
+        var post = URLRequest(url: URL(string: "\(serverUrl)/descent-research")!)
+        post.httpMethod = "POST"
+        post.setValue("application/json", forHTTPHeaderField: "content-type")
+        applyAuth(&post, token: token)
+        guard let body = try? JSONSerialization.data(withJSONObject: ["artists": names]) else { return nil }
+        post.httpBody = body
+        do {
+            let (data, response) = try await session.data(for: post)
+            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+                  let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+            return obj["queued"] as? Int
+        } catch {
+            return nil
+        }
+    }
+
     func requestRip(songId: String, title: String, artist: String,
                     appleMusicId: String? = nil, lengthMs: Int? = nil) async -> RipRequestOutcome {
         // Spec §8 — a studio id NEVER rips. `.unknown` is the honest outcome ("not a
@@ -1576,8 +1600,9 @@ final class RipsStore {
 
     /// "＋ Add" for a Discover ALBUM — three app-side actions:
     ///   1. Add the album to the user's own Apple Music library when this device can write it
-    ///      (on macOS `canAddToLibrary` is false — the caller opens the Music.app deep link
-    ///      instead, mirroring the Shazam macOS fallback; this method just skips the write).
+    ///      (`canAddToLibrary` == an authorized session on every platform; macOS adds through the
+    ///      web API. When it is false the macOS caller still opens the Music.app deep link
+    ///      instead, mirroring the Shazam fallback; this method just skips the write).
     ///   2. Expand the album into tracks — MusicKit `albumTracks` when authorized, else the
     ///      subscription-free `/album-tracks` proxy.
     ///   3. Record a PROVISIONAL album (+ each track as a provisional song) in
@@ -1633,7 +1658,7 @@ final class RipsStore {
     func addAlbumReport(_ hit: DiscoverAlbumHit,
                         library: (any MusicLibraryContributor)?,
                         intent: AlbumAddIntent) async -> ReleaseAddReport {
-        // 1) Library write (non-macOS only — canAddToLibrary is false on macOS), with a
+        // 1) Library write (when canAddToLibrary — an authorized session), with a
         //    real outcome: skipped (no contributor / platform / unauthorized), failed
         //    (the throw is no longer swallowed), unconfirmed (add returned but the
         //    membership probe couldn't find it), or confirmed. Whatever it is, the
@@ -1770,14 +1795,10 @@ final class RipsStore {
             return .skipped(reason: "no Apple Music connection")
         }
         guard library.canAddToLibrary else {
-            #if os(macOS)
-            // Platform truth, not an error: the caller's open-in-Music fallback covers it.
-            return .skipped(reason: "adding isn’t available on Mac — opened in the Music app instead")
-            #else
-            // iOS/visionOS: canAddToLibrary == canContribute == an authorized MusicKit
-            // session. The reason names the heal (the app's existing auth vocabulary).
+            // Every platform: canAddToLibrary == canContribute == an authorized MusicKit
+            // session (macOS delivers the add through the web API, so it is no longer a
+            // platform skip). The reason names the heal (the app's existing auth vocabulary).
             return .skipped(reason: "Apple Music access isn’t authorized — enable it in Settings")
-            #endif
         }
         do {
             switch try await attempt(library) {

@@ -32,14 +32,22 @@ class SessionRestorer(
     fun restore(snap: SessionSnapshot) {
         if (sequencer.isRunning || snap.queue.isEmpty()) return
         val decider = sequencer.editionDecider
+        // The session switch is NOT taken from the snapshot: it is persisted on every toggle (prefs), so the value
+        // loaded at launch is the latest, including an idle toggle the snapshot never saw.
         val cleanOnly = decider.isActive() && sequencer.cleanOnlyProvider(snap.source.id)
+        val blackOnly = sequencer.blackOnlyRun(snap.source.id)
         // Catalog not loaded yet (cold start): a re-decide would see no song and pick the wrong edition. Keep the
         // legacy variant id and leave the row unstamped instead.
-        val items = snap.toQueueItems(redecide = when {
-            !decider.isActive() -> { q -> q }          // no policy at all: the plain song id
-            decider.isReady() -> { q -> decider.decide(q, cleanOnly) }
-            else -> null                               // active but blind: legacy variant id, unstamped
+        val items0 = snap.toQueueItems(redecide = when {
+            !decider.isActive() && !blackOnly -> { q -> q }   // no policy at all: the plain song id
+            decider.isReady() -> { q -> decider.decide(q, cleanOnly, blackOnly) }
+            else -> null                                      // active but blind: legacy variant id, unstamped
         })
+        // Persisted black verdicts are never trusted: cleared, then recomputed from the CURRENT switch. A cold restore
+        // (catalog or credit list not loaded: blind) stamps nothing - every song would read as unknown. The sequencer re-applies the verdict
+        // when the decider becomes ready, and a blind resume is held (resumeFromHold), so nothing unverified sounds.
+        val cleared = items0.map { it.copy(blackOnlySkip = false) }
+        val items = if (blackOnly && !sequencer.blackOnlyBlind) cleared.map { decider.blackSkip(it) } else cleared
         sequencer.restoreHeld(
             items = items,
             index = snap.index.coerceIn(0, items.lastIndex),
@@ -59,6 +67,8 @@ class SessionRestorer(
             sequencer.setPendingRedecide(items.indices.filter { i -> snap.queue[i].resolveId == null && !items[i].editionLocked }
                 .map { items[it].uid }.toSet())
         }
+        // Once more after the install: a no-op while blind, the live verdict once the decider is ready.
+        sequencer.reapplyBlackOnlyUpcoming()
     }
 
     companion object {

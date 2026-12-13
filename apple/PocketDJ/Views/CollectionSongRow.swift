@@ -172,7 +172,8 @@ struct SongRowView: View {
                     if showsTransport {
                         RowTransport(song: (id: data.songId, title: data.title, artist: data.artist),
                                      startMs: data.startMs,
-                                     cleanOnlyCollection: data.cleanOnlyCollection)
+                                     cleanOnlyCollection: data.cleanOnlyCollection,
+                                     blackOnlyCollection: data.blackOnlyCollection)
                     }
                 }
             }
@@ -353,6 +354,8 @@ struct SongRowData {
     /// the ▶ Play sequencer does — without it, prefer-explicit could play an explicit cut from
     /// inside a clean-only collection. False everywhere else (Browse, search, setlists).
     var cleanOnlyCollection: Bool = false
+    /// The row's collection carries "Black artists only": its ▶ honours the flag (see `RowTransport`).
+    var blackOnlyCollection: Bool = false
 
     /// Project a catalog song. Pass the song's resolved album for art + genre/year.
     /// Year prefers the song's own value, falling back to the album's.
@@ -413,6 +416,8 @@ struct CollectionSongRow: View {
     /// Set by a CLEAN-VERSIONS-ONLY collection, so this row's ▶ resolves the same edition the
     /// collection's ▶ Play would (`EditionPolicy` rule 1 beats the global preference).
     var cleanOnlyCollection: Bool = false
+    /// Set by a BLACK-ARTISTS-ONLY collection (the pocket / playlist detail views).
+    var blackOnlyCollection: Bool = false
 
     private var album: IndexAlbum? { song.albumId.flatMap { app.albumsById[$0] } }
     private var unsyncable: Bool { syncsToSource && (writeBack?.isUnsyncable(song.id) ?? false) }
@@ -421,6 +426,7 @@ struct CollectionSongRow: View {
         var data = SongRowData(song: song, album: album)
         data.unsyncable = unsyncable
         data.cleanOnlyCollection = cleanOnlyCollection
+        data.blackOnlyCollection = blackOnlyCollection
         return SongRowView(data: data, trailing: trailing)
     }
 }
@@ -532,6 +538,7 @@ struct FavoriteToggle: View {
 /// button area shows the live rip phase (Searching… / Ripping mm:ss / ● Streaming live /
 /// Uploading…, ⚠ on error), matching the PWA's `RipButtons`.
 struct RowTransport: View {
+    @Environment(SetlistPlayer.self) private var sequencer
     @Environment(RipsStore.self) private var rips
     @Environment(PlayerEngine.self) private var player
     @Environment(PlaybackCoordinator.self) private var coordinator
@@ -547,6 +554,8 @@ struct RowTransport: View {
     /// clean-versions-only? Set by the pocket/playlist detail views; false everywhere else
     /// (Browser, search, Discover), where the global preference decides alone.
     var cleanOnlyCollection: Bool = false
+    /// Set by a BLACK-ARTISTS-ONLY collection: its single-row ▶ is gated like the collection’s own ▶.
+    var blackOnlyCollection: Bool = false
     /// SongDetail-only: when set AND this song is already stemmed, tapping the stem glyph runs
     /// THIS (slides out the audition panel) instead of kicking off Stemify. nil everywhere else
     /// (the glyph always stemifies there), so no other surface gains the panel.
@@ -781,6 +790,10 @@ struct RowTransport: View {
             if player.routeInAppToggle() { return }   // a Backseat controller: to the session
             isAppleMusic ? coordinator.togglePlayPause() : player.toggle(); return
         }
+        // Black artists only (session or collection): a refused row never starts; a list still
+        // loading waits (bounded) and then decides. Same single-song gate as Browse ▶.
+        guard sequencer.singleSongMayPlay(song.id, collectionBlack: blackOnlyCollection,
+                                          proceed: { doPlay() }) else { return }
         // The EDITION this tap should play — the SAME `EditionPolicy` decision the Play-All
         // sequencer stamps, so a single tap and Play-All can never play different cuts of the
         // same song. `cleanOnlyCollection` is rule 1's input (set by the collection detail

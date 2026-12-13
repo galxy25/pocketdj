@@ -9,6 +9,7 @@ import UniformTypeIdentifiers
 struct PocketDetailView: View {
     @Environment(AppModel.self) private var app
     @Environment(CollectionsStore.self) private var collections
+    @Environment(BlackArtistCredits.self) private var blackCredits
     @Environment(FavoritesStore.self) private var favorites
     /// Optional like the other app-scoped services: always injected, but a preview/test host
     /// rendering this standalone should degrade rather than trap.
@@ -71,7 +72,8 @@ struct PocketDetailView: View {
     @ViewBuilder private func pocketSongRow(_ song: IndexSong) -> some View {
         VStack(spacing: 0) {
             CollectionSongRow(song: song, syncsToSource: collections.pocket(pocketId)?.syncsWithSource ?? false,
-                              cleanOnlyCollection: pocket?.cleanOnly == true)
+                              cleanOnlyCollection: pocket?.cleanOnly == true,
+                              blackOnlyCollection: pocket?.blackOnly == true)
                 // reorderHost: this ForEach owns .onMove — the drag source attaches only to
                 // selected rows so plain row-drags still reorder (macOS's only reorder path).
                 .selectableSongRow(id: song.id, scope: selectionScope, reorderHost: true,
@@ -94,7 +96,9 @@ struct PocketDetailView: View {
         }
         // Clean-versions-only skip indicator (see the PlaylistsView twin): a row this
         // pocket would SKIP at ▶ Play dims. Styling only, no new a11y id.
-        .opacity(pocket?.cleanOnly == true && CleanOnly.isSkipped(song) ? 0.45 : 1)
+        .opacity(((pocket?.cleanOnly == true && CleanOnly.isSkipped(song))
+                  || (pocket?.blackOnly == true
+                      && BlackOnly.isSkipped(song: song, credits: blackCredits.snapshot))) ? 0.45 : 1)
         .swipeActions { Button("Remove", role: .destructive) { collections.removeSong(song.id, fromPocket: pocketId) } }
     }
 
@@ -411,6 +415,7 @@ struct PocketDetailView: View {
             .accessibilityIdentifier("pocket-link-source")
         }
         cleanOnlyMenuItem
+        BlackOnlyCollectionItems(scope: .pocket(pocketId))
         // For You's per-collection opt-out — see the twin in `PlaylistDetailView.overflowMenu`.
         CollectionRecsToggle(collectionId: pocketId, idPrefix: "pocket")
         Divider()

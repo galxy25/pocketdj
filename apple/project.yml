@@ -35,6 +35,10 @@ targets:
       # Shared with the widget extension: the NowPlayingSnapshot model + App Group store +
       # the widget transport intents. Compiled into BOTH targets (no shared framework).
       - path: Shared
+      # The pocketdj command-line tool's PURE protocol/parsing core (Foundation only). Compiled
+      # into the app too — the agent server speaks the same protocol and the unit tests (which
+      # run on iOS as well as macOS) exercise it. See docs/design/pocketdj-cli.md.
+      - path: PocketDJCLI/Core
     # A base Info.plist supplies the one key Xcode's INFOPLIST_KEY_* generation can't
     # express: UIBackgroundModes (an array). Xcode still LAYERS its generated keys +
     # the INFOPLIST_KEY_* settings below on top of this file, so we only declare the
@@ -148,6 +152,15 @@ targets:
       # Embed the Now Playing widget extension into the app (no WidgetKit on tvOS).
       - target: PocketDJWidgets
         destinationFilters: [iOS, macOS, visionOS]
+      # The `pocketdj` command-line tool, embedded at Contents/Helpers/pocketdj (macOS only).
+      # NOT Contents/MacOS: `pocketdj` would collide with `PocketDJ` on case-insensitive APFS.
+      - target: pocketdj-cli
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
+        destinationFilters: [macOS]
       # The Mix tab's DJ engine is a first-party AVAudioEngine graph (MixEngine.swift) —
       # no third-party audio SDK. (Tempo/pitch/seek/crossfader/effects/beat-match are all
       # AVFoundation nodes; the former Switchboard/Superpowered SDK was removed.)
@@ -283,6 +296,33 @@ targets:
         # so it uses a sibling entitlements file that adds the sandbox key.
         CODE_SIGN_ENTITLEMENTS: PocketDJWidgets/PocketDJWidgets.entitlements
         "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": PocketDJWidgets/PocketDJWidgets-macOS.entitlements
+
+  # --- pocketdj command-line tool (macOS only) ----------------------------------
+  # A thin, sandboxed client for the app-hosted agent (Unix socket in the team-prefixed
+  # app group). Embedded in the app bundle so it updates with the app; installed on PATH by
+  # Settings > Command-Line Tool. Every Mac App Store executable must be sandboxed (ITMS-90296)
+  # and the identifier is prefixed by the app's. Entitlements are minimal on purpose: sandbox +
+  # the app group, no network, no restricted keys -> no provisioning profile needed.
+  pocketdj-cli:
+    type: tool
+    platform: macOS
+    sources:
+      - path: PocketDJCLI
+    settings:
+      base:
+        PRODUCT_NAME: pocketdj
+        # The Swift module name defaults to PRODUCT_NAME, and `pocketdj.swiftmodule` collides with
+        # the app's `PocketDJ.swiftmodule` in the shared products dir on case-insensitive APFS
+        # (the macOS test bundle then cannot resolve `import PocketDJ`).
+        PRODUCT_MODULE_NAME: PocketDJCLITool
+        PRODUCT_BUNDLE_IDENTIFIER: com.levi.pocketdj.cli
+        CODE_SIGN_ENTITLEMENTS: PocketDJCLI/pocketdj.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+        GENERATE_INFOPLIST_FILE: YES
+        CREATE_INFOPLIST_SECTION_IN_BINARY: YES
+        INFOPLIST_KEY_CFBundleDisplayName: pocketdj
+        OTHER_CODE_SIGN_FLAGS: "$(inherited) -i $(PRODUCT_BUNDLE_IDENTIFIER)"
 
   PocketDJTests:
     type: bundle.unit-test

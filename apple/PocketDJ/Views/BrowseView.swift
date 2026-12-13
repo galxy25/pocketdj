@@ -12,6 +12,7 @@ struct BrowseView: View {
     @Environment(PlayerEngine.self) private var player
     @Environment(BurnStore.self) private var burns
     @Environment(CollectionsStore.self) private var collections
+    @Environment(BlackArtistCredits.self) private var blackCredits
     /// OPTIONAL by design: the favorite filter degrades to "no constraint" on any host that
     /// hasn't injected the store (previews, and any window built before it was wired up) rather
     /// than trapping the way a non-optional `@Environment` store lookup does.
@@ -383,9 +384,17 @@ struct BrowseView: View {
     /// is already now-playing, toggle the engine; otherwise start it like the row ▶.
     private func toggleFocusedSong() {
         guard browse.kind == .song else { return }
-        guard let id = focusedRowId ?? visibleSongIds.first,
-              let song = app.songsById[id] else { return }
+        guard let id = focusedRowId ?? visibleSongIds.first, app.songsById[id] != nil else { return }
         focusedRowId = id
+        // "Black artists only": the single-song gate posts the notice; a not-loaded list gets a bounded
+        // async wait, and the play proceeds only if it lands with the song black.
+        guard sequencer.singleSongMayPlay(id, proceed: { playSingleSong(id: id) }) else { return }
+        playSingleSong(id: id)
+    }
+
+    /// The single-song play (row ▶ and ⌘P). Reached only once the black-only gate allows it.
+    private func playSingleSong(id: String) {
+        guard let song = app.songsById[id] else { return }
         if rips.nowPlaying?.songId == id {
             if player.routeInAppToggle() { return }   // a Backseat controller: to the session
             player.toggle(); return

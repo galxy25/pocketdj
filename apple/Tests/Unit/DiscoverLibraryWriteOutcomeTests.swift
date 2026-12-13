@@ -169,13 +169,13 @@ final class DiscoverLibraryWriteOutcomeTests: XCTestCase {
         XCTAssertTrue(lib.albumWrites.isEmpty, "no write may be attempted unauthorized")
         XCTAssertEqual(adds.albums.first?.libraryWrite, outcome.storageToken)
         #if os(macOS)
-        // macOS has NO in-app MusicKit library write: `canAddToLibrary` is structurally
-        // false here, so an "unauthorized contributor" is indistinguishable from the
-        // platform's normal state. The skip names the open-in-Music fallback, and NO error
-        // is surfaced because opening Music.app IS the resolution — `RipsStore
-        // .surfaceLibraryWriteOutcome` returns early for a `.skipped` on macOS. The
-        // authorization-heal below is an iOS/visionOS-only contract.
-        XCTAssertTrue(reason.contains("Mac"), reason)
+        // macOS now writes through the web API (canAddToLibrary == an authorized session, like
+        // iOS), so the skip carries the SAME authorization wording — not a "not available on
+        // Mac" platform excuse. NO error is surfaced here because the Mac keeps the
+        // open-in-Music.app fallback for the unauthorized case (`RipsStore
+        // .libraryWriteSurfaceNotice` stays silent for a `.skipped` on macOS).
+        XCTAssertTrue(reason.contains("authorized"), reason)
+        XCTAssertFalse(reason.contains("Mac"), reason)
         XCTAssertNil(rips.discoverError,
                      "the Mac fallback opens Music.app; a skip there is not an error: \(rips.discoverError ?? "nil")")
         #else
@@ -617,4 +617,102 @@ extension DiscoverLibraryWriteOutcomeTests {
         XCTAssertNil(RipsStore.libraryWriteNotice(.confirmedWeb, noun: "album"),
                      "a confirmed write surfaces no error")
     }
+}
+
+
+// MARK: - macOS web-only library add (the pocketdj CLI work)
+//
+// `MusicLibrary.add` is unavailable on macOS, so the Mac provider's native closure throws
+// `NativeUnavailable` and `AppleMusicLibraryAddFallback.run` goes straight to POST /v1/me/library.
+// These pin that route's contract on EVERY platform (the closure is the same everywhere; only the
+// provider's `#if os(macOS)` choice of closure differs): a 202 is `.webAccepted`, which the outcome
+// reducer reports as the proven `.confirmedWeb`; and a Mac whose session can write is no longer
+// reported as a platform skip.
+extension DiscoverLibraryWriteOutcomeTests {
+
+    func testMacWebOnlyRouteIsAcceptedAndReportedAsConfirmedWeb() async throws {
+        let sender = FakeWebSender()
+        let result = try await AppleMusicLibraryAddFallback.run(
+            kind: .songs, storeID: "1440857781", sender: sender, diag: { _ in },
+            native: { throw AppleMusicLibraryAddFallback.NativeUnavailable() }, probe: { false })
+        XCTAssertEqual(result, .webAccepted)
+        XCTAssertEqual(sender.sent.count, 1)
+        XCTAssertEqual(sender.sent[0].httpMethod, "POST")
+        XCTAssertEqual(sender.sent[0].url?.path, "/v1/me/library")
+        XCTAssertTrue(sender.sent[0].url?.query?.contains("1440857781") == true)
+        // …and the store-level reduction of `.webAccepted` is the proven web outcome.
+        let rips = makeServerlessStore()
+        rips.discoverAdds = makeAdds()
+        let lib = WriteStub()
+        lib.behavior = .webAccepted
+        lib.tracks = [row("1", "T1")]
+        let outcome = await rips.discoverAddAlbum(albumHit, library: lib, intent: .libraryOnly)
+        XCTAssertEqual(outcome, .confirmedWeb)
+        XCTAssertEqual(lib.albumWrites.count, 1, "a Mac contributor that can add IS asked to add (no platform skip)")
+    }
+
+    func testMacWebOnlyRouteSurfacesAnAuthorizationFailureAsFailure() async {
+        let sender = FakeWebSender()
+        sender.reply = (403, Data())
+        do {
+            _ = try await AppleMusicLibraryAddFallback.run(
+                kind: .albums, storeID: "9", sender: sender, diag: { _ in },
+                native: { throw AppleMusicLibraryAddFallback.NativeUnavailable() }, probe: { false })
+            XCTFail("expected the web failure to propagate")
+        } catch {
+            XCTAssertEqual((error as NSError).code, 403)
+        }
+    }
+}
+
+// MARK: - The real AppleMusicProvider on macOS (not a re-implementation of its closures)
+//
+// The tests above exercise `AppleMusicLibraryAddFallback.run` with a closure the TEST supplies, so
+// they cannot notice the provider's `#if os(macOS)` branch regressing. These drive the provider
+// itself through its `libraryAddSender` seam.
+extension DiscoverLibraryWriteOutcomeTests {
+
+    /// The platform rule, on every platform: an add is available exactly when contributing is.
+    func testProviderCanAddFollowsContributeOnEveryPlatform() {
+        XCTAssertTrue(AppleMusicProvider.canAdd(canContribute: true))
+        XCTAssertFalse(AppleMusicProvider.canAdd(canContribute: false))
+        // And the instance property is wired to it (not a hard-coded platform answer).
+        let p = AppleMusicProvider()
+        XCTAssertEqual(p.canAddToLibrary, AppleMusicProvider.canAdd(canContribute: p.canContribute))
+    }
+
+    #if os(macOS)
+    /// Reverting the macOS branch to `throw StreamingError.notConfigured` (or to a native
+    /// `MusicLibrary.add`, which does not exist on macOS) fails these: the Mac must POST exactly once.
+    func testMacProviderSongAddPostsOnceThroughTheWebSender() async throws {
+        let sender = FakeWebSender()
+        let provider = AppleMusicProvider()
+        provider.libraryAddSender = sender
+        let result = try await provider.addSongToLibrary(storeID: "1440857781")
+        XCTAssertEqual(result, .webAccepted)
+        XCTAssertEqual(sender.sent.filter { $0.httpMethod == "POST" }.count, 1)
+        let post = try XCTUnwrap(sender.sent.first { $0.httpMethod == "POST" })
+        XCTAssertEqual(post.url?.path, "/v1/me/library")
+        XCTAssertTrue(post.url?.absoluteString.contains("songs") == true)
+        XCTAssertTrue(post.url?.query?.contains("1440857781") == true)
+    }
+
+    func testMacProviderAlbumAddPostsOnceAndSurfacesAWebFailure() async throws {
+        let sender = FakeWebSender()
+        let provider = AppleMusicProvider()
+        provider.libraryAddSender = sender
+        let ok = try await provider.addAlbumToLibrary(storeID: "1786412392")
+        XCTAssertEqual(ok, .webAccepted)
+        let post = try XCTUnwrap(sender.sent.first { $0.httpMethod == "POST" })
+        XCTAssertTrue(post.url?.absoluteString.contains("albums") == true)
+
+        sender.reply = (403, Data())
+        do {
+            _ = try await provider.addAlbumToLibrary(storeID: "9")
+            XCTFail("a rejected web add must throw on the Mac")
+        } catch {
+            XCTAssertEqual((error as NSError).code, 403)
+        }
+    }
+    #endif
 }

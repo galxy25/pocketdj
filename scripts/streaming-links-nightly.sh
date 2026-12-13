@@ -47,7 +47,10 @@ CF_PROD="$PDJ_CF_PROD"
 # recommendation-engine feature file DERIVED from them (stage 4) — the rec Lambda scores
 # against the CDN copy, so every index change must carry the derived file with it or the
 # engine drifts against a stale snapshot.
-PUBLISH_INDEXES=("public/current-index.json" "public/apple-music-index.json" "public/digital-index.json" "public/rec-features.json")
+# black-artist-credits.json: the "Black artists only" switch's list of exact Black artist credits, built
+# from the PocketDJ descent master after the folds (stage 1b). Published with current-index (PROD).
+PUBLISH_INDEXES=("public/current-index.json" "public/apple-music-index.json" "public/digital-index.json" "public/rec-features.json" "public/black-artist-credits.json")
+DESCENT_MASTER="${ARTIST_DESCENT_MASTER:-$HOME/.pocketdj/descent/pocketdj/data/artist-descent.json}"
 
 DRY_RUN=0
 [ "${1:-}" = "--dry-run" ] && DRY_RUN=1
@@ -72,7 +75,7 @@ norm_hash() {
 # scripts/lambda/rec-engine/deploy.sh).
 index_env() {
   case "$(basename "$1")" in
-    current-index.json|apple-music-index.json|rec-features.json) echo prod ;;
+    current-index.json|apple-music-index.json|rec-features.json|black-artist-credits.json) echo prod ;;
     digital-index.json) echo dev ;;
     *) echo "" ;;
   esac
@@ -120,10 +123,15 @@ if [ -n "$CLONE_DIR" ] && [ "${POCKETDJ_NIGHTLY_IN_CLONE:-0}" != "1" ]; then
     "$GIT" -C "$CLONE_DIR" reset --hard origin/main >>"$LOG" 2>&1
     # The resolver needs Playwright + Chromium; the clone has no node_modules. `npm ci` here keeps
     # the clone self-contained (Chromium is cached under ~/Library/Caches/ms-playwright).
-    if [ ! -d "$CLONE_DIR/node_modules/playwright" ]; then
+    # Re-install when the lockfile changed (a playwright bump needs its matching browser build).
+    LOCK_SUM="$(shasum "$CLONE_DIR/package-lock.json" 2>/dev/null | cut -d' ' -f1)"
+    if [ ! -d "$CLONE_DIR/node_modules/playwright" ] || [ "$LOCK_SUM" != "$(cat "$CLONE_DIR/node_modules/.pdj-lock-sum" 2>/dev/null)" ]; then
       log "installing node deps in clone (playwright)…"
-      ( cd "$CLONE_DIR" && npm ci >>"$LOG" 2>&1 ) || log "⚠ npm ci failed — resolve stage may fail"
+      ( cd "$CLONE_DIR" && npm ci >>"$LOG" 2>&1 && echo "$LOCK_SUM" > node_modules/.pdj-lock-sum ) || log "⚠ npm ci failed — resolve stage may fail"
     fi
+    # Idempotent (no download when present): 2026-12 the nightly died with "Executable doesn't exist"
+    # after playwright moved to a new chromium-headless-shell build that was never downloaded.
+    ( cd "$CLONE_DIR" && npx playwright install chromium-headless-shell >>"$LOG" 2>&1 ) || log "⚠ playwright browser install failed — resolve stage may fail"
     export POCKETDJ_NIGHTLY_IN_CLONE=1 POCKETDJ_NIGHTLY_REPO="$CLONE_DIR"
     log "re-exec from sync clone $CLONE_DIR"
     exec /bin/bash "$CLONE_DIR/scripts/streaming-links-nightly.sh" "$@"
@@ -144,6 +152,18 @@ mkdir -p "$(dirname "$CACHE")"
 # ---- stage 1: Apple Music links (free, id-derived) --------------------------------
 log "stage 1: fold Apple Music links (appleMusicId → appleMusicUrl)"
 run "$NODE" "$REPO/scripts/fold-apple-music-links.mjs" --apply 2>&1 | tee -a "$LOG"
+
+# ---- stage 1b: Black-artist credits (the "Black artists only" switch's data) --------
+# Rebuilt from the descent master (PocketDJ is the source of truth). Soft-fail and skip when this
+# clone has no master: the nightly must never fail over it, and an absent master must never publish an
+# empty list (the builder refuses that too).
+if [ -f "$DESCENT_MASTER" ]; then
+  log "stage 1b: build public/black-artist-credits.json from $DESCENT_MASTER"
+  run python3 "$REPO/scripts/build_black_artist_credits.py" --apply --master "$DESCENT_MASTER" 2>&1 | tee -a "$LOG" \
+    || log "⚠ black-artist credits build failed — keeping the committed copy"
+else
+  log "stage 1b: skipped black-artist credits (no descent master at $DESCENT_MASTER)"
+fi
 
 # ---- stage 2: browser-resolve a batch of Spotify + YouTube links ------------------
 # Resumable: the persistent cache means each night continues the crawl. One --index per call.
@@ -190,7 +210,18 @@ for rel in "${CHANGED[@]}"; do "$GIT" add "$rel"; done
 # GitHub BEFORE S3 (audit trail is load-bearing).
 if [ -n "$("$GIT" rev-list origin/main..HEAD 2>/dev/null)" ]; then
   log "pushing audit trail before publish"
-  "$GIT" push origin main
+  # The run takes hours; main often moves meanwhile (a merge, another nightly). Rebase our one
+  # commit onto it and retry instead of dying with a non-fast-forward after all the lookups.
+  pushed=0
+  for attempt in 1 2 3; do
+    if "$GIT" push origin main; then pushed=1; break; fi
+    log "push rejected (attempt $attempt) — rebasing onto origin/main"
+    if ! "$GIT" pull --rebase origin main; then
+      "$GIT" rebase --abort 2>/dev/null || true
+      log "✗ rebase conflict — not publishing"; exit 1
+    fi
+  done
+  [ "$pushed" = 1 ] || { log "✗ push failed after retries — not publishing"; exit 1; }
 fi
 
 acct="$(aws sts get-caller-identity --profile "$PROFILE" --query Account --output text)"

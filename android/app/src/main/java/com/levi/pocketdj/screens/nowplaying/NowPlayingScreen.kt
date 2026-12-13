@@ -49,6 +49,7 @@ fun NowPlayingScreen(modifier: Modifier = Modifier) {
     val np by graph.playbackController.nowPlaying.collectAsState()
     val catalogState by graph.catalogRepository.state.collectAsState()
     val manifest by graph.ripsRepository.manifest.collectAsState()
+    val blackCredits by graph.blackArtistCredits.state.collectAsState()
     val position by vm.positionMs.collectAsState()
     val showPlayed by vm.showPlayed.collectAsState()
 
@@ -175,6 +176,15 @@ fun NowPlayingScreen(modifier: Modifier = Modifier) {
         )
         NowPlayingShareButton(
             NowPlayingShareText.build(state.hasTrack, state.songId, state.title, state.artist, catalogState.catalog?.songsById),
+        )
+        NowPlayingBlackOnlyMenu(
+            on = seq.blackOnlySession,
+            credits = blackCredits,
+            onToggle = { on ->
+                // Immediate (fail-closed while unloaded); a bounded credit load follows and re-decides the upcoming rows.
+                sequencer.setBlackOnlySession(on)
+                if (on) scope.launch { runCatching { graph.blackArtistCredits.ensureLoaded() } }
+            },
         )
         NowPlayingNotice(state.notice, Modifier.padding(top = 8.dp))
         NowPlayingSeams.dspSlot?.invoke()

@@ -50,6 +50,13 @@ fun wireStudioArtist(store: CollectionsStore, profileName: () -> String?) {
 fun isCleanOnlyDimmed(cleanOnly: Boolean?, song: IndexSong?): Boolean =
     cleanOnly == true && com.levi.pocketdj.data.edition.EditionPolicy.isSkipped(song)
 
+/** Black-artists-only dimming: a row the switch would drop (not an exact eligible-black credit, or list not loaded). */
+fun isBlackOnlyDimmed(
+    blackOnly: Boolean?,
+    song: IndexSong?,
+    credits: com.levi.pocketdj.data.edition.BlackArtistCredits,
+): Boolean = blackOnly == true && com.levi.pocketdj.data.edition.BlackOnly.isSkipped(song, credits)
+
 /** Row-badge label from the id shape alone (a frozen setlist row carries no lookup): "Sample"/"Loop"/"Sequence"/"Instrumental". */
 fun studioKindLabel(id: String): String? = when {
     id.startsWith("smp_") -> "Sample"

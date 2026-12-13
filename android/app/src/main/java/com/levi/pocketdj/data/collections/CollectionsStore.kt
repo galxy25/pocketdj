@@ -118,6 +118,11 @@ class CollectionsStore(
      */
     var catalogProvider: (() -> MergedCatalog?)? = null
 
+    /** The black-artists-only credit list (NOT_LOADED until fetched; the rule then skips every row). */
+    var blackCreditsProvider: () -> com.levi.pocketdj.data.edition.BlackArtistCredits = {
+        com.levi.pocketdj.data.edition.BlackArtistCredits.NOT_LOADED
+    }
+
     /**
      * STU-7 Studio seam (iOS `studioLookup`): resolve a studio id to title + REAL length so counts /
      * runtime / realize / playNow include studio items. null = unwired = studio ids drop out.
@@ -1730,13 +1735,32 @@ class CollectionsStore(
     /** Playback companions — same resolution + order, studio ids KEPT. */
     fun playableIdsForPlaylist(playlistId: String): List<String> {
         val pl = playlist(playlistId) ?: return emptyList()
-        return collectionCatalog().songsInPlaylist(pl).map { it.id }
+        return blackOnlyDrop(pl.blackOnly == true, collectionCatalog().songsInPlaylist(pl))
     }
 
     fun playableIdsForPocket(pocketId: String): List<String> {
         val seen = HashSet<String>()
-        return collectionCatalog().resolvePocketSongs(pocketId, seen).map { it.id }
+        return blackOnlyDrop(pocket(pocketId)?.blackOnly == true, collectionCatalog().resolvePocketSongs(pocketId, seen))
     }
+
+    /**
+     * The research queue for a collection: distinct artist names of its songs that the black-artist credit list does not
+     * hold. The list holds positives only, so this cannot tell "not Black" from "not yet researched"; the rip server dedupes.
+     */
+    fun unresearchedArtists(pocketId: String?, playlistId: String?): List<String> {
+        val songs = when {
+            pocketId != null -> collectionCatalog().resolvePocketSongs(pocketId, HashSet())
+            playlistId != null -> playlist(playlistId)?.let { collectionCatalog().songsInPlaylist(it) }.orEmpty()
+            else -> emptyList()
+        }
+        val credits = blackCreditsProvider().credits
+        return songs.map { it.artist }.filter { it.isNotBlank() && it !in credits }.distinct().sorted()
+    }
+
+    /** Black-artists-only applied to a collection's resolved songs (identity when the flag is off). */
+    private fun blackOnlyDrop(blackOnly: Boolean, songs: List<com.levi.pocketdj.data.catalog.IndexSong>): List<String> =
+        songs.filter { !blackOnly || !com.levi.pocketdj.data.edition.BlackOnly.isSkipped(it, blackCreditsProvider()) }
+            .map { it.id }
 
     /** A frozen setlist's playable ids in FROZEN ORDER (text cues drop out). */
     fun playableIdsForSetlist(setlistId: String): List<String> {
@@ -1778,8 +1802,14 @@ class CollectionsStore(
             val ctx = makeCtx() ?: return null
             val theSeed = seed ?: CollectionsFactory.uid()
             val theName = name ?: nextSetlistName(playlistId)
+            // Black-only drops first, then clean-only resolves editions (docs/design/black-artists-only.md).
             val setlist = freezeCleanOnly(
-                RealizeEngine.buildSetlist(pl, ctx, seed = theSeed, name = theName, now = now()),
+                freezeBlackOnly(
+                    RealizeEngine.buildSetlist(pl, ctx, seed = theSeed, name = theName, now = now()),
+                    pl.blackOnly == true,
+                    ctx.songsById,
+                    blackCreditsProvider(),
+                ),
                 pl.cleanOnly == true,
                 ctx.songsById,
             )
@@ -1787,6 +1817,23 @@ class CollectionsStore(
             save()
             setlist
         }
+
+    /**
+     * Black-artists-only: FREEZE the drop into the setlist. Every song row whose credit is not an exact eligible-black
+     * credit (unknown songs and an unloaded list included) is removed; text rows always stay.
+     */
+    internal fun freezeBlackOnly(
+        setlist: Setlist,
+        blackOnly: Boolean,
+        songsById: Map<String, com.levi.pocketdj.data.catalog.IndexSong>,
+        credits: com.levi.pocketdj.data.edition.BlackArtistCredits,
+    ): Setlist {
+        if (!blackOnly) return setlist
+        val tracks = setlist.tracks.filter { t ->
+            t.isText == true || !com.levi.pocketdj.data.edition.BlackOnly.isSkipped(songsById[t.songId], credits)
+        }
+        return setlist.copy(tracks = tracks, totalMs = tracks.sumOf { it.shownMs })
+    }
 
     /**
      * Clean-versions-only playlist: FREEZE the decision into the setlist (iOS CollectionsStore.swift:2200) -
@@ -2313,6 +2360,20 @@ class CollectionsStore(
     fun setCleanOnlyForPocket(on: Boolean, pocketId: String) =
         mutatePocket(pocketId) { it.copy(cleanOnly = if (on) true else null) }
 
+    /** Fired after a black-only collection flag changes (the playback graph re-applies the running set's verdicts). */
+    var onBlackOnlyFlagsChanged: () -> Unit = {}
+
+    /** Black-artists-only: stored `true`/null (never false); no inverse exists anywhere. */
+    fun setBlackOnlyForPocket(on: Boolean, pocketId: String) {
+        mutatePocket(pocketId) { it.copy(blackOnly = if (on) true else null) }
+        onBlackOnlyFlagsChanged()
+    }
+
+    fun setBlackOnlyForPlaylist(on: Boolean, playlistId: String) {
+        mutatePlaylist(playlistId) { it.copy(blackOnly = if (on) true else null) }
+        onBlackOnlyFlagsChanged()
+    }
+
     fun setCleanOnlyForPlaylist(on: Boolean, playlistId: String) =
         mutatePlaylist(playlistId) { it.copy(cleanOnly = if (on) true else null) }
 
@@ -2449,21 +2510,32 @@ class CollectionsStore(
         setlists: List<Setlist> = emptyList(),
         folders: List<PlaylistFolder> = emptyList(),
         clearFolderOnInsert: Boolean = false,
-    ): ImportSummary = synchronized(lock) {
-        val r = CollectionFile.Merge.merge(
-            current = CollectionFile.Sets(this.pockets, this.playlists, this.setlists, this.folders),
-            incomingFolders = folders, incomingPockets = pockets, incomingPlaylists = playlists,
-            incomingSetlists = setlists, nowMs = now(), clearFolderOnInsert = clearFolderOnInsert,
-        )
-        val before = _state.value
-        if (r.sets.pockets != before.pockets || r.sets.playlists != before.playlists ||
-            r.sets.setlists != before.setlists || r.sets.folders != before.folders
-        ) {
-            publish { it.copy(pockets = r.sets.pockets, playlists = r.sets.playlists, setlists = r.sets.setlists, folders = r.sets.folders) }
-            save()
+    ): ImportSummary {
+        val (summary, blackFlagsChanged) = synchronized(lock) {
+            val r = CollectionFile.Merge.merge(
+                current = CollectionFile.Sets(this.pockets, this.playlists, this.setlists, this.folders),
+                incomingFolders = folders, incomingPockets = pockets, incomingPlaylists = playlists,
+                incomingSetlists = setlists, nowMs = now(), clearFolderOnInsert = clearFolderOnInsert,
+            )
+            val before = _state.value
+            val blackBefore = blackOnlyFlags(before.pockets, before.playlists)
+            if (r.sets.pockets != before.pockets || r.sets.playlists != before.playlists ||
+                r.sets.setlists != before.setlists || r.sets.folders != before.folders
+            ) {
+                publish { it.copy(pockets = r.sets.pockets, playlists = r.sets.playlists, setlists = r.sets.setlists, folders = r.sets.folders) }
+                save()
+            }
+            val changed = blackOnlyFlags(r.sets.pockets, r.sets.playlists) != blackBefore
+            Pair(ImportSummary(ImportKind.COLLECTIONS_JSON, r.pockets, r.playlists, r.setlists, r.folders, r.added, r.merged, r.unchanged), changed)
         }
-        ImportSummary(ImportKind.COLLECTIONS_JSON, r.pockets, r.playlists, r.setlists, r.folders, r.added, r.merged, r.unchanged)
+        // Outside the lock: a black-only flag the merge flipped must reach a running set (the hook posts to Main).
+        if (blackFlagsChanged) onBlackOnlyFlagsChanged()
+        return summary
     }
+
+    /** id -> blackOnly for every pocket and playlist: the merge's change test for the black-only hook. */
+    private fun blackOnlyFlags(pockets: List<Pocket>, playlists: List<Playlist>): Map<String, Boolean?> =
+        pockets.associate { "pocket:${it.id}" to it.blackOnly } + playlists.associate { "playlist:${it.id}" to it.blackOnly }
 
     /** Import a `CollectionsDocument` JSON envelope (setlists are not imported). Ids preserved; a re-import is a no-op. */
     fun importCollection(data: ByteArray): ImportSummary {

@@ -25,6 +25,12 @@ data class QueueItem(
      * sequencer advances past it (UNPLAYABLE_HERE).
      */
     val cleanOnlySkip: Boolean = false,
+    /**
+     * Black-artists-only (ON for the run's origin collection OR the session flag) and the row's artist credit is not
+     * eligible-black (unknown, not_black, or the credits list not loaded). Same skip-not-fallback semantics as
+     * [cleanOnlySkip]; never persisted as a separate concept beyond the snapshot's optional row key.
+     */
+    val blackOnlySkip: Boolean = false,
     /** Tag for rows appended by a game run; carried into the play's [com.levi.pocketdj.playback.PlayContext]. */
     val runTag: String? = null,
     val uid: String = UUID.randomUUID().toString(),
@@ -50,6 +56,9 @@ data class QueueItem(
      */
     val smartRec: Boolean = false,
 ) {
+    /** Any reason this row is not playable under the run's policy (clean-only OR black-only). Every skip reader uses this. */
+    val skipped: Boolean get() = cleanOnlySkip || blackOnlySkip
+
     /** The listener has since moved this run row (iOS `plan.pinned`): a re-plan never touches it. */
     val pinned: Boolean get() = plan?.pinned == true
 
@@ -62,7 +71,8 @@ data class QueueItem(
         if (other !is QueueItem) return false
         return id == other.id && title == other.title && artist == other.artist && lengthMs == other.lengthMs &&
             repeatCount == other.repeatCount && variant == other.variant && editionLocked == other.editionLocked &&
-            resolveId == other.resolveId && cleanOnlySkip == other.cleanOnlySkip && runTag == other.runTag &&
+            resolveId == other.resolveId && cleanOnlySkip == other.cleanOnlySkip && blackOnlySkip == other.blackOnlySkip &&
+            runTag == other.runTag &&
             uid == other.uid
     }
 
@@ -76,6 +86,7 @@ data class QueueItem(
         h = 31 * h + editionLocked.hashCode()
         h = 31 * h + resolveId.hashCode()
         h = 31 * h + cleanOnlySkip.hashCode()
+        h = 31 * h + blackOnlySkip.hashCode()
         h = 31 * h + (runTag?.hashCode() ?: 0)
         h = 31 * h + uid.hashCode()
         return h

@@ -10,7 +10,8 @@ import AppIntents
 ///   • durable rips          → public S3 rips bucket (see Config.ripsBase)
 /// User collections (pockets / playlists / setlists) are the only client-side
 /// state and live locally on-device.
-@main
+/// NOT `@main` — `PocketDJMain` is the entry point (it can divert a CLI-requested launch to the
+/// window-less agent on macOS, then falls through to `PocketDJApp.main()`).
 struct PocketDJApp: App {
     @State private var app: AppModel
     /// A collection file (.pdjcollection or a legacy .zip export) tapped in Files/iMessage,
@@ -226,6 +227,8 @@ struct PocketDJApp: App {
     @State private var edits: EditsStore
     @State private var collections: CollectionsStore
     @State private var rips: RipsStore
+    /// "Black artists only" credit list (docs/design/black-artists-only.md). Loaded at launch.
+    @State private var blackCredits: BlackArtistCredits
     /// Apple Music (Local) sync client — the PRIVATE-mode backend of Settings ▸ Apple Music ▸ Syncing ("↓ Get" when Private syncing is on). Talks to the
     /// SAME rip server (URL + token from settings) to detect newly-added library tracks.
     @State private var musicSync: MusicSyncClient
@@ -504,6 +507,24 @@ struct PocketDJApp: App {
             sharedDefaults.set(false, forKey: "nowPlayingShowPlayed")
         }
         let settings = SettingsStore(defaults: sharedDefaults)
+        #if os(macOS)
+        // pocketdj command-line agent: publish enabled.json and (when allowed) open the socket, so
+        // the CLI works against the full app too. Skipped for fixture/UI-test launches.
+        if ProcessInfo.processInfo.environment["PDJ_USE_FIXTURE"] == nil {
+            CLIAgentBootstrap.ripConfig = { [weak settings] in
+                guard let settings, !settings.ripServerURL.isEmpty else { return nil }
+                return .init(url: settings.ripServerURL, token: settings.ripToken)
+            }
+            // Control surface: the live stores, resolved when a request arrives (IntentServices is built below).
+            CLIAgentBootstrap.controlBackend = { CLIControlBackendLive(IntentServices.shared) }
+            CLIAgentBootstrap.ripBackend = { IntentServices.shared.map { CLIRipBackendLive($0.rips) } }
+            CLIAgentBootstrap.startForFullApp(enabled: settings.cliAccessEnabled)
+            settings.onCLIAccessChange = { CLIAgentBootstrap.setEnabled($0) }
+            // A Terminal consent (--pocketdj-enable-cli) changes the defaults while we run: re-read them.
+            CLIAgentBootstrap.onAccessChangedElsewhere = { [weak settings] in settings?.reloadCLIAccessFromDefaults() }
+            CLIAgentBootstrap.observeAccessChanges()
+        }
+        #endif
         // ── Zero-to-hero onboarding (first install / reinstall) ── decided ONCE,
         // HERE, before any store can persist: the decision reads the settings blob's
         // pre-construction presence (existing users updating in never see the flow).
@@ -514,6 +535,7 @@ struct PocketDJApp: App {
         let collections = CollectionsStore(fileURL: CollectionsStore.launchURL())
         let musicSync = MusicSyncClient()
         let rips = RipsStore()
+        let blackCredits = BlackArtistCredits()
         // EVENT-DRIVEN cloud timbre: songs added to a collection get analysed so the rec engine
         // gets smarter with use. Hung off CollectionsStore.save() (the single mutation funnel),
         // queued on disk, drained fire-and-forget — never blocking an add, safe offline.
@@ -629,6 +651,7 @@ struct PocketDJApp: App {
         _collections = State(initialValue: collections)
         _musicSync = State(initialValue: musicSync)
         _rips = State(initialValue: rips)
+        _blackCredits = State(initialValue: blackCredits)
         _player = State(initialValue: player)
         _streaming = State(initialValue: streaming)
         _burns = State(initialValue: burns)
@@ -978,6 +1001,28 @@ struct PocketDJApp: App {
         app.settings = settings   // the live multi-source config, read by loadIfNeeded()
         app.edits = edits         // overlay local metadata edits
         collections.app = app     // give realize()/playNow() the catalog to resolve ids
+        collections.blackCredits = blackCredits   // "Black artists only" credit list (BlackOnly)
+        // A list that installs late (launch fetch or a play-time reload) re-decides a running queue.
+        blackCredits.onLoaded = { [weak setlistPlayer, weak mix] in
+            setlistPlayer?.reapplySessionGatesToUpcoming()
+            mix?.reapplyBlackGateToUpcoming()          // a landing re-decides Mix's upcoming decks too
+        }
+        // Readiness seams (blind = credits not loaded OR catalog empty), and the switch's reach into Mix.
+        collections.blackSessionOn = { [weak setlistPlayer] in setlistPlayer?.blackOnlySession ?? false }
+        collections.onBlackOnlyChanged = { [weak setlistPlayer, weak mix] in
+            setlistPlayer?.reapplySessionGatesToUpcoming()
+            mix?.reapplyBlackGateToUpcoming()
+        }
+        setlistPlayer.blackCatalogLoaded = { [weak app] in !(app?.songsById.isEmpty ?? true) }
+        setlistPlayer.requestBlackCredits = { [weak blackCredits] in Task { await blackCredits?.load() } }
+        setlistPlayer.onBlackOnlySessionChanged = { [weak mix] in mix?.reapplyBlackGateToUpcoming() }
+        // Mix: the gate is active per row (session switch OR that row's own collection flag); blind = not ready.
+        mix.blackSessionOn = { [weak setlistPlayer] in setlistPlayer?.blackOnlySession ?? false }
+        mix.blackCrateFlagged = { [weak collections] id in collections?.isCollectionBlack(id) ?? false }
+        mix.blackGate = { [weak collections] id, origin in
+            !(collections?.blackOnlyFiltered([id], on: collections?.isCollectionBlack(origin) ?? false).isEmpty ?? true)
+        }
+        mix.blackBlind = { [weak collections] in collections?.blackBlind ?? true }
         collections.performerName = settings.pocketDJName   // artist stamped on performance items
         // Converted-collection source sync: every catalog assign (cache seed + refresh)
         // reconciles source-converted pockets + source-duplicated playlists with their
@@ -993,7 +1038,11 @@ struct PocketDJApp: App {
         }
         // …and again once the pass reaches `.loaded` (the launch assign runs while still
         // `.loading`; an unchanged refresh never assigns at all) so the shortfall copy flips.
-        app.onCatalogLoaded = { [weak mixDownloader] in mixDownloader?.catalogDidChange() }
+        app.onCatalogLoaded = { [weak mixDownloader, weak setlistPlayer, weak mix] in
+            mixDownloader?.catalogDidChange()
+            setlistPlayer?.reapplySessionGatesToUpcoming()   // the catalog landing re-decides a blind run
+            mix?.reapplyBlackGateToUpcoming()
+        }
         // Feed the app-scoped sequencer the live device/cloud mode (read fresh per track).
         setlistPlayer.playbackMode = { [weak settings] in settings?.playbackMode ?? .cloud }
         // Let the sequencer snapshot each run's Play-History origin (source-kind + set name) at
@@ -1013,6 +1062,21 @@ struct PocketDJApp: App {
         // rule 1's input for the run as a whole.
         setlistPlayer.cleanOnlyOrigin = { [weak collections] in
             collections?.isCleanOnly(sourceSetlistId: $0) ?? false
+        }
+        // "Black artists only": the origin collection's flag + the session flag (SetlistPlayer). The keep
+        // test is the pure rule over the live catalog and the credit list; never fails open.
+        setlistPlayer.blackOnlyOrigin = { [weak collections] in
+            collections?.isBlackOnly(sourceSetlistId: $0) ?? false
+        }
+        setlistPlayer.blackOnlyKeep = { [weak app, weak blackCredits] id in
+            !BlackOnly.isSkipped(song: app?.songsById[id], credits: blackCredits?.snapshot ?? .notLoaded)
+        }
+        // Clean-only with no clean cut: stays out of a clean-only run on OFF and on restore.
+        setlistPlayer.cleanOnlyDrop = { [weak app] id in CleanOnly.isSkipped(app?.songsById[id]) }
+        // Credits seams for the notice + bounded (3 s) wait on a play made before the list loads.
+        setlistPlayer.blackCreditsLoaded = { [weak blackCredits] in blackCredits?.loaded ?? false }
+        setlistPlayer.awaitBlackCredits = { [weak blackCredits] timeout in
+            await blackCredits?.awaitLoaded(timeout: timeout) ?? false
         }
         setlistPlayer.editionDecider = { [weak app, weak settings] songId, cleanOnly in
             EditionPolicy.decide(song: app?.songsById[songId],
@@ -2307,6 +2371,7 @@ struct PocketDJApp: App {
         // is required — without it openWindow(id:) has nothing to match and silently no-ops.
         WindowGroup(id: "main") {
             RootView()
+                .overlay(alignment: .top) { BlackOnlyNoticeBanner(sequencer: setlistPlayer) }
                 // Every @AppStorage key resolves in the launch defaults — the fixture seam's
                 // missing half (see init). Production: this IS .standard; zero change.
                 .defaultAppStorage(launchDefaultsInstance)
@@ -2315,6 +2380,7 @@ struct PocketDJApp: App {
                 .environment(edits)
                 .environment(collections)
                 .environment(rips)
+                .environment(blackCredits)
                 .environment(musicSync)
                 .environment(player)
                 .environment(streaming)
@@ -2381,6 +2447,9 @@ struct PocketDJApp: App {
                 // here; route it to the owning provider.
                 .diagKeyImportAlerts(origin: .openedFile)
                 .onOpenURL { url in
+                    // `pocketdj://agent` is only a wake-up poke for the command-line agent; the
+                    // launch already did the work. It must never reach OAuth/collection routing.
+                    if url.scheme == "pocketdj", url.host == "agent" { return }
                     // A diag-writer key file (.pdjdiagkey from scripts/green/export-diag-key.sh)
                     // opened from Finder/Files — independent of onboarding (it touches only the
                     // Keychain + the "diag-key" credsync doc).

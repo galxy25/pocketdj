@@ -149,6 +149,9 @@ struct Pocket: Codable, Identifiable, Hashable, Sendable {
     /// documents): nil ⇒ off, the pre-feature behavior. Deliberately TRAVELS in
     /// `.pdjcollection` exports (not privacy-sensitive, unlike amPlaylistId).
     var cleanOnly: Bool?
+    /// "Black artists only" playback/rip for this pocket (see `BlackOnly`). ADDITIVE-OPTIONAL, NO
+    /// schema bump: nil ⇒ off. Stored `true`/nil, never `false`. Travels in `.pdjcollection` exports.
+    var blackOnly: Bool?
     /// RECOMMENDATIONS OFF FOR THIS POCKET. See `Playlist.recsEnabled` — same field, same
     /// semantics, same reason it is stored `false`/nil rather than `Bool`.
     var recsEnabled: Bool?
@@ -191,14 +194,14 @@ struct Pocket: Codable, Identifiable, Hashable, Sendable {
     enum CodingKeys: String, CodingKey {
         case id, name, kind, description, songIds, albumIds, childPocketIds, notes, folderId, songRepeats,
              sourcePlaylistId, sourceName, sourceSongIds, sourceSyncEnabled, sourceSyncedAt, lastPlayedAt,
-             amSyncDirection, cleanOnly, recsEnabled, amPlaylistId, createdAt, updatedAt
+             amSyncDirection, cleanOnly, blackOnly, recsEnabled, amPlaylistId, createdAt, updatedAt
     }
     init(id: String, name: String, kind: PocketKind = .harmonic, description: String? = nil,
          songIds: [String] = [], albumIds: [String] = [], childPocketIds: [String] = [],
          notes: [PocketNote] = [], folderId: String? = nil, songRepeats: [String: Int] = [:],
          sourcePlaylistId: String? = nil, sourceName: String? = nil, sourceSongIds: [String]? = nil,
          sourceSyncEnabled: Bool? = nil, sourceSyncedAt: Double? = nil, lastPlayedAt: Double? = nil,
-         amSyncDirection: String? = nil, cleanOnly: Bool? = nil, recsEnabled: Bool? = nil,
+         amSyncDirection: String? = nil, cleanOnly: Bool? = nil, blackOnly: Bool? = nil, recsEnabled: Bool? = nil,
          amPlaylistId: String? = nil,
          createdAt: Double = 0, updatedAt: Double = 0) {
         self.amPlaylistId = amPlaylistId
@@ -209,6 +212,7 @@ struct Pocket: Codable, Identifiable, Hashable, Sendable {
         self.sourceSongIds = sourceSongIds; self.sourceSyncEnabled = sourceSyncEnabled
         self.sourceSyncedAt = sourceSyncedAt; self.lastPlayedAt = lastPlayedAt
         self.amSyncDirection = amSyncDirection; self.cleanOnly = cleanOnly
+        self.blackOnly = blackOnly
         self.recsEnabled = recsEnabled
         self.createdAt = createdAt; self.updatedAt = updatedAt
     }
@@ -232,6 +236,7 @@ struct Pocket: Codable, Identifiable, Hashable, Sendable {
         lastPlayedAt = try? c.decode(Double.self, forKey: .lastPlayedAt)
         amSyncDirection = try? c.decode(String.self, forKey: .amSyncDirection)
         cleanOnly = try? c.decode(Bool.self, forKey: .cleanOnly)
+        blackOnly = try? c.decode(Bool.self, forKey: .blackOnly)
         recsEnabled = try? c.decode(Bool.self, forKey: .recsEnabled)
         // Lenient (`try?`): a garbled link decodes to nil ⇒ unlinked, never a dropped pocket.
         amPlaylistId = try? c.decode(String.self, forKey: .amPlaylistId)
@@ -399,6 +404,9 @@ struct Playlist: Codable, Identifiable, Hashable, Sendable {
     /// Clean-versions-only playback/rip for this playlist (see `CleanOnly` + the Pocket twin's
     /// docs). ADDITIVE-OPTIONAL, NO schema bump: nil ⇒ off. Travels in exports.
     var cleanOnly: Bool?
+    /// "Black artists only" playback/rip for this playlist (see `BlackOnly` + the Pocket twin).
+    /// ADDITIVE-OPTIONAL, NO schema bump: nil ⇒ off. Travels in exports.
+    var blackOnly: Bool?
     /// **RECOMMENDATIONS OFF FOR THIS COLLECTION.** Owner, verbatim: *"support ability to turn off
     /// recommendations for a collection (eg comfort zone, favorite songs, OTG) as an option in the
     /// … menu of the tile."*
@@ -454,7 +462,7 @@ struct Playlist: Codable, Identifiable, Hashable, Sendable {
     enum CodingKeys: String, CodingKey {
         case id, name, description, sequences, targetMs, folderId,
              sourcePlaylistId, sourceName, sourceSongIds, sourceSyncEnabled, sourceSyncedAt,
-             amSyncDirection, cleanOnly, recsEnabled, amPlaylistId, lastPlayedAt,
+             amSyncDirection, cleanOnly, blackOnly, recsEnabled, amPlaylistId, lastPlayedAt,
              createdAt, updatedAt
     }
 
@@ -464,7 +472,7 @@ struct Playlist: Codable, Identifiable, Hashable, Sendable {
          targetMs: Int? = nil, folderId: String? = nil,
          sourcePlaylistId: String? = nil, sourceName: String? = nil, sourceSongIds: [String]? = nil,
          sourceSyncEnabled: Bool? = nil, sourceSyncedAt: Double? = nil,
-         amSyncDirection: String? = nil, cleanOnly: Bool? = nil, recsEnabled: Bool? = nil,
+         amSyncDirection: String? = nil, cleanOnly: Bool? = nil, blackOnly: Bool? = nil, recsEnabled: Bool? = nil,
          lastPlayedAt: Double? = nil, amPlaylistId: String? = nil,
          createdAt: Double = 0, updatedAt: Double = 0) {
         self.amPlaylistId = amPlaylistId
@@ -473,7 +481,7 @@ struct Playlist: Codable, Identifiable, Hashable, Sendable {
         self.sourcePlaylistId = sourcePlaylistId; self.sourceName = sourceName
         self.sourceSongIds = sourceSongIds; self.sourceSyncEnabled = sourceSyncEnabled
         self.sourceSyncedAt = sourceSyncedAt; self.amSyncDirection = amSyncDirection
-        self.cleanOnly = cleanOnly; self.recsEnabled = recsEnabled
+        self.cleanOnly = cleanOnly; self.blackOnly = blackOnly; self.recsEnabled = recsEnabled
         self.lastPlayedAt = lastPlayedAt
         self.createdAt = createdAt; self.updatedAt = updatedAt
     }
@@ -500,6 +508,7 @@ struct Playlist: Codable, Identifiable, Hashable, Sendable {
         // Lenient on purpose (unlike the required fields above): a malformed cleanOnly
         // value must never cost the whole playlist via the lossy [Playlist] decode.
         cleanOnly = try? c.decode(Bool.self, forKey: .cleanOnly)
+        blackOnly = try? c.decode(Bool.self, forKey: .blackOnly)
         // Same leniency, and the failure mode is the one that matters: a garbled value decodes
         // to nil ⇒ recommendations ON. Losing the opt-out costs a tile reappearing; throwing
         // would cost the whole playlist.

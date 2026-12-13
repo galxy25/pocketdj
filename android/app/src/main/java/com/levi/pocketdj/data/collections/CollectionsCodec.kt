@@ -196,6 +196,7 @@ object PlaylistSerializer : KSerializer<Playlist> {
             amSyncDirection = runCatching { obj.optString("amSyncDirection") }.getOrNull(),
             // Lenient on purpose (iOS `try?`): a garbled value must not cost the playlist.
             cleanOnly = runCatching { obj.optBoolean("cleanOnly") }.getOrNull(),
+            blackOnly = runCatching { obj.optBoolean("blackOnly") }.getOrNull(),
             recsEnabled = runCatching { obj.optBoolean("recsEnabled") }.getOrNull(),
             amPlaylistId = runCatching { obj.optString("amPlaylistId") }.getOrNull(),
             lastPlayedAt = obj.optDouble("lastPlayedAt"),
@@ -226,6 +227,7 @@ object PlaylistSerializer : KSerializer<Playlist> {
             value.sourceSyncedAt?.let { put("sourceSyncedAt", epochMsPrimitive(it)) }
             value.amSyncDirection?.let { put("amSyncDirection", it) }
             value.cleanOnly?.let { put("cleanOnly", it) }
+            value.blackOnly?.let { put("blackOnly", it) }
             value.recsEnabled?.let { put("recsEnabled", it) }
             value.amPlaylistId?.let { put("amPlaylistId", it) }
             value.lastPlayedAt?.let { put("lastPlayedAt", epochMsPrimitive(it)) }
@@ -254,6 +256,7 @@ internal fun sanitizePocketFlags(el: kotlinx.serialization.json.JsonElement): ko
     val drop = buildSet {
         if (bad("amSyncDirection") { it.isString }) add("amSyncDirection")
         if (bad("cleanOnly") { !it.isString && (it.content == "true" || it.content == "false") }) add("cleanOnly")
+        if (bad("blackOnly") { !it.isString && (it.content == "true" || it.content == "false") }) add("blackOnly")
         if (bad("amPlaylistId") { it.isString }) add("amPlaylistId")
         if (bad("recsEnabled") { !it.isString && (it.content == "true" || it.content == "false") }) add("recsEnabled")
     }

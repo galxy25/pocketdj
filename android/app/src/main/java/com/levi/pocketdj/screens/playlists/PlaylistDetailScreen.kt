@@ -96,14 +96,19 @@ fun PlaylistDetailScreen(
     LaunchedEffect(Unit) {
         graph.catalogRepository.loadIfNeeded()
         graph.ripsRepository.loadAtLaunch()
+        runCatching { graph.blackArtistCredits.refresh() }
     }
 
     val state by store.state.collectAsState()
     val catalogState by graph.catalogRepository.state.collectAsState()
     val manifest by graph.ripsRepository.manifest.collectAsState()
+    val blackCredits by graph.blackArtistCredits.state.collectAsState()
     val catalog = catalogState.catalog
 
     val playlist = state.playlists.firstOrNull { it.id == playlistId }
+    val unresearched = remember(playlist, blackCredits) {
+        if (playlist?.blackOnly == true && blackCredits.loaded) store.unresearchedArtists(null, playlistId) else emptyList()
+    }
 
     var detailSongId by remember { mutableStateOf<String?>(null) }
     var renameOpen by remember { mutableStateOf(false) }
@@ -236,6 +241,21 @@ fun PlaylistDetailScreen(
                             onSort = { showSort = true },
                             onFilter = { showFilter = true },
                         )
+                        BlackOnlyMenuItems(
+                            prefix = "playlist",
+                            on = playlist.blackOnly == true,
+                            credits = blackCredits,
+                            unresearched = unresearched,
+                            dismiss = dismiss,
+                            onToggle = { store.setBlackOnlyForPlaylist(it, playlistId) },
+                            onResearch = { names ->
+                                scope.launch {
+                                    val msg = runCatching { graph.ripServerClient.descentResearch(names) }
+                                        .fold({ descentResearchMessage(it.queued) }, { "Research failed: ${it.message}" })
+                                    snackbar.showSnackbar(msg)
+                                }
+                            },
+                        )
                         DropdownMenuItem(
                             text = { Text("Make set list") },
                             enabled = itemCount > 0,
@@ -359,6 +379,8 @@ fun PlaylistDetailScreen(
                                 else scope.launch { snackbar.showSnackbar("Catalog isn't ready yet") }
                             },
                             cleanOnly = playlist.cleanOnly,
+                            blackOnly = playlist.blackOnly,
+                            blackCredits = blackCredits,
                             onOpenAlbum = onOpenAlbum,
                             onOpenPocket = onOpenPocket,
                             menu = { dismiss ->
@@ -572,6 +594,8 @@ private fun NodeRow(
     onTapSong: (String) -> Unit,
     onTapStudio: ((String) -> Unit)? = null,
     cleanOnly: Boolean? = null,
+    blackOnly: Boolean? = null,
+    blackCredits: com.levi.pocketdj.data.edition.BlackArtistCredits = com.levi.pocketdj.data.edition.BlackArtistCredits.NOT_LOADED,
     onOpenAlbum: (String) -> Unit,
     onOpenPocket: (String) -> Unit,
     menu: @Composable androidx.compose.foundation.layout.ColumnScope.(dismiss: () -> Unit) -> Unit,
@@ -609,7 +633,8 @@ private fun NodeRow(
                     bpm = song.bpm,
                     camelot = song.camelot,
                     lengthMs = song.length,
-                    dimmed = !manifestHit || com.levi.pocketdj.data.collections.isCleanOnlyDimmed(cleanOnly, song),
+                    dimmed = !manifestHit || com.levi.pocketdj.data.collections.isCleanOnlyDimmed(cleanOnly, song) ||
+                        com.levi.pocketdj.data.collections.isBlackOnlyDimmed(blackOnly, song, blackCredits),
                     modifier = Modifier.selectableRow(selection, node.nodeId, selectionScope, { onTapSong(song.id) }, rowSongId = song.id),
                     favoriteSongId = song.id, favoriteAppleMusicId = song.appleMusicId,
                     badges = {

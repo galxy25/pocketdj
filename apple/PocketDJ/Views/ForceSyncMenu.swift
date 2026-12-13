@@ -49,8 +49,9 @@ enum CollectionForceSync {
             return "Connect Apple Music (Settings ▸ Accounts) to sync this track to your library."
         }
         guard contributor.canAddToLibrary else {
-            // macOS / Catalyst — `MusicLibrary.add` is unavailable there.
-            return "Adding to your Apple Music library isn’t available from this device."
+            // canAddToLibrary == an authorized session on every platform (macOS adds via the web
+            // API), so this only fires when Apple Music access isn't authorized.
+            return "Apple Music access isn’t authorized — enable it in Settings to add to your library."
         }
         // Resolve the catalog identity + current library membership: prefer the indexed store id,
         // else an on-device title/artist search (the indexer-missed case). nil ⇒ no confident match.

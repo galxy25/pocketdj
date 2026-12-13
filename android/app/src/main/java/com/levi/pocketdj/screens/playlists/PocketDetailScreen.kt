@@ -90,14 +90,19 @@ fun PocketDetailScreen(
     LaunchedEffect(Unit) {
         graph.catalogRepository.loadIfNeeded()
         graph.ripsRepository.loadAtLaunch()
+        runCatching { graph.blackArtistCredits.refresh() }
     }
 
     val state by store.state.collectAsState()
     val catalogState by graph.catalogRepository.state.collectAsState()
     val manifest by graph.ripsRepository.manifest.collectAsState()
+    val blackCredits by graph.blackArtistCredits.state.collectAsState()
     val catalog = catalogState.catalog
 
     val pocket = state.pockets.firstOrNull { it.id == pocketId }
+    val unresearched = remember(pocket, blackCredits) {
+        if (pocket?.blackOnly == true && blackCredits.loaded) store.unresearchedArtists(pocketId, null) else emptyList()
+    }
     val linkable = remember(catalog) {
         com.levi.pocketdj.data.collections.SourceSyncSettings.linkableSources(catalog?.playlists.orEmpty())
     }
@@ -222,6 +227,21 @@ fun PocketDetailScreen(
                             sortState, dismiss,
                             onSort = { showSort = true },
                             onFilter = { showFilter = true },
+                        )
+                        BlackOnlyMenuItems(
+                            prefix = "pocket",
+                            on = pocket.blackOnly == true,
+                            credits = blackCredits,
+                            unresearched = unresearched,
+                            dismiss = dismiss,
+                            onToggle = { store.setBlackOnlyForPocket(it, pocketId) },
+                            onResearch = { names ->
+                                scope.launch {
+                                    val msg = runCatching { graph.ripServerClient.descentResearch(names) }
+                                        .fold({ descentResearchMessage(it.queued) }, { "Research failed: ${it.message}" })
+                                    snackbar.showSnackbar(msg)
+                                }
+                            },
                         )
                         DropdownMenuItem(
                             text = { Text("Add note") },
@@ -479,7 +499,8 @@ fun PocketDetailScreen(
                                 bpm = song.bpm,
                                 camelot = song.camelot,
                                 lengthMs = song.length,
-                                dimmed = !manifest.containsKey(songId) || com.levi.pocketdj.data.collections.isCleanOnlyDimmed(pocket.cleanOnly, song),
+                                dimmed = !manifest.containsKey(songId) || com.levi.pocketdj.data.collections.isCleanOnlyDimmed(pocket.cleanOnly, song) ||
+                                    com.levi.pocketdj.data.collections.isBlackOnlyDimmed(pocket.blackOnly, song, blackCredits),
                                 modifier = Modifier.selectableRow(rowSelection, songId, selScope, { detailSongId = songId }, rowSongId = songId),
                                 favoriteSongId = songId, favoriteAppleMusicId = song.appleMusicId,
                                 badges = {

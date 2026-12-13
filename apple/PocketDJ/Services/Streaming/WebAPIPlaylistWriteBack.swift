@@ -34,6 +34,13 @@ protocol AppleMusicWebSender: AnyObject {
     /// Apple Music enabled in this build AND authorized right now.
     var canSend: Bool { get }
     func send(_ request: URLRequest) async throws -> (data: Data, status: Int)
+    /// `Retry-After` (seconds) of the MOST RECENT response, when it carried one. A seam-level
+    /// accessor rather than a tuple member so existing conformers/fakes are untouched.
+    var lastRetryAfter: TimeInterval? { get }
+}
+
+extension AppleMusicWebSender {
+    var lastRetryAfter: TimeInterval? { nil }
 }
 
 // MARK: - Pure request building + parsing (no MusicKit, no main actor)
@@ -197,6 +204,265 @@ enum AppleMusicWebAPI {
     }
 }
 
+// MARK: - Catalog lookup (membership + existence) for the batch add / the pocketdj CLI
+
+extension AppleMusicWebAPI {
+
+    /// What the catalog says about one id.
+    struct CatalogPresence: Sendable, Equatable {
+        var title: String?
+        var artist: String?
+        /// `nil` = unknown (the response carried no `library` relationship — U5 fallback territory).
+        var inLibrary: Bool?
+    }
+
+    /// `GET /v1/catalog/{sf}/songs?ids=a,b&include=library` (or `albums`). With `include=library`
+    /// each returned resource carries `relationships.library.data` — non-empty iff the item is in
+    /// the user's library — so existence AND membership come back in one round trip.
+    static func catalogLookupRequest(kind: LibraryAddKind, storefront: String, ids: [String],
+                                     includeLibrary: Bool) -> URLRequest {
+        var c = URLComponents(string: base + "/v1/catalog/" + pathEscaped(storefront) + "/" + kind.rawValue)!
+        var items = [URLQueryItem(name: "ids", value: ids.joined(separator: ","))]
+        if includeLibrary { items.append(.init(name: "include", value: "library")) }
+        c.queryItems = items
+        return URLRequest(url: c.url!)
+    }
+
+    /// Per-id membership fallback: `GET /v1/catalog/{sf}/songs/{id}/library`.
+    static func catalogLibraryRelationshipRequest(kind: LibraryAddKind, storefront: String,
+                                                  id: String) -> URLRequest {
+        URLRequest(url: URL(string: base + "/v1/catalog/" + pathEscaped(storefront) + "/"
+                            + kind.rawValue + "/" + pathEscaped(id) + "/library")!)
+    }
+
+    static func parseCatalogLookup(_ data: Data) -> [String: CatalogPresence] {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let rows = root["data"] as? [[String: Any]] else { return [:] }
+        var out: [String: CatalogPresence] = [:]
+        for row in rows {
+            guard let id = row["id"] as? String else { continue }
+            let a = row["attributes"] as? [String: Any] ?? [:]
+            var inLib: Bool?
+            if let rel = (row["relationships"] as? [String: Any])?["library"] as? [String: Any] {
+                inLib = !((rel["data"] as? [Any]) ?? []).isEmpty
+            }
+            out[id] = CatalogPresence(title: a["name"] as? String, artist: a["artistName"] as? String,
+                                      inLibrary: inLib)
+        }
+        return out
+    }
+
+    /// The per-id relationship response: true iff it lists at least one library resource.
+    static func parseLibraryRelationship(_ data: Data) -> Bool? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let rows = root["data"] as? [Any] else { return nil }
+        return !rows.isEmpty
+    }
+
+    /// Apple's own `errors[0]` text (title/detail only — a response body never carries tokens).
+    static func errorSummary(_ data: Data) -> String {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let errs = root["errors"] as? [[String: Any]], let e = errs.first else {
+            return AppleMusicLibraryAddFallback.bodySummary(data)
+        }
+        let parts = [e["title"] as? String, e["detail"] as? String].compactMap { $0 }
+        return parts.isEmpty ? AppleMusicLibraryAddFallback.bodySummary(data) : parts.joined(separator: ": ")
+    }
+}
+
+// MARK: - Batch library add (the pocketdj CLI + the Mac app's own Add buttons share the route)
+
+/// `plan` and `outcome` are pure; `run` is the sequential driver over an `AppleMusicWebSender`.
+///
+/// Flow: look the ids up in chunks of 100 (existence + membership in one call), POST
+/// `/v1/me/library` once per id that still needs adding, report a per-id outcome. POST is safe to
+/// repeat for library adds, which is why `--force` exists and why membership is advisory.
+enum AppleMusicLibraryBatchAdd {
+
+    enum Outcome: Equatable, Sendable {
+        case added
+        case alreadyInLibrary
+        case notFound
+        case error(status: Int, message: String)
+
+        var token: String {
+            switch self {
+            case .added: return "added"
+            case .alreadyInLibrary: return "already_in_library"
+            case .notFound: return "not_found"
+            case .error: return "error"
+            }
+        }
+    }
+
+    enum Step: Equatable, Sendable {
+        case skip(id: String, Outcome)
+        case post(id: String)
+    }
+
+    struct Item: Equatable, Sendable {
+        var id: String
+        var kind: AppleMusicWebAPI.LibraryAddKind
+        var outcome: Outcome
+        var title: String?
+        var artist: String?
+    }
+
+    /// Decide per id. Unknown membership (`nil`) POSTs — an add is idempotent, a skipped add is not.
+    static func plan(ids: [String], presence: [String: AppleMusicWebAPI.CatalogPresence],
+                     force: Bool) -> [Step] {
+        ids.map { id in
+            guard let p = presence[id] else { return .skip(id: id, .notFound) }
+            if p.inLibrary == true && !force { return .skip(id: id, .alreadyInLibrary) }
+            return .post(id: id)
+        }
+    }
+
+    /// Map one `POST /v1/me/library` response. Documented success is 202 with an empty body.
+    static func outcome(status: Int, body: Data) -> Outcome {
+        switch status {
+        case 200...299: return .added
+        case 404: return .notFound
+        default:
+            let msg = AppleMusicWebAPI.errorSummary(body)
+            return .error(status: status, message: msg.isEmpty ? "HTTP \(status)" : msg)
+        }
+    }
+
+    struct Lookup: Sendable, Equatable {
+        var presence: [String: AppleMusicWebAPI.CatalogPresence] = [:]
+        /// ids whose lookup chunk failed outright (HTTP status).
+        var failures: [String: Int] = [:]
+    }
+
+    static let chunkSize = 100
+    /// Cap on a server-supplied Retry-After so a hostile/odd header can't park the CLI.
+    static let maxRetryAfter: TimeInterval = 30
+
+    static let defaultSleep: @Sendable (TimeInterval) async -> Void = { s in
+        try? await Task.sleep(nanoseconds: UInt64(max(0, s) * 1_000_000_000))
+    }
+
+    /// 401/403 abort the whole run (a token problem is never per-id); everything else is per-id.
+    @MainActor
+    static func lookup(kind: AppleMusicWebAPI.LibraryAddKind, ids: [String], storefront: String,
+                       sender: any AppleMusicWebSender,
+                       sleep: @Sendable (TimeInterval) async -> Void = defaultSleep) async throws -> Lookup {
+        var result = Lookup()
+        var start = 0
+        while start < ids.count {
+            let chunk = Array(ids[start..<min(start + chunkSize, ids.count)])
+            start += chunkSize
+
+            var (data, status) = try await sendRetrying(
+                AppleMusicWebAPI.catalogLookupRequest(kind: kind, storefront: storefront, ids: chunk,
+                                                      includeLibrary: true), sender: sender, sleep: sleep)
+            if status == 400 {
+                // U5: `include=library` rejected → plain existence lookup + per-id membership below.
+                (data, status) = try await sendRetrying(
+                    AppleMusicWebAPI.catalogLookupRequest(kind: kind, storefront: storefront, ids: chunk,
+                                                          includeLibrary: false), sender: sender, sleep: sleep)
+            }
+            switch status {
+            case 200...299:
+                let found = AppleMusicWebAPI.parseCatalogLookup(data)
+                for (id, p) in found { result.presence[id] = p }
+            case 404:
+                break   // nothing in this chunk exists
+            case 401, 403:
+                throw PlaylistWriteBackError.notAuthorized
+            default:
+                for id in chunk { result.failures[id] = status }
+                continue
+            }
+            // U5: any existing id with unknown membership → ask per id.
+            for id in chunk {
+                guard var p = result.presence[id], p.inLibrary == nil else { continue }
+                let (d, s) = try await sendRetrying(
+                    AppleMusicWebAPI.catalogLibraryRelationshipRequest(kind: kind, storefront: storefront, id: id),
+                    sender: sender, sleep: sleep)
+                if (200...299).contains(s) { p.inLibrary = AppleMusicWebAPI.parseLibraryRelationship(d) }
+                // The id EXISTS in the catalog (it is in `presence`), and Apple answers an empty
+                // relationship with 404 (see MusicDataRequestSender: 404-means-empty), so 404 here
+                // means "not in the library" — not "unknown". Unknown stays for 5xx/429/transport.
+                else if s == 404 { p.inLibrary = false }
+                else if s == 401 || s == 403 { throw PlaylistWriteBackError.notAuthorized }
+                result.presence[id] = p
+            }
+        }
+        return result
+    }
+
+    /// `run`, but a 401/403 does not throw away what was already done: it stops sending, keeps every
+    /// per-id outcome produced so far, and marks the ids it never reached `error` with the
+    /// auth status (`authFailure`). Callers that want all-or-throw semantics use `run`.
+    @MainActor
+    static func runPartial(kind: AppleMusicWebAPI.LibraryAddKind, ids: [String], storefront: String,
+                           force: Bool, sender: any AppleMusicWebSender,
+                           sleep: @Sendable (TimeInterval) async -> Void = defaultSleep)
+        async throws -> (items: [Item], authFailure: Int?) {
+        func unreached(_ id: String, _ status: Int) -> Item {
+            Item(id: id, kind: kind, outcome: .error(status: status, message: "not attempted (HTTP \(status), not authorized)"),
+                 title: nil, artist: nil)
+        }
+        let lk: Lookup
+        do {
+            lk = try await lookup(kind: kind, ids: ids, storefront: storefront, sender: sender, sleep: sleep)
+        } catch PlaylistWriteBackError.notAuthorized {
+            // The lookup carries no status of its own; 401 is the nominal "not authorized".
+            return (ids.map { unreached($0, 401) }, 401)
+        }
+        let okIDs = ids.filter { lk.failures[$0] == nil }
+        var byID: [String: Item] = [:]
+        for id in ids {
+            if let st = lk.failures[id] {
+                byID[id] = Item(id: id, kind: kind, outcome: .error(status: st, message: "catalog lookup failed (HTTP \(st))"),
+                                title: nil, artist: nil)
+            }
+        }
+        var authFailure: Int?
+        for step in plan(ids: okIDs, presence: lk.presence, force: force) {
+            switch step {
+            case .skip(let id, let o):
+                byID[id] = Item(id: id, kind: kind, outcome: o, title: lk.presence[id]?.title, artist: lk.presence[id]?.artist)
+            case .post(let id):
+                if let st = authFailure { byID[id] = unreached(id, st); continue }
+                let (data, status) = try await sendRetrying(
+                    AppleMusicWebAPI.addToLibraryRequest(kind: kind, ids: [id]), sender: sender, sleep: sleep)
+                if status == 401 || status == 403 {
+                    authFailure = status
+                    byID[id] = unreached(id, status)
+                    continue
+                }
+                byID[id] = Item(id: id, kind: kind, outcome: outcome(status: status, body: data),
+                                title: lk.presence[id]?.title, artist: lk.presence[id]?.artist)
+            }
+        }
+        return (ids.compactMap { byID[$0] }, authFailure)
+    }
+
+    @MainActor
+    static func run(kind: AppleMusicWebAPI.LibraryAddKind, ids: [String], storefront: String,
+                    force: Bool, sender: any AppleMusicWebSender,
+                    sleep: @Sendable (TimeInterval) async -> Void = defaultSleep) async throws -> [Item] {
+        let r = try await runPartial(kind: kind, ids: ids, storefront: storefront, force: force,
+                                     sender: sender, sleep: sleep)
+        if r.authFailure != nil { throw PlaylistWriteBackError.notAuthorized }
+        return r.items
+    }
+
+    /// One request, honouring ONE 429 `Retry-After` (then the second 429 is returned as-is).
+    @MainActor
+    static func sendRetrying(_ request: URLRequest, sender: any AppleMusicWebSender,
+                             sleep: @Sendable (TimeInterval) async -> Void) async throws -> (data: Data, status: Int) {
+        let first = try await sender.send(request)
+        guard first.status == 429 else { return first }
+        let wait = min(max(sender.lastRetryAfter ?? 2, 0), maxRetryAfter)
+        await sleep(wait)
+        return try await sender.send(request)
+    }
+}
+
 /// The three-tier name match, lifted out of the MusicKit transport so BOTH transports decide
 /// "which library playlist is this?" identically. Exact → whitespace-trimmed → case/diacritic
 /// folded; the first non-empty tier wins.
@@ -243,6 +509,13 @@ enum AppleMusicLibraryAddFallback {
     /// identities: the sentence carries the native sentence + web status/body, and the
     /// domain#code chain carries this domain followed by the native chain.
     static let webFallbackErrorDomain = "PDJAppleMusicWebAdd"
+
+    /// Thrown by the `native` closure on platforms with no native library write (macOS:
+    /// `MusicLibrary.add` is unavailable). `run` treats it as any other native failure and goes
+    /// straight to the web route — which makes the Mac path WEB-ONLY with one code path.
+    struct NativeUnavailable: Error, LocalizedError {
+        var errorDescription: String? { "native library add is unavailable on this platform" }
+    }
 
     /// `native` performs the MusicKit add + membership confirmation (returning the
     /// probe's verdict); `probe` is the single-shot membership check, run after a web
@@ -300,7 +573,7 @@ enum AppleMusicLibraryAddFallback {
 
     /// First ~200 chars of the response body, newline-flattened — enough of Apple's
     /// `errors` array to name the failure without shipping a novel into the token.
-    static func bodySummary(_ data: Data) -> String {
+    nonisolated static func bodySummary(_ data: Data) -> String {
         guard !data.isEmpty, let s = String(data: data, encoding: .utf8) else { return "" }
         let flat = s.replacingOccurrences(of: "\n", with: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -507,15 +780,23 @@ final class MusicDataRequestSender: AppleMusicWebSender {
         AppleMusicCredentials.isEnabled && MusicAuthorization.currentStatus == .authorized
     }
 
+    private(set) var lastRetryAfter: TimeInterval?
+
+    private func noteRetryAfter(_ r: HTTPURLResponse) {
+        lastRetryAfter = r.value(forHTTPHeaderField: "Retry-After").flatMap { TimeInterval($0) }
+    }
+
     func send(_ request: URLRequest) async throws -> (data: Data, status: Int) {
         guard canSend else { throw PlaylistWriteBackError.notAuthorized }
         do {
             let response = try await MusicDataRequest(urlRequest: request).response()
+            noteRetryAfter(response.urlResponse)
             return (response.data, response.urlResponse.statusCode)
         } catch let e as MusicDataRequest.Error {
             // `response()` THROWS on any non-2xx, which would collapse the status distinctions this
             // transport depends on (404-means-empty above all). Recover the real status and body
             // from the error and hand them back as a normal result.
+            noteRetryAfter(e.originalResponse.urlResponse)
             return (e.originalResponse.data, e.originalResponse.urlResponse.statusCode)
         }
     }
