@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T21:38:55Z",
+  "updated_at": "2026-12-13T22:39:16Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -1595,12 +1595,43 @@
         "Akon, Eminem"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Akon is Senegalese-American, of African descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Akon",
+          "quote": "and his father is Senegalese percussionist Mor Thiam"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching collection context (Smack That)",
+        "note": "Wikipedia body evidence; no source describes artist as white/European; no own-words claim found",
+        "checked_at": "2026-12-13T22:39:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:12Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Akon is Senegalese-American, of African descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Akon, Eminem",
+          "variants": [
+            "Akon, Eminem"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Akon is Senegalese-American, of African descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "al b sure": {
       "artist": "Al B. Sure!",
@@ -16193,10 +16224,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: American soul/funk artist David Oliver, a Black American musician.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:49Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: American soul/funk artist David Oliver, a Black American musician.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia page matched by albums/genre in context",
+        "note": "Nationality/parentage of predominantly Black country or Black diaspora per Wikipedia; no source found describing artist as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:13Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "David Oliver",
+          "variants": [
+            "David Oliver"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: American soul/funk artist David Oliver, a Black American musician.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:49Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "david pack": {
       "artist": "David Pack",
@@ -17818,12 +17878,43 @@
         "Dionne Warwicke"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Dionne Warwick is an American singer who is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:47Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dionne_Warwick",
+          "quote": "Her parents were both African American"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching collection context (The Love Machine)",
+        "note": "Wikipedia body evidence; no source describes artist as white/European; no own-words claim found",
+        "checked_at": "2026-12-13T22:39:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:10Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Dionne Warwick is an American singer who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dionne Warwicke",
+          "variants": [
+            "Dionne Warwicke"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Dionne Warwick is an American singer who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "disclosure": {
       "artist": "Disclosure",
@@ -22801,12 +22892,43 @@
         "FKA twigs"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: British singer of mixed Black (Jamaican-descended father) and white English heritage",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:42Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/FKA_Twigs",
+          "quote": "a Jamaican father who was a musician"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia page matched by albums/genre in context",
+        "note": "Nationality/parentage of predominantly Black country or Black diaspora per Wikipedia; no source found describing artist as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:14Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: British singer of mixed Black (Jamaican-descended father) and white English heritage",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "FKA twigs",
+          "variants": [
+            "FKA twigs"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: British singer of mixed Black (Jamaican-descended father) and white English heritage",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:42Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "fkj and bas": {
       "artist": "FKJ & Bas",
@@ -23529,12 +23651,43 @@
         "Frankie Paul"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q577476: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q577476)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:12:44Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Frankie_Paul",
+          "quote": "was a Jamaican dancehall reggae artist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia page matched by albums/genre in context",
+        "note": "Nationality/parentage of predominantly Black country or Black diaspora per Wikipedia; no source found describing artist as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:13Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q577476: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q577476)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Frankie Paul",
+          "variants": [
+            "Frankie Paul"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q577476: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q577476)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:12:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "frankmusik": {
       "artist": "Frankmusik",
@@ -25170,12 +25323,43 @@
         "Goapele"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Goapele is an Oakland-born R&B singer of African descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:30Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Goapele",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching collection context (Even Closer)",
+        "note": "Wikipedia category evidence; no source describes artist as white/European; no own-words claim found",
+        "checked_at": "2026-12-13T22:39:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:11Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Goapele is an Oakland-born R&B singer of African descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Goapele",
+          "variants": [
+            "Goapele"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Goapele is an Oakland-born R&B singer of African descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:30Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "gods ambassadors": {
       "artist": "Gods Ambassadors",
@@ -28260,12 +28444,43 @@
         "J Hus"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Savanna; claude-haiku-5-5: J Hus is a Gambian-British rapper of African descent.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/J_Hus",
+          "quote": "J Hus was born in London to Gambian parents and grew up in the city's Stratford district."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia page matched by albums/genre in context",
+        "note": "Nationality/parentage of predominantly Black country or Black diaspora per Wikipedia; no source found describing artist as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:15Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Savanna; claude-haiku-5-5: J Hus is a Gambian-British rapper of African descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "J Hus",
+          "variants": [
+            "J Hus"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Savanna; claude-haiku-5-5: J Hus is a Gambian-British rapper of African descent.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "j j fad": {
       "artist": "J.J. Fad",
@@ -28956,12 +29171,43 @@
         "Jaki Graham"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Jaki Graham is a British soul singer of Jamaican descent, Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jaki_Graham",
+          "quote": "Graham was born in Birmingham to Jamaican parents"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching collection context (From Now On)",
+        "note": "Wikipedia body evidence; no source describes artist as white/European; no own-words claim found",
+        "checked_at": "2026-12-13T22:39:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:11Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Jaki Graham is a British soul singer of Jamaican descent, Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jaki Graham",
+          "variants": [
+            "Jaki Graham"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Jaki Graham is a British soul singer of Jamaican descent, Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "jakki": {
       "artist": "Jakki",
@@ -30797,12 +31043,43 @@
         "Jimmy Cliff"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q109063: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q109063)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:41Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jimmy_Cliff",
+          "quote": "Jimmy Cliff was born James Chambers on 30 July 1944 in Saint James"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching collection context (The Harder They Come (Remastered))",
+        "note": "Wikipedia body evidence; no source describes artist as white/European; no own-words claim found",
+        "checked_at": "2026-12-13T22:39:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:10Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q109063: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q109063)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jimmy Cliff",
+          "variants": [
+            "Jimmy Cliff"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q109063: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q109063)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:41Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "jimmy eat world": {
       "artist": "Jimmy Eat World",
@@ -32384,12 +32661,43 @@
         "Jorge Ben & Os Copa 5"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Jorge Ben Jor, the lead, is a Brazilian musician of Afro-Brazilian descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:50Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jorge_Ben_Jor",
+          "quote": "Brazilian-born of Ethiopian origin"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching collection context (\"Hits\" Da Bossa Nova No 2)",
+        "note": "Wikipedia body evidence; no source describes artist as white/European; no own-words claim found",
+        "checked_at": "2026-12-13T22:39:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:12Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Jorge Ben Jor, the lead, is a Brazilian musician of Afro-Brazilian descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jorge Ben & Os Copa 5",
+          "variants": [
+            "Jorge Ben & Os Copa 5"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Jorge Ben Jor, the lead, is a Brazilian musician of Afro-Brazilian descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "jose feliciano": {
       "artist": "José Feliciano",
@@ -33052,12 +33360,43 @@
         "K'Naan"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: K'Naan is a Somali-Canadian rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:26Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/K%27naan",
+          "quote": "Somali emigrants to Canada"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching collection context (Choice Cuts 2009 (Record Store Day Sampler))",
+        "note": "Wikipedia category evidence; no source describes artist as white/European; no own-words claim found",
+        "checked_at": "2026-12-13T22:39:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:12Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: K'Naan is a Somali-Canadian rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "K'Naan",
+          "variants": [
+            "K'Naan"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: K'Naan is a Somali-Canadian rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "k suave": {
       "artist": "K Suave",
@@ -35399,12 +35738,43 @@
         "King Sunny Ade and His African Beats"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Nigerian Yoruba juju musician, an African artist.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:27Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/King_Sunny_Ad%C3%A9",
+          "quote": "is a Nigerian jùjú singer, songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching collection context (Aura)",
+        "note": "Wikipedia body evidence; no source describes artist as white/European; no own-words claim found",
+        "checked_at": "2026-12-13T22:39:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:11Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Nigerian Yoruba juju musician, an African artist.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "King Sunny Ade and His African Beats",
+          "variants": [
+            "King Sunny Ade and His African Beats"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Nigerian Yoruba juju musician, an African artist.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:27Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "king tubby": {
       "artist": "King Tubby",
@@ -38457,12 +38827,43 @@
         "Lil Tecca"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q65054660: ethnic group Jamaican Americans (https://www.wikidata.org/wiki/Q65054660)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:12:04Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lil_Tecca",
+          "quote": "to Jamaican immigrant parents."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia page matched by albums/genre in context",
+        "note": "Nationality/parentage of predominantly Black country or Black diaspora per Wikipedia; no source found describing artist as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:15Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q65054660: ethnic group Jamaican Americans (https://www.wikidata.org/wiki/Q65054660)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lil Tecca",
+          "variants": [
+            "Lil Tecca"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q65054660: ethnic group Jamaican Americans (https://www.wikidata.org/wiki/Q65054660)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:12:04Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "lil tjay": {
       "artist": "Lil Tjay",
@@ -42344,12 +42745,43 @@
         "Maxwell"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: American R&B singer Maxwell, a Black artist.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:52Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Maxwell_(musician)",
+          "quote": "the son of a Haitian mother and a Puerto Rican father"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia page matched by albums/genre in context",
+        "note": "Nationality/parentage of predominantly Black country or Black diaspora per Wikipedia; no source found describing artist as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:15Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: American R&B singer Maxwell, a Black artist.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Maxwell",
+          "variants": [
+            "Maxwell"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: American R&B singer Maxwell, a Black artist.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:52Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "maxwell udoh": {
       "artist": "Maxwell Udoh",
@@ -43696,12 +44128,43 @@
         "Michael Cooper"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q6829446: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q6829446)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:54Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Michael_Cooper_(musician)",
+          "quote": "accomplished classically trained Jamaican musician"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia page matched by albums/genre in context",
+        "note": "Nationality/parentage of predominantly Black country or Black diaspora per Wikipedia; no source found describing artist as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:13Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q6829446: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q6829446)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Michael Cooper",
+          "variants": [
+            "Michael Cooper"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q6829446: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q6829446)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:54Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "michael henderson": {
       "artist": "Michael Henderson",
@@ -47679,12 +48142,43 @@
         "Olamide"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q16221097: ethnic group Yoruba people (https://www.wikidata.org/wiki/Q16221097)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:11:55Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Olamide",
+          "quote": "one of the most influential artists in Nigeria and Africa"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching collection context (Unruly)",
+        "note": "Wikipedia body evidence; no source describes artist as white/European; no own-words claim found",
+        "checked_at": "2026-12-13T22:39:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:12Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q16221097: ethnic group Yoruba people (https://www.wikidata.org/wiki/Q16221097)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Olamide",
+          "variants": [
+            "Olamide"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q16221097: ethnic group Yoruba people (https://www.wikidata.org/wiki/Q16221097)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:11:55Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "olamide and asake": {
       "artist": "Olamide & Asake",
@@ -48706,12 +49200,43 @@
         "Patoranking"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q17198434: citizenship/origin Nigeria + genre reggae (https://www.wikidata.org/wiki/Q17198434)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:12:35Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Patoranking",
+          "quote": "Nigerian singer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching collection context (Wilmer)",
+        "note": "Wikipedia body evidence; no source describes artist as white/European; no own-words claim found",
+        "checked_at": "2026-12-13T22:39:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:13Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q17198434: citizenship/origin Nigeria + genre reggae (https://www.wikidata.org/wiki/Q17198434)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Patoranking",
+          "variants": [
+            "Patoranking"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q17198434: citizenship/origin Nigeria + genre reggae (https://www.wikidata.org/wiki/Q17198434)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:12:35Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "patrice rushen": {
       "artist": "Patrice Rushen",
@@ -50096,12 +50621,43 @@
         "Pop Smoke"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q81698554: ethnic group Jamaican Americans (https://www.wikidata.org/wiki/Q81698554)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:11:51Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Pop_Smoke",
+          "quote": "to a Jamaican mother, Audrey Jackson, and a Panamanian father, Greg Jackson."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia page matched by albums/genre in context",
+        "note": "Nationality/parentage of predominantly Black country or Black diaspora per Wikipedia; no source found describing artist as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:14Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q81698554: ethnic group Jamaican Americans (https://www.wikidata.org/wiki/Q81698554)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pop Smoke",
+          "variants": [
+            "Pop Smoke"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q81698554: ethnic group Jamaican Americans (https://www.wikidata.org/wiki/Q81698554)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:11:51Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "poptartpete": {
       "artist": "Poptartpete",
@@ -55861,12 +56417,43 @@
         "Shirley Bassey"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Shirley Bassey is a Welsh singer of African (Nigerian) descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:24:47Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Shirley_Bassey",
+          "quote": "Her father was Nigerian and her English mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching collection context (Love, Life and Feelings)",
+        "note": "Wikipedia body evidence; no source describes artist as white/European; no own-words claim found",
+        "checked_at": "2026-12-13T22:39:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:11Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Shirley Bassey is a Welsh singer of African (Nigerian) descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Shirley Bassey",
+          "variants": [
+            "Shirley Bassey"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Shirley Bassey is a Welsh singer of African (Nigerian) descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "shirley ceasar": {
       "artist": "Shirley Ceasar",
@@ -56299,12 +56886,43 @@
         "Skepta"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Skepta is a British rapper of Nigerian descent.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:40Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Skepta",
+          "quote": "of respective Yoruba (paternal) and Igbo (maternal) backgrounds"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia page matched by albums/genre in context",
+        "note": "Nationality/parentage of predominantly Black country or Black diaspora per Wikipedia; no source found describing artist as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:15Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Skepta is a British rapper of Nigerian descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Skepta",
+          "variants": [
+            "Skepta"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Skepta is a British rapper of Nigerian descent.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:40Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "skepta and fred again": {
       "artist": "Skepta & Fred again..",
@@ -58333,12 +58951,43 @@
         "Sugar Minott"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q787391: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q787391)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:12:14Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sugar_Minott",
+          "quote": "Singers from Kingston, Jamaica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching collection context (Ska Box Anthology)",
+        "note": "Wikipedia category evidence; no source describes artist as white/European; no own-words claim found",
+        "checked_at": "2026-12-13T22:39:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:13Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q787391: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q787391)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sugar Minott",
+          "variants": [
+            "Sugar Minott"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q787391: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q787391)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:12:14Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "summer walker": {
       "artist": "Summer Walker",
@@ -64326,10 +64975,39 @@
       "blackArtist": true,
       "basis": "wikidata",
       "evidence": "Wikidata Q2406165: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q2406165)",
-      "decided_by": "wikidata-sparql",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:14:41Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "Wikidata Q2406165: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q2406165)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching collection context (I.D.)",
+        "note": "Wikipedia body evidence; no source describes artist as white/European; no own-words claim found",
+        "checked_at": "2026-12-13T22:39:11Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "The Wailers Band",
+          "variants": [
+            "The Wailers Band"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q2406165: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q2406165)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:41Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "the walter murphy band": {
       "artist": "The Walter Murphy Band",
@@ -67889,12 +68567,43 @@
         "Wayne Wonder"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q930156: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q930156)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:12:46Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Wayne_Wonder",
+          "quote": "Wonder was born in Buff Bay"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching collection context (No Holding Back)",
+        "note": "Wikipedia body evidence; no source describes artist as white/European; no own-words claim found",
+        "checked_at": "2026-12-13T22:39:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:13Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q930156: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q930156)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Wayne Wonder",
+          "variants": [
+            "Wayne Wonder"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q930156: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q930156)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:12:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "wendy and lisa": {
       "artist": "Wendy & Lisa",
@@ -68492,12 +69201,43 @@
         "Witch"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q18395212: citizenship/origin Zambia + genre Zamrock (https://www.wikidata.org/wiki/Q18395212)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:51Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Witch_(Zamrock_band)",
+          "quote": "Widely seen as the most popular Zambian band of the 1970s"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia page matched by albums/genre in context",
+        "note": "Nationality/parentage of predominantly Black country or Black diaspora per Wikipedia; no source found describing artist as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:13Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q18395212: citizenship/origin Zambia + genre Zamrock (https://www.wikidata.org/wiki/Q18395212)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Witch",
+          "variants": [
+            "Witch"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q18395212: citizenship/origin Zambia + genre Zamrock (https://www.wikidata.org/wiki/Q18395212)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:51Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "wiz khalifa": {
       "artist": "Wiz Khalifa",
@@ -68649,12 +69389,43 @@
         "Wyclef Jean"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Haitian-American musician Wyclef Jean is of African descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Wyclef_Jean",
+          "quote": "is a Haitian rapper, singer, songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching collection context (Wyclef Jean presents The Carnival featuring Refugee Allstars)",
+        "note": "Wikipedia body evidence; no source describes artist as white/European; no own-words claim found",
+        "checked_at": "2026-12-13T22:39:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:11Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Haitian-American musician Wyclef Jean is of African descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Wyclef Jean",
+          "variants": [
+            "Wyclef Jean"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Haitian-American musician Wyclef Jean is of African descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "x coast": {
       "artist": "X-Coast",
@@ -68909,12 +69680,43 @@
         "Yazz"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Yazz (Yasmin Evans) is a British singer of Ghanaian and Jamaican heritage.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:28:02Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Yazz",
+          "quote": "to a Jamaican father and a British mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matching collection context (The Only Way Is Up Single)",
+        "note": "Wikipedia body evidence; no source describes artist as white/European; no own-words claim found",
+        "checked_at": "2026-12-13T22:39:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:12Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Yazz (Yasmin Evans) is a British singer of Ghanaian and Jamaican heritage.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yazz",
+          "variants": [
+            "Yazz"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Yazz (Yasmin Evans) is a British singer of Ghanaian and Jamaican heritage.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:28:02Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "ycee and bella alubo": {
       "artist": "Ycee & Bella Alubo",
@@ -69310,12 +70112,43 @@
         "Young Jonn"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q21574887: citizenship/origin Nigeria + genre Afrobeat (https://www.wikidata.org/wiki/Q21574887)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:12:59Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Young_Jonn",
+          "quote": "Nigerian singer, songwriter and sound producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia page matched by albums/genre in context",
+        "note": "Nationality/parentage of predominantly Black country or Black diaspora per Wikipedia; no source found describing artist as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:14Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q21574887: citizenship/origin Nigeria + genre Afrobeat (https://www.wikidata.org/wiki/Q21574887)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Young Jonn",
+          "variants": [
+            "Young Jonn"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q21574887: citizenship/origin Nigeria + genre Afrobeat (https://www.wikidata.org/wiki/Q21574887)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:12:59Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "young nudy": {
       "artist": "Young Nudy",
@@ -74505,13 +75338,44 @@
       "variants": [
         "Adekunle Gold"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Adekunle_Gold",
+          "quote": "is a Nigerian singer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia page matched by albums/genre in context",
+        "note": "Nationality/parentage of predominantly Black country or Black diaspora per Wikipedia; no source found describing artist as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:14Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Adekunle Gold",
+          "variants": [
+            "Adekunle Gold"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "maren morris": {
       "artist": "Maren Morris",
@@ -78456,13 +79320,44 @@
       "variants": [
         "Jorja Smith"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jorja_Smith",
+          "quote": "to a Jamaican father and an English mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia page matched by albums/genre in context",
+        "note": "Nationality/parentage of predominantly Black country or Black diaspora per Wikipedia; no source found describing artist as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:15Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jorja Smith",
+          "variants": [
+            "Jorja Smith"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "leon vynehall": {
       "artist": "Leon Vynehall",
@@ -83505,13 +84400,44 @@
       "variants": [
         "Tay Iwar"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tay_Iwar",
+          "quote": "is a Nigerian singer-songwriter, composer, sound engineer and record producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia page matched by albums/genre in context",
+        "note": "Nationality/parentage of predominantly Black country or Black diaspora per Wikipedia; no source found describing artist as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:16Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tay Iwar",
+          "variants": [
+            "Tay Iwar"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "teebs": {
       "artist": "Teebs",
@@ -99523,13 +100449,44 @@
       "variants": [
         "Sampa the Great"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sampa_the_Great",
+          "quote": "is a Zambian singer, rapper, and songwriter."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia page matched by albums/genre in context",
+        "note": "Nationality/parentage of predominantly Black country or Black diaspora per Wikipedia; no source found describing artist as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:14Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sampa the Great",
+          "variants": [
+            "Sampa the Great"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "tom tripp": {
       "artist": "Tom Tripp",
@@ -123368,26 +124325,88 @@
       "variants": [
         "Rema"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Rema_(musician)",
+          "quote": "is a Nigerian singer-songwriter and rapper"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia page matched by albums/genre in context",
+        "note": "Nationality/parentage of predominantly Black country or Black diaspora per Wikipedia; no source found describing artist as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:15Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rema",
+          "variants": [
+            "Rema"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "blaqbonez": {
       "artist": "Blaqbonez",
       "variants": [
         "Blaqbonez"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Blaqbonez",
+          "quote": "Nigerian rapper, singer and artist (born 1996)"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wikipedia page matched by albums/genre in context",
+        "note": "Nationality/parentage of predominantly Black country or Black diaspora per Wikipedia; no source found describing artist as white/European/Asian.",
+        "checked_at": "2026-12-13T22:39:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:14Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Blaqbonez",
+          "variants": [
+            "Blaqbonez"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:16Z"
+        }
+      ]
     },
     "asgeir": {
       "artist": "Ásgeir",
