@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T19:38:12Z",
+  "updated_at": "2026-12-13T20:38:29Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -37295,12 +37295,43 @@
         "Leighton Meester"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Leighton Meester is a white American actress and singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Leighton_Meester",
+          "quote": "Their mother is of Irish descent, while their father has Dutch ancestry."
+        },
+        "researched": "US actress/singer (Heartstrings), Wikipedia page.",
+        "note": "Family ancestry (Irish and Dutch) documented; the quote concerns her parents.",
+        "checked_at": "2026-12-13T20:38:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:27Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Leighton Meester is a white American actress and singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Leighton Meester",
+          "variants": [
+            "Leighton Meester"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Leighton Meester is a white American actress and singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "leikeli47": {
       "artist": "Leikeli47",
@@ -67987,12 +68018,43 @@
         "William DeVaughn"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: William DeVaughn is a Black American soul singer known for Be Thankful.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/William_DeVaughn",
+          "quote": "20th-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "William DeVaughn, US soul singer (Be Thankful for What You Got 1974)",
+        "note": "Only category text on his own Wikipedia page",
+        "checked_at": "2026-12-13T20:38:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:25Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: William DeVaughn is a Black American soul singer known for Be Thankful.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "William DeVaughn",
+          "variants": [
+            "William DeVaughn"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: William DeVaughn is a Black American soul singer known for Be Thankful.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "willie hutch": {
       "artist": "Willie Hutch",
@@ -69881,13 +69943,44 @@
       "variants": [
         "DVBBS"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Dvbbs",
+          "quote": "their mother is Greek Canadian"
+        },
+        "researched": "DVBBS (Dvbbs), Canadian duo (Blood of My Blood 2017)",
+        "note": "Dutch father and Greek Canadian mother per Wikipedia",
+        "checked_at": "2026-12-13T20:38:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DVBBS",
+          "variants": [
+            "DVBBS"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "gucci mane": {
       "artist": "Gucci Mane",
@@ -70879,13 +70972,44 @@
       "variants": [
         "Taylor McFerrin"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Taylor_McFerrin",
+          "quote": "African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Brooklyn beatboxer/producer, eldest son of Bobby McFerrin (TheSoundYouNeed context), Wikipedia page.",
+        "note": "Ancestry rests only on Wikipedia category text.",
+        "checked_at": "2026-12-13T20:38:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Taylor McFerrin",
+          "variants": [
+            "Taylor McFerrin"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "tora": {
       "artist": "Tora",
@@ -74172,13 +74296,44 @@
       "variants": [
         "Kenny Dorham"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kenny_Dorham",
+          "quote": "African-American jazz musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kenny Dorham, jazz trumpeter (Afro-Cuban 1955 Blue Note reissue)",
+        "note": "Only category text on his Wikipedia page; born Fairfield, Texas, nationality not used",
+        "checked_at": "2026-12-13T20:38:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kenny Dorham",
+          "variants": [
+            "Kenny Dorham"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "vladimir and his orchestra": {
       "artist": "VLADIMIR AND HIS ORCHESTRA",
@@ -101681,13 +101836,44 @@
       "variants": [
         "Syleena Johnson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Syleena_Johnson",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Syleena Johnson, Chicago R&B singer (Rebirth of Soul 2017), daughter of Syl Johnson; Wikipedia checked.",
+        "note": "Decision rests only on Wikipedia category text on her own page; no body-text ancestry statement found.",
+        "checked_at": "2026-12-13T20:38:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Syleena Johnson",
+          "variants": [
+            "Syleena Johnson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "romderful": {
       "artist": "ROMderful",
@@ -108288,13 +108474,47 @@
       "variants": [
         "Rejjie Snow"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Rejjie_Snow",
+          "quote": "to a Nigerian father and an Irish-Jamaican mother."
+        },
+        "self_id": {
+          "url": "https://www.wgbh.org/news/2018-02-21/all-songs-1-rejjie-snow-talks-black-irish-identity-relationships-and-bad-rap",
+          "quote": "I was always the black kid to everybody"
+        },
+        "negative": null,
+        "researched": "Alexander Anyaegbunam, Irish rapper (Dear Annie context), Wikipedia page.",
+        "note": "Nigerian father and Irish-Jamaican mother documented; own WGBH interview (2018) describes being the black kid.",
+        "checked_at": "2026-12-13T20:38:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Rejjie Snow",
+          "variants": [
+            "Rejjie Snow"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "rejjie snow cam o bi and krondon": {
       "artist": "Rejjie Snow, Cam O'bi & Krondon",
@@ -116089,13 +116309,44 @@
       "variants": [
         "Mitski"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Mitski",
+          "quote": "to a Japanese mother and White American father."
+        },
+        "researched": "Japanese-American singer-songwriter (Lush context), Wikipedia page.",
+        "note": "Japanese mother and White American father documented.",
+        "checked_at": "2026-12-13T20:38:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mitski",
+          "variants": [
+            "Mitski"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "saint cava": {
       "artist": "Saint Cava",
@@ -116219,13 +116470,44 @@
       "variants": [
         "Buddy Rich"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Buddy_Rich",
+          "quote": "to Jewish parents Bess Skolnik and Robert Rich"
+        },
+        "researched": "Buddy Rich, jazz drummer (Stick It! 1972)",
+        "note": "Jewish parents per Wikipedia",
+        "checked_at": "2026-12-13T20:38:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Buddy Rich",
+          "variants": [
+            "Buddy Rich"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "sans": {
       "artist": "Sans",
@@ -116259,13 +116541,44 @@
       "variants": [
         "Childish Major"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Childish_Major",
+          "quote": "21st-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Childish Major, Atlanta rapper and producer (Woo$Ah 2017)",
+        "note": "Only category text on his own Wikipedia page",
+        "checked_at": "2026-12-13T20:38:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Childish Major",
+          "variants": [
+            "Childish Major"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "wilderado": {
       "artist": "Wilderado",
@@ -119717,13 +120030,44 @@
       "variants": [
         "Tiffany"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Tiffany_Darwish",
+          "quote": "She is of Lebanese descent on her father's side"
+        },
+        "researched": "Tiffany Darwish, US pop singer (1987 album Tiffany)",
+        "note": "Lebanese father's side and German mother's side per Wikipedia",
+        "checked_at": "2026-12-13T20:38:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tiffany",
+          "variants": [
+            "Tiffany"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "new order": {
       "artist": "New Order",
@@ -127416,13 +127760,44 @@
       "variants": [
         "Michael Lington"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Michael_Lington",
+          "quote": "He's a White Guy, But His Saxophone Doesn't Know It"
+        },
+        "researched": "Michael Lington, Danish-born smooth jazz saxophonist (Silver Lining 2018); Wikipedia checked.",
+        "note": "Wikipedia's reference list cites an EURweb article titled with this sentence; the EURweb page itself returned not-found on fetch, so the quote rests on the Wikipedia reference title.",
+        "checked_at": "2026-12-13T20:38:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Michael Lington",
+          "variants": [
+            "Michael Lington"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "david guetta joachim garraud cozi and steve angello": {
       "artist": "David Guetta, Joachim Garraud, Cozi & Steve Angello",
@@ -134574,13 +134949,44 @@
       "variants": [
         "Barbra Streisand"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Barbra_Streisand",
+          "quote": "Streisand's family is Jewish"
+        },
+        "researched": "Barbra Streisand, US singer (Guilty 1980)",
+        "note": "Documented Jewish family, Eastern European ancestry",
+        "checked_at": "2026-12-13T20:38:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Barbra Streisand",
+          "variants": [
+            "Barbra Streisand"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "al stewart": {
       "artist": "Al Stewart",
@@ -134870,13 +135276,44 @@
       "variants": [
         "Jenny Lewis"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Jenny_Lewis",
+          "quote": "Lewis is of Ashkenazi Jewish descent."
+        },
+        "researched": "Jenny Lewis, singer (On the Line 2019), Rilo Kiley; Wikipedia page checked.",
+        "note": "Wikipedia states she is of Ashkenazi Jewish descent.",
+        "checked_at": "2026-12-13T20:38:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jenny Lewis",
+          "variants": [
+            "Jenny Lewis"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "video age": {
       "artist": "Video Age",
@@ -135250,13 +135687,44 @@
       "variants": [
         "Donald Fagen"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Donald_Fagen",
+          "quote": "to Jewish parents, descendants of immigrants from Russia, Latvia and Austria"
+        },
+        "researched": "Donald Fagen, US singer-songwriter (The Nightfly 1982)",
+        "note": "Jewish parents with European immigrant ancestry per Wikipedia",
+        "checked_at": "2026-12-13T20:38:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Donald Fagen",
+          "variants": [
+            "Donald Fagen"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "boys age": {
       "artist": "Boys Age",
@@ -137239,13 +137707,44 @@
       "variants": [
         "Wanderléa"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Wanderl%C3%A9a",
+          "quote": "Brazilian people of Lebanese descent"
+        },
+        "researched": "Brazilian singer (Wanderlea: Mais Que A Paixão context), Wikipedia page.",
+        "note": "Lebanese (Asian) descent documented; Brazilian nationality not used.",
+        "checked_at": "2026-12-13T20:38:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Wanderléa",
+          "variants": [
+            "Wanderléa"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "layton greene": {
       "artist": "Layton Greene",
@@ -139031,13 +139530,44 @@
       "variants": [
         "John Mellencamp"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/John_Mellencamp",
+          "quote": "He is of German and Dutch ancestry."
+        },
+        "researched": "John Mellencamp, US rock singer (Strictly A One-Eyed Jack 2021)",
+        "note": "German and Dutch ancestry per Wikipedia",
+        "checked_at": "2026-12-13T20:38:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "John Mellencamp",
+          "variants": [
+            "John Mellencamp"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "john mellencamp and bruce springsteen": {
       "artist": "John Mellencamp & Bruce Springsteen",
@@ -173248,13 +173778,44 @@
       "variants": [
         "Leela James"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Leela_James",
+          "quote": "21st-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Alechia Janeice Campbell (b. 1983), US R&B/soul singer, matched by Thought U Knew context and Wikipedia.",
+        "note": "Ancestry rests only on the Wikipedia category text; no body text states it.",
+        "checked_at": "2026-12-13T20:38:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Leela James",
+          "variants": [
+            "Leela James"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "pinkpantheress and ice spice": {
       "artist": "PinkPantheress & Ice Spice",
@@ -177583,13 +178144,44 @@
       "variants": [
         "André 3000"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Andr%C3%A9_3000",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "André Lauren Benjamin, Atlanta-born rapper (New Blue Sun context), Wikipedia page.",
+        "note": "Ancestry rests only on Wikipedia category text; no own-words claim found.",
+        "checked_at": "2026-12-13T20:38:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "André 3000",
+          "variants": [
+            "André 3000"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "queen naija and monica": {
       "artist": "Queen Naija & Monica",
@@ -189277,13 +189869,44 @@
       "variants": [
         "Kash Doll"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kash_Doll",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kash Doll (Arkeisha Knight), Detroit rapper (The Last Doll 2024)",
+        "note": "Only category text on her Wikipedia page",
+        "checked_at": "2026-12-13T20:38:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T20:38:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kash Doll",
+          "variants": [
+            "Kash Doll"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T20:38:29Z"
+        }
+      ]
     },
     "kash doll and tee grizzley": {
       "artist": "Kash Doll & Tee Grizzley",
