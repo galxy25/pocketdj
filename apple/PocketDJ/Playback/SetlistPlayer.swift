@@ -939,6 +939,8 @@ final class SetlistPlayer {
     /// Bounded async wait for the list (cache first, then network). true iff it landed in time.
     @ObservationIgnored var awaitBlackCredits: ((TimeInterval) async -> Bool)?
     @ObservationIgnored private var blackNoticeTask: Task<Void, Never>?
+    /// True while the current row is held by the blind guard (list not loaded yet). Cleared on resume and OFF.
+    @ObservationIgnored private var blindHeld = false
 
     /// Show a short notice on the deck through the app's transient `playbackNotice`. It clears after
     /// ~4 s unless a newer notice replaces it.
@@ -1019,6 +1021,7 @@ final class SetlistPlayer {
     func setBlackOnlySession(_ on: Bool) {
         guard blackOnlySession != on else { return }
         blackOnlySession = on
+        if !on { blindHeld = false }   // OFF is zero behaviour change: no stale hold may resume later
         Self.blackOnlyDefaults.set(on, forKey: Self.blackOnlyDefaultsKey)   // immediate, even when idle
         // A HELD (not yet sounding) current row that the switch now rules out never resumes: move to the
         // next playable row. A row already sounding is left to finish (the upcoming tail is re-decided).
@@ -1039,6 +1042,12 @@ final class SetlistPlayer {
     /// is in force, and the clean-only drop for a clean-only origin. The current row is never touched.
     /// Called on a toggle and when the credit list finishes loading.
     func reapplySessionGatesToUpcoming() {
+        // The list just landed: a row held blind resumes through the same guard (it re-checks the row).
+        if blindHeld, isRunning, index < queue.count {
+            blindHeld = false
+            startPlayCurrent(fresh: true)
+            return
+        }
         guard isRunning, index + 1 < queue.count else { return }
         let black = blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId)
         let tail = Array(queue[(index + 1)...])
@@ -5319,6 +5328,23 @@ final class SetlistPlayer {
     private func playCurrent(fresh: Bool = true, resumeAtMs: Int? = nil) async {
         if !Task.isCancelled { startQueued = false }
         guard isRunning, index < queue.count else { return }
+        // BLIND GUARD (Black artists only): while the switch is in force, nothing sounds unless the list
+        // is loaded AND this row is confirmed black. Fail closed: no audio, no skip verdict. A row held
+        // because the list is still loading resumes from `reapplySessionGatesToUpcoming` when it lands.
+        if blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil {
+            if let loaded = blackCreditsLoaded, !loaded() { blindHeld = true; return }
+            if !rowPlayable(index) {
+                if let next = (index + 1 ..< queue.count).first(where: { rowPlayable($0) }) {
+                    index = next
+                    startPlayCurrent(fresh: true)
+                } else {
+                    stop()
+                    persistSession()
+                }
+                return
+            }
+        }
+        blindHeld = false
         // F4: a NEW track (index moved) supersedes any Now Playing mix engagement — tear the DSP down
         // and reset controls BEFORE loading the new source (the load reclaims the card off the AVPlayer).
         // A repeat / hand-back (fresh: false) keeps the current engagement.
