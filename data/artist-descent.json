@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T14:36:38Z",
+  "updated_at": "2026-12-13T16:36:56Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -5842,13 +5842,44 @@
       "variants": [
         "Bella Kay"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: I don't recognise Bella Kay well enough to judge.; first pass: unknown (claude-haiku-5-5: I do not recognise this name.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:53Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bella_Kay",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bella Kay (American singer-songwriter, b. 2006, My Reckless Abandon 2026); Wikipedia page matched by album/genre",
+        "note": "Ancestry rests only on the artist's Wikipedia category text (category evidence).",
+        "checked_at": "2026-12-13T16:36:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:51Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: I don't recognise Bella Kay well enough to judge.; first pass: unknown (claude-haiku-5-5: I do not recognise this name.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bella Kay",
+          "variants": [
+            "Bella Kay"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I don't recognise Bella Kay well enough to judge.; first pass: unknown (claude-haiku-5-5: I do not recognise this name.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "ben e king": {
       "artist": "Ben E. King",
@@ -22311,13 +22342,44 @@
       "variants": [
         "Fifth Harmony"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Fifth Harmony is a US pop group whose members are mixed, with Latina and other members; Black membership is not confirmed as the majority.; first pass: unknown (claude-haiku-5-5: Fifth Harmony's membership is mixed and I cannot confirm that most members are Black.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:10Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Normani",
+          "quote": "21st-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Girl group (Fifth Harmony 2017, 7/27); lead member Normani matched via her Wikipedia page",
+        "note": "Lead vocalist Normani; category on her own page. Not confirmed lead-vocal role from group page.",
+        "checked_at": "2026-12-13T16:36:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:51Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Fifth Harmony is a US pop group whose members are mixed, with Latina and other members; Black membership is not confirmed as the majority.; first pass: unknown (claude-haiku-5-5: Fifth Harmony's membership is mixed and I cannot confirm that most members are Black.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Fifth Harmony",
+          "variants": [
+            "Fifth Harmony"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Fifth Harmony is a US pop group whose members are mixed, with Latina and other members; Black membership is not confirmed as the majority.; first pass: unknown (claude-haiku-5-5: Fifth Harmony's membership is mixed and I cannot confirm that most members are Black.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "fiji": {
       "artist": "Fiji",
@@ -30209,12 +30271,43 @@
         "Jet Life"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Jet Life is a Black American hip-hop group from Houston and Atlanta.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Trademark_da_Skydiver",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "New Orleans hip hop collective (Jet World Order 2011); lead member Trademark da Skydiver",
+        "note": "Group founded by Curren$y, Trademark da Skydiver, Young Roddy; decision via lead member Trademark category text.",
+        "checked_at": "2026-12-13T16:36:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:52Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Jet Life is a Black American hip-hop group from Houston and Atlanta.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jet Life",
+          "variants": [
+            "Jet Life"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Jet Life is a Black American hip-hop group from Houston and Atlanta.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "jhene aiko": {
       "artist": "Jhené Aiko",
@@ -35083,13 +35176,44 @@
       "variants": [
         "Knucks"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Knucks is a Ghanaian-born British rapper (Knucks, real name Ali Khan? uncertain) with an album titled A Fine African Man; African descent identified from the record title and rap style, but unconfirmed. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: I do not recognise this artist well enough to be sure. (in Levi's playlist(s) Savanna))",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:21Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Knucks_(musician)",
+          "quote": "and is of Nigerian Igbo descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ashley Afamefuna Nwachukwu, London rapper (A Fine African Man 2025)",
+        "note": "Nigerian Igbo descent per Wikipedia.",
+        "checked_at": "2026-12-13T16:36:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:52Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Knucks is a Ghanaian-born British rapper (Knucks, real name Ali Khan? uncertain) with an album titled A Fine African Man; African descent identified from the record title and rap style, but unconfirmed. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: I do not recognise this artist well enough to be sure. (in Levi's playlist(s) Savanna))",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Knucks",
+          "variants": [
+            "Knucks"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Knucks is a Ghanaian-born British rapper (Knucks, real name Ali Khan? uncertain) with an album titled A Fine African Man; African descent identified from the record title and rap style, but unconfirmed. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: I do not recognise this artist well enough to be sure. (in Levi's playlist(s) Savanna))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:21Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "knxwledge": {
       "artist": "Knxwledge",
@@ -38550,12 +38674,43 @@
         "Lizzo"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Bad Bitch Radio; claude-haiku-5-5: Lizzo is a Black American singer and rapper.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lizzo",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Melissa Viviane Jefferson, Detroit singer (MY FACE HURTS FROM SMILING 2025)",
+        "note": "Decision rests on category text on her own Wikipedia page.",
+        "checked_at": "2026-12-13T16:36:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:52Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Bad Bitch Radio; claude-haiku-5-5: Lizzo is a Black American singer and rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lizzo",
+          "variants": [
+            "Lizzo"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Bad Bitch Radio; claude-haiku-5-5: Lizzo is a Black American singer and rapper.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "ll cool j": {
       "artist": "LL Cool J",
@@ -49199,12 +49354,43 @@
         "Poncho Sanchez"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Poncho Sanchez is a Mexican-American Latin jazz percussionist and bandleader.; first pass: False (claude-haiku-5-5: Mexican-American Latin jazz percussionist, not Black.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:34Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Poncho_Sanchez",
+          "quote": "American musicians of Mexican descent"
+        },
+        "researched": "Poncho Sanchez, American Latin jazz percussionist (Conga Blue, Latin Soul), matches albums",
+        "note": "Wikipedia category 'American musicians of Mexican descent'; no African ancestry documented; not_black on category text",
+        "checked_at": "2026-12-13T16:36:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:50Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Poncho Sanchez is a Mexican-American Latin jazz percussionist and bandleader.; first pass: False (claude-haiku-5-5: Mexican-American Latin jazz percussionist, not Black.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Poncho Sanchez",
+          "variants": [
+            "Poncho Sanchez"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Poncho Sanchez is a Mexican-American Latin jazz percussionist and bandleader.; first pass: False (claude-haiku-5-5: Mexican-American Latin jazz percussionist, not Black.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "poolside": {
       "artist": "Poolside",
@@ -53107,13 +53293,44 @@
       "variants": [
         "Ryan Trey"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Ryan Trey is not an artist I can confidently identify. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: I am not sure of Ryan Trey's background. (in Levi's playlist(s) G-Riding))",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:38:00Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ryan_Trey",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ryan Trey, St. Louis rapper (August 2018), Wikipedia match",
+        "note": "Decision rests on Wikipedia category text only; no body ancestry quote verified.",
+        "checked_at": "2026-12-13T16:36:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:53Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Ryan Trey is not an artist I can confidently identify. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: I am not sure of Ryan Trey's background. (in Levi's playlist(s) G-Riding))",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ryan Trey",
+          "variants": [
+            "Ryan Trey"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Ryan Trey is not an artist I can confidently identify. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: I am not sure of Ryan Trey's background. (in Levi's playlist(s) G-Riding))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "s d speeth": {
       "artist": "S.D. Speeth",
@@ -53367,12 +53584,43 @@
         "Saleka"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Saleka Shyamalan is an Indian-American singer.; first pass: False (claude-haiku-5-5: Saleka Shyamalan is an American singer of Indian descent.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:38:00Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Saleka",
+          "quote": "American people of Indian Tamil descent"
+        },
+        "researched": "Saleka, R&B singer (Seance 2022), Wikipedia match",
+        "note": "Wikipedia categories give Sindhi, Indian Tamil and Malayali descent; no African descent source.",
+        "checked_at": "2026-12-13T16:36:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:53Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Saleka Shyamalan is an Indian-American singer.; first pass: False (claude-haiku-5-5: Saleka Shyamalan is an American singer of Indian descent.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Saleka",
+          "variants": [
+            "Saleka"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Saleka Shyamalan is an Indian-American singer.; first pass: False (claude-haiku-5-5: Saleka Shyamalan is an American singer of Indian descent.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "salle": {
       "artist": "Salle",
@@ -72867,13 +73115,44 @@
       "variants": [
         "Jimmy Smith"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jimmy_Smith_(musician)",
+          "quote": "African-American jazz musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Philadelphia-area jazz organist James Oscar Smith (Talkin' Verve 1996 context)",
+        "note": "Decision rests on category text on his own Wikipedia page.",
+        "checked_at": "2026-12-13T16:36:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jimmy Smith",
+          "variants": [
+            "Jimmy Smith"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "jimmy smith and wes montgomery": {
       "artist": "Jimmy Smith & Wes Montgomery",
@@ -78493,13 +78772,44 @@
       "variants": [
         "K. Michelle"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/K._Michelle",
+          "quote": "21st-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kimberly Michelle Pate, Memphis singer (Anybody Wanna Buy a Heart? 2014)",
+        "note": "Decision rests on category text on her own Wikipedia page.",
+        "checked_at": "2026-12-13T16:36:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "K. Michelle",
+          "variants": [
+            "K. Michelle"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "gregg allman": {
       "artist": "Gregg Allman",
@@ -85013,13 +85323,47 @@
       "variants": [
         "Sean Leon"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sean_Leon",
+          "quote": "21st-century Black Canadian musicians"
+        },
+        "self_id": {
+          "url": "https://www.vice.com/en/article/sean-leon-toronto-rapper-interview/",
+          "quote": "Black Punk Rap Rock Motherfucker"
+        },
+        "negative": null,
+        "researched": "Sean Leon, Toronto rapper (Sean Leon The Death Of 2018), Wikipedia match",
+        "note": "Category 'Black Canadian musicians' plus Vice interview headline describing him as self-professed 'Black Punk Rap Rock Motherfucker'.",
+        "checked_at": "2026-12-13T16:36:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Sean Leon",
+          "variants": [
+            "Sean Leon"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "salaam remi": {
       "artist": "Salaam Remi",
@@ -89515,13 +89859,44 @@
       "variants": [
         "Bridget Kelly"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bridget_Kelly",
+          "quote": "African-American women songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bridget Kelly (R&B singer, Reality Bites 2018); Wikipedia page",
+        "note": "Decision rests only on the Wikipedia category; body says Bahamian and Irish descent (nationality not used).",
+        "checked_at": "2026-12-13T16:36:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bridget Kelly",
+          "variants": [
+            "Bridget Kelly"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "girl talk and erick the architect": {
       "artist": "Girl Talk & Erick the Architect",
@@ -93634,13 +94009,44 @@
       "variants": [
         "Minnie Riperton"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Minnie_Riperton",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Minnie Julia Riperton, Chicago singer (Adventures in Paradise 1975)",
+        "note": "Decision rests on category text on her own Wikipedia page.",
+        "checked_at": "2026-12-13T16:36:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Minnie Riperton",
+          "variants": [
+            "Minnie Riperton"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "ronnie laws": {
       "artist": "Ronnie Laws",
@@ -97099,13 +97505,44 @@
       "variants": [
         "Tim McGraw"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Tim_McGraw",
+          "quote": "In acknowledgment of his grandfather's Italian heritage"
+        },
+        "researched": "Tim McGraw, country singer (Greatest Hits 1999), Wikipedia match",
+        "note": "No African descent source; Wikipedia documents Italian heritage via grandfather.",
+        "checked_at": "2026-12-13T16:36:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:55Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tim McGraw",
+          "variants": [
+            "Tim McGraw"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "faith hill and tim mcgraw": {
       "artist": "Faith Hill & Tim McGraw",
@@ -108496,13 +108933,44 @@
       "variants": [
         "Zendaya"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Zendaya",
+          "quote": "Her father, Kazembe Ajamu Coleman, is a Black American with Nigerian ancestry."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Zendaya, actress and singer (Zendaya 2013), Wikipedia match",
+        "note": "Father documented as Black American with Nigerian ancestry; mother's German and Scottish ancestry noted but not treated as negative.",
+        "checked_at": "2026-12-13T16:36:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:55Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Zendaya",
+          "variants": [
+            "Zendaya"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "walk the moon": {
       "artist": "WALK THE MOON",
@@ -112392,13 +112860,44 @@
       "variants": [
         "Vikter Duplaix"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Vikter_Duplaix",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Vikter Duplaix, American singer-songwriter (Bold & Beautiful 2006), Wikipedia match",
+        "note": "Decision rests on Wikipedia category text only; no verified body ancestry quote.",
+        "checked_at": "2026-12-13T16:36:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:55Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Vikter Duplaix",
+          "variants": [
+            "Vikter Duplaix"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "waldo": {
       "artist": "Waldo",
@@ -119574,13 +120073,44 @@
       "variants": [
         "G.E.M."
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/G.E.M.",
+          "quote": "being the only Asian musician on the list"
+        },
+        "researched": "Hong Kong Mandopop singer G.E.M. (City Zoo 2019)",
+        "note": "Wikipedia describes her as an Asian musician (Forbes 30 Under 30 note).",
+        "checked_at": "2026-12-13T16:36:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "G.E.M.",
+          "variants": [
+            "G.E.M."
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "cui jian": {
       "artist": "Cui Jian",
@@ -129165,13 +129695,44 @@
       "variants": [
         "The Supremes"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Diana_Ross",
+          "quote": "African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Supremes, Motown trio (Ross, Wilson, Ballard); lead Diana Ross, Wikipedia match",
+        "note": "Group rule: lead member Diana Ross; decision rests on her Wikipedia category text only.",
+        "checked_at": "2026-12-13T16:36:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:55Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Supremes",
+          "variants": [
+            "The Supremes"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "diana ross and the supremes": {
       "artist": "Diana Ross & The Supremes",
@@ -140049,13 +140610,44 @@
       "variants": [
         "Regina Belle"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Regina_Belle",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Regina Belle, R&B singer (Stay With Me 1989), Wikipedia match",
+        "note": "Decision rests on Wikipedia category text only; no verified body ancestry or self-identification quote.",
+        "checked_at": "2026-12-13T16:36:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Regina Belle",
+          "variants": [
+            "Regina Belle"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "haywoode": {
       "artist": "Haywoode",
@@ -145649,13 +146241,44 @@
       "variants": [
         "Shenseea"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Shenseea",
+          "quote": "to a black Jamaican mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Shenseea, Jamaican dancehall artist (ALPHA 2022), Wikipedia match",
+        "note": "Wikipedia: born to a black Jamaican mother and a South Korean father; mother's documented African descent used, father's Korean descent noted but not negative for the heritage claim.",
+        "checked_at": "2026-12-13T16:36:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:55Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Shenseea",
+          "variants": [
+            "Shenseea"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "shenseea and tyga": {
       "artist": "Shenseea & Tyga",
@@ -149442,13 +150065,44 @@
       "variants": [
         "Ghostface Killah"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ghostface_Killah",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dennis Coles, Wu-Tang rapper, Staten Island (Shaolin's Finest 1996, Links to Poetry 2009)",
+        "note": "Decision rests on category text on his own Wikipedia page.",
+        "checked_at": "2026-12-13T16:36:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ghostface Killah",
+          "variants": [
+            "Ghostface Killah"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "bootsy collins": {
       "artist": "Bootsy Collins",
@@ -154031,13 +154685,44 @@
       "variants": [
         "JT"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/JT_(rapper)",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jatavia Shakara Johnson, Miami rapper (City Cinderella 2024)",
+        "note": "Decision rests on category text on her own Wikipedia page.",
+        "checked_at": "2026-12-13T16:36:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "JT",
+          "variants": [
+            "JT"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "jt and stunna girl": {
       "artist": "JT & Stunna Girl",
@@ -158523,13 +159208,44 @@
       "variants": [
         "Samara Joy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Samara_Joy",
+          "quote": "African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Samara Joy, jazz singer (Portrait 2024), Wikipedia match",
+        "note": "Decision rests on Wikipedia category text only; no verified body ancestry or self-identification quote.",
+        "checked_at": "2026-12-13T16:36:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Samara Joy",
+          "variants": [
+            "Samara Joy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "samara joy and antonio mclendon": {
       "artist": "Samara Joy & Antonio McLendon",
@@ -185493,13 +186209,44 @@
       "variants": [
         "Brittney Spencer"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Brittney_Spencer",
+          "quote": "who is of African-American heritage"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Brittney Spencer (country singer, My Stupid Life 2024); Wikipedia page",
+        "note": "Wikipedia body states African-American heritage; no own-words identity quote verified.",
+        "checked_at": "2026-12-13T16:36:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T16:36:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Brittney Spencer",
+          "variants": [
+            "Brittney Spencer"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T16:36:56Z"
+        }
+      ]
     },
     "edmar colon edwin outwater lara downes sfcm orchestra jeriel sanjurjo john santos and great wall chinese orchestra": {
       "artist": "Edmar Colón, Edwin Outwater, Lara Downes, SFCM Orchestra, Jeriel Sanjurjo, John Santos & Great Wall Chinese Orchestra",
