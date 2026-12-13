@@ -79,6 +79,19 @@ final class BlackArtistCredits {
         return true
     }
 
+    /// Bounded wait for the list (cache first, then network). True iff loaded before `timeout` seconds.
+    /// Async and non-blocking. The fetch isn't cancelled at the deadline, so a late answer still lands
+    /// (and fires `onLoaded`).
+    func awaitLoaded(timeout: TimeInterval) async -> Bool {
+        if loaded { return true }
+        _ = Task { await self.load() }
+        let deadline = Date().addingTimeInterval(timeout)
+        while !loaded, Date() < deadline {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
+        return loaded
+    }
+
     /// A play that's refused because the list isn't loaded asks for a (re)load. It's a no-op while
     /// loaded or already in flight. Never blocks the caller.
     func requestReloadIfNotLoaded() {

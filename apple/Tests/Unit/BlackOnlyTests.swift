@@ -349,6 +349,92 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertTrue(seq.blackOnlySession)   // the restore did not clear the device-local switch
     }
 
+    // MARK: Notices, bounded wait, album/intent gating, rewind
+
+    func testSingleGateRefusedPostsNoticeAndNotLoadedWaitsThenProceedsOnlyIfItLands() async {
+        let seq = makeSequencer()
+        seq.setBlackOnlySession(true)
+        var proceeded = false
+        // Loaded list, not black ⇒ refused with the notice.
+        XCTAssertFalse(seq.singleSongMayPlay("sng_w2") { proceeded = true })
+        XCTAssertEqual(seq.playbackNotice, SetlistPlayer.blackOnlyRefusedNotice)
+
+        // List not loaded ⇒ the not-loaded notice, then the bounded wait. A list that lands in time
+        // proceeds with a black song.
+        seq.blackCreditsLoaded = { false }
+        seq.awaitBlackCredits = { _ in true }
+        XCTAssertFalse(seq.singleSongMayPlay("sng_b1") { proceeded = true })
+        XCTAssertEqual(seq.playbackNotice, SetlistPlayer.blackOnlyNotListedNotice)
+        try? await Task.sleep(nanoseconds: 150_000_000)
+        XCTAssertTrue(proceeded)
+
+        // A list that never lands in the bound ⇒ nothing plays, the notice stays.
+        proceeded = false
+        seq.awaitBlackCredits = { _ in false }
+        XCTAssertFalse(seq.singleSongMayPlay("sng_b1") { proceeded = true })
+        try? await Task.sleep(nanoseconds: 150_000_000)
+        XCTAssertFalse(proceeded)
+        XCTAssertEqual(seq.playbackNotice, SetlistPlayer.blackOnlyNotListedNotice)
+    }
+
+    func testBlackCreditsAwaitLoadedIsBoundedAndCacheFirst() async {
+        let credits = BlackArtistCredits()
+        // Nothing cached and no network: the bounded wait gives up (false), without blocking.
+        let started = Date()
+        let landed = await credits.awaitLoaded(timeout: 0.2)
+        XCTAssertFalse(landed)
+        XCTAssertLessThan(Date().timeIntervalSince(started), 2)
+        // Already loaded ⇒ immediate true.
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))
+        let again = await credits.awaitLoaded(timeout: 3)
+        XCTAssertTrue(again)
+    }
+
+    func testAlbumPlayIsFilteredByTheSessionGate() async {
+        // An album's tracks reach the player through the store's playNow and the sequencer's play gate.
+        let app = await appModel()
+        let s = store(); s.app = app
+        let credits = BlackArtistCredits()
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))
+        s.blackCredits = credits
+        let seq = makeSequencer()
+        seq.setBlackOnlySession(true)
+        let set = s.playNow(songIds: ["sng_b1", "sng_w2", "sng_b2", "sng_w1"], name: "Album", source: .album)
+        let items = (set?.tracks ?? []).map { SetlistPlayer.Item(id: $0.songId, title: $0.name, artist: $0.artist) }
+        seq.play(items, sourceSetlistId: nil)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2"])
+    }
+
+    func testIntentSongPlayIsGated() async {
+        // The Siri / CarPlay single-song path: playNow(songIds: [id]) then the sequencer's play.
+        let app = await appModel()
+        let s = store(); s.app = app
+        let credits = BlackArtistCredits()
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))
+        s.blackCredits = credits
+        let seq = makeSequencer()
+        seq.setBlackOnlySession(true)
+        let set = s.playNow(songIds: ["sng_w2"], name: "Loud", source: .browser)
+        seq.play((set?.tracks ?? []).map { SetlistPlayer.Item(id: $0.songId, title: $0.name, artist: $0.artist) })
+        XCTAssertTrue(seq.queue.isEmpty)
+        XCTAssertEqual(seq.playbackNotice, SetlistPlayer.blackOnlyRefusedNotice)
+    }
+
+    func testRewindNeverLandsOnARefusedRow() {
+        // Played rows: [b1, w2(played), b2(current)]. The switch goes ON mid-run.
+        let seq = makeSequencer()
+        seq.play([item("sng_b1"), item("sng_w2"), item("sng_b2")])
+        seq.skipNext(); seq.skipNext()
+        XCTAssertEqual(seq.index, 2)
+        seq.setBlackOnlySession(true)
+        // Jump back onto the played, non-black w2: refused, the cursor stays.
+        seq.jumpToPlayed(uid: seq.queue[1].uid)
+        XCTAssertEqual(seq.index, 2)
+        // ⏮ from b2 would land on w2 (refused): it walks back to b1.
+        seq.skipPrevious()
+        XCTAssertEqual(seq.index, 0)
+    }
+
     // MARK: Gate on direct plays, the OFF re-decide, not-loaded, restore
 
     func testSingleSongPlayRefusedWhenSessionOnUnlessBlack() {

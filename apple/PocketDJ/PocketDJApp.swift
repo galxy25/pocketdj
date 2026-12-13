@@ -1042,6 +1042,11 @@ struct PocketDJApp: App {
         }
         // Clean-only with no clean cut: stays out of a clean-only run on OFF and on restore.
         setlistPlayer.cleanOnlyDrop = { [weak app] id in CleanOnly.isSkipped(app?.songsById[id]) }
+        // Credits seams for the notice + bounded (3 s) wait on a play made before the list loads.
+        setlistPlayer.blackCreditsLoaded = { [weak blackCredits] in blackCredits?.loaded ?? false }
+        setlistPlayer.awaitBlackCredits = { [weak blackCredits] timeout in
+            await blackCredits?.awaitLoaded(timeout: timeout) ?? false
+        }
         setlistPlayer.editionDecider = { [weak app, weak settings] songId, cleanOnly in
             EditionPolicy.decide(song: app?.songsById[songId],
                                  collectionCleanOnly: cleanOnly,

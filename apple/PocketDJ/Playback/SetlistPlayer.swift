@@ -747,8 +747,26 @@ final class SetlistPlayer {
     func play(_ items: [Item], sourceSetlistId: String? = nil, preStamped: Bool = false,
               startIndex: Int = 0, startPaused: Bool = false, startAtMs: Int? = nil,
               shuffleMode requestedShuffle: ShuffleMode = .off) {
+        // "Black artists only" with the list not loaded: notice, bounded async wait, then decide. Never
+        // blocks; plays only if the list lands in time, and then the normal gate runs.
+        if !items.isEmpty, blackOnlyActive(sourceSetlistId: sourceSetlistId),
+           let loaded = blackCreditsLoaded, !loaded() {
+            postBlackOnlyNotice(Self.blackOnlyNotListedNotice)
+            Task { [weak self] in
+                let landed = await self?.awaitBlackCredits?(3) ?? false
+                guard let self, landed else { self?.postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return }
+                self.play(items, sourceSetlistId: sourceSetlistId, preStamped: preStamped,
+                          startIndex: startIndex, startPaused: startPaused, startAtMs: startAtMs,
+                          shuffleMode: requestedShuffle)
+            }
+            return
+        }
         // "Black artists only" (session or origin): non-black rows never enter a run.
+        let inCount = items.count
         let items = applyBlackOnly(items, sourceSetlistId: sourceSetlistId)
+        if inCount > 0, items.isEmpty, blackOnlyActive(sourceSetlistId: sourceSetlistId) {
+            postBlackOnlyNotice(Self.blackOnlyRefusedNotice)
+        }
         guard !items.isEmpty else { return }
         let startIndex = max(0, min(startIndex, items.count - 1))
         // A Backseat CONTROLLER plays nothing: the set goes to the session instead.
@@ -913,6 +931,63 @@ final class SetlistPlayer {
         guard let drop = cleanOnlyDrop, cleanOnlyOrigin?(sourceSetlistId) == true else { return false }
         return drop(songId)
     }
+
+    static let blackOnlyNotListedNotice = "Black-artist list not loaded"
+    static let blackOnlyRefusedNotice = "Skipped: not a researched Black artist (Black artists only)"
+    /// Is the credit list loaded now? nil ⇒ no store wired (treated as loaded).
+    @ObservationIgnored var blackCreditsLoaded: (() -> Bool)?
+    /// Bounded async wait for the list (cache first, then network). true iff it landed in time.
+    @ObservationIgnored var awaitBlackCredits: ((TimeInterval) async -> Bool)?
+    @ObservationIgnored private var blackNoticeTask: Task<Void, Never>?
+
+    /// Show a short notice on the deck through the app's transient `playbackNotice`. It clears after
+    /// ~4 s unless a newer notice replaces it.
+    func postBlackOnlyNotice(_ text: String) {
+        playbackNotice = text
+        blackNoticeTask?.cancel()
+        blackNoticeTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            guard !Task.isCancelled, let self, self.playbackNotice == text else { return }
+            self.playbackNotice = nil
+        }
+    }
+
+    /// May a single-song direct play (Browse ▶ / ⌘P) go ahead now? true ⇒ the caller plays. Refused ⇒
+    /// the notice is posted and false is returned. List not loaded ⇒ the notice shows, a bounded
+    /// (3 s) async wait runs, and `proceed` fires only if the list lands with the song black.
+    /// Never blocks the caller. Fails closed on timeout.
+    func singleSongMayPlay(_ songId: String, proceed: @escaping @MainActor () -> Void) -> Bool {
+        guard blackOnlySession else { return true }
+        if let loaded = blackCreditsLoaded, !loaded() {
+            postBlackOnlyNotice(Self.blackOnlyNotListedNotice)
+            Task { [weak self] in
+                let landed = await self?.awaitBlackCredits?(3) ?? false
+                guard let self else { return }
+                guard landed else { self.postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return }
+                guard self.blackOnlySession else { return }
+                if self.refusesSingleSongPlay(songId: songId) {
+                    self.postBlackOnlyNotice(Self.blackOnlyRefusedNotice)
+                } else {
+                    proceed()
+                }
+            }
+            return false
+        }
+        if refusesSingleSongPlay(songId: songId) {
+            postBlackOnlyNotice(Self.blackOnlyRefusedNotice)
+            return false
+        }
+        return true
+    }
+
+    /// May the row at `i` be played right now? The black-only keep test and the clean-only drop are
+    /// applied at navigation too, so a played or upcoming row can't be reached through a gate bypass.
+    func rowPlayable(_ i: Int) -> Bool {
+        guard i >= 0, i < queue.count else { return false }
+        let id = queue[i].id
+        if let keep = blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId), !keep(id) { return false }
+        return !cleanOnlyRefuses(id, sourceSetlistId: sourceSetlistId)
+    }
     /// The Now Playing SESSION switch (the ⋯ menu). Sticky across runs; persisted as an optional
     /// field on the playback-session snapshot (nil/absent = off). Set via `setBlackOnlySession`.
     private(set) var blackOnlySession: Bool = SetlistPlayer.blackOnlyDefaults.bool(forKey: SetlistPlayer.blackOnlyDefaultsKey)
@@ -945,6 +1020,17 @@ final class SetlistPlayer {
         guard blackOnlySession != on else { return }
         blackOnlySession = on
         Self.blackOnlyDefaults.set(on, forKey: Self.blackOnlyDefaultsKey)   // immediate, even when idle
+        // A HELD (not yet sounding) current row that the switch now rules out never resumes: move to the
+        // next playable row. A row already sounding is left to finish (the upcoming tail is re-decided).
+        if on, isRunning, isHeldForResume, !rowPlayable(index) {
+            if let next = (index + 1 ..< queue.count).first(where: { rowPlayable($0) }) {
+                index = next
+            } else {
+                stop()
+                persistSession()
+                return
+            }
+        }
         reapplySessionGatesToUpcoming()   // ON trims non-black; OFF re-decides (clean-only drops stay)
         persistSession()
     }
@@ -1231,12 +1317,23 @@ final class SetlistPlayer {
         exitHoldIfNeeded()
         waitingForLive = false
         let leftUid = index < queue.count ? queue[index].uid : nil
+        let originalIndex = index
         if index == 0 {
             // Repeat-ALL wraps ⏮ from the top back to the last track; otherwise stay at 0
             // (⏮ on the first track restarts it — today's `max(0, index-1)` behaviour).
             if effectiveRepeatMode == .all, queue.count > 1 { index = queue.count - 1 }
         } else {
             index -= 1
+        }
+        // Black-only / clean-only: never land on a refused row. Walk back to the nearest playable one;
+        // none ⇒ stay put and say why.
+        if !rowPlayable(index) {
+            guard let back = (0..<max(0, index)).reversed().first(where: { rowPlayable($0) }) else {
+                index = originalIndex
+                postBlackOnlyNotice(Self.blackOnlyRefusedNotice)
+                return
+            }
+            index = back
         }
         // Smart Shuffle: the song the listener just went back from is their next-up pick — hold it
         // there, or the per-track re-plan files it away (it was just played, so it scores last).
@@ -1632,6 +1729,7 @@ final class SetlistPlayer {
     func jumpToUpcoming(uid: UUID) {
         guard isRunning, index + 1 < queue.count,
               let pos = queue[(index + 1)...].firstIndex(where: { $0.uid == uid }) else { return }
+        guard rowPlayable(pos) else { postBlackOnlyNotice(Self.blackOnlyRefusedNotice); return }
         if redirectedToRemote(.jump(uid)) { return }
         DiagLog.shared.telemetry("action", "jump to upcoming \(queue[pos].title)")
         // Jumping onto ANOTHER OCCURRENCE of the same song is a restart, not a skip of it.
@@ -1692,6 +1790,7 @@ final class SetlistPlayer {
     func jumpToPlayed(uid: UUID) {
         guard isRunning, index > 0,
               let pos = queue[..<min(index, queue.count)].firstIndex(where: { $0.uid == uid }) else { return }
+        guard rowPlayable(pos) else { postBlackOnlyNotice(Self.blackOnlyRefusedNotice); return }
         if redirectedToRemote(.jump(uid)) { return }
         // Rewinding onto an EARLIER OCCURRENCE of the same song is a restart, not a skip of it.
         if !isRestartOfCurrent(queue[pos].id) { noteAdvanceAway() }
