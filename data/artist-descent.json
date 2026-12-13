@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T22:39:50Z",
+  "updated_at": "2026-12-13T22:39:54Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -78736,13 +78736,44 @@
       "variants": [
         "Cocoa Tea"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Cocoa_Tea",
+          "quote": "was a Jamaican reggae singer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Cocoa Tea (Colvin George Scott, 1959-2025), Jamaican reggae singer; Wikipedia page matched.",
+        "note": "Jamaican national (predominantly Black country), no contrary source; recheck-4 agent misapplied stricter rule; CAO applied per stated rule",
+        "checked_at": "2026-12-13T22:39:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cocoa Tea",
+          "variants": [
+            "Cocoa Tea"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:54Z"
+        }
+      ]
     },
     "tenor saw": {
       "artist": "Tenor Saw",
@@ -82877,13 +82908,44 @@
       "variants": [
         "Don Carlos"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Don_Carlos_(musician)",
+          "quote": "Jamaican musician (born 1952)"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Don Carlos (Euvin McCallus Spencer, b. 1952), Jamaican reggae singer; Wikipedia musician page matched.",
+        "note": "Jamaican national (predominantly Black country), no contrary source; recheck-4 agent misapplied stricter rule; CAO applied per stated rule",
+        "checked_at": "2026-12-13T22:39:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Don Carlos",
+          "variants": [
+            "Don Carlos"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:54Z"
+        }
+      ]
     },
     "purpleman": {
       "artist": "Purpleman",
@@ -91148,13 +91210,44 @@
       "variants": [
         "Johnny Clarke"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Johnny_Clarke",
+          "quote": "is a Jamaican reggae musician"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Johnny Clarke, Jamaican reggae musician (Bunny Lee productions); albums match.",
+        "note": "Jamaican national (predominantly Black country), no contrary source; recheck-4 agent misapplied stricter rule; CAO applied per stated rule",
+        "checked_at": "2026-12-13T22:39:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Johnny Clarke",
+          "variants": [
+            "Johnny Clarke"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:54Z"
+        }
+      ]
     },
     "wayne wade": {
       "artist": "Wayne Wade",
@@ -93530,13 +93623,44 @@
       "variants": [
         "Delroy Wilson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Delroy_Wilson",
+          "quote": "Wilson is often regarded as Jamaica's first child star"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Delroy Wilson, Jamaican ska/reggae singer (1948-1995); Wikipedia page matched.",
+        "note": "Jamaican national (predominantly Black country), no contrary source; recheck-4 agent misapplied stricter rule; CAO applied per stated rule",
+        "checked_at": "2026-12-13T22:39:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Delroy Wilson",
+          "variants": [
+            "Delroy Wilson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:54Z"
+        }
+      ]
     },
     "the ethiopians": {
       "artist": "The Ethiopians",
@@ -96058,13 +96182,45 @@
         "Bounty Killer",
         "Bounty Killer Feat. Rik Rok"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bounty_Killer",
+          "quote": "is a Jamaican reggae and dancehall deejay"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bounty Killer (Rodney Basil Price), Jamaican dancehall deejay b. 1972; Wikipedia page matched by reggae catalogue.",
+        "note": "Jamaican national (predominantly Black country), no contrary source; recheck-4 agent misapplied stricter rule; CAO applied per stated rule",
+        "checked_at": "2026-12-13T22:39:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T22:39:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bounty Killer",
+          "variants": [
+            "Bounty Killer",
+            "Bounty Killer Feat. Rik Rok"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T22:39:54Z"
+        }
+      ]
     },
     "admiral tibet": {
       "artist": "Admiral Tibet",
