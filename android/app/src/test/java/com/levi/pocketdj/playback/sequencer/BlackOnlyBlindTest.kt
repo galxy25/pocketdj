@@ -1,0 +1,83 @@
+package com.levi.pocketdj.playback.sequencer
+
+import com.levi.pocketdj.data.catalog.IndexSong
+import com.levi.pocketdj.data.edition.BlackArtistCredits
+import com.levi.pocketdj.data.edition.PolicyEditionDecider
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Black-only while BLIND (the catalog or the credit list not loaded): no verdict is stamped, nothing unverified
+ * starts, and the run is held until readiness. Turning the switch OFF always releases it.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class BlackOnlyBlindTest {
+    private val songs = mapOf(
+        "a" to IndexSong(id = "a", artist = "Jill Scott", name = "a"),
+        "c" to IndexSong(id = "c", artist = "Nobody", name = "c"),
+        "d" to IndexSong(id = "d", artist = "Nobody", name = "d"),
+    )
+
+    /** Catalog ready; the credit list loads when [loaded] flips (the sequencer's listLoaded seam follows it). */
+    private fun harness(testScope: kotlinx.coroutines.test.TestScope, bg: kotlinx.coroutines.CoroutineScope, loaded: () -> Boolean) =
+        SequencerHarness(testScope, bg, setOf("a", "c", "d")).also {
+            it.seq.editionDecider = PolicyEditionDecider({ null }, { id -> songs[id] }, { false },
+                blackCredits = { if (loaded()) BlackArtistCredits(setOf("Jill Scott"), loaded = true) else BlackArtistCredits.NOT_LOADED })
+            it.seq.blackOnlyListLoaded = loaded
+        }
+
+    @Test
+    fun blindOn_thenOff_rowsPlay() = runTest {
+        var loaded = false
+        val h = harness(this, backgroundScope) { loaded }
+        h.seq.setBlackOnlySession(true)
+        h.seq.play(rows("c", "a")); h.settle()
+        assertTrue("blind: the run is held, nothing sounds", h.seq.state.value.isHeldForResume)
+        assertEquals(emptyList<String>(), h.port.loadedIds)
+        assertFalse("blind: no verdict stamped", h.seq.state.value.queue.any { it.blackOnlySkip })
+        h.seq.setBlackOnlySession(false); h.settle()
+        h.seq.resumeFromHold(); h.settle()
+        assertEquals("OFF releases the held run: the first row plays", listOf("c"), h.port.loadedIds)
+        assertFalse(h.seq.state.value.isHeldForResume)
+    }
+
+    @Test
+    fun toggleOff_releasesAHeldBlindResume() = runTest {
+        var loaded = false
+        val h = harness(this, backgroundScope) { loaded }
+        h.seq.setBlackOnlySession(true)
+        h.seq.play(rows("a", "c"), startPaused = true); h.settle()
+        h.seq.resumeFromHold(); h.settle()
+        assertEquals(emptyList<String>(), h.port.loadedIds)
+        assertTrue(h.seq.state.value.isHeldForResume)
+        h.seq.setBlackOnlySession(false); h.settle()
+        h.seq.resumeFromHold(); h.settle()
+        assertEquals(listOf("a"), h.port.loadedIds)
+    }
+
+    @Test
+    fun skipNextAndStartCurrent_fromAHeldBlindRun_stayHeld_andStartNothing() = runTest {
+        var loaded = false
+        val h = harness(this, backgroundScope) { loaded }
+        h.seq.setBlackOnlySession(true)
+        h.seq.play(rows("c", "a", "d")); h.settle()
+        assertTrue(h.seq.state.value.isHeldForResume)
+        h.seq.skipNext(); h.settle()
+        assertEquals("the cursor moved, the blind row did not start", 1, h.seq.state.value.index)
+        assertEquals(emptyList<String>(), h.port.loadedIds)
+        assertTrue(h.seq.state.value.isHeldForResume)
+        assertEquals(BLACK_ONLY_NOT_LOADED_NOTICE, h.seq.state.value.playbackNotice)
+        assertTrue(h.seq.startCurrent()); h.settle()
+        assertEquals(emptyList<String>(), h.port.loadedIds)
+        assertTrue(h.seq.state.value.isHeldForResume)
+        // credits load: the reapply stamps the verdict; the held black row plays on the next resume
+        loaded = true
+        h.seq.reapplyBlackOnlyUpcoming(); h.settle()
+        h.seq.resumeFromHold(); h.settle()
+        assertEquals(listOf("a"), h.port.loadedIds)
+    }
+}

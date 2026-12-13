@@ -88,4 +88,23 @@ class BlackOnlyRegateTest {
         assertTrue(h.seq.state.value.isHeldForResume)
         assertEquals(BLACK_ONLY_NOT_LOADED_NOTICE, h.seq.state.value.playbackNotice)
     }
+
+    @Test
+    fun repeatCountPass_ofANonBlackRow_isNotReplayedOnceTheSwitchIsOn_andABlackPassStillReplays() = runTest {
+        val h = harness(this, backgroundScope)
+        h.seq.play(listOf(QueueItem("c", repeatCount = 2), QueueItem("a"))); h.settle()
+        h.seq.setBlackOnlySession(true); h.settle()
+        assertEquals(listOf("c"), h.port.loadedIds)
+        h.seq.handleEnded("c"); h.settle()
+        assertEquals("the failing row's repeat pass never replays", emptyList<String>(), h.port.replays)
+        assertEquals(1, h.index)
+        assertEquals(listOf("c", "a"), h.port.loadedIds)
+
+        val b = harness(this, backgroundScope)
+        b.seq.setBlackOnlySession(true)
+        b.seq.play(listOf(QueueItem("a", repeatCount = 2), QueueItem("c"))); b.settle()
+        b.seq.handleEnded("a"); b.settle()
+        assertEquals("an allowed row still replays its pass in place", listOf("a"), b.port.replays)
+        assertEquals(0, b.index)
+    }
 }

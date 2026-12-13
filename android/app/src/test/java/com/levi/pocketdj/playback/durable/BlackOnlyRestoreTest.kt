@@ -86,4 +86,33 @@ class BlackOnlyRestoreTest {
         assertFalse("a stale persisted skip does not survive an OFF switch",
             d.seq.state.value.queue.any { it.blackOnlySkip })
     }
+
+    @Test
+    fun catalogReady_creditsNotLoaded_restore_isHeld_notTornDown_andBlackRowsPlayOnceCreditsLoad() = runTest {
+        var creditsLoaded = false
+        val d = DurableHarness(this, tmp.root, "a", "c")
+        d.seq.editionDecider = PolicyEditionDecider(
+            preferExplicit = { null },
+            song = { id -> songs[id] },          // the catalog IS ready
+            isStored = { false },
+            ready = { true },
+            blackCredits = { if (creditsLoaded) credits else BlackArtistCredits.NOT_LOADED },
+        )
+        d.seq.blackOnlyListLoaded = { creditsLoaded }
+        d.seq.setBlackOnlySession(true)
+        SessionRestorer(d.store, d.seq).restore(snapshot())
+        d.h.settle()
+        assertTrue(d.seq.state.value.isRunning)
+        assertTrue(d.seq.state.value.isHeldForResume)
+        d.seq.resumeFromHold(); d.h.settle()
+        assertTrue("▶ while the credits are unknown keeps the session", d.seq.state.value.isRunning)
+        assertTrue(d.seq.state.value.isHeldForResume)
+        assertEquals(BLACK_ONLY_NOT_LOADED_NOTICE, d.seq.state.value.playbackNotice)
+        assertEquals(emptyList<String>(), d.h.port.loadedIds)
+        // the credit list loads: the collector's reapply stamps the rows; the black row plays
+        creditsLoaded = true
+        d.seq.reapplyBlackOnlyUpcoming(); d.h.settle()
+        d.seq.resumeFromHold(); d.h.settle()
+        assertEquals(listOf("a"), d.h.port.loadedIds)
+    }
 }

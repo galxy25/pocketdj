@@ -61,9 +61,11 @@ class BlackOnlyToggleTest {
     fun creditListLoadingLate_restampsTheUpcomingRows() = runTest {
         var loaded = false
         val h = harness(this, backgroundScope, loadedNow = { if (loaded) credits else BlackArtistCredits.NOT_LOADED })
+        h.seq.blackOnlyListLoaded = { loaded }
         h.seq.play(rows("a", "c", "d")); h.settle()
         h.seq.setBlackOnlySession(true); h.settle()
-        assertEquals(listOf(true, true), h.seq.state.value.queue.drop(1).map { it.blackOnlySkip })
+        // blind (credit list not loaded): no verdict is stamped, the hold gate protects the run instead
+        assertEquals(listOf(false, false), h.seq.state.value.queue.drop(1).map { it.blackOnlySkip })
         loaded = true
         h.seq.reapplyBlackOnlyUpcoming(); h.settle()
         assertEquals(listOf(false, true), h.seq.state.value.queue.drop(1).map { it.blackOnlySkip })
@@ -127,9 +129,10 @@ class BlackOnlyToggleTest {
     fun coldRestore_heldCurrentRow_isRedecidedWhenCreditsLoad() = runTest {
         var loaded = false
         val h = harness(this, backgroundScope, loadedNow = { if (loaded) credits else BlackArtistCredits.NOT_LOADED })
+        h.seq.blackOnlyListLoaded = { loaded }
         h.seq.setBlackOnlySession(true)
         h.seq.play(rows("a", "c"), startPaused = true); h.settle()
-        assertTrue("stamped skipped before the credits loaded", h.seq.state.value.queue[0].blackOnlySkip)
+        assertFalse("blind: no verdict stamped before the credits loaded", h.seq.state.value.queue[0].blackOnlySkip)
         assertTrue(h.seq.state.value.isHeldForResume)
         loaded = true
         h.seq.reapplyBlackOnlyUpcoming(); h.settle()

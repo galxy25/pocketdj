@@ -99,6 +99,15 @@ class SetlistSequencer(
     /** A run is black-only when its origin collection OR the session switch says so. */
     fun blackOnlyRun(setlistId: String?): Boolean = blackOnlySession || blackOnlyProvider(setlistId)
 
+    /**
+     * Blind = the data a black verdict needs is not loaded: the catalog / edition decider OR the credit list. Blind
+     * never stamps a black verdict (a song nobody can see reads as unknown); a black-only run holds instead.
+     */
+    val blackOnlyBlind: Boolean get() = !editionDecider.isReady() || !blackOnlyListLoaded()
+
+    /** The black verdict applies to a run now: black-only AND not blind. */
+    private fun blackOnlyVerdict(setlistId: String?): Boolean = blackOnlyRun(setlistId) && !blackOnlyBlind
+
     @Volatile var editionDecider: EditionDecider = EditionDecider.Unchanged
 
     /**
@@ -419,13 +428,15 @@ class SetlistSequencer(
     fun setPendingRedecide(uids: Set<String>) { pendingRedecideUids = uids }
 
     private fun redecidePending() {
-        val uids = pendingRedecideUids
-        if (uids.isEmpty()) return
-        pendingRedecideUids = emptySet()
+        if (pendingRedecideUids.isEmpty()) return
         val decider = editionDecider
+        // Keep the set until the data is there: a re-decide while blind would be wrong, not just late.
         if (!decider.isActive() || !decider.isReady()) return
+        if (blackOnlyRun(sourceSetlistId) && blackOnlyBlind) return
+        val uids = pendingRedecideUids
+        pendingRedecideUids = emptySet()
         val cleanOnly = cleanOnlyProvider(sourceSetlistId)
-        val blackOnly = blackOnlyRun(sourceSetlistId)
+        val blackOnly = blackOnlyVerdict(sourceSetlistId)
         for (i in queue.indices) {
             val q = queue[i]
             if (q.uid in uids && !q.editionLocked) queue[i] = redecideRow(decider, q, cleanOnly, blackOnly)
@@ -657,8 +668,8 @@ class SetlistSequencer(
     private fun stamp(items: List<QueueItem>, setlistId: String?): List<QueueItem> {
         val decider = editionDecider
         val cleanOnly = cleanOnlyProvider(setlistId)
-        val blackOnly = blackOnlyRun(setlistId)
-        // A black-only run is never handed back unstamped, even with no edition decider (fail-closed).
+        // Blind: rows stay unstamped for black; the hold gate keeps them silent and the readiness flip stamps them.
+        val blackOnly = blackOnlyVerdict(setlistId)
         if (!decider.isActive() && !blackOnly) return items
         return items.map { stampRow(decider, it, cleanOnly, blackOnly) }
     }
@@ -682,7 +693,7 @@ class SetlistSequencer(
     private fun stampInsert(items: List<QueueItem>): List<QueueItem> {
         val src = sourceSetlistId
         val cleanOnly = cleanOnlyProvider(src)
-        val blackOnly = blackOnlyRun(src)
+        val blackOnly = blackOnlyVerdict(src)
         if (!cleanOnly && !blackOnly) return items
         return items.map { stampRow(editionDecider, it, cleanOnly, blackOnly) }
     }
@@ -719,34 +730,34 @@ class SetlistSequencer(
      * Rows past the current one only; the current row finishes.
      */
     fun reapplyBlackOnlyUpcoming() {
-        // Blind (the catalog or edition setting not loaded yet): a verdict would read every song as unknown. The
-        // readiness flip calls this again.
-        if (!running || !editionDecider.isReady()) return
+        if (!running) return
         val src = sourceSetlistId
+        val blind = blackOnlyBlind
         val black = blackOnlyRun(src)
+        // Black-only while blind: no verdict can be computed. The readiness flip calls this again. OFF never waits.
+        if (black && blind) return
         val cleanOnly = cleanOnlyProvider(src)
         val decider = editionDecider
         // Every row except the one actually sounding: played rows (Previous / rewind can reach them), the held
         // current row (a cold restore), and the upcoming tail. The sounding row finishes under the old verdict.
         val sounding = if (held) -1 else index
-        var changed = false
+        val before = queue.toList()
         for (i in queue.indices) {
             if (i == sounding) continue
             val q = queue[i]
             val next = when {
                 black -> if (q.blackOnlySkip) redecideRow(decider, q, cleanOnly, true) else stampRow(decider, q, cleanOnly, true)
+                // OFF while blind: the flag is cleared with no decider data; the edition is re-decided once ready.
+                q.blackOnlySkip && blind -> q.copy(blackOnlySkip = false).also { pendingRedecideUids = pendingRedecideUids + q.uid }
                 q.blackOnlySkip -> redecideRow(decider, q, cleanOnly, false)
                 else -> q
             }
-            if (next.blackOnlySkip != q.blackOnlySkip || next.cleanOnlySkip != q.cleanOnlySkip ||
-                next.variant != q.variant || next.resolveId != q.resolveId
-            ) {
-                queue[i] = next
-                changed = true
-            }
+            if (next != q) queue[i] = next
         }
+        if (!blind) redecidePending()
         // Any changed row is a queue edit: Auto Up Next, the rip window and the preload all re-read the queue.
-        if (changed) queueEdited() else publish()
+        // Nothing changed = no publish (the catalog flow calls this on every emission).
+        if (queue.toList() != before) queueEdited()
     }
 
     /**
@@ -965,6 +976,8 @@ class SetlistSequencer(
         /** [resumeAtMs] is a start CUE of a new track (external driver), not a mid-song resume. */
         cued: Boolean = false,
     ) {
+        // Black-only while blind: no row starts unverified (every entry - skip, jump, play-now, end - lands here).
+        if (refuseWhileBlind()) return
         // P2-ALB-5 (iOS pendingStartCue): the next FRESH start consumes the one-shot cue either way.
         var resumeAtMs = resumeAtMs
         var cued = cued
@@ -1756,12 +1769,7 @@ class SetlistSequencer(
     fun resumeFromHold() {
         if (!running || !held) return
         if (redirected(TransportRedirect.SetPlaying(true))) return
-        if (blackOnlyRun(sourceSetlistId) && !editionDecider.isReady()) {
-            // Black-only and the catalog is not loaded yet: the held row is not verified, so it does not sound.
-            notice = BLACK_ONLY_NOT_LOADED_NOTICE
-            publish()
-            return
-        }
+        if (refuseWhileBlind()) return
         val at = pendingResumeMs
         val cuedStart = heldByRemote && heldIsCuedStart
         lastResumeOffsetMs = at
@@ -1778,6 +1786,7 @@ class SetlistSequencer(
     fun startCurrent(): Boolean {
         if (!running || index >= queue.size) return false
         if (redirected(TransportRedirect.LocalStart)) return true // a Backseat controller never sounds
+        if (refuseWhileBlind()) return true
         // Q21 (BEFORE noteUserTransport, which clears the cascade halt): ▶ while this very row's start is still
         // in flight must not load (and POST /rip) a second time.
         if (!held && !pausedByCascade && firstAudioPending && startingUid == queue[index].uid) {
@@ -1792,6 +1801,26 @@ class SetlistSequencer(
         leaveHold(clearOffset = false)
         publish()
         startPlayCurrent()
+        return true
+    }
+
+    /**
+     * Black-only while blind (catalog or credit list not loaded): nothing unverified starts. The run is held at its
+     * current row (a sounding start is silenced) and the not-loaded notice says why. The readiness flip re-applies the
+     * verdict and a later ▶ plays the verified rows. True = refused.
+     */
+    private fun refuseWhileBlind(): Boolean {
+        if (!running || !blackOnlyRun(sourceSetlistId) || !blackOnlyBlind) return false
+        if (!held) {
+            cancelStartAndSilence("black-only-blind")
+            held = true
+            heldByRemote = false
+            heldIsCuedStart = false
+            pendingResumeMs = null
+            hooks.emit { it.onHeld() }
+        }
+        notice = BLACK_ONLY_NOT_LOADED_NOTICE
+        publish()
         return true
     }
 
