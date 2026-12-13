@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T09:34:24Z",
+  "updated_at": "2026-12-13T10:34:56Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -17885,13 +17885,44 @@
       "variants": [
         "Don Omar"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Puerto Rican reggaeton artist Don Omar; ethnicity not clearly Black. (in Levi's playlist(s) Trenches); first pass: unknown (claude-haiku-5-5: Puerto Rican reggaeton artist of mixed heritage; I'm not certain how he is typically identified. (in L)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:49Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Don_Omar",
+          "quote": "Puerto Rican people of African descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "William Omar Landron Rivera (Don Omar), Puerto Rican reggaeton artist; Wikipedia match.",
+        "note": "Wikipedia category text only (Puerto Rican people of African descent); no self-claim found.",
+        "checked_at": "2026-12-13T10:34:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:52Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Puerto Rican reggaeton artist Don Omar; ethnicity not clearly Black. (in Levi's playlist(s) Trenches); first pass: unknown (claude-haiku-5-5: Puerto Rican reggaeton artist of mixed heritage; I'm not certain how he is typically identified. (in L)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Don Omar",
+          "variants": [
+            "Don Omar"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Puerto Rican reggaeton artist Don Omar; ethnicity not clearly Black. (in Levi's playlist(s) Trenches); first pass: unknown (claude-haiku-5-5: Puerto Rican reggaeton artist of mixed heritage; I'm not certain how he is typically identified. (in L)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:49Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "don omar and akon": {
       "artist": "Don Omar & Akon",
@@ -24492,12 +24523,43 @@
         "Goodie Mob"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding, Trenches; claude-haiku-5-5: Goodie Mob is an Atlanta group whose lead and members, including CeeLo Green, are Black.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:56Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/CeeLo_Green",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Atlanta hip-hop group; lead member CeeLo Green checked via Wikipedia (Soul Food era)",
+        "note": "Lead member CeeLo Green: Wikipedia category text only; group page lacks ancestry text",
+        "checked_at": "2026-12-13T10:34:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:54Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) G-Riding, Trenches; claude-haiku-5-5: Goodie Mob is an Atlanta group whose lead and members, including CeeLo Green, are Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Goodie Mob",
+          "variants": [
+            "Goodie Mob"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding, Trenches; claude-haiku-5-5: Goodie Mob is an Atlanta group whose lead and members, including CeeLo Green, are Black.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:56Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "gorgon city": {
       "artist": "Gorgon City",
@@ -36074,13 +36136,44 @@
       "variants": [
         "Len Faki"
       ],
-      "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Len Faki is a German techno producer of Sudanese descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:43Z",
-      "verified": false,
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Len_Faki",
+          "quote": "Faki is of Turkish descent"
+        },
+        "researched": "German techno producer and DJ Len Faki (Fusion); matched by album and Berghain residency.",
+        "note": "Wikipedia: Turkish descent; no African descent source.",
+        "checked_at": "2026-12-13T10:34:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:53Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Len Faki is a German techno producer of Sudanese descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Len Faki",
+          "variants": [
+            "Len Faki"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Len Faki is a German techno producer of Sudanese descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:43Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "lenny white": {
       "artist": "Lenny White",
@@ -48636,12 +48729,43 @@
         "Queen Latifah"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q1112005: ethnic group African Americans (https://www.wikidata.org/wiki/Q1112005)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:12:46Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Queen_Latifah",
+          "quote": "African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Queen Latifah (Dana Owens), rapper and actress (Black Reign 1993; New Jack City soundtrack); Wikipedia page matches",
+        "note": "Wikipedia category text 'African-American women rappers' on the artist's own page; no verbatim self-ID quote verified.",
+        "checked_at": "2026-12-13T10:34:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:55Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q1112005: ethnic group African Americans (https://www.wikidata.org/wiki/Q1112005)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Queen Latifah",
+          "variants": [
+            "Queen Latifah"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q1112005: ethnic group African Americans (https://www.wikidata.org/wiki/Q1112005)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:12:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "queen naija": {
       "artist": "Queen Naija",
@@ -57467,12 +57591,43 @@
         "Tee Grizzley"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Tee Grizzley is a Black American rapper from Detroit.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:56Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tee_Grizzley",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Detroit rapper Terry Sanchez Wallace Jr. (Activated, Street Psalms); Wikipedia page matches",
+        "note": "Ancestry via Wikipedia category text only; Nigerian descent also listed",
+        "checked_at": "2026-12-13T10:34:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:55Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Tee Grizzley is a Black American rapper from Detroit.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tee Grizzley",
+          "variants": [
+            "Tee Grizzley"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Tee Grizzley is a Black American rapper from Detroit.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:56Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "tee watt": {
       "artist": "Tee-WaTT",
@@ -62433,12 +62588,43 @@
         "Tiara Thomas"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Tiara Thomas is a Black American R&B singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:08Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tiara_Thomas",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tiara Thomas, Indianapolis R&B singer (FWMM 2018; Up in Smoke 2015); Wikipedia page matches",
+        "note": "Wikipedia category text 'African-American women singer-songwriters' on the artist's own page; no self-ID quote verified.",
+        "checked_at": "2026-12-13T10:34:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:56Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Tiara Thomas is a Black American R&B singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tiara Thomas",
+          "variants": [
+            "Tiara Thomas"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Tiara Thomas is a Black American R&B singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:08Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "ticklish": {
       "artist": "Ticklish",
@@ -64069,12 +64255,46 @@
         "Tyla"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q118105408: citizenship/origin South Africa + genre Amapiano (https://www.wikidata.org/wiki/Q118105408)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:12:32Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.revolt.tv/article/tyla-makes-it-clear-she-never-denied-her-blackness-following-breakfast-club-interview",
+          "quote": "I'm mixed with Black, Zulu, Irish, Mauritian, Indian, and Coloured."
+        },
+        "self_id": {
+          "url": "https://www.revolt.tv/article/tyla-makes-it-clear-she-never-denied-her-blackness-following-breakfast-club-interview",
+          "quote": "Never denied my Blackness."
+        },
+        "negative": null,
+        "researched": "Tyla Laura Seethal, South African singer; Wikipedia match.",
+        "note": "Her own words (Revolt, 2024) say she is mixed with Black and Zulu ancestry and claims her Blackness; Wikipedia categories also list English and Indian descent, so mixed.",
+        "checked_at": "2026-12-13T10:34:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:52Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q118105408: citizenship/origin South Africa + genre Amapiano (https://www.wikidata.org/wiki/Q118105408)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Tyla",
+          "variants": [
+            "Tyla"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q118105408: citizenship/origin South Africa + genre Amapiano (https://www.wikidata.org/wiki/Q118105408)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:12:32Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "tyler the creator": {
       "artist": "Tyler, The Creator",
@@ -70679,13 +70899,44 @@
       "variants": [
         "PnB Rock"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/PnB_Rock",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Philadelphia rapper PnB Rock (Catch These Vibes, 2 Get You Thru The Rain); matched by albums.",
+        "note": "Ancestry from Wikipedia category text only; no self-identification quote found.",
+        "checked_at": "2026-12-13T10:34:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "PnB Rock",
+          "variants": [
+            "PnB Rock"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "nav and metro boomin": {
       "artist": "NAV & Metro Boomin",
@@ -76700,13 +76951,44 @@
       "variants": [
         "Nick Jonas"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Nick_Jonas",
+          "quote": "American people of German descent"
+        },
+        "researched": "Nicholas Jerry Jonas, American singer (Jonas Brothers); Wikipedia match.",
+        "note": "Wikipedia categories list French-Canadian, German and Irish descent (category text only).",
+        "checked_at": "2026-12-13T10:34:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nick Jonas",
+          "variants": [
+            "Nick Jonas"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "sage the gemini": {
       "artist": "Sage the Gemini",
@@ -78029,13 +78311,44 @@
       "variants": [
         "Luh Kel"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Luh_Kel",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "St. Louis rapper Luh Kel (Turran Coleman) (Mixed Emotions, L.O.V.E.); matched by albums.",
+        "note": "Ancestry from Wikipedia category text only; no self-identification quote found.",
+        "checked_at": "2026-12-13T10:34:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Luh Kel",
+          "variants": [
+            "Luh Kel"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "mmyykk": {
       "artist": "MMYYKK",
@@ -82062,13 +82375,44 @@
       "variants": [
         "Arcade Fire"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Arcade_Fire",
+          "quote": "Because Régine Chassagne is of Haitian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Canadian indie rock band, Montreal; Wikipedia page matches Reflektor and WE",
+        "note": "Lead vocalist Regine Chassagne is of Haitian descent per Wikipedia; any-lead rule applies",
+        "checked_at": "2026-12-13T10:34:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Arcade Fire",
+          "variants": [
+            "Arcade Fire"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "mist": {
       "artist": "MIST",
@@ -87337,13 +87681,44 @@
       "variants": [
         "Annie Lennox"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Annie_Lennox",
+          "quote": "She has been named \"The Greatest White Soul Singer Alive\", by VH1"
+        },
+        "researched": "Annie Lennox, Scottish singer (Eurythmics); Wikipedia match.",
+        "note": "Wikipedia says VH1 named her The Greatest White Soul Singer Alive; Scottish national, no African-descent evidence.",
+        "checked_at": "2026-12-13T10:34:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Annie Lennox",
+          "variants": [
+            "Annie Lennox"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "bailey baum": {
       "artist": "Bailey Baum",
@@ -87376,13 +87751,44 @@
       "variants": [
         "Laura Mvula"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Laura_Mvula",
+          "quote": "English people of Jamaican descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Laura Mvula, British singer (Sing to the Moon 2012; Pink Noise 2021); Wikipedia page matches",
+        "note": "Wikipedia category text gives Jamaican descent and Black British women singers; no self-ID quote found.",
+        "checked_at": "2026-12-13T10:34:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:55Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Laura Mvula",
+          "variants": [
+            "Laura Mvula"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "lady antebellum": {
       "artist": "Lady Antebellum",
@@ -94047,13 +94453,44 @@
       "variants": [
         "Anita Baker"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Anita_Baker",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Anita Baker, Toledo-born R&B singer (Rapture 1986; The Songstress 1983); Wikipedia page matches",
+        "note": "Wikipedia category text 'African-American women singer-songwriters' on the artist's own page; no self-ID quote verified.",
+        "checked_at": "2026-12-13T10:34:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:56Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Anita Baker",
+          "variants": [
+            "Anita Baker"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "zodivk": {
       "artist": "ZODIVK",
@@ -95955,13 +96392,44 @@
       "variants": [
         "KT Tunstall"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/KT_Tunstall",
+          "quote": "Scottish people of Hong Kong descent"
+        },
+        "researched": "Scottish singer-songwriter (Eye To the Telescope, Tiger Suit); matched by albums.",
+        "note": "Wikipedia category text gives Hong Kong descent; no African descent source found.",
+        "checked_at": "2026-12-13T10:34:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "KT Tunstall",
+          "variants": [
+            "KT Tunstall"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "ivan and claudia santilli and ivana santilli": {
       "artist": "Ivan & Claudia Santilli & Ivana Santilli",
@@ -101518,13 +101986,44 @@
       "variants": [
         "Jana Kramer"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Jana_Kramer",
+          "quote": "American people of German descent"
+        },
+        "researched": "Country singer Jana Kramer (Thirty One, Good Enough); matched by albums.",
+        "note": "Wikipedia category text gives German, Irish and Slovak descent; no African descent source.",
+        "checked_at": "2026-12-13T10:34:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jana Kramer",
+          "variants": [
+            "Jana Kramer"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "sue": {
       "artist": "Sue",
@@ -104567,13 +105066,44 @@
       "variants": [
         "Bahamadia"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bahamadia",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "American rapper from Philadelphia, Kollage and BB Queen; Wikipedia page matches",
+        "note": "Ancestry only via Wikipedia category text",
+        "checked_at": "2026-12-13T10:34:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bahamadia",
+          "variants": [
+            "Bahamadia"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "soia": {
       "artist": "Soia",
@@ -114250,13 +114780,44 @@
       "variants": [
         "Kay Hanley"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Kay_Hanley",
+          "quote": "American people of Irish descent"
+        },
+        "researched": "Boston singer (Cherry Marmalade, Weaponize); matched by albums.",
+        "note": "Wikipedia category text gives Irish descent; no African descent source.",
+        "checked_at": "2026-12-13T10:34:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kay Hanley",
+          "variants": [
+            "Kay Hanley"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "blew cheese": {
       "artist": "Blew Cheese",
@@ -125330,13 +125891,44 @@
       "variants": [
         "Sister Sledge"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Debbie_Sledge",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Philadelphia vocal group; lead vocalist Debbie Sledge checked via Wikipedia",
+        "note": "Lead member Debbie Sledge: Wikipedia category text only",
+        "checked_at": "2026-12-13T10:34:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sister Sledge",
+          "variants": [
+            "Sister Sledge"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "todd rundgren": {
       "artist": "Todd Rundgren",
@@ -126656,13 +127248,44 @@
       "variants": [
         "Celeste"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Celeste_(singer)",
+          "quote": "English people of Jamaican descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "English singer-songwriter Celeste Epiphany Waite (Not Your Muse); Wikipedia page matches",
+        "note": "Ancestry via Wikipedia category text only",
+        "checked_at": "2026-12-13T10:34:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:55Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Celeste",
+          "variants": [
+            "Celeste"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "celeste and gotts street park": {
       "artist": "Celeste & Gotts Street Park",
@@ -132655,13 +133278,47 @@
       "variants": [
         "Kiana Ledé"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kiana_Led%C3%A9",
+          "quote": "Kiana Ledé Brown's father is of Black-American and Indigenous American descent"
+        },
+        "self_id": {
+          "url": "https://www.refinery29.com/en-us/2020/03/9495696/kiana-lede-makeup-identity-interview",
+          "quote": "I am a Black girl, I am a Mexican girl, I am Native girl."
+        },
+        "negative": null,
+        "researched": "R&B singer Kiana Ledé (KIKI, KIKI Deluxe); matched by albums.",
+        "note": "Wikipedia: father of Black-American descent; own words in Refinery29 (2020) interview claim Black identity.",
+        "checked_at": "2026-12-13T10:34:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Kiana Ledé",
+          "variants": [
+            "Kiana Ledé"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "journee": {
       "artist": "Journee",
@@ -137484,13 +138141,44 @@
       "variants": [
         "Maggie Rose"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Maggie_Rose",
+          "quote": "American people of Italian descent"
+        },
+        "researched": "American country singer-songwriter (Potomac, Maryland); Wikipedia page matches",
+        "note": "Wikipedia category gives Italian descent; no African ancestry",
+        "checked_at": "2026-12-13T10:34:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Maggie Rose",
+          "variants": [
+            "Maggie Rose"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "baby rose and badbadnotgood": {
       "artist": "Baby Rose & BADBADNOTGOOD",
@@ -144899,13 +145587,44 @@
       "variants": [
         "Alborosie"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Alborosie",
+          "quote": "Jamaican people of Italian descent"
+        },
+        "researched": "Alborosie (Alberto d'Ascola), Italian-Jamaican reggae artist, 2008 album era; Wikipedia page matches context",
+        "note": "Wikipedia category gives Italian descent (Marsala-born); no African ancestry found",
+        "checked_at": "2026-12-13T10:34:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Alborosie",
+          "variants": [
+            "Alborosie"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "eladio carrion and rels b": {
       "artist": "Eladio Carrión & Rels B",
@@ -149746,13 +150465,44 @@
       "variants": [
         "Latto"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Latto",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "American rapper from Atlanta (Big Energy, Sugar Honey Iced Tea); Wikipedia page matches",
+        "note": "Ancestry only via Wikipedia category text",
+        "checked_at": "2026-12-13T10:34:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Latto",
+          "variants": [
+            "Latto"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "rema and shallipopi": {
       "artist": "Rema & Shallipopi",
@@ -162736,13 +163486,44 @@
       "variants": [
         "Akinyele"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Akinyele_(rapper)",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Queens rapper Akinyele (Aktapuss, Put It In Your Mouth EP); matched by albums.",
+        "note": "Ancestry from Wikipedia category text only; body says Panamanian and Costa Rican descent, which is not a negative. Conflict noted.",
+        "checked_at": "2026-12-13T10:34:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-13T10:34:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Akinyele",
+          "variants": [
+            "Akinyele"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T10:34:56Z"
+        }
+      ]
     },
     "akinyele and kia jeffries": {
       "artist": "Akinyele & Kia Jeffries",
