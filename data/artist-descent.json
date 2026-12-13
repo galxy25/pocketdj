@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T05:39:41Z",
+  "updated_at": "2026-12-13T05:43:09Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -2534,13 +2534,31 @@
       "variants": [
         "Ambré"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: I am not sure of the background of the R&B artist Ambré. (in Levi's playlist(s) Trenches); first pass: unknown (claude-haiku-5-5: I am not sure of this artist's background. (in Levi's playlist(s) Trenches))",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:39Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:50Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:50Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Ambré",
+          "variants": [
+            "Ambré"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I am not sure of the background of the R&B artist Ambré. (in Levi's playlist(s) Trenches); first pass: unknown (claude-haiku-5-5: I am not sure of this artist's background. (in Levi's playlist(s) Trenches))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:50Z"
+        }
+      ]
     },
     "america": {
       "artist": "America",
@@ -4208,11 +4226,15 @@
         "Avril Lavigne"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Avril Lavigne is a Canadian singer who is white.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:15:55Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:48Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:48Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Avril Lavigne is a Canadian singer who is white.",
       "prior_decision": {
         "blackArtist": false,
@@ -4241,6 +4263,34 @@
           "decided_at": "2026-12-12T17:15:55Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "Avril Lavigne",
+          "variants": [
+            "Avril Lavigne"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Avril Lavigne is a Canadian singer who is white.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:15:55Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Avril Lavigne is a Canadian singer who is white.",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Canadian singer (Let Go era, Goodbye Lullaby)",
+            "note": "No African ancestry or negative evidence found.",
+            "checked_at": "2026-12-12T19:32:55Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T05:42:48Z"
         }
       ]
     },
@@ -4655,12 +4705,16 @@
         "BANKS",
         "Banks"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: BANKS (Jillian Banks) is a singer whose background I'm not confident about.; first pass: False (claude-haiku-5-5: BANKS is the stage name of Jillian Banks, an American singer who is white.)",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:33:53Z",
-      "verified": false,
+      "blackArtist": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:48Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:48Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5 with library context: BANKS (Jillian Banks) is a singer whose background I'm not confident about.; first pass: False (claude-haiku-5-5: BANKS is the stage name of Jillian Banks, an American singer who is white.)",
       "prior_decision": {
         "blackArtist": "unknown",
@@ -4690,6 +4744,35 @@
           "decided_at": "2026-12-12T17:33:53Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "BANKS",
+          "variants": [
+            "BANKS",
+            "Banks"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: BANKS (Jillian Banks) is a singer whose background I'm not confident about.; first pass: False (claude-haiku-5-5: BANKS is the stage name of Jillian Banks, an American singer who is white.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: BANKS (Jillian Banks) is a singer whose background I'm not confident about.; first pass: False (claude-haiku-5-5: BANKS is the stage name of Jillian Banks, an American singer who is white.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "US singer Jillian Banks (The Altar, Goddess); no sources found",
+            "note": "Searches returned no ancestry or identity sources for this artist.",
+            "checked_at": "2026-12-12T19:32:55Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T05:42:48Z"
         }
       ]
     },
@@ -4864,11 +4947,15 @@
         "Barrington Levy"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q790763: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q790763)",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:14:06Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:09Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:09Z",
+      "verified": true,
       "prior_evidence": "Wikidata Q790763: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q790763)",
       "prior_decision": {
         "blackArtist": true,
@@ -4897,6 +4984,34 @@
           "decided_at": "2026-12-12T17:14:06Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:34:06Z"
+        },
+        {
+          "artist": "Barrington Levy",
+          "variants": [
+            "Barrington Levy"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q790763: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q790763)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:06Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q790763: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q790763)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Jamaican reggae singer Barrington Levy",
+            "note": "Jamaican; nationality only, no contrary source.",
+            "checked_at": "2026-12-12T19:34:04Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T05:43:09Z"
         }
       ]
     },
@@ -6849,12 +6964,30 @@
         "Blood Orange"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Blood Orange is Dev Hynes, a British artist of Black heritage.; first pass: unknown (claude-haiku-5-5: Blood Orange (Dev Hynes) is a British musician whose racial identity I am not sure of.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:53Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:05Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:05Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Blood Orange",
+          "variants": [
+            "Blood Orange"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Blood Orange is Dev Hynes, a British artist of Black heritage.; first pass: unknown (claude-haiku-5-5: Blood Orange (Dev Hynes) is a British musician whose racial identity I am not sure of.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:43:05Z"
+        }
+      ]
     },
     "bloodstone": {
       "artist": "Bloodstone",
@@ -7015,12 +7148,30 @@
         "Blxst"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Blxst is an American rapper and singer who is Black.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:30Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:06Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:06Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Blxst",
+          "variants": [
+            "Blxst"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Blxst is an American rapper and singer who is Black.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:30Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:43:06Z"
+        }
+      ]
     },
     "blxst and bino rideaux": {
       "artist": "Blxst & Bino Rideaux",
@@ -8416,24 +8567,46 @@
         "Britney Spears"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Britney Spears is an American singer who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:15:46Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:44Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:44Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Britney Spears",
+          "variants": [
+            "Britney Spears"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Britney Spears is an American singer who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:15:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:44Z"
+        }
+      ]
     },
     "brockhampton": {
       "artist": "BROCKHAMPTON",
       "variants": [
         "BROCKHAMPTON"
       ],
-      "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Kevin Abstract is a Black American, and the group's core members are Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:08Z",
-      "verified": false,
+      "blackArtist": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:51Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:51Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Lead artist Kevin Abstract is a Black American, and the group's core members are Black.",
       "prior_decision": {
         "blackArtist": true,
@@ -8449,7 +8622,36 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
-      "history": []
+      "history": [
+        {
+          "artist": "BROCKHAMPTON",
+          "variants": [
+            "BROCKHAMPTON"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Kevin Abstract is a Black American, and the group's core members are Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:08Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Lead artist Kevin Abstract is a Black American, and the group's core members are Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "BROCKHAMPTON (context albums); no documented ancestry source found",
+            "note": "Mixed-ethnicity group, majority not documented",
+            "checked_at": "2026-12-12T18:44:04Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T05:42:51Z"
+        }
+      ]
     },
     "brokin english klik": {
       "artist": "Brokin English Klik",
@@ -8793,13 +8995,31 @@
       "variants": [
         "Budgie"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Budgie is not a name I can place, so I cannot judge the artist's background.; first pass: False (claude-haiku-5-5: Budgie is a Welsh rock band whose members are white.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:07Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:44Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:44Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Budgie",
+          "variants": [
+            "Budgie"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Budgie is not a name I can place, so I cannot judge the artist's background.; first pass: False (claude-haiku-5-5: Budgie is a Welsh rock band whose members are white.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:07Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:44Z"
+        }
+      ]
     },
     "buju banton": {
       "artist": "Buju Banton",
@@ -8980,12 +9200,30 @@
         "Busta Rhymes"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American rapper from New York.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:19Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:57Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:57Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Busta Rhymes",
+          "variants": [
+            "Busta Rhymes"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American rapper from New York.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:19Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:57Z"
+        }
+      ]
     },
     "busta rhymes and mariah carey": {
       "artist": "Busta Rhymes & Mariah Carey",
@@ -9208,12 +9446,30 @@
         "Calvin Harris"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Calvin Harris is a Scottish DJ and producer who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:30Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:04Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:04Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Calvin Harris",
+          "variants": [
+            "Calvin Harris"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Calvin Harris is a Scottish DJ and producer who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:30Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:43:04Z"
+        }
+      ]
     },
     "calvin harris and dillon francis": {
       "artist": "Calvin Harris & Dillon Francis",
@@ -9625,11 +9881,15 @@
         "Capital Cities"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Capital Cities is a duo of white American musicians.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:16:30Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:07Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:07Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Capital Cities is a duo of white American musicians.",
       "prior_decision": {
         "blackArtist": false,
@@ -9658,6 +9918,34 @@
           "decided_at": "2026-12-12T17:16:30Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "Capital Cities",
+          "variants": [
+            "Capital Cities"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Capital Cities is a duo of white American musicians.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:16:30Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Capital Cities is a duo of white American musicians.",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Capital Cities duo (Safe and Sound era, Solarize)",
+            "note": "No source fetched",
+            "checked_at": "2026-12-12T19:32:57Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T05:43:07Z"
         }
       ]
     },
@@ -11748,12 +12036,30 @@
         "Christine and the Queens"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Christine and the Queens is led by Héloïse Letissier, a white French artist.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:30Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:07Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:07Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Christine and the Queens",
+          "variants": [
+            "Christine and the Queens"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Christine and the Queens is led by Héloïse Letissier, a white French artist.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:30Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:43:07Z"
+        }
+      ]
     },
     "christine and the queens and rahim redcar": {
       "artist": "Christine and the Queens & Rahim Redcar",
@@ -14267,12 +14573,30 @@
         "Daft Punk"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Daft Punk is a French duo whose members are white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:15:55Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:45Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:45Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Daft Punk",
+          "variants": [
+            "Daft Punk"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Daft Punk is a French duo whose members are white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:15:55Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:45Z"
+        }
+      ]
     },
     "daft punk romanthony": {
       "artist": "Daft Punk/Romanthony",
@@ -14351,11 +14675,15 @@
         "DāM FunK"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Los Angeles funk producer Dam-Funk (Damon Riddick), a Black American artist.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:16:19Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:54Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:54Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Los Angeles funk producer Dam-Funk (Damon Riddick), a Black American artist.",
       "prior_decision": {
         "blackArtist": true,
@@ -14385,6 +14713,35 @@
           "decided_at": "2026-12-12T17:16:19Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "DāM FunK",
+          "variants": [
+            "Dam-Funk",
+            "DāM FunK"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Los Angeles funk producer Dam-Funk (Damon Riddick), a Black American artist.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:16:19Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Los Angeles funk producer Dam-Funk (Damon Riddick), a Black American artist.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Dam-Funk, LA funk/electronic producer (Toeachizown)",
+            "note": "Not researched to a verifiable quote in this pass",
+            "checked_at": "2026-12-12T19:32:56Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T05:42:54Z"
         }
       ]
     },
@@ -16591,12 +16948,30 @@
         "DJ Shadow"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: DJ Shadow is Josh Davis, a white American producer. (in Levi's playlist(s) We The People); first pass: False (claude-haiku-5-5: DJ Shadow (Josh Davis) is a white American producer. (in Levi's playlist(s) We The People))",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:49Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:07Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:07Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "DJ Shadow",
+          "variants": [
+            "DJ Shadow"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: DJ Shadow is Josh Davis, a white American producer. (in Levi's playlist(s) We The People); first pass: False (claude-haiku-5-5: DJ Shadow (Josh Davis) is a white American producer. (in Levi's playlist(s) We The People))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:49Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:43:07Z"
+        }
+      ]
     },
     "dj spooky": {
       "artist": "DJ Spooky",
@@ -16982,12 +17357,30 @@
         "Don Toliver"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American rapper and singer from Houston.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:19Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:57Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:57Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Don Toliver",
+          "variants": [
+            "Don Toliver"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American rapper and singer from Houston.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:19Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:57Z"
+        }
+      ]
     },
     "donald byrd": {
       "artist": "Donald Byrd",
@@ -17378,13 +17771,32 @@
         "DOUNIA",
         "Dounia"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Dounia is an artist name I cannot identify with confidence. (in Levi's playlist(s) Bad Bitch Radio, G-Riding); first pass: unknown (claude-haiku-5-5: I do not recognise a well-known artist of this name with confident background information. (in Levi's )",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:02Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:44Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:44Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Dounia",
+          "variants": [
+            "DOUNIA",
+            "Dounia"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Dounia is an artist name I cannot identify with confidence. (in Levi's playlist(s) Bad Bitch Radio, G-Riding); first pass: unknown (claude-haiku-5-5: I do not recognise a well-known artist of this name with confident background information. (in Levi's )",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:02Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:45Z"
+        }
+      ]
     },
     "dr buzzard s original savannah band": {
       "artist": "Dr. Buzzard's Original Savannah Band",
@@ -17825,11 +18237,15 @@
         "Duran Duran"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Duran Duran are a white British new wave band.; first pass: False (claude-haiku-5-5: Duran Duran is a British band whose members are white.)",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:35:02Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:46Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:46Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5 with library context: Duran Duran are a white British new wave band.; first pass: False (claude-haiku-5-5: Duran Duran is a British band whose members are white.)",
       "prior_decision": {
         "blackArtist": false,
@@ -17858,6 +18274,34 @@
           "decided_at": "2026-12-12T17:35:02Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "Duran Duran",
+          "variants": [
+            "Duran Duran"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Duran Duran are a white British new wave band.; first pass: False (claude-haiku-5-5: Duran Duran is a British band whose members are white.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:35:02Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Duran Duran are a white British new wave band.; first pass: False (claude-haiku-5-5: Duran Duran is a British band whose members are white.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "English band (Rio, Paper Gods); members not documented as African descent",
+            "note": "No African ancestry or negative evidence found for members.",
+            "checked_at": "2026-12-12T19:32:55Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T05:42:46Z"
         }
       ]
     },
@@ -18418,11 +18862,15 @@
         "Ed Sheeran"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Ed Sheeran is an English singer who is white.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:15:55Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:47Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:47Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Ed Sheeran is an English singer who is white.",
       "prior_decision": {
         "blackArtist": false,
@@ -18451,6 +18899,34 @@
           "decided_at": "2026-12-12T17:15:55Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "Ed Sheeran",
+          "variants": [
+            "Ed Sheeran"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Ed Sheeran is an English singer who is white.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:15:55Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Ed Sheeran is an English singer who is white.",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "English singer-songwriter (divide, +, x albums)",
+            "note": "Father documented as Irish; mother and wider ancestry not established as negative, so unknown.",
+            "checked_at": "2026-12-12T19:32:55Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T05:42:47Z"
         }
       ]
     },
@@ -18844,13 +19320,31 @@
       "variants": [
         "Elaquent"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Elaquent is an electronic/hip-hop name I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist with enough confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:02Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:58Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:58Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Elaquent",
+          "variants": [
+            "Elaquent"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Elaquent is an electronic/hip-hop name I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist with enough confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:02Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:58Z"
+        }
+      ]
     },
     "eldon t jones": {
       "artist": "Eldon “T” Jones",
@@ -18962,12 +19456,30 @@
         "Ella Mai"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Ella Mai is a British R&B singer of Black British heritage.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:30Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:04Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:04Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Ella Mai",
+          "variants": [
+            "Ella Mai"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Ella Mai is a British R&B singer of Black British heritage.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:30Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:43:04Z"
+        }
+      ]
     },
     "ellie goulding": {
       "artist": "Ellie Goulding",
@@ -18975,12 +19487,30 @@
         "Ellie Goulding"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Ellie Goulding is an English singer who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:15:46Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:43Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:43Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Ellie Goulding",
+          "variants": [
+            "Ellie Goulding"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Ellie Goulding is an English singer who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:15:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:43Z"
+        }
+      ]
     },
     "ellie goulding and juice wrld": {
       "artist": "Ellie Goulding & Juice WRLD",
@@ -19152,11 +19682,15 @@
         "Eminem"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Eminem is a white American rapper from Detroit, not Black.; first pass: False (claude-haiku-5-5: White American rapper.)",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:35:10Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:54Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:54Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5 with library context: Eminem is a white American rapper from Detroit, not Black.; first pass: False (claude-haiku-5-5: White American rapper.)",
       "prior_decision": {
         "blackArtist": false,
@@ -19185,6 +19719,34 @@
           "decided_at": "2026-12-12T17:35:10Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "Eminem",
+          "variants": [
+            "Eminem"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Eminem is a white American rapper from Detroit, not Black.; first pass: False (claude-haiku-5-5: White American rapper.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Eminem is a white American rapper from Detroit, not Black.; first pass: False (claude-haiku-5-5: White American rapper.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Marshall Mathers, rapper (The Marshall Mathers LP, The Eminem Show)",
+            "note": "No explicit ancestry statement verified; page mentions white neighbors only",
+            "checked_at": "2026-12-12T19:32:56Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T05:42:54Z"
         }
       ]
     },
@@ -19874,11 +20436,15 @@
         "Evanescence"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Evanescence is an American rock band whose lead singer Amy Lee and core members are white.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:15:46Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:42Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:42Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Evanescence is an American rock band whose lead singer Amy Lee and core members are white.",
       "prior_decision": {
         "blackArtist": false,
@@ -19907,6 +20473,34 @@
           "decided_at": "2026-12-12T17:15:46Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "Evanescence",
+          "variants": [
+            "Evanescence"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Evanescence is an American rock band whose lead singer Amy Lee and core members are white.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:15:46Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Evanescence is an American rock band whose lead singer Amy Lee and core members are white.",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Band; lead Amy Lee (Wikipedia); no ancestry evidence found for her",
+            "note": "No ancestry evidence found for lead singer Amy Lee.",
+            "checked_at": "2026-12-12T19:32:53Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T05:42:42Z"
         }
       ]
     },
@@ -20046,13 +20640,31 @@
       "variants": [
         "Evil Needle"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Evil Needle is an electronic/hip-hop act I do not recognise well enough to confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist with enough confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:10Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:55Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:55Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Evil Needle",
+          "variants": [
+            "Evil Needle"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Evil Needle is an electronic/hip-hop act I do not recognise well enough to confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist with enough confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:55Z"
+        }
+      ]
     },
     "evil twins": {
       "artist": "Evil Twins",
@@ -20509,13 +21121,31 @@
       "variants": [
         "FattMack"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: FattMack is a hip-hop artist I do not recognise well enough to confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist with enough confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:10Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:54Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:54Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "FattMack",
+          "variants": [
+            "FattMack"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: FattMack is a hip-hop artist I do not recognise well enough to confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist with enough confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:54Z"
+        }
+      ]
     },
     "fcg heem": {
       "artist": "FCG Heem",
@@ -20949,12 +21579,31 @@
         "Florence + the Machine"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Florence Welch is a white English singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:08Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:49Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:49Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Florence + the Machine",
+          "variants": [
+            "Florence + The Machine",
+            "Florence + the Machine"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Florence Welch is a white English singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:08Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:49Z"
+        }
+      ]
     },
     "florida georgia line": {
       "artist": "Florida Georgia Line",
@@ -21014,12 +21663,30 @@
         "Flying Lotus"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Flying Lotus (Steven Ellison) is an American producer who is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:15:46Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:43Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:43Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Flying Lotus",
+          "variants": [
+            "Flying Lotus"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Flying Lotus (Steven Ellison) is an American producer who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:15:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:43Z"
+        }
+      ]
     },
     "foggieraw": {
       "artist": "Foggieraw",
@@ -21065,13 +21732,31 @@
       "variants": [
         "Foisey"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: I don't recognise Foisey well enough to judge the artist's background.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist with enough confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:24Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:54Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:54Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Foisey",
+          "variants": [
+            "Foisey"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I don't recognise Foisey well enough to judge the artist's background.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist with enough confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:24Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:55Z"
+        }
+      ]
     },
     "folamour": {
       "artist": "Folamour",
@@ -22660,12 +23345,30 @@
         "GIVĒON"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: GIVĒON is an American R&B singer who is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:30Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:06Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:06Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "GIVĒON",
+          "variants": [
+            "GIVĒON"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: GIVĒON is an American R&B singer who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:30Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:43:06Z"
+        }
+      ]
     },
     "gladys knight and the pips": {
       "artist": "Gladys Knight and the Pips",
@@ -23706,12 +24409,30 @@
         "Halestorm"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: White American rock band led by Lzzy Hale.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:19Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:59Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:59Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Halestorm",
+          "variants": [
+            "Halestorm"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: White American rock band led by Lzzy Hale.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:19Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:59Z"
+        }
+      ]
     },
     "halsey": {
       "artist": "Halsey",
@@ -24727,13 +25448,31 @@
       "variants": [
         "IAMNOBODI"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: IAMNOBODI, a multi-genre act whose background I cannot confidently verify.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist with enough confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:38Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:58Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:58Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "IAMNOBODI",
+          "variants": [
+            "IAMNOBODI"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: IAMNOBODI, a multi-genre act whose background I cannot confidently verify.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist with enough confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:38Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:58Z"
+        }
+      ]
     },
     "ian chang": {
       "artist": "Ian Chang",
@@ -25868,11 +26607,15 @@
         "j.robb"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: J.Robb is the Soulection-associated R&B/Soul producer, a Black American artist.; first pass: unknown (claude-haiku-5-5: I do not recognise j.robb with enough confidence to identify the artist's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:50Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:42Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:42Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5 with library context: J.Robb is the Soulection-associated R&B/Soul producer, a Black American artist.; first pass: unknown (claude-haiku-5-5: I do not recognise j.robb with enough confidence to identify the artist's background.)",
       "prior_decision": {
         "blackArtist": true,
@@ -25888,7 +26631,37 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
-      "history": []
+      "history": [
+        {
+          "artist": "j.robb",
+          "variants": [
+            "J.Robb",
+            "j.robb"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: J.Robb is the Soulection-associated R&B/Soul producer, a Black American artist.; first pass: unknown (claude-haiku-5-5: I do not recognise j.robb with enough confidence to identify the artist's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:50Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: J.Robb is the Soulection-associated R&B/Soul producer, a Black American artist.; first pass: unknown (claude-haiku-5-5: I do not recognise j.robb with enough confidence to identify the artist's background.)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Artist/group matching collection context (Soulection White Label - J.Robb - EP, Denmark)",
+            "note": "No source found for ancestry.",
+            "checked_at": "2026-12-12T18:43:39Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T05:42:42Z"
+        }
+      ]
     },
     "ja rule": {
       "artist": "Ja Rule",
@@ -26666,12 +27439,30 @@
         "Jason Aldean"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Jason Aldean is an American country singer who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:15:55Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:46Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:46Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Jason Aldean",
+          "variants": [
+            "Jason Aldean"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Jason Aldean is an American country singer who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:15:55Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:46Z"
+        }
+      ]
     },
     "jax": {
       "artist": "Jax",
@@ -27807,12 +28598,30 @@
         "Jessie Ware"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Jessie Ware is a British singer who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:15:55Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:45Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:45Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Jessie Ware",
+          "variants": [
+            "Jessie Ware"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Jessie Ware is a British singer who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:15:55Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:45Z"
+        }
+      ]
     },
     "jet life": {
       "artist": "Jet Life",
@@ -28169,11 +28978,15 @@
         "JMSN"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Black American singer from Dallas.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:16:19Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:55Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:55Z",
+      "verified": true,
       "prior_evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Black American singer from Dallas.",
       "prior_decision": {
         "blackArtist": true,
@@ -28217,6 +29030,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "JMSN",
+          "variants": [
+            "JMSN"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Black American singer from Dallas.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:16:19Z",
+          "verified": false,
+          "prior_evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Black American singer from Dallas.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "playlist"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Christian Berishaj, singer (JMSN, It Is.)",
+            "note": "Wikipedia: partial Albanian descent from father; no African evidence; not clearly non-African",
+            "checked_at": "2026-12-12T19:32:56Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T05:42:55Z"
         }
       ]
     },
@@ -28756,11 +29597,15 @@
         "John Mayer"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: White American singer-songwriter.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:16:08Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:53Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:53Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: White American singer-songwriter.",
       "prior_decision": {
         "blackArtist": false,
@@ -28789,6 +29634,34 @@
           "decided_at": "2026-12-12T17:16:08Z",
           "verified": false,
           "replaced_at": "2026-12-13T04:38:54Z"
+        },
+        {
+          "artist": "John Mayer",
+          "variants": [
+            "John Mayer"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: White American singer-songwriter.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:16:08Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: White American singer-songwriter.",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "John Mayer, Connecticut singer-songwriter (Continuum, Battle Studies); Wikipedia",
+            "note": "Wikipedia category: Jewish American singers.",
+            "checked_at": "2026-12-13T04:38:53Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T05:42:53Z"
         }
       ]
     },
@@ -29953,12 +30826,16 @@
       "variants": [
         "K, Le Maestro"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: K, Le Maestro is a Hip-Hop/Boom Bap artist whose background I cannot confirm. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: I do not reliably recognise this artist's background. (in Levi's playlist(s) G-Riding))",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:35:58Z",
-      "verified": false,
+      "blackArtist": true,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:48Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:48Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5 with library context: K, Le Maestro is a Hip-Hop/Boom Bap artist whose background I cannot confirm. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: I do not reliably recognise this artist's background. (in Levi's playlist(s) G-Riding))",
       "prior_decision": {
         "blackArtist": "unknown",
@@ -29987,6 +30864,34 @@
           "decided_at": "2026-12-12T17:35:58Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "K, Le Maestro",
+          "variants": [
+            "K, Le Maestro"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: K, Le Maestro is a Hip-Hop/Boom Bap artist whose background I cannot confirm. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: I do not reliably recognise this artist's background. (in Levi's playlist(s) G-Riding))",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:35:58Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: K, Le Maestro is a Hip-Hop/Boom Bap artist whose background I cannot confirm. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: I do not reliably recognise this artist's background. (in Levi's playlist(s) G-Riding))",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "London producer (WHIP MUSIC, 2021); AllMusic says Congolese but the fetched page did not contain it",
+            "note": "Congolese nationality reported in a search snippet only; not verified on a fetched page.",
+            "checked_at": "2026-12-12T19:32:55Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T05:42:48Z"
         }
       ]
     },
@@ -30102,12 +31007,30 @@
         "Kacey Musgraves"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: White American country singer-songwriter.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:08Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:50Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:50Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Kacey Musgraves",
+          "variants": [
+            "Kacey Musgraves"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: White American country singer-songwriter.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:08Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:50Z"
+        }
+      ]
     },
     "kaelin ellis": {
       "artist": "Kaelin Ellis",
@@ -30206,13 +31129,31 @@
       "variants": [
         "Kali Uchis"
       ],
-      "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Kali Uchis is Colombian-American, of Colombian heritage rather than African descent as far as I know.; first pass: unknown (claude-haiku-5-5: Colombian-American singer; I am not sure of her ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:12Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:52Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:52Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Kali Uchis",
+          "variants": [
+            "Kali Uchis"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Kali Uchis is Colombian-American, of Colombian heritage rather than African descent as far as I know.; first pass: unknown (claude-haiku-5-5: Colombian-American singer; I am not sure of her ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:12Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:52Z"
+        }
+      ]
     },
     "kalie shorr": {
       "artist": "Kalie Shorr",
@@ -31735,12 +32676,16 @@
       "variants": [
         "Khruangbin"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Khruangbin is a Houston trio whose members' backgrounds I cannot confidently determine.; first pass: False (claude-haiku-5-5: Khruangbin is a Houston trio whose lead guitarist Mark Speer and vocalist Laura Lee Ochs are white, so)",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:36:12Z",
-      "verified": false,
+      "blackArtist": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:49Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:49Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5 with library context: Khruangbin is a Houston trio whose members' backgrounds I cannot confidently determine.; first pass: False (claude-haiku-5-5: Khruangbin is a Houston trio whose lead guitarist Mark Speer and vocalist Laura Lee Ochs are white, so)",
       "prior_decision": {
         "blackArtist": "unknown",
@@ -31769,6 +32714,34 @@
           "decided_at": "2026-12-12T17:36:12Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "Khruangbin",
+          "variants": [
+            "Khruangbin"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Khruangbin is a Houston trio whose members' backgrounds I cannot confidently determine.; first pass: False (claude-haiku-5-5: Khruangbin is a Houston trio whose lead guitarist Mark Speer and vocalist Laura Lee Ochs are white, so)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:36:12Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Khruangbin is a Houston trio whose members' backgrounds I cannot confidently determine.; first pass: False (claude-haiku-5-5: Khruangbin is a Houston trio whose lead guitarist Mark Speer and vocalist Laura Lee Ochs are white, so)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Houston trio; members' ethnicity not documented in sources found",
+            "note": "Sources give Houston origin only; no ancestry or negative evidence.",
+            "checked_at": "2026-12-12T19:32:56Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T05:42:50Z"
         }
       ]
     },
@@ -32050,12 +33023,30 @@
         "King Tubby"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q451858: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q451858)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:11:44Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:00Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:00Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "King Tubby",
+          "variants": [
+            "King Tubby"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q451858: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q451858)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:11:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:43:00Z"
+        }
+      ]
     },
     "kinnship": {
       "artist": "Kinnship",
@@ -32852,13 +33843,31 @@
       "variants": [
         "Kyle Dion"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Kyle Dion is a Canadian R&B/soul artist; ethnicity not confidently known.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist with enough confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:21Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:58Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:58Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Kyle Dion",
+          "variants": [
+            "Kyle Dion"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Kyle Dion is a Canadian R&B/soul artist; ethnicity not confidently known.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist with enough confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:21Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:58Z"
+        }
+      ]
     },
     "kylie minogue": {
       "artist": "Kylie Minogue",
@@ -34910,12 +35919,31 @@
         "Linkin Park"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: LINKIN PARK is a US rock band whose members are mostly white (Mike Shinoda is Japanese-American).; first pass: False (claude-haiku-5-5: Multiracial American rock band; lead vocalist Chester Bennington was white and members are not mostly )",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:21Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:02Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:02Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "LINKIN PARK",
+          "variants": [
+            "LINKIN PARK",
+            "Linkin Park"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: LINKIN PARK is a US rock band whose members are mostly white (Mike Shinoda is Japanese-American).; first pass: False (claude-haiku-5-5: Multiracial American rock band; lead vocalist Chester Bennington was white and members are not mostly )",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:21Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:43:02Z"
+        }
+      ]
     },
     "linval thompson": {
       "artist": "Linval Thompson",
@@ -35049,11 +36077,15 @@
         "Little Boots"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Little Boots (Victoria Hesketh) is a white British musician.; first pass: False (claude-haiku-5-5: Little Boots (Victoria Hesketh) is an English singer who is white.)",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:36:37Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:42Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:42Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5 with library context: Little Boots (Victoria Hesketh) is a white British musician.; first pass: False (claude-haiku-5-5: Little Boots (Victoria Hesketh) is an English singer who is white.)",
       "prior_decision": {
         "blackArtist": false,
@@ -35082,6 +36114,34 @@
           "decided_at": "2026-12-12T17:36:37Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "Little Boots",
+          "variants": [
+            "Little Boots"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Little Boots (Victoria Hesketh) is a white British musician.; first pass: False (claude-haiku-5-5: Little Boots (Victoria Hesketh) is an English singer who is white.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:36:37Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Little Boots (Victoria Hesketh) is a white British musician.; first pass: False (claude-haiku-5-5: Little Boots (Victoria Hesketh) is an English singer who is white.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Victoria Hesketh, English singer from Blackpool (Wikipedia); no album match needed",
+            "note": "No documented African descent found; English nationality alone is not enough.",
+            "checked_at": "2026-12-12T19:32:52Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T05:42:42Z"
         }
       ]
     },
@@ -35135,12 +36195,30 @@
         "Little Dragon"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Little Dragon is a Swedish band led by Yukimi Nagano, who is Japanese-Swedish.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:30Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:07Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:07Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Little Dragon",
+          "variants": [
+            "Little Dragon"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Little Dragon is a Swedish band led by Yukimi Nagano, who is Japanese-Swedish.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:30Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:43:07Z"
+        }
+      ]
     },
     "little johnny taylor": {
       "artist": "Little Johnny Taylor",
@@ -35272,12 +36350,30 @@
         "Little Simz"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Bad Bitch Radio; claude-haiku-5-5: British rapper of Nigerian descent, so African descent.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:19Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:53Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:53Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Little Simz",
+          "variants": [
+            "Little Simz"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Bad Bitch Radio; claude-haiku-5-5: British rapper of Nigerian descent, so African descent.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:19Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:53Z"
+        }
+      ]
     },
     "lizzo": {
       "artist": "Lizzo",
@@ -36032,12 +37128,30 @@
         "Lucky Daye"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American R&B singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:19Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:00Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:00Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Lucky Daye",
+          "variants": [
+            "Lucky Daye"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American R&B singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:19Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:43:00Z"
+        }
+      ]
     },
     "ludacris": {
       "artist": "Ludacris",
@@ -36651,12 +37765,31 @@
         "Mac Miller"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Mac Miller is a white American rapper.; first pass: False (claude-haiku-5-5: Mac Miller was an American rapper who was white.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:37Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:47Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:47Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Mac Miller",
+          "variants": [
+            "MAC MILLER",
+            "Mac Miller"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Mac Miller is a white American rapper.; first pass: False (claude-haiku-5-5: Mac Miller was an American rapper who was white.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:37Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:47Z"
+        }
+      ]
     },
     "machine woman": {
       "artist": "Machine Woman",
@@ -36903,11 +38036,15 @@
         "Madvillain"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist MF DOOM is a Black British-born rapper of Caribbean descent, and Madlib is Black American.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:16:08Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:52Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:52Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Lead artist MF DOOM is a Black British-born rapper of Caribbean descent, and Madlib is Black American.",
       "prior_decision": {
         "blackArtist": true,
@@ -36936,6 +38073,34 @@
           "decided_at": "2026-12-12T17:16:08Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "Madvillain",
+          "variants": [
+            "Madvillain"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist MF DOOM is a Black British-born rapper of Caribbean descent, and Madlib is Black American.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:16:08Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Lead artist MF DOOM is a Black British-born rapper of Caribbean descent, and Madlib is Black American.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "MF Doom and Madlib duo (Madvillainy)",
+            "note": "No verifiable ancestry source fetched",
+            "checked_at": "2026-12-12T19:32:56Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T05:42:52Z"
         }
       ]
     },
@@ -39463,21 +40628,14 @@
         "Michelle Branch"
       ],
       "blackArtist": false,
-      "basis": "web",
+      "basis": "manual",
       "evidence": {
-        "ancestry": null,
-        "self_id": null,
-        "negative": {
-          "url": "https://en.wikipedia.org/wiki/Michelle_Branch",
-          "quote": "She is of Dutch-Indonesian and French descent through her mother, and of Irish descent through her father."
-        },
-        "researched": "Michelle Branch, US singer (The Spirit Room, Hotel Paper); en.wikipedia page matches albums",
-        "note": "Wikipedia: Dutch-Indonesian, French and Irish descent; no African ancestry documented",
-        "checked_at": "2026-12-13T05:39:33Z",
-        "method": "web-two-test"
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:59Z"
       },
-      "decided_by": "cto",
-      "decided_at": "2026-12-13T05:39:33Z",
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:59Z",
       "verified": true,
       "prior_evidence": "claude-haiku-5-5: White American singer.",
       "prior_decision": {
@@ -39498,6 +40656,36 @@
           "decided_at": "2026-12-12T17:16:19Z",
           "verified": false,
           "replaced_at": "2026-12-13T05:39:41Z"
+        },
+        {
+          "artist": "Michelle Branch",
+          "variants": [
+            "Michelle Branch"
+          ],
+          "blackArtist": false,
+          "basis": "web",
+          "evidence": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": {
+              "url": "https://en.wikipedia.org/wiki/Michelle_Branch",
+              "quote": "She is of Dutch-Indonesian and French descent through her mother, and of Irish descent through her father."
+            },
+            "researched": "Michelle Branch, US singer (The Spirit Room, Hotel Paper); en.wikipedia page matches albums",
+            "note": "Wikipedia: Dutch-Indonesian, French and Irish descent; no African ancestry documented",
+            "checked_at": "2026-12-13T05:39:33Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-13T05:39:33Z",
+          "verified": true,
+          "prior_evidence": "claude-haiku-5-5: White American singer.",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-13T05:42:59Z"
         }
       ]
     },
@@ -39603,21 +40791,14 @@
         "Migos"
       ],
       "blackArtist": true,
-      "basis": "web",
+      "basis": "manual",
       "evidence": {
-        "ancestry": {
-          "url": "https://en.wikipedia.org/wiki/Migos",
-          "quote": "African-American musical groups"
-        },
-        "self_id": null,
-        "negative": null,
-        "researched": "Migos, Georgia hip-hop trio (Culture, Culture II); en.wikipedia page matches albums",
-        "note": "Group category text on own Wikipedia page only",
-        "checked_at": "2026-12-13T05:39:34Z",
-        "method": "web-two-test"
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:04Z"
       },
-      "decided_by": "cto",
-      "decided_at": "2026-12-13T05:39:34Z",
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:04Z",
       "verified": true,
       "prior_evidence": "claude-haiku-5-5: Migos is an Atlanta trio whose members are Black.",
       "prior_decision": {
@@ -39638,6 +40819,36 @@
           "decided_at": "2026-12-12T17:16:30Z",
           "verified": false,
           "replaced_at": "2026-12-13T05:39:41Z"
+        },
+        {
+          "artist": "Migos",
+          "variants": [
+            "Migos"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Migos",
+              "quote": "African-American musical groups"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Migos, Georgia hip-hop trio (Culture, Culture II); en.wikipedia page matches albums",
+            "note": "Group category text on own Wikipedia page only",
+            "checked_at": "2026-12-13T05:39:34Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-13T05:39:34Z",
+          "verified": true,
+          "prior_evidence": "claude-haiku-5-5: Migos is an Atlanta trio whose members are Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-13T05:43:04Z"
         }
       ]
     },
@@ -39647,21 +40858,14 @@
         "Miguel"
       ],
       "blackArtist": true,
-      "basis": "web",
+      "basis": "manual",
       "evidence": {
-        "ancestry": {
-          "url": "https://en.wikipedia.org/wiki/Miguel_(singer)",
-          "quote": "He is one of two sons of an African American mother and a Mexican-American father."
-        },
-        "self_id": null,
-        "negative": null,
-        "researched": "Miguel (singer, Kaleidoscope Dream, Wildheart); en.wikipedia_url (Miguel_(singer)) matches albums",
-        "note": "Parent of African American descent per Wikipedia body; mixed Mexican-American heritage",
-        "checked_at": "2026-12-13T05:39:33Z",
-        "method": "web-two-test"
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:02Z"
       },
-      "decided_by": "cto",
-      "decided_at": "2026-12-13T05:39:33Z",
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:02Z",
       "verified": true,
       "prior_evidence": "claude-haiku-5-5 with library context: Miguel is a Mexican-Puerto Rican American R&B singer; not clearly Black.; first pass: unknown (claude-haiku-5-5: Miguel is of mixed Mexican and Black descent, so the lead's background is mixed and unclear.)",
       "prior_decision": {
@@ -39682,6 +40886,36 @@
           "decided_at": "2026-12-12T17:36:50Z",
           "verified": false,
           "replaced_at": "2026-12-13T05:39:41Z"
+        },
+        {
+          "artist": "Miguel",
+          "variants": [
+            "Miguel"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Miguel_(singer)",
+              "quote": "He is one of two sons of an African American mother and a Mexican-American father."
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Miguel (singer, Kaleidoscope Dream, Wildheart); en.wikipedia_url (Miguel_(singer)) matches albums",
+            "note": "Parent of African American descent per Wikipedia body; mixed Mexican-American heritage",
+            "checked_at": "2026-12-13T05:39:33Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-13T05:39:33Z",
+          "verified": true,
+          "prior_evidence": "claude-haiku-5-5 with library context: Miguel is a Mexican-Puerto Rican American R&B singer; not clearly Black.; first pass: unknown (claude-haiku-5-5: Miguel is of mixed Mexican and Black descent, so the lead's background is mixed and unclear.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-13T05:43:02Z"
         }
       ]
     },
@@ -39869,12 +41103,30 @@
         "Miley Cyrus"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Miley Cyrus is an American singer who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:15:55Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:45Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:45Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Miley Cyrus",
+          "variants": [
+            "Miley Cyrus"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Miley Cyrus is an American singer who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:15:55Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:45Z"
+        }
+      ]
     },
     "militia": {
       "artist": "Militia",
@@ -40064,12 +41316,30 @@
         "Missy Higgins"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: White Australian singer-songwriter.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:19Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:59Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:59Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Missy Higgins",
+          "variants": [
+            "Missy Higgins"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: White Australian singer-songwriter.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:19Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:59Z"
+        }
+      ]
     },
     "missy misdemeanor elliott": {
       "artist": "Missy \"Misdemeanor\" Elliott",
@@ -40395,12 +41665,30 @@
         "Morgan Wallen"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Morgan Wallen is an American country singer who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:15:55Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:47Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:47Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Morgan Wallen",
+          "variants": [
+            "Morgan Wallen"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Morgan Wallen is an American country singer who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:15:55Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:47Z"
+        }
+      ]
     },
     "moro": {
       "artist": "Moro",
@@ -41737,12 +43025,30 @@
         "Nickelback"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Canadian rock band, white members.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:19Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:00Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:00Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Nickelback",
+          "variants": [
+            "Nickelback"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Canadian rock band, white members.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:19Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:43:00Z"
+        }
+      ]
     },
     "nicki minaj": {
       "artist": "Nicki Minaj",
@@ -41750,12 +43056,30 @@
         "Nicki Minaj"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Trinidadian-born rapper of Afro-Caribbean descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:08Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:51Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:51Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Nicki Minaj",
+          "variants": [
+            "Nicki Minaj"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Trinidadian-born rapper of Afro-Caribbean descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:08Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:51Z"
+        }
+      ]
     },
     "nicolay": {
       "artist": "Nicolay",
@@ -42051,21 +43375,14 @@
         "NoCap"
       ],
       "blackArtist": true,
-      "basis": "web",
+      "basis": "manual",
       "evidence": {
-        "ancestry": {
-          "url": "https://en.wikipedia.org/wiki/NoCap",
-          "quote": "21st-century African-American rappers"
-        },
-        "self_id": null,
-        "negative": null,
-        "researched": "NoCap, US rapper (The Backend Child, Neighborhood Hero); en.wikipedia page matches",
-        "note": "Category text on own Wikipedia page only",
-        "checked_at": "2026-12-13T05:39:35Z",
-        "method": "web-two-test"
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:08Z"
       },
-      "decided_by": "cto",
-      "decided_at": "2026-12-13T05:39:35Z",
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:08Z",
       "verified": true,
       "prior_evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: NoCap is an American rapper who is Black.",
       "prior_decision": {
@@ -42086,6 +43403,36 @@
           "decided_at": "2026-12-12T17:16:30Z",
           "verified": false,
           "replaced_at": "2026-12-13T05:39:41Z"
+        },
+        {
+          "artist": "NoCap",
+          "variants": [
+            "NoCap"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/NoCap",
+              "quote": "21st-century African-American rappers"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "NoCap, US rapper (The Backend Child, Neighborhood Hero); en.wikipedia page matches",
+            "note": "Category text on own Wikipedia page only",
+            "checked_at": "2026-12-13T05:39:35Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-13T05:39:35Z",
+          "verified": true,
+          "prior_evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: NoCap is an American rapper who is Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "playlist"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-13T05:43:08Z"
         }
       ]
     },
@@ -43419,12 +44766,30 @@
         "P!nk"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: White American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:08Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:53Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:53Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "P!nk",
+          "variants": [
+            "P!nk"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: White American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:08Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:53Z"
+        }
+      ]
     },
     "pablo": {
       "artist": "Pablo",
@@ -46152,21 +47517,14 @@
         "Rapsody"
       ],
       "blackArtist": true,
-      "basis": "web",
+      "basis": "manual",
       "evidence": {
-        "ancestry": {
-          "url": "https://en.wikipedia.org/wiki/Rapsody",
-          "quote": "African-American women rappers"
-        },
-        "self_id": null,
-        "negative": null,
-        "researched": "Rapsody, North Carolina rapper (Laila's Wisdom, Eve); en.wikipedia page matches albums",
-        "note": "Category text on own Wikipedia page only",
-        "checked_at": "2026-12-13T05:39:34Z",
-        "method": "web-two-test"
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:05Z"
       },
-      "decided_by": "cto",
-      "decided_at": "2026-12-13T05:39:34Z",
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:05Z",
       "verified": true,
       "prior_evidence": "claude-haiku-5-5: Rapsody is an American rapper who is Black.",
       "prior_decision": {
@@ -46187,6 +47545,36 @@
           "decided_at": "2026-12-12T17:16:30Z",
           "verified": false,
           "replaced_at": "2026-12-13T05:39:41Z"
+        },
+        {
+          "artist": "Rapsody",
+          "variants": [
+            "Rapsody"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Rapsody",
+              "quote": "African-American women rappers"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Rapsody, North Carolina rapper (Laila's Wisdom, Eve); en.wikipedia page matches albums",
+            "note": "Category text on own Wikipedia page only",
+            "checked_at": "2026-12-13T05:39:34Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-13T05:39:34Z",
+          "verified": true,
+          "prior_evidence": "claude-haiku-5-5: Rapsody is an American rapper who is Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-13T05:43:05Z"
         }
       ]
     },
@@ -47573,12 +48961,30 @@
         "Robyn"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Robyn is a white Swedish pop artist.; first pass: False (claude-haiku-5-5: White Swedish singer.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:48Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:52Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:52Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Robyn",
+          "variants": [
+            "Robyn"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Robyn is a white Swedish pop artist.; first pass: False (claude-haiku-5-5: White Swedish singer.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:52Z"
+        }
+      ]
     },
     "robyn and snoop dogg": {
       "artist": "Robyn & Snoop Dogg",
@@ -48558,12 +49964,30 @@
         "Sabrina Carpenter"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Sabrina Carpenter is an American singer who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:30Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:08Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:08Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Sabrina Carpenter",
+          "variants": [
+            "Sabrina Carpenter"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Sabrina Carpenter is an American singer who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:30Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:43:08Z"
+        }
+      ]
     },
     "sabrina claudio": {
       "artist": "Sabrina Claudio",
@@ -49124,12 +50548,30 @@
         "Sara Evans"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: White American country singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:08Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:49Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:49Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Sara Evans",
+          "variants": [
+            "Sara Evans"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: White American country singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:08Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:49Z"
+        }
+      ]
     },
     "sara haze": {
       "artist": "Sara Haze",
@@ -50508,11 +51950,15 @@
         "Sir"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding, We The People; claude-haiku-5-5: SiR is an American R&B singer who is Black.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:30Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:08Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:08Z",
+      "verified": true,
       "prior_evidence": "in Levi's playlist(s) G-Riding, We The People; claude-haiku-5-5: SiR is an American R&B singer who is Black.",
       "prior_decision": {
         "blackArtist": true,
@@ -50528,7 +51974,37 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
-      "history": []
+      "history": [
+        {
+          "artist": "SiR",
+          "variants": [
+            "SiR",
+            "Sir"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding, We The People; claude-haiku-5-5: SiR is an American R&B singer who is Black.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:30Z",
+          "verified": false,
+          "prior_evidence": "in Levi's playlist(s) G-Riding, We The People; claude-haiku-5-5: SiR is an American R&B singer who is Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "playlist"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "SiR (context albums); no documented ancestry source found",
+            "note": "No documented ancestry source found; Wikipedia silent",
+            "checked_at": "2026-12-12T18:44:00Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T05:43:08Z"
+        }
+      ]
     },
     "sista": {
       "artist": "Sista",
@@ -50958,21 +52434,14 @@
         "Snoh Aalegra"
       ],
       "blackArtist": false,
-      "basis": "web",
+      "basis": "manual",
       "evidence": {
-        "ancestry": null,
-        "self_id": null,
-        "negative": {
-          "url": "https://en.wikipedia.org/wiki/Snoh_Aalegra",
-          "quote": "Swedish people of Iranian descent"
-        },
-        "researched": "Snoh Aalegra, Swedish-Iranian singer (Feels, Ugh those feels again); en.wikipedia page matches",
-        "note": "Category text on own Wikipedia page: Iranian descent (Asian); Swedish nationality not evidence",
-        "checked_at": "2026-12-13T05:39:34Z",
-        "method": "web-two-test"
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:05Z"
       },
-      "decided_by": "cto",
-      "decided_at": "2026-12-13T05:39:34Z",
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:05Z",
       "verified": true,
       "prior_evidence": "claude-haiku-5-5 with library context: Snoh Aalegra is an Iranian-Swedish singer, not Black.; first pass: False (claude-haiku-5-5: Snoh Aalegra is a Swedish-born singer of Iranian descent, not African.)",
       "prior_decision": {
@@ -50993,6 +52462,36 @@
           "decided_at": "2026-12-12T17:38:16Z",
           "verified": false,
           "replaced_at": "2026-12-13T05:39:41Z"
+        },
+        {
+          "artist": "Snoh Aalegra",
+          "variants": [
+            "Snoh Aalegra"
+          ],
+          "blackArtist": false,
+          "basis": "web",
+          "evidence": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": {
+              "url": "https://en.wikipedia.org/wiki/Snoh_Aalegra",
+              "quote": "Swedish people of Iranian descent"
+            },
+            "researched": "Snoh Aalegra, Swedish-Iranian singer (Feels, Ugh those feels again); en.wikipedia page matches",
+            "note": "Category text on own Wikipedia page: Iranian descent (Asian); Swedish nationality not evidence",
+            "checked_at": "2026-12-13T05:39:34Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-13T05:39:34Z",
+          "verified": true,
+          "prior_evidence": "claude-haiku-5-5 with library context: Snoh Aalegra is an Iranian-Swedish singer, not Black.; first pass: False (claude-haiku-5-5: Snoh Aalegra is a Swedish-born singer of Iranian descent, not African.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-13T05:43:05Z"
         }
       ]
     },
@@ -51424,12 +52923,30 @@
         "Sophie Ellis-Bextor"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Sophie Ellis-Bextor is an English singer who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:30Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:03Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:03Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Sophie Ellis-Bextor",
+          "variants": [
+            "Sophie Ellis-Bextor"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Sophie Ellis-Bextor is an English singer who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:30Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:43:03Z"
+        }
+      ]
     },
     "soul for real": {
       "artist": "Soul for Real",
@@ -52916,13 +54433,31 @@
       "variants": [
         "Sylvan Esso"
       ],
-      "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Sylvan Esso is led by Amelia Meath, who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:30Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:05Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:05Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Sylvan Esso",
+          "variants": [
+            "Sylvan Esso"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Sylvan Esso is led by Amelia Meath, who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:30Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:43:05Z"
+        }
+      ]
     },
     "sylvan lacue": {
       "artist": "Sylvan LaCue",
@@ -53870,12 +55405,30 @@
         "Tegan and Sara"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: White Canadian identical twin duo.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:08Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:52Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:52Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Tegan and Sara",
+          "variants": [
+            "Tegan and Sara"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: White Canadian identical twin duo.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:08Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:52Z"
+        }
+      ]
     },
     "tek lun": {
       "artist": "TEK.LUN",
@@ -54412,12 +55965,30 @@
         "The Beatles"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Beatles are an English band whose members are white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:15:55Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:47Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:47Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "The Beatles",
+          "variants": [
+            "The Beatles"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Beatles are an English band whose members are white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:15:55Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:47Z"
+        }
+      ]
     },
     "the beatnuts no": {
       "artist": "The Beatnuts No",
@@ -55111,21 +56682,14 @@
         "The Coup"
       ],
       "blackArtist": true,
-      "basis": "web",
+      "basis": "manual",
       "evidence": {
-        "ancestry": {
-          "url": "https://en.wikipedia.org/wiki/Boots_Riley",
-          "quote": "the son of Anitra Patterson and African American civil rights attorney Walter Riley."
-        },
-        "self_id": null,
-        "negative": null,
-        "researched": "The Coup, Oakland hip-hop group (Kill My Landlord etc.); lead Boots Riley, en.wikipedia Boots_Riley page used for ancestry",
-        "note": "Lead Boots Riley: son of an African American father per Wikipedia body",
-        "checked_at": "2026-12-13T05:39:34Z",
-        "method": "web-two-test"
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:06Z"
       },
-      "decided_by": "cto",
-      "decided_at": "2026-12-13T05:39:34Z",
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:06Z",
       "verified": true,
       "prior_evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: The Coup is an Oakland hip hop group led by Boots Riley, who is Black.",
       "prior_decision": {
@@ -55146,6 +56710,36 @@
           "decided_at": "2026-12-12T17:16:30Z",
           "verified": false,
           "replaced_at": "2026-12-13T05:39:41Z"
+        },
+        {
+          "artist": "The Coup",
+          "variants": [
+            "The Coup"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Boots_Riley",
+              "quote": "the son of Anitra Patterson and African American civil rights attorney Walter Riley."
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "The Coup, Oakland hip-hop group (Kill My Landlord etc.); lead Boots Riley, en.wikipedia Boots_Riley page used for ancestry",
+            "note": "Lead Boots Riley: son of an African American father per Wikipedia body",
+            "checked_at": "2026-12-13T05:39:34Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-13T05:39:34Z",
+          "verified": true,
+          "prior_evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: The Coup is an Oakland hip hop group led by Boots Riley, who is Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "playlist"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-13T05:43:06Z"
         }
       ]
     },
@@ -55155,11 +56749,15 @@
         "The Crusaders"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Cadillac, We The People; claude-haiku-5-5: Black American jazz-funk group whose members were predominantly Black.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:16:19Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:56Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:56Z",
+      "verified": true,
       "prior_evidence": "in Levi's playlist(s) Cadillac, We The People; claude-haiku-5-5: Black American jazz-funk group whose members were predominantly Black.",
       "prior_decision": {
         "blackArtist": true,
@@ -55203,6 +56801,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "The Crusaders",
+          "variants": [
+            "The Crusaders"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Cadillac, We The People; claude-haiku-5-5: Black American jazz-funk group whose members were predominantly Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:16:19Z",
+          "verified": false,
+          "prior_evidence": "in Levi's playlist(s) Cadillac, We The People; claude-haiku-5-5: Black American jazz-funk group whose members were predominantly Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "playlist"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Jazz-funk group (Street Life, Chain Reaction); members Joe Sample, Wilton Felder",
+            "note": "No verifiable ancestry quote for the group fetched",
+            "checked_at": "2026-12-12T19:32:57Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-13T05:42:56Z"
         }
       ]
     },
@@ -55408,12 +57034,30 @@
         "The Doobie Brothers"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Doobie Brothers are an American rock band whose members are white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:15:46Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:44Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:44Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "The Doobie Brothers",
+          "variants": [
+            "The Doobie Brothers"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Doobie Brothers are an American rock band whose members are white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:15:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:44Z"
+        }
+      ]
     },
     "the dramatics": {
       "artist": "The Dramatics",
@@ -58403,13 +60047,31 @@
       "variants": [
         "The WRLDFMS Tony Williams"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Lead artist Tony Williams's background isn't something I can confirm.; first pass: unknown (claude-haiku-5-5: I am not sure of this act's membership or background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:39:01Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:56Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:56Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "The WRLDFMS Tony Williams",
+          "variants": [
+            "The WRLDFMS Tony Williams"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lead artist Tony Williams's background isn't something I can confirm.; first pass: unknown (claude-haiku-5-5: I am not sure of this act's membership or background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:01Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:56Z"
+        }
+      ]
     },
     "the zulus": {
       "artist": "The Zulus",
@@ -59560,12 +61222,30 @@
         "Tove Lo"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Swedish singer, white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:19Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:57Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:57Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Tove Lo",
+          "variants": [
+            "Tove Lo"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Swedish singer, white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:19Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:57Z"
+        }
+      ]
     },
     "tove styrke": {
       "artist": "Tove Styrke",
@@ -59956,13 +61636,32 @@
         "TUAMIE",
         "Tuamie"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Electronic/hip hop artist Tuamie whose background I can't confirm. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: I do not reliably recognise this artist's background. (in Levi's playlist(s) We The People))",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:39:01Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:50Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:50Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Tuamie",
+          "variants": [
+            "TUAMIE",
+            "Tuamie"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Electronic/hip hop artist Tuamie whose background I can't confirm. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: I do not reliably recognise this artist's background. (in Levi's playlist(s) We The People))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:01Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:50Z"
+        }
+      ]
     },
     "tupac": {
       "artist": "Tupac",
@@ -61065,13 +62764,31 @@
       "variants": [
         "VHOOR"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Brazilian baile funk producer whose background is not confidently known. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: I do not reliably recognise this artist. (in Levi's playlist(s) Savanna))",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:39:13Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:51Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:51Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "VHOOR",
+          "variants": [
+            "VHOOR"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Brazilian baile funk producer whose background is not confidently known. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: I do not reliably recognise this artist. (in Levi's playlist(s) Savanna))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:51Z"
+        }
+      ]
     },
     "vhoor and mc beatriz": {
       "artist": "VHOOR & MC BEATRIZ",
@@ -62051,12 +63768,30 @@
         "Wizkid"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q16233663: ethnic group Yoruba people (https://www.wikidata.org/wiki/Q16233663)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:11:44Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:01Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:01Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Wizkid",
+          "variants": [
+            "Wizkid"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q16233663: ethnic group Yoruba people (https://www.wikidata.org/wiki/Q16233663)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:11:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:43:01Z"
+        }
+      ]
     },
     "wornell jones": {
       "artist": "Wornell Jones",
@@ -62728,21 +64463,14 @@
         "Young Nudy"
       ],
       "blackArtist": true,
-      "basis": "web",
+      "basis": "manual",
       "evidence": {
-        "ancestry": {
-          "url": "https://en.wikipedia.org/wiki/Young_Nudy",
-          "quote": "21st-century African-American male rappers"
-        },
-        "self_id": null,
-        "negative": null,
-        "researched": "Young Nudy, Atlanta rapper (Anyways, Gumbo, PARADISE); en.wikipedia page matches",
-        "note": "Category text on own Wikipedia page only; also category American rappers of Jamaican descent",
-        "checked_at": "2026-12-13T05:39:33Z",
-        "method": "web-two-test"
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:03Z"
       },
-      "decided_by": "cto",
-      "decided_at": "2026-12-13T05:39:33Z",
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:03Z",
       "verified": true,
       "prior_evidence": "in Levi's playlist(s) Cadillac, G-Riding, Trenches; claude-haiku-5-5: Young Nudy is an Atlanta rapper who is Black American.",
       "prior_decision": {
@@ -62763,6 +64491,36 @@
           "decided_at": "2026-12-12T17:16:30Z",
           "verified": false,
           "replaced_at": "2026-12-13T05:39:41Z"
+        },
+        {
+          "artist": "Young Nudy",
+          "variants": [
+            "Young Nudy"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Young_Nudy",
+              "quote": "21st-century African-American male rappers"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Young Nudy, Atlanta rapper (Anyways, Gumbo, PARADISE); en.wikipedia page matches",
+            "note": "Category text on own Wikipedia page only; also category American rappers of Jamaican descent",
+            "checked_at": "2026-12-13T05:39:33Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-13T05:39:33Z",
+          "verified": true,
+          "prior_evidence": "in Levi's playlist(s) Cadillac, G-Riding, Trenches; claude-haiku-5-5: Young Nudy is an Atlanta rapper who is Black American.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "playlist"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-13T05:43:03Z"
         }
       ]
     },
@@ -63011,12 +64769,30 @@
         "Zach Bryan"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Zach Bryan is an American country singer who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:15:55Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:46Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:46Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Zach Bryan",
+          "variants": [
+            "Zach Bryan"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Zach Bryan is an American country singer who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:15:55Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:42:46Z"
+        }
+      ]
     },
     "zae france": {
       "artist": "Zae France",
@@ -65199,22 +66975,15 @@
         "Twista"
       ],
       "blackArtist": true,
-      "basis": "web",
+      "basis": "manual",
       "verified": true,
       "evidence": {
-        "ancestry": {
-          "url": "https://en.wikipedia.org/wiki/Twista",
-          "quote": "African-American record producers"
-        },
-        "self_id": null,
-        "negative": null,
-        "researched": "Twista, Chicago rapper (Adrenaline Rush, Kamikaze); en.wikipedia page matches albums",
-        "note": "Category text on own Wikipedia page only",
-        "checked_at": "2026-12-13T05:39:33Z",
-        "method": "web-two-test"
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:01Z"
       },
-      "decided_by": "cto",
-      "decided_at": "2026-12-13T05:39:33Z",
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:01Z",
       "prior_evidence": "",
       "prior_decision": {
         "blackArtist": "unknown",
@@ -65234,6 +67003,36 @@
           "decided_by": "cao-seed",
           "decided_at": "2026-12-12T19:16:52Z",
           "replaced_at": "2026-12-13T05:39:41Z"
+        },
+        {
+          "artist": "Twista",
+          "variants": [
+            "Twista"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "verified": true,
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Twista",
+              "quote": "African-American record producers"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Twista, Chicago rapper (Adrenaline Rush, Kamikaze); en.wikipedia page matches albums",
+            "note": "Category text on own Wikipedia page only",
+            "checked_at": "2026-12-13T05:39:33Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-13T05:39:33Z",
+          "prior_evidence": "",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "pending"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-13T05:43:01Z"
         }
       ]
     },
@@ -66210,13 +68009,31 @@
       "variants": [
         "The Killers"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "manual",
+      "verified": true,
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:58Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:58Z",
+      "history": [
+        {
+          "artist": "The Killers",
+          "variants": [
+            "The Killers"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T05:42:58Z"
+        }
+      ]
     },
     "ryan adams": {
       "artist": "Ryan Adams",
@@ -79434,13 +81251,31 @@
       "variants": [
         "Freddie Gibbs & Madlib"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "manual",
+      "verified": true,
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:02Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:02Z",
+      "history": [
+        {
+          "artist": "Freddie Gibbs & Madlib",
+          "variants": [
+            "Freddie Gibbs & Madlib"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T05:43:02Z"
+        }
+      ]
     },
     "mac ayres and jack dine": {
       "artist": "Mac Ayres & Jack Dine",
@@ -80487,13 +82322,31 @@
       "variants": [
         "MF DOOM"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "manual",
+      "verified": true,
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:03Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:03Z",
+      "history": [
+        {
+          "artist": "MF DOOM",
+          "variants": [
+            "MF DOOM"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T05:43:03Z"
+        }
+      ]
     },
     "j robb and the left field theory": {
       "artist": "J.Robb & The Left Field Theory",
@@ -83493,22 +85346,15 @@
         "Polo G"
       ],
       "blackArtist": true,
-      "basis": "web",
+      "basis": "manual",
       "verified": true,
       "evidence": {
-        "ancestry": {
-          "url": "https://en.wikipedia.org/wiki/Polo_G",
-          "quote": "21st-century African-American male rappers"
-        },
-        "self_id": null,
-        "negative": null,
-        "researched": "Polo G, Chicago rapper (Die a Legend, THE GOAT); en.wikipedia page matches albums",
-        "note": "Category text on own Wikipedia page only; body has no descent sentence",
-        "checked_at": "2026-12-13T05:39:33Z",
-        "method": "web-two-test"
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:01Z"
       },
-      "decided_by": "cto",
-      "decided_at": "2026-12-13T05:39:33Z",
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:01Z",
       "prior_evidence": "",
       "prior_decision": {
         "blackArtist": "unknown",
@@ -83528,6 +85374,36 @@
           "decided_by": "cao-seed",
           "decided_at": "2026-12-12T19:16:52Z",
           "replaced_at": "2026-12-13T05:39:41Z"
+        },
+        {
+          "artist": "Polo G",
+          "variants": [
+            "Polo G"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "verified": true,
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Polo_G",
+              "quote": "21st-century African-American male rappers"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Polo G, Chicago rapper (Die a Legend, THE GOAT); en.wikipedia page matches albums",
+            "note": "Category text on own Wikipedia page only; body has no descent sentence",
+            "checked_at": "2026-12-13T05:39:33Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-13T05:39:33Z",
+          "prior_evidence": "",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "pending"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-13T05:43:01Z"
         }
       ]
     },
@@ -85414,13 +87290,31 @@
       "variants": [
         "Tori Amos"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "manual",
+      "verified": true,
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:43Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:43Z",
+      "history": [
+        {
+          "artist": "Tori Amos",
+          "variants": [
+            "Tori Amos"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T05:42:43Z"
+        }
+      ]
     },
     "the chainsmokers and coldplay": {
       "artist": "The Chainsmokers & Coldplay",
@@ -91660,13 +93554,31 @@
       "variants": [
         "Jewel"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "manual",
+      "verified": true,
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:49Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:49Z",
+      "history": [
+        {
+          "artist": "Jewel",
+          "variants": [
+            "Jewel"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T05:42:49Z"
+        }
+      ]
     },
     "hinder": {
       "artist": "Hinder",
@@ -96110,13 +98022,31 @@
       "variants": [
         "The Roots"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "manual",
+      "verified": true,
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:55Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:55Z",
+      "history": [
+        {
+          "artist": "The Roots",
+          "variants": [
+            "The Roots"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T05:42:55Z"
+        }
+      ]
     },
     "gilberto gil": {
       "artist": "Gilberto Gil",
@@ -125633,13 +127563,31 @@
       "variants": [
         "iann dior"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "manual",
+      "verified": true,
+      "evidence": {
+        "note": "Levi answers file: yes",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:00Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:00Z",
+      "history": [
+        {
+          "artist": "iann dior",
+          "variants": [
+            "iann dior"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T05:43:00Z"
+        }
+      ]
     },
     "8ball lil jon and the east side boyz and mjg": {
       "artist": "8Ball, Lil Jon & The East Side Boyz & MJG",
@@ -126452,13 +128400,31 @@
       "variants": [
         "Soundgarden"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "manual",
+      "verified": true,
+      "evidence": {
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:42:56Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:42:56Z",
+      "history": [
+        {
+          "artist": "Soundgarden",
+          "variants": [
+            "Soundgarden"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-13T05:42:56Z"
+        }
+      ]
     },
     "immasoul and nino augustine": {
       "artist": "Immasoul & Nino Augustine",
@@ -129119,22 +131085,15 @@
         "Kelsea Ballerini"
       ],
       "blackArtist": false,
-      "basis": "web",
+      "basis": "manual",
       "verified": true,
       "evidence": {
-        "ancestry": null,
-        "self_id": null,
-        "negative": {
-          "url": "https://en.wikipedia.org/wiki/Kelsea_Ballerini",
-          "quote": "American people of Italian descent"
-        },
-        "researched": "Kelsea Ballerini, US country singer (Unapologetically, SUBJECT TO CHANGE); en.wikipedia page matches",
-        "note": "Category text on own Wikipedia page: Italian descent (European); nationality not evidence",
-        "checked_at": "2026-12-13T05:39:33Z",
-        "method": "web-two-test"
+        "note": "Levi answers file: no",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:43:03Z"
       },
-      "decided_by": "cto",
-      "decided_at": "2026-12-13T05:39:33Z",
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:43:03Z",
       "prior_evidence": "",
       "prior_decision": {
         "blackArtist": "unknown",
@@ -129154,6 +131113,36 @@
           "decided_by": "cao-seed",
           "decided_at": "2026-12-12T19:16:52Z",
           "replaced_at": "2026-12-13T05:39:41Z"
+        },
+        {
+          "artist": "Kelsea Ballerini",
+          "variants": [
+            "Kelsea Ballerini"
+          ],
+          "blackArtist": false,
+          "basis": "web",
+          "verified": true,
+          "evidence": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": {
+              "url": "https://en.wikipedia.org/wiki/Kelsea_Ballerini",
+              "quote": "American people of Italian descent"
+            },
+            "researched": "Kelsea Ballerini, US country singer (Unapologetically, SUBJECT TO CHANGE); en.wikipedia page matches",
+            "note": "Category text on own Wikipedia page: Italian descent (European); nationality not evidence",
+            "checked_at": "2026-12-13T05:39:33Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-13T05:39:33Z",
+          "prior_evidence": "",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "pending"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-13T05:43:03Z"
         }
       ]
     },
