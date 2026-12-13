@@ -485,6 +485,84 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertTrue(fired)
     }
 
+    /// Blind hold: a row that starts while the list is still loading never sounds; it holds, and the
+    /// list landing resumes it through the one start guard.
+    func testBlindHoldWhileListLoadingResumesWhenListLands() async {
+        setenv("PDJ_HOLD_PLAYBACK", "1", 1)   // keep the run live without resolving audio
+        defer { unsetenv("PDJ_HOLD_PLAYBACK") }
+        let seq = makeSequencer()
+        seq.setBlackOnlySession(true)
+        var loaded = true
+        seq.blackCreditsLoaded = { loaded }
+        seq.play([item("sng_b1"), item("sng_b2")])
+        await settle()
+        XCTAssertFalse(seq.blindHeld)
+        loaded = false
+        seq.skipNext()                       // advance onto sng_b2 while the list is unloaded
+        await settle()
+        XCTAssertTrue(seq.blindHeld, "an unloaded list holds the row; nothing sounds")
+        XCTAssertEqual(seq.playbackNotice, SetlistPlayer.blackOnlyNotListedNotice)
+        XCTAssertFalse(seq.mayStartRow(seq.index))
+        loaded = true
+        seq.reapplySessionGatesToUpcoming()  // the list landed: the held row resumes via the guard
+        XCTAssertFalse(seq.blindHeld)
+    }
+
+    /// Remote ▶ (lock screen / CarPlay / headphones) while held routes to the same hold/resume path.
+    func testRemotePlayWhileHeldRoutesThroughStartGuard() async {
+        setenv("PDJ_HOLD_PLAYBACK", "1", 1)   // keep the run live without resolving audio
+        defer { unsetenv("PDJ_HOLD_PLAYBACK") }
+        let seq = makeSequencer()
+        seq.setBlackOnlySession(true)
+        var loaded = true
+        seq.blackCreditsLoaded = { loaded }
+        seq.play([item("sng_b1"), item("sng_b2")])
+        await settle()
+        loaded = false
+        seq.skipNext()
+        await settle()
+        XCTAssertTrue(seq.blindHeld)
+        // Still unloaded: ▶ is handled but must re-hold, never sound.
+        XCTAssertTrue(seq.routeListenerPlayPause(.setPlaying(true)))
+        await settle()
+        XCTAssertTrue(seq.blindHeld, "▶ while the list is unloaded re-holds")
+        loaded = true
+        XCTAssertTrue(seq.routeListenerPlayPause(.setPlaying(true)))
+        XCTAssertFalse(seq.blindHeld, "▶ with the list landed leaves the hold")
+    }
+
+    /// Blind ON then OFF: the hold clears and rows are startable again (no stale hold, no filter).
+    func testBlindOnThenOffRowsPlayAgain() {
+        let seq = makeSequencer()
+        seq.setBlackOnlySession(true)
+        var loaded = false
+        seq.blackCreditsLoaded = { loaded }
+        seq.blackOnlyKeep = { _ in false }
+        XCTAssertFalse(seq.mayStartRow(0))
+        seq.setBlackOnlySession(false)
+        XCTAssertFalse(seq.blindHeld)
+        XCTAssertTrue(seq.mayStartRow(0), "OFF: every row may start regardless of the list")
+        loaded = true
+        XCTAssertTrue(seq.mayStartRow(0))
+    }
+
+    /// OFF regression: with the switch off the predicate is a no-op and no hold can form.
+    func testOffPredicateIsNoOpAndNeverHolds() {
+        let seq = makeSequencer()
+        seq.blackCreditsLoaded = { false }
+        seq.blackOnlyKeep = { _ in false }
+        seq.play([item("sng_w1"), item("sng_w2")])
+        XCTAssertTrue(seq.mayStartRow(0))
+        XCTAssertTrue(seq.mayStartRow(1))
+        XCTAssertFalse(seq.blindHeld)
+        XCTAssertNil(seq.playbackNotice)
+    }
+
+    /// Settle queued main-actor work (the play/start Tasks) before asserting.
+    private func settle() async {
+        for _ in 0..<20 { await Task.yield() }
+    }
+
     func testRestoreAppliesBlackGateToLockedAndPlainRows() {
         let seq = makeSequencer()
         seq.setBlackOnlySession(true)
