@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T04:38:54Z",
+  "updated_at": "2026-12-13T05:34:28Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -47161,13 +47161,31 @@
       "variants": [
         "Rome"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Rome, R&B artist; background not confidently known.; first pass: unknown (claude-haiku-5-5: Rome is an artist I can't identify with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:48Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi 2026-12-13: Rome (R&B singer, Jerome Woods) is Black",
+        "method": "manual",
+        "checked_at": "2026-12-13T05:34:28Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-13T05:34:28Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Rome",
+          "variants": [
+            "Rome"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Rome, R&B artist; background not confidently known.; first pass: unknown (claude-haiku-5-5: Rome is an artist I can't identify with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-13T05:34:28Z"
+        }
+      ]
     },
     "romeo santos": {
       "artist": "Romeo Santos",
