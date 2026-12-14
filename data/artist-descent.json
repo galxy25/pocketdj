@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-13T23:31:33Z",
+  "updated_at": "2026-12-14T18:34:28Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -8713,12 +8713,43 @@
         "Bow Wow"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Bow Wow is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:36Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bow_Wow_(rapper)",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bow Wow (rapper), Shad Gregory Moss, b. 1987 Columbus OH; matches Wanted/Like Mike era albums (Wikipedia disambiguation page checked first)",
+        "note": "Own Wikipedia page carries African-American rapper category; no body text self-identifies ancestry; category-only decision",
+        "checked_at": "2026-12-14T18:34:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-14T18:34:27Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Bow Wow is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bow Wow",
+          "variants": [
+            "Bow Wow"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Bow Wow is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:36Z",
+          "verified": false,
+          "replaced_at": "2026-12-14T18:34:28Z"
+        }
+      ]
     },
     "boxcar willie": {
       "artist": "Boxcar Willie",
@@ -42019,12 +42050,43 @@
         "Maino"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Maino is a Dominican-American rapper of African descent from the Bronx.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Maino_(rapper)",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Maino (rapper), Jermaine Coleman, b. 1973 Brooklyn; matches If Tomorrow Comes (2009)",
+        "note": "Own Wikipedia page carries African-American rapper category; birthplace Brooklyn alone not used; category-only decision",
+        "checked_at": "2026-12-14T18:34:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-14T18:34:27Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Maino is a Dominican-American rapper of African descent from the Bronx.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Maino",
+          "variants": [
+            "Maino"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Maino is a Dominican-American rapper of African descent from the Bronx.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-14T18:34:28Z"
+        }
+      ]
     },
     "makaveli": {
       "artist": "Makaveli",
