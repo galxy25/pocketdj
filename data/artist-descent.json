@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-14T18:34:28Z",
+  "updated_at": "2026-12-14T18:34:35Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -32607,12 +32607,43 @@
         "Johnny Osbourne"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q3182951: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q3182951)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:33Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Johnny_Osbourne",
+          "quote": "is a Jamaican reggae and dancehall singer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Johnny Osbourne, Jamaican roots reggae singer b. 1948 Kingston; matches Songs for Reggae Lovers (1980)",
+        "note": "Jamaican national (predominantly Black country), no contrary source; recheck per stated rule",
+        "checked_at": "2026-12-14T18:34:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-14T18:34:34Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q3182951: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q3182951)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Johnny Osbourne",
+          "variants": [
+            "Johnny Osbourne"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q3182951: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q3182951)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:33Z",
+          "verified": false,
+          "replaced_at": "2026-12-14T18:34:35Z"
+        }
+      ]
     },
     "joji": {
       "artist": "Joji",
@@ -45086,12 +45117,43 @@
         "Mikey Spice"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q16196274: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q16196274)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:33Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mikey_Spice",
+          "quote": "is a Jamaican reggae singer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mikey Spice (Michael Theophilus Johnson), Kingston Jamaica reggae singer b. 1965; matches Lovers Rock compilations",
+        "note": "Jamaican national (predominantly Black country), no contrary source; recheck per stated rule",
+        "checked_at": "2026-12-14T18:34:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-14T18:34:34Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q16196274: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q16196274)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mikey Spice",
+          "variants": [
+            "Mikey Spice"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q16196274: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q16196274)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:33Z",
+          "verified": false,
+          "replaced_at": "2026-12-14T18:34:35Z"
+        }
+      ]
     },
     "mikos da gawd": {
       "artist": "Mikos Da Gawd",
