@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T08:36:20Z",
+  "updated_at": "2026-12-15T08:36:31Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -117,12 +117,43 @@
         "21 Savage & Metro Boomin"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: 21 Savage is a British-born Black American rapper of Sierra Leonean/Jamaican-linked heritage, lead artist of the duo.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:32Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/21_Savage",
+          "quote": "His family is of Caribbean descent; his mother's family is from Dominica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "21 Savage and Metro Boomin duo (Savage Mode)",
+        "note": "21 Savage family of Caribbean descent; Metro Boomin categorized African-American",
+        "checked_at": "2026-12-15T08:36:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:31Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: 21 Savage is a British-born Black American rapper of Sierra Leonean/Jamaican-linked heritage, lead artist of the duo.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "21 Savage & Metro Boomin",
+          "variants": [
+            "21 Savage & Metro Boomin"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: 21 Savage is a British-born Black American rapper of Sierra Leonean/Jamaican-linked heritage, lead artist of the duo.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:32Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T08:36:31Z"
+        }
+      ]
     },
     "2eye": {
       "artist": "2eye",
@@ -5531,12 +5562,43 @@
         "Barbara Mason"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: African American singer from Philadelphia.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:24Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.blackpast.org/african-american-history/barbara-mason-1947/",
+          "quote": "is a popular singer/songwriter and one of the true pioneers of Philly Soul"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and album context",
+        "note": "Profiled in BlackPast African American History encyclopedia (category-type evidence).",
+        "checked_at": "2026-12-15T08:36:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:28Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: African American singer from Philadelphia.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Barbara Mason",
+          "variants": [
+            "Barbara Mason"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: African American singer from Philadelphia.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:24Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T08:36:31Z"
+        }
+      ]
     },
     "barenaked ladies": {
       "artist": "Barenaked Ladies",
@@ -6815,10 +6877,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: BIA (Bianca Landrau) is a rapper of Cambodian-American background.; first pass: unknown (claude-haiku-5-5: I'm not certain of this rapper's heritage.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:33:53Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: BIA (Bianca Landrau) is a rapper of Cambodian-American background.; first pass: unknown (claude-haiku-5-5: I'm not certain of this rapper's heritage.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and album context",
+        "note": "Wikipedia gives Puerto Rican and Italian descent; no African heritage cited.",
+        "checked_at": "2026-12-15T08:36:28Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "BIA",
+          "variants": [
+            "BIA"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: BIA (Bianca Landrau) is a rapper of Cambodian-American background.; first pass: unknown (claude-haiku-5-5: I'm not certain of this rapper's heritage.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T08:36:31Z"
+        }
+      ]
     },
     "big boogie": {
       "artist": "Big Boogie",
@@ -30184,13 +30275,47 @@
       "variants": [
         "Isaiah Falls"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Isaiah Falls is an R&B/Soul artist, but I cannot confirm his background from the record details.; first pass: unknown (claude-haiku-5-5: I don't recognise this artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:50Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.revolt.tv/article/isaiah-falls-says-lvrs-paradise-speaks-to-navigating-fame-and-love",
+          "quote": "reflects his Puerto Rican and Haitian heritage"
+        },
+        "self_id": {
+          "url": "https://www.revolt.tv/article/isaiah-falls-says-lvrs-paradise-speaks-to-navigating-fame-and-love",
+          "quote": "I wasn't really raised around the Haitian part of my family"
+        },
+        "negative": null,
+        "researched": "Isaiah Falls, Orlando R&B singer (Drugs N' Lullabies)",
+        "note": "Haitian and Puerto Rican heritage; own words re Haitian family",
+        "checked_at": "2026-12-15T08:36:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:30Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Isaiah Falls is an R&B/Soul artist, but I cannot confirm his background from the record details.; first pass: unknown (claude-haiku-5-5: I don't recognise this artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Isaiah Falls",
+          "variants": [
+            "Isaiah Falls"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Isaiah Falls is an R&B/Soul artist, but I cannot confirm his background from the record details.; first pass: unknown (claude-haiku-5-5: I don't recognise this artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T08:36:31Z"
+        }
+      ]
     },
     "ive": {
       "artist": "IVE",
@@ -40416,12 +40541,43 @@
         "Leikeli47"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Bad Bitch Radio; claude-haiku-5-5: Black American rapper from Brooklyn.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:24Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Leikeli47",
+          "quote": "African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Leikeli47, masked Brooklyn rapper (Acrylic)",
+        "note": "Wikipedia categories African-American women rappers",
+        "checked_at": "2026-12-15T08:36:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:30Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Bad Bitch Radio; claude-haiku-5-5: Black American rapper from Brooklyn.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Leikeli47",
+          "variants": [
+            "Leikeli47"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Bad Bitch Radio; claude-haiku-5-5: Black American rapper from Brooklyn.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:24Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T08:36:31Z"
+        }
+      ]
     },
     "leilani wolfgramm": {
       "artist": "Leilani Wolfgramm",
@@ -51175,12 +51331,43 @@
         "Odunsi (The Engine)"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Savanna; claude-haiku-5-5: Nigerian artist from Lagos, African.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:24Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Odunsi_the_Engine",
+          "quote": "is a Nigerian alternative singer-songwriter, rapper and record producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Odunsi the Engine, Nigerian alte artist (Lagos)",
+        "note": "Nigerian national; no source says non-Black",
+        "checked_at": "2026-12-15T08:36:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:28Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Savanna; claude-haiku-5-5: Nigerian artist from Lagos, African.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Odunsi (The Engine)",
+          "variants": [
+            "Odunsi (The Engine)"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Savanna; claude-haiku-5-5: Nigerian artist from Lagos, African.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:24Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T08:36:31Z"
+        }
+      ]
     },
     "odyessy": {
       "artist": "Odyessy",
@@ -54270,12 +54457,43 @@
         "Prince Jammy"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Jamaican dub and reggae producer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:24Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Prince_Jammy",
+          "quote": "is a Jamaican dub mixer, sound system owner and record producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Prince Jammy / King Jammy, Jamaican dub producer (reggae albums match)",
+        "note": "Jamaican national; no source says non-Black",
+        "checked_at": "2026-12-15T08:36:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:28Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Jamaican dub and reggae producer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Prince Jammy",
+          "variants": [
+            "Prince Jammy"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Jamaican dub and reggae producer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:24Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T08:36:31Z"
+        }
+      ]
     },
     "princess nokia": {
       "artist": "Princess Nokia",
@@ -79021,13 +79239,47 @@
       "variants": [
         "Ezra Collective"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://streamlinefeed.co.ke/news/ezra-collectives-femi-koleoso-makes-the-case-for-hope",
+          "quote": "Born to Nigerian parents and raised in Enfield"
+        },
+        "self_id": {
+          "url": "https://streamlinefeed.co.ke/news/ezra-collectives-femi-koleoso-makes-the-case-for-hope",
+          "quote": "Born to Nigerian parents and raised in Enfield"
+        },
+        "negative": null,
+        "researched": "Ezra Collective, London jazz quintet; bandleader Femi Koleoso",
+        "note": "Bandleader Femi Koleoso quoted: born to Nigerian parents",
+        "checked_at": "2026-12-15T08:36:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Ezra Collective",
+          "variants": [
+            "Ezra Collective"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T08:36:31Z"
+        }
+      ]
     },
     "jimmy whoo": {
       "artist": "Jimmy Whoo",
@@ -99864,13 +100116,44 @@
       "variants": [
         "Mozzy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mozzy",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mozzy (Timothy Patterson), Sacramento rapper",
+        "note": "Wikipedia category African-American rappers",
+        "checked_at": "2026-12-15T08:36:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mozzy",
+          "variants": [
+            "Mozzy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T08:36:31Z"
+        }
+      ]
     },
     "goldroom": {
       "artist": "Goldroom",
@@ -125501,13 +125784,44 @@
       "variants": [
         "ZAYN"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Zayn_Malik",
+          "quote": "to a British Pakistani father and a White British mother of English and Irish descent"
+        },
+        "researched": "Zayn Malik, ex-One Direction (Mind of Mine)",
+        "note": "British Pakistani father, White British mother",
+        "checked_at": "2026-12-15T08:36:29Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:29Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "ZAYN",
+          "variants": [
+            "ZAYN"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T08:36:31Z"
+        }
+      ]
     },
     "calvin harris and rihanna": {
       "artist": "Calvin Harris & Rihanna",
@@ -128863,13 +129177,47 @@
       "variants": [
         "A$AP Ferg"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.dazeddigital.com/music/article/21262/1/states-pop-quiz-40-aap-ferg",
+          "quote": "I’m still a black man in America"
+        },
+        "self_id": {
+          "url": "https://www.dazeddigital.com/music/article/21262/1/states-pop-quiz-40-aap-ferg",
+          "quote": "I’m still a black man in America"
+        },
+        "negative": null,
+        "researched": "Matched by name and album context",
+        "note": "Own words in Dazed interview; Trinidadian-American Harlem rapper.",
+        "checked_at": "2026-12-15T08:36:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "A$AP Ferg",
+          "variants": [
+            "A$AP Ferg"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T08:36:31Z"
+        }
+      ]
     },
     "amine": {
       "artist": "Aminé",
@@ -150601,13 +150949,44 @@
       "variants": [
         "Black Belt Eagle Scout"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Black_Belt_Eagle_Scout",
+          "quote": "Swinomish / Iñupiaq singer-songwriter"
+        },
+        "researched": "Katherine Paul, Portland (Mother of My Children)",
+        "note": "Swinomish/Inupiaq Native American",
+        "checked_at": "2026-12-15T08:36:29Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:29Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Black Belt Eagle Scout",
+          "variants": [
+            "Black Belt Eagle Scout"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T08:36:31Z"
+        }
+      ]
     },
     "eagles": {
       "artist": "Eagles",
@@ -197747,13 +198126,44 @@
       "variants": [
         "Tommy Genesis"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Tommy_Genesis",
+          "quote": "She is of Malayali , Tamil and Swedish descent."
+        },
+        "researched": "Matched by name and album context",
+        "note": "Wikipedia: Malayali, Tamil and Swedish descent.",
+        "checked_at": "2026-12-15T08:36:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tommy Genesis",
+          "variants": [
+            "Tommy Genesis"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T08:36:31Z"
+        }
+      ]
     },
     "tommy genesis and abra": {
       "artist": "Tommy Genesis & ABRA",
