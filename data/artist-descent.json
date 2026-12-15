@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T12:38:43Z",
+  "updated_at": "2026-12-15T12:38:52Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -75084,13 +75084,47 @@
       "variants": [
         "Victory"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Not confidently recognised as a specific artist.; first pass: unknown (claude-haiku-5-5: Name is ambiguous and I cannot identify the specific act reliably.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:39:13Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://byblacks.com/entertainment/music/item/2813-victory-s-new-r-b-hit-gone-centers-black-womanhood-relationships-and-self-love",
+          "quote": "Every day she navigates life as a Black woman"
+        },
+        "self_id": {
+          "url": "https://byblacks.com/entertainment/music/item/2813-victory-s-new-r-b-hit-gone-centers-black-womanhood-relationships-and-self-love",
+          "quote": "as Black women, we are not really seen as feminine"
+        },
+        "negative": null,
+        "researched": "Victory, Calgary-born R&B singer (not Victory band); 2026 album not independently verified",
+        "note": "ByBlacks profile of Calgary R&B singer Victory; identity match to 2026 album plausible but unverified. Own words quoted in same piece.",
+        "checked_at": "2026-12-15T12:38:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:50Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Not confidently recognised as a specific artist.; first pass: unknown (claude-haiku-5-5: Name is ambiguous and I cannot identify the specific act reliably.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Victory",
+          "variants": [
+            "Victory"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Not confidently recognised as a specific artist.; first pass: unknown (claude-haiku-5-5: Name is ambiguous and I cannot identify the specific act reliably.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T12:38:52Z"
+        }
+      ]
     },
     "vince guaraldi trio": {
       "artist": "Vince Guaraldi Trio",
@@ -77672,12 +77706,43 @@
         "Zapp & Roger"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead Roger Troutman, a Black American funk musician from Ohio.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:40Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Zapp",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Zapp (Roger Troutman), Dayton Ohio funk group",
+        "note": "Wikipedia category on Zapp page; Roger Troutman also categorized African-American male guitarists.",
+        "checked_at": "2026-12-15T12:38:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:50Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead Roger Troutman, a Black American funk musician from Ohio.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Zapp & Roger",
+          "variants": [
+            "Zapp & Roger"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead Roger Troutman, a Black American funk musician from Ohio.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:40Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T12:38:52Z"
+        }
+      ]
     },
     "zara larsson": {
       "artist": "Zara Larsson",
@@ -77932,13 +77997,44 @@
       "variants": [
         "ZORA"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Pop artist ZORA whose background I cannot confirm. (in Levi's playlist(s) Bad Bitch Radio); first pass: unknown (claude-haiku-5-5: Not recognised with confidence. (in Levi's playlist(s) Bad Bitch Radio))",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:39:23Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thecurrent.org/feature/2025/02/13/interview-zora-explores-alter-ego-on-dark-second-album-belladonna",
+          "quote": "she has experienced as a Black trans woman"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "ZORA, Minneapolis trans artist, BELLAdonna 2025",
+        "note": "The Current describes ZORA as a Black trans woman; PRIMAdonna 2026 album not independently matched.",
+        "checked_at": "2026-12-15T12:38:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:52Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Pop artist ZORA whose background I cannot confirm. (in Levi's playlist(s) Bad Bitch Radio); first pass: unknown (claude-haiku-5-5: Not recognised with confidence. (in Levi's playlist(s) Bad Bitch Radio))",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "ZORA",
+          "variants": [
+            "ZORA"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Pop artist ZORA whose background I cannot confirm. (in Levi's playlist(s) Bad Bitch Radio); first pass: unknown (claude-haiku-5-5: Not recognised with confidence. (in Levi's playlist(s) Bad Bitch Radio))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T12:38:52Z"
+        }
+      ]
     },
     "quin": {
       "artist": "QUIN",
@@ -78452,13 +78548,44 @@
       "variants": [
         "Harold Melvin & The Blue Notes"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Harold_Melvin_%26_the_Blue_Notes",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Philly soul vocal group (Harold Melvin, Teddy Pendergrass).",
+        "note": "Wikipedia categorizes the group as African-American musical groups (category evidence only).",
+        "checked_at": "2026-12-15T12:38:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:48Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Harold Melvin & The Blue Notes",
+          "variants": [
+            "Harold Melvin & The Blue Notes"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T12:38:52Z"
+        }
+      ]
     },
     "whitney houston": {
       "artist": "Whitney Houston",
@@ -102240,13 +102367,44 @@
       "variants": [
         "Tom Misch & Yussef Dayes"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Yussef_Dayes",
+          "quote": "English people of Jamaican descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tom Misch and drummer Yussef Dayes, What Kinda Music 2020",
+        "note": "Yussef Dayes (co-lead) is Black British of Jamaican descent per Wikipedia category.",
+        "checked_at": "2026-12-15T12:38:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tom Misch & Yussef Dayes",
+          "variants": [
+            "Tom Misch & Yussef Dayes"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T12:38:52Z"
+        }
+      ]
     },
     "isaiah rashad": {
       "artist": "Isaiah Rashad",
@@ -139990,13 +140148,44 @@
       "variants": [
         "Juice WRLD"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Juice_Wrld",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jarad Higgins, Chicago rapper (Goodbye & Good Riddance).",
+        "note": "Wikipedia categorizes him as African-American rapper (category evidence only).",
+        "checked_at": "2026-12-15T12:38:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Juice WRLD",
+          "variants": [
+            "Juice WRLD"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T12:38:52Z"
+        }
+      ]
     },
     "nicki minaj and labrinth": {
       "artist": "Nicki Minaj & Labrinth",
@@ -157032,13 +157221,44 @@
       "variants": [
         "Future & Metro Boomin"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Future_(rapper)",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Duo Future (Nayvadius Wilburn) and Metro Boomin; 2024 album WE STILL DON'T TRUST YOU.",
+        "note": "Future is categorized African-American rapper on his Wikipedia page (category evidence only).",
+        "checked_at": "2026-12-15T12:38:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:48Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Future & Metro Boomin",
+          "variants": [
+            "Future & Metro Boomin"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T12:38:52Z"
+        }
+      ]
     },
     "future metro boomin and brownstone": {
       "artist": "Future, Metro Boomin & Brownstone",
@@ -160292,13 +160512,44 @@
       "variants": [
         "The Alchemist, Oh No & Gangrene"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Oh_No_(musician)",
+          "quote": "21st-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Gangrene (Alchemist + Oh No); Oh No is Michael Jackson, brother of Madlib",
+        "note": "Any-lead rule: Oh No (half of Gangrene) has Wikipedia African-American category; Alchemist not needed.",
+        "checked_at": "2026-12-15T12:38:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Alchemist, Oh No & Gangrene",
+          "variants": [
+            "The Alchemist, Oh No & Gangrene"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T12:38:52Z"
+        }
+      ]
     },
     "ruger and bnxn": {
       "artist": "Ruger & BNXN",
@@ -162538,13 +162789,44 @@
       "variants": [
         "K the Infinite"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thepitldn.com/epk-k-the-infinite",
+          "quote": "North West London rapper and producer, of Ghanaian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "London rapper/producer Kwadwo Ntiamoah, albums Void 2018, Merkaba 2019.",
+        "note": "Own press EPK says he is of Ghanaian descent.",
+        "checked_at": "2026-12-15T12:38:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "K the Infinite",
+          "variants": [
+            "K the Infinite"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T12:38:52Z"
+        }
+      ]
     },
     "k the infinite harry jay robinson and zero tep": {
       "artist": "K the Infinite, Harry Jay Robinson & Zero Tep",
@@ -179122,13 +179404,44 @@
       "variants": [
         "Baby"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Birdman_(rapper)",
+          "quote": "African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Birdman (formerly Baby) of Cash Money, album Birdman 2002",
+        "note": "Wikipedia category on Birdman page (Baby is Birdman's earlier stage name).",
+        "checked_at": "2026-12-15T12:38:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Baby",
+          "variants": [
+            "Baby"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T12:38:52Z"
+        }
+      ]
     },
     "cybotron": {
       "artist": "Cybotron",
@@ -198874,13 +199187,44 @@
       "variants": [
         "Talib Kweli & Hi-Tek"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Reflection_Eternal",
+          "quote": "African-American musical duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Reflection Eternal (Talib Kweli and Hi-Tek), Revolutions Per Minute 2010",
+        "note": "Wikipedia category on Reflection Eternal page; both members also African-American on their own pages (category).",
+        "checked_at": "2026-12-15T12:38:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Talib Kweli & Hi-Tek",
+          "variants": [
+            "Talib Kweli & Hi-Tek"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T12:38:52Z"
+        }
+      ]
     },
     "tha eastsidaz": {
       "artist": "Tha Eastsidaz",
