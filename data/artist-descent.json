@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T04:33:03Z",
+  "updated_at": "2026-12-15T04:33:13Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -2326,13 +2326,44 @@
       "variants": [
         "Alicia Bridges"
       ],
-      "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Alicia Bridges is a Black American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:03Z",
-      "verified": false,
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://www.songfacts.com/facts/alicia-bridges/i-love-the-nightlife-disco-round",
+          "quote": "Bridges, a white singer born and raised in North Carolina"
+        },
+        "researched": "Alicia Bridges, North Carolina singer of I Love the Nightlife (Disco 'Round)",
+        "note": "Songfacts describes her as a white singer",
+        "checked_at": "2026-12-15T04:33:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T04:33:13Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Alicia Bridges is a Black American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Alicia Bridges",
+          "variants": [
+            "Alicia Bridges"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Alicia Bridges is a Black American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T04:33:13Z"
+        }
+      ]
     },
     "alicia keys": {
       "artist": "Alicia Keys",
@@ -12296,13 +12327,44 @@
       "variants": [
         "Chanson"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Chanson is a disco act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I do not recognise Chanson well enough to judge.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:22Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/James_Jamerson_Jr.",
+          "quote": "20th-century African-American musicians 21st-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by context album/genre: Chanson (1978)",
+        "note": "Co-leaders and singers James Jamerson Jr. and David Williams carry African-American musician categories on their own Wikipedia pages (category evidence only). David Williams page: https://en.wikipedia.org/wiki/David_Williams_(guitarist) same categories.",
+        "checked_at": "2026-12-15T04:33:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T04:33:08Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Chanson is a disco act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I do not recognise Chanson well enough to judge.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Chanson",
+          "variants": [
+            "Chanson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Chanson is a disco act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I do not recognise Chanson well enough to judge.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T04:33:13Z"
+        }
+      ]
     },
     "chaos in the cbd": {
       "artist": "Chaos In The CBD",
@@ -18760,13 +18822,44 @@
       "variants": [
         "Dixieland Jug Blowers"
       ],
-      "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: White American jug band and jazz group.; first pass: unknown (claude-haiku-5-5: Dixieland Jug Blowers' racial makeup is not something I can reliably establish.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:49Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Clifford_Hayes_(musician)",
+          "quote": "an African-American multi-instrumentalist and bandleader who recorded jug band music and jazz in the 1920s and 1930s"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by context album/genre: Jugs, Washboards & Kazoos (1967)",
+        "note": "Bandleader/fiddler Clifford Hayes, founder and leader of the Dixieland Jug Blowers, is described as African-American on Wikipedia.",
+        "checked_at": "2026-12-15T04:33:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T04:33:08Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: White American jug band and jazz group.; first pass: unknown (claude-haiku-5-5: Dixieland Jug Blowers' racial makeup is not something I can reliably establish.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dixieland Jug Blowers",
+          "variants": [
+            "Dixieland Jug Blowers"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: White American jug band and jazz group.; first pass: unknown (claude-haiku-5-5: Dixieland Jug Blowers' racial makeup is not something I can reliably establish.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:49Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T04:33:13Z"
+        }
+      ]
     },
     "dizzy wright": {
       "artist": "Dizzy Wright",
@@ -32553,12 +32646,43 @@
         "Jimmy Rushing"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q1689431: ethnic group African Americans (https://www.wikidata.org/wiki/Q1689431)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:15:05Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.blackpast.org/african-american-history/rushing-james-andrew-jimmy-1902-1972/",
+          "quote": "James Andrew “Jimmy”Rushing (1902-1972) | BlackPast.org African American History"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by context album/genre: Big Boy Blues (1964)",
+        "note": "BlackPast.org (African American History) profile of Rushing; Oklahoma Historical Society also files him under African American Musicians.",
+        "checked_at": "2026-12-15T04:33:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T04:33:13Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q1689431: ethnic group African Americans (https://www.wikidata.org/wiki/Q1689431)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jimmy Rushing",
+          "variants": [
+            "Jimmy Rushing"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q1689431: ethnic group African Americans (https://www.wikidata.org/wiki/Q1689431)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:15:05Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T04:33:13Z"
+        }
+      ]
     },
     "jimmy witherspoon": {
       "artist": "Jimmy Witherspoon",
@@ -59050,13 +59174,44 @@
       "variants": [
         "Side Effect"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: 1977 disco/soul album by Side Effect, but I cannot confirm the group's membership.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this group.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:38:16Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Miki_Howard",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Side Effect, LA soul/funk group formed 1972 by Augie Johnson (Fantasy/Elektra); Miki Howard credited as lead vocalist on After the Rain (1980)",
+        "note": "Any-lead rule: Miki Howard, vocalist of Side Effect (After the Rain, 1980 per Wikipedia Side Effect page), carries Wikipedia category African-American women singers on her own page; category-only evidence.",
+        "checked_at": "2026-12-15T04:33:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T04:33:08Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: 1977 disco/soul album by Side Effect, but I cannot confirm the group's membership.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this group.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Side Effect",
+          "variants": [
+            "Side Effect"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: 1977 disco/soul album by Side Effect, but I cannot confirm the group's membership.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this group.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T04:33:13Z"
+        }
+      ]
     },
     "sigur ros": {
       "artist": "Sigur Rós",
@@ -69098,12 +69253,43 @@
         "Tony Williams"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Tony Williams was a Black American jazz drummer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tony_Williams_(singer)",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tony Williams of The Original Platters (credited on K-Tel 24 Great Tear Jerkers, 1976 with Paul Robi); not the drummer or English musician",
+        "note": "Wikipedia category on his own page; compilation credit 'Tony Williams and Paul Robi of the Original Platters'",
+        "checked_at": "2026-12-15T04:33:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T04:33:13Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Tony Williams was a Black American jazz drummer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tony Williams",
+          "variants": [
+            "Tony Williams"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Tony Williams was a Black American jazz drummer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T04:33:13Z"
+        }
+      ]
     },
     "toosii": {
       "artist": "Toosii",
