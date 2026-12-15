@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T01:31:46Z",
+  "updated_at": "2026-12-15T01:31:53Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -542,12 +542,43 @@
         "A.C. Reed And His Spark Plugs"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: A.C. Reed was a Black American blues saxophonist from Mississippi/Chicago.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://encyclopedia.com/education/news-wires-white-papers-and-books/reed-c-1926",
+          "quote": "young African Americans who migrated north to take factory jobs"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "A.C. Reed And His Spark Plugs (Take These Blues And Shove 'Em!)",
+        "note": "A.C. Reed (Contemporary Black Biography), Chicago blues sax; joined Great Migration",
+        "checked_at": "2026-12-15T01:31:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:52Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: A.C. Reed was a Black American blues saxophonist from Mississippi/Chicago.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "A.C. Reed And His Spark Plugs",
+          "variants": [
+            "A.C. Reed And His Spark Plugs"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: A.C. Reed was a Black American blues saxophonist from Mississippi/Chicago.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:53Z"
+        }
+      ]
     },
     "a chal": {
       "artist": "A.CHAL",
@@ -1273,12 +1304,43 @@
         "Afrika Bambaataa & Family"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q316872: ethnic group African Americans (https://www.wikidata.org/wiki/Q316872)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:54Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Afrika_Bambaataa",
+          "quote": "to Jamaican and Barbadian immigrants"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Afrika Bambaataa, Bronx hip hop DJ; Beware (The Funk Is Everywhere) 1986",
+        "note": "Born to Jamaican and Barbadian immigrants; also African-American categories.",
+        "checked_at": "2026-12-15T01:31:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:51Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q316872: ethnic group African Americans (https://www.wikidata.org/wiki/Q316872)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Afrika Bambaataa & Family",
+          "variants": [
+            "Afrika Bambaataa & Family"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q316872: ethnic group African Americans (https://www.wikidata.org/wiki/Q316872)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:54Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:53Z"
+        }
+      ]
     },
     "afrika bambaataa and soulsonic force": {
       "artist": "Afrika Bambaataa & Soulsonic Force",
@@ -8146,12 +8208,43 @@
         "Bobby \"Blue\" Bland"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Bobby \"Blue\" Bland was a Black American blues singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:44Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bobby_Bland",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Memphis blues/soul singer, After All (1986)",
+        "note": "Wikipedia category on own page.",
+        "checked_at": "2026-12-15T01:31:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:51Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Bobby \"Blue\" Bland was a Black American blues singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bobby \"Blue\" Bland",
+          "variants": [
+            "Bobby \"Blue\" Bland"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Bobby \"Blue\" Bland was a Black American blues singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:53Z"
+        }
+      ]
     },
     "bobby braddock": {
       "artist": "Bobby Braddock",
@@ -11706,12 +11799,43 @@
         "Chaka Khan, Freddie Hubbard, Joe Henderson, Chick Corea, Stanley Clarke, Lenny White"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q229498: ethnic group African Americans (https://www.wikidata.org/wiki/Q229498)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:54Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Chaka_Khan",
+          "quote": "21st-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Echoes of an Era (1982) all-star jazz album; lead vocalist Chaka Khan",
+        "note": "Lead vocalist Chaka Khan is African-American per Wikipedia category; Lenny White also.",
+        "checked_at": "2026-12-15T01:31:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:51Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q229498: ethnic group African Americans (https://www.wikidata.org/wiki/Q229498)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Chaka Khan, Freddie Hubbard, Joe Henderson, Chick Corea, Stanley Clarke, Lenny White",
+          "variants": [
+            "Chaka Khan, Freddie Hubbard, Joe Henderson, Chick Corea, Stanley Clarke, Lenny White"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q229498: ethnic group African Americans (https://www.wikidata.org/wiki/Q229498)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:54Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:53Z"
+        }
+      ]
     },
     "chalo campos": {
       "artist": "Chalo Campos",
@@ -12237,13 +12361,44 @@
       "variants": [
         "Cheri"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Cheri is a disco/funk act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I am not certain of this act's membership.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:22Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Geraldine_Hunt",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Montreal duo Cheri (Rosalind Hunt and Lise Cullerier), Love Stew (1983)",
+        "note": "Rosalind Hunt is the daughter of Geraldine Hunt, in category African-American women singers (mother's page; Cheri is named as her daughter's group). Indirect; moderate confidence.",
+        "checked_at": "2026-12-15T01:31:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:52Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Cheri is a disco/funk act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I am not certain of this act's membership.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cheri",
+          "variants": [
+            "Cheri"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Cheri is a disco/funk act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I am not certain of this act's membership.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:53Z"
+        }
+      ]
     },
     "cherrelle": {
       "artist": "Cherrelle",
@@ -14976,13 +15131,44 @@
       "variants": [
         "Cuco Valoy, Los Virtuosos"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Cuco Valoy is a Dominican merengue/salsa singer; African descent is not established from the record info.; first pass: unknown (claude-haiku-5-5: Cuco Valoy is a Dominican merengue singer, and Dominicans are largely of African descent, but I cannot)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:37Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Cuco_Valoy",
+          "quote": "African diaspora in the Dominican Republic"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Cuco Valoy, Los Virtuosos (Tiza!)",
+        "note": "Cuco Valoy of Los Virtuosos; Wikipedia category",
+        "checked_at": "2026-12-15T01:31:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:53Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Cuco Valoy is a Dominican merengue/salsa singer; African descent is not established from the record info.; first pass: unknown (claude-haiku-5-5: Cuco Valoy is a Dominican merengue singer, and Dominicans are largely of African descent, but I cannot)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cuco Valoy, Los Virtuosos",
+          "variants": [
+            "Cuco Valoy, Los Virtuosos"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Cuco Valoy is a Dominican merengue/salsa singer; African descent is not established from the record info.; first pass: unknown (claude-haiku-5-5: Cuco Valoy is a Dominican merengue singer, and Dominicans are largely of African descent, but I cannot)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:37Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:53Z"
+        }
+      ]
     },
     "cuneyt sepetci and orchestra dolapdere": {
       "artist": "Cüneyt Sepetçi & Orchestra Dolapdere",
@@ -40634,12 +40820,43 @@
         "Lonzo And The World Class Wreckin Kru"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lonzo Hunter led Lonzo and the World Class Wreckin' Kru, a Black American Miami bass group.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dr._Dre",
+          "quote": "African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Compton electro hip hop group (Alonzo Williams, Dr. Dre, Yella), Turn Off The Lights In The Fast Lane (1988)",
+        "note": "Member Dr. Dre has African-American rappers category; Wikipedia WCWC page lists him as past member. Group lead rule: moderate.",
+        "checked_at": "2026-12-15T01:31:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:52Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lonzo Hunter led Lonzo and the World Class Wreckin' Kru, a Black American Miami bass group.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lonzo And The World Class Wreckin Kru",
+          "variants": [
+            "Lonzo And The World Class Wreckin Kru"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lonzo Hunter led Lonzo and the World Class Wreckin' Kru, a Black American Miami bass group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:53Z"
+        }
+      ]
     },
     "loose ends": {
       "artist": "Loose Ends",
@@ -48727,12 +48944,43 @@
         "Obie McClinton"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Obie McClinton is a Black American soul singer from Alabama/Atlanta.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/O._B._McClinton",
+          "quote": "was an American black country music singer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "O.B. McClinton, Senatobia Mississippi country singer (1940-1987); 1986 album O.B. McClinton on Hometown",
+        "note": "Wikipedia body text; also African-American categories. Album No. 2 matched by artist name and era.",
+        "checked_at": "2026-12-15T01:31:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:52Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Obie McClinton is a Black American soul singer from Alabama/Atlanta.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Obie McClinton",
+          "variants": [
+            "Obie McClinton"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Obie McClinton is a Black American soul singer from Alabama/Atlanta.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:53Z"
+        }
+      ]
     },
     "october london": {
       "artist": "October London",
@@ -51286,13 +51534,44 @@
       "variants": [
         "Platinum Hook"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Platinum Hook, a funk and soul group, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: Platinum Hook is not a name I can confidently place.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:34Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Platinum_Hook",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Platinum Hook (Platinum Hook)",
+        "note": "NYC funk/soul group on Motown 1978; Wikipedia category",
+        "checked_at": "2026-12-15T01:31:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:53Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Platinum Hook, a funk and soul group, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: Platinum Hook is not a name I can confidently place.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Platinum Hook",
+          "variants": [
+            "Platinum Hook"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Platinum Hook, a funk and soul group, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: Platinum Hook is not a name I can confidently place.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:53Z"
+        }
+      ]
     },
     "playboi carti": {
       "artist": "Playboi Carti",
@@ -52912,10 +53191,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Funk/soul singer Randy Hall; background not confidently known.; first pass: unknown (claude-haiku-5-5: Randy Hall is a Black American soul/disco singer and songwriter from Chicago area, though I am not ful)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:48Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Funk/soul singer Randy Hall; background not confidently known.; first pass: unknown (claude-haiku-5-5: Randy Hall is a Black American soul/disco singer and songwriter from Chicago area, though I am not ful)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Chicago-born Berklee alumnus guitarist/singer, Pleasure and AL7; I Belong to You (1984, MCA)",
+        "note": "Wikipedia category on own page (Illinois, Berklee, Columbia Records artist).",
+        "checked_at": "2026-12-15T01:31:52Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Randy Hall",
+          "variants": [
+            "Randy Hall"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Funk/soul singer Randy Hall; background not confidently known.; first pass: unknown (claude-haiku-5-5: Randy Hall is a Black American soul/disco singer and songwriter from Chicago area, though I am not ful)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:53Z"
+        }
+      ]
     },
     "raphael saadiq": {
       "artist": "Raphael Saadiq",
@@ -62239,12 +62547,43 @@
         "The Bar-Kays"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Bar-Kays are a Black funk and soul band from Memphis.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:44Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Soul_Finger_(Bar-Kays_album)",
+          "quote": "all but one member of the group were black"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Memphis Stax funk band; Do You See What I See? (1972)",
+        "note": "Wikipedia on Bar-Kays Soul Finger album: all but one member of the group were black; James Alexander page carries African-American category.",
+        "checked_at": "2026-12-15T01:31:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:51Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Bar-Kays are a Black funk and soul band from Memphis.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Bar-Kays",
+          "variants": [
+            "The Bar-Kays"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Bar-Kays are a Black funk and soul band from Memphis.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:53Z"
+        }
+      ]
     },
     "the beach boys": {
       "artist": "The Beach Boys",
@@ -66087,12 +66426,43 @@
         "The Undisputed Truth"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Undisputed Truth was a Black American group from Detroit formed by Motown.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Undisputed_Truth",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Undisputed Truth (Method To The Madness)",
+        "note": "Motown soul group; Wikipedia category",
+        "checked_at": "2026-12-15T01:31:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:52Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Undisputed Truth was a Black American group from Detroit formed by Motown.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Undisputed Truth",
+          "variants": [
+            "The Undisputed Truth"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Undisputed Truth was a Black American group from Detroit formed by Motown.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:53Z"
+        }
+      ]
     },
     "the v band": {
       "artist": "The V Band",
@@ -68297,12 +68667,43 @@
         "Twennynine with Lenny White"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Credit led by Lenny White, a Black American jazz-fusion drummer.; first pass: unknown (claude-haiku-5-5: The credit is led by Twennynine, whose identity I do not recognise, even though Lenny White is Black.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:39:01Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lenny_White",
+          "quote": "African-American jazz musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lenny White (b. 1949 Queens drummer), leader of Twennynine, 1980 album",
+        "note": "Leader Lenny White is in Wikipedia category African-American jazz musicians.",
+        "checked_at": "2026-12-15T01:31:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:51Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Credit led by Lenny White, a Black American jazz-fusion drummer.; first pass: unknown (claude-haiku-5-5: The credit is led by Twennynine, whose identity I do not recognise, even though Lenny White is Black.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Twennynine with Lenny White",
+          "variants": [
+            "Twennynine with Lenny White"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Credit led by Lenny White, a Black American jazz-fusion drummer.; first pass: unknown (claude-haiku-5-5: The credit is led by Twennynine, whose identity I do not recognise, even though Lenny White is Black.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:01Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:53Z"
+        }
+      ]
     },
     "twitch 4eva": {
       "artist": "Twitch 4EVA",
@@ -70851,12 +71252,43 @@
         "Yarbrough & Peoples"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Yarbrough & Peoples were Black American duo Cheryl Yarbrough and Potito Peoples from Texas.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Yarbrough_and_Peoples",
+          "quote": "African-American musical duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yarbrough & Peoples (Number 1's: '80s Soul)",
+        "note": "Dallas R&B duo; Wikipedia category",
+        "checked_at": "2026-12-15T01:31:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:52Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Yarbrough & Peoples were Black American duo Cheryl Yarbrough and Potito Peoples from Texas.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yarbrough & Peoples",
+          "variants": [
+            "Yarbrough & Peoples"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Yarbrough & Peoples were Black American duo Cheryl Yarbrough and Potito Peoples from Texas.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:53Z"
+        }
+      ]
     },
     "yaya bey": {
       "artist": "Yaya Bey",
@@ -71677,12 +72109,43 @@
         "Z.Z. Hill"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Z.Z. Hill was a Black American blues singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:44Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Z._Z._Hill",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Blues singer from Naples, Texas (1935-1984)",
+        "note": "Wikipedia category on his own page.",
+        "checked_at": "2026-12-15T01:31:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:51Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Z.Z. Hill was a Black American blues singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Z.Z. Hill",
+          "variants": [
+            "Z.Z. Hill"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Z.Z. Hill was a Black American blues singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:53Z"
+        }
+      ]
     },
     "zach bryan": {
       "artist": "Zach Bryan",
