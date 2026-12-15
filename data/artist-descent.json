@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T21:44:07Z",
+  "updated_at": "2026-12-15T21:44:14Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -34301,13 +34301,44 @@
       "variants": [
         "Jensen McRae"
       ],
-      "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Jensen McRae is a white American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:39Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jensen_McRae",
+          "quote": "She is of Black and Jewish descent."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "American singer-songwriter b.1997 Santa Monica; I Don't Know How But They Found Me 2025",
+        "note": "Wikipedia states Black and Jewish descent.",
+        "checked_at": "2026-12-15T21:44:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T21:44:13Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Jensen McRae is a white American singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jensen McRae",
+          "variants": [
+            "Jensen McRae"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Jensen McRae is a white American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T21:44:14Z"
+        }
+      ]
     },
     "jeremih": {
       "artist": "Jeremih",
@@ -132565,13 +132596,44 @@
       "variants": [
         "Grap Luva"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/InI_(hip-hop_group)",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Member of Mount Vernon NY hip hop group InI (Pete Rock's brother); Neva Done 2011",
+        "note": "InI Wikipedia page categorised African-American musical groups; Grap Luva is listed member; category-only evidence.",
+        "checked_at": "2026-12-15T21:44:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T21:44:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Grap Luva",
+          "variants": [
+            "Grap Luva"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T21:44:14Z"
+        }
+      ]
     },
     "jazz spastiks and junclassic": {
       "artist": "Jazz Spastiks & Junclassic",
@@ -162129,13 +162191,44 @@
       "variants": [
         "Jaime Wyatt"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Jaime_Wyatt",
+          "quote": "Her father grew up in an Irish-Catholic family"
+        },
+        "researched": "American Americana singer Jaime Wyatt O'Neill; Neon Cross 2020",
+        "note": "Father from Irish-Catholic family; self-identifies part Cherokee.",
+        "checked_at": "2026-12-15T21:44:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T21:44:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jaime Wyatt",
+          "variants": [
+            "Jaime Wyatt"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T21:44:14Z"
+        }
+      ]
     },
     "mothers pride": {
       "artist": "Mothers Pride",
@@ -215493,13 +215586,44 @@
       "variants": [
         "Kele"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kele_Okereke",
+          "quote": "He is of Igbo descent and was raised Catholic in Edinburgh"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kele Okereke (Bloc Party frontman), solo album The Singing Winds Pt. 3 (2025)",
+        "note": "Wikipedia: son of Nigerian immigrant parents, of Igbo descent; categories Black British.",
+        "checked_at": "2026-12-15T21:44:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T21:44:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kele",
+          "variants": [
+            "Kele"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T21:44:14Z"
+        }
+      ]
     },
     "michi": {
       "artist": "Michi",
@@ -217445,13 +217569,44 @@
       "variants": [
         "Larry June, 2 Chainz & The Alchemist"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Larry_June",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Collab album Life Is Beautiful; lead rappers Larry June (Leonard Hendricks III) and 2 Chainz",
+        "note": "Larry June Wikipedia category African-American male rappers; 2 Chainz page carries same category family.",
+        "checked_at": "2026-12-15T21:44:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T21:44:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Larry June, 2 Chainz & The Alchemist",
+          "variants": [
+            "Larry June, 2 Chainz & The Alchemist"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T21:44:14Z"
+        }
+      ]
     },
     "sabrina carpenter and dolly parton": {
       "artist": "Sabrina Carpenter & Dolly Parton",
