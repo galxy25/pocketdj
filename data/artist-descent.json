@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T21:44:14Z",
+  "updated_at": "2026-12-15T22:35:03Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -18054,12 +18054,43 @@
         "Dariush"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Dariush is an Iranian singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Dariush_(singer)",
+          "quote": "American people of Azerbaijani descent"
+        },
+        "researched": "Dariush Eghbali, Iranian singer (Farsi)",
+        "note": "Iranian Azerbaijani singer (not Black)",
+        "checked_at": "2026-12-15T22:34:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T22:34:56Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Dariush is an Iranian singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dariush",
+          "variants": [
+            "Dariush"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Dariush is an Iranian singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T22:35:03Z"
+        }
+      ]
     },
     "darude": {
       "artist": "Darude",
@@ -48526,12 +48557,46 @@
         "McKinley Dixon"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: McKinley Dixon is a Black American rapper from St. Louis.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/McKinley_Dixon",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": {
+          "url": "https://www.wfae.org/2022-02-25/virginia-rapper-mckinley-dixon-on-the-power-of-community-and-making-music-for-himself",
+          "quote": "I think the other thing is that I am Black."
+        },
+        "negative": null,
+        "researched": "Richmond VA/Chicago rapper, Magic, Alive! 2025",
+        "note": "Own words in NPR/WFAE interview: 'I am Black'; Wikipedia category",
+        "checked_at": "2026-12-15T22:34:57Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T22:34:57Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: McKinley Dixon is a Black American rapper from St. Louis.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "McKinley Dixon",
+          "variants": [
+            "McKinley Dixon"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: McKinley Dixon is a Black American rapper from St. Louis.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T22:35:03Z"
+        }
+      ]
     },
     "me shell ndegeocello": {
       "artist": "Me'Shell NdegéOcello",
@@ -50941,12 +51006,43 @@
         "Mongo Santamaria"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Mongo Santamaria was a Cuban percussionist of African descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.blackpast.org/global-african-history/santamaria-mongo-1917-2003/",
+          "quote": "Mongo Santamaria is an Afro-Cuban percussionist who became an influential musician in the United States in the 1950s."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Cuban percussionist, Afro Roots 1958, Sofrito 1976",
+        "note": "BlackPast: Afro-Cuban, grew up black in Havana",
+        "checked_at": "2026-12-15T22:35:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T22:35:02Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Mongo Santamaria was a Cuban percussionist of African descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mongo Santamaria",
+          "variants": [
+            "Mongo Santamaria"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Mongo Santamaria was a Cuban percussionist of African descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T22:35:03Z"
+        }
+      ]
     },
     "monica": {
       "artist": "Monica",
@@ -54879,13 +54975,44 @@
       "variants": [
         "OSHUN"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: I do not reliably know the members of OSHUN.; first pass: unknown (claude-haiku-5-5: I don't recognise the artist OSHUN well enough to determine their background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:18Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thefader.com/2017/04/12/oshun-interview-not-my-president",
+          "quote": "the triumphs and tribulations of being young Black women growing up in today's society"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Thandiwe and Niambi Sala duo; bittersweet vol. 1",
+        "note": "Both members described as young Black women (Fader)",
+        "checked_at": "2026-12-15T22:35:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T22:35:03Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: I do not reliably know the members of OSHUN.; first pass: unknown (claude-haiku-5-5: I don't recognise the artist OSHUN well enough to determine their background.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "OSHUN",
+          "variants": [
+            "OSHUN"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not reliably know the members of OSHUN.; first pass: unknown (claude-haiku-5-5: I don't recognise the artist OSHUN well enough to determine their background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T22:35:03Z"
+        }
+      ]
     },
     "otis redding": {
       "artist": "Otis Redding",
@@ -159357,13 +159484,44 @@
       "variants": [
         "Orion Sun"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Orion_Sun",
+          "quote": "Majette is a queer Black woman."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tiffany Majette, Philadelphia/NJ; Hold Space For Me 2020",
+        "note": "Wikipedia body text",
+        "checked_at": "2026-12-15T22:35:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T22:35:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Orion Sun",
+          "variants": [
+            "Orion Sun"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T22:35:03Z"
+        }
+      ]
     },
     "bad bunny and rainao": {
       "artist": "Bad Bunny & RaiNao",
@@ -180346,13 +180504,44 @@
       "variants": [
         "Nathan Bajar"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://grandmasophiascookies.com/2019/08/22/in-conversation-nathan-bajars-playroom-is-cathartic-relief/",
+          "quote": "Bajar, a Filipino-American born and raised in New Jersey"
+        },
+        "researched": "Brooklyn/NJ Filipino-American singer-photographer; Playroom 2019",
+        "note": "Filipino-American per interview",
+        "checked_at": "2026-12-15T22:35:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T22:35:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nathan Bajar",
+          "variants": [
+            "Nathan Bajar"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T22:35:03Z"
+        }
+      ]
     },
     "overcast sound": {
       "artist": "Overcast Sound",
@@ -194630,13 +194819,44 @@
       "variants": [
         "Offset"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Offset_(rapper)",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kiari Cephus of Migos, Lawrenceville GA; KIARI 2025",
+        "note": "Wikipedia category only",
+        "checked_at": "2026-12-15T22:35:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T22:35:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Offset",
+          "variants": [
+            "Offset"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T22:35:03Z"
+        }
+      ]
     },
     "offset and youngboy never broke again": {
       "artist": "Offset & YoungBoy Never Broke Again",
