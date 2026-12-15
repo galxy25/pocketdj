@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T01:22:11Z",
+  "updated_at": "2026-12-15T01:31:46Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -1991,12 +1991,43 @@
         "Aleem, Leroy Burgess"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Leroy Burgess is a Black American funk and soul musician.; first pass: unknown (claude-haiku-5-5: The lead artist 'Aleem' is not one I can identify with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:26Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/TaharQa_and_Tunde_Ra_Aleem",
+          "quote": "Harlem-born African American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Aleem (twins TaharQa and Tunde Ra Aleem) featuring Leroy Burgess; Love's On Fire 1986",
+        "note": "Wikipedia text documents African descent (any-lead rule for groups/collabs).",
+        "checked_at": "2026-12-15T01:31:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:45Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Leroy Burgess is a Black American funk and soul musician.; first pass: unknown (claude-haiku-5-5: The lead artist 'Aleem' is not one I can identify with confidence.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Aleem, Leroy Burgess",
+          "variants": [
+            "Aleem, Leroy Burgess"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Leroy Burgess is a Black American funk and soul musician.; first pass: unknown (claude-haiku-5-5: The lead artist 'Aleem' is not one I can identify with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:46Z"
+        }
+      ]
     },
     "alessia cara": {
       "artist": "Alessia Cara",
@@ -12692,12 +12723,43 @@
         "Chloe x Halle & Swae Lee"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Chloe x Halle are Black American sisters.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:57Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Chloe_x_Halle",
+          "quote": "African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Chloe x Halle (Chloe Bailey, Halle Bailey) with Swae Lee; Ungodly Hour 2020",
+        "note": "Wikipedia category on the artist's own page documents African descent (any-lead rule for groups/collabs).",
+        "checked_at": "2026-12-15T01:31:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:44Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Chloe x Halle are Black American sisters.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Chloe x Halle & Swae Lee",
+          "variants": [
+            "Chloe x Halle & Swae Lee"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Chloe x Halle are Black American sisters.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:57Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:46Z"
+        }
+      ]
     },
     "chollo rivera and the latin soul drives": {
       "artist": "Chollo Rivera & The Latin Soul Drives",
@@ -14785,12 +14847,43 @@
         "Crystal Gayle"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Crystal Gayle is a white American country singer, sister of Loretta Lynn.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Crystal_Gayle",
+          "quote": "American people of Irish descent"
+        },
+        "researched": "Artist per collection context (Crystal Gayle's Greatest Hits); no source found establishing ancestry",
+        "note": "Wikipedia categories: American people of Irish descent; self-identifies as Cherokee descent",
+        "checked_at": "2026-12-15T01:31:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:44Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Crystal Gayle is a white American country singer, sister of Loretta Lynn.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Crystal Gayle",
+          "variants": [
+            "Crystal Gayle"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Crystal Gayle is a white American country singer, sister of Loretta Lynn.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:46Z"
+        }
+      ]
     },
     "cuban link": {
       "artist": "Cuban Link",
@@ -16460,12 +16553,43 @@
         "Davido & Llona"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q16234484: ethnic group Yoruba people (https://www.wikidata.org/wiki/Q16234484)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:50Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Davido",
+          "quote": "American people of Yoruba descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Davido (Nigerian Afrobeats) with Llona; Oriade 2026",
+        "note": "Wikipedia category on the artist's own page documents African descent (any-lead rule for groups/collabs).",
+        "checked_at": "2026-12-15T01:31:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:46Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q16234484: ethnic group Yoruba people (https://www.wikidata.org/wiki/Q16234484)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Davido & Llona",
+          "variants": [
+            "Davido & Llona"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q16234484: ethnic group Yoruba people (https://www.wikidata.org/wiki/Q16234484)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:46Z"
+        }
+      ]
     },
     "daya": {
       "artist": "Daya",
@@ -21936,12 +22060,43 @@
         "Esthero & CeeLo Green"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Esthero is a Black Canadian singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:40Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/CeeLo_Green",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Esthero with CeeLo Green; Wikked Lil' Grrrls 2004",
+        "note": "Wikipedia category on the artist's own page documents African descent (any-lead rule for groups/collabs).",
+        "checked_at": "2026-12-15T01:31:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:45Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Esthero is a Black Canadian singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Esthero & CeeLo Green",
+          "variants": [
+            "Esthero & CeeLo Green"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Esthero is a Black Canadian singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:40Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:46Z"
+        }
+      ]
     },
     "eternal raijin": {
       "artist": "Eternal Raijin",
@@ -27288,12 +27443,43 @@
         "Hotboii"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Hotboii is an African American rapper from Atlanta.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Hotboii",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Hotboii, Orlando FL rapper, Life Of A Hotboii",
+        "note": "Wikipedia category on the artist's own page documents African descent (any-lead rule for groups/collabs).",
+        "checked_at": "2026-12-15T01:31:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:44Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Hotboii is an African American rapper from Atlanta.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Hotboii",
+          "variants": [
+            "Hotboii"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Hotboii is an African American rapper from Atlanta.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:46Z"
+        }
+      ]
     },
     "hotboii and ynw melly": {
       "artist": "Hotboii & YNW Melly",
@@ -27666,12 +27852,43 @@
         "Ice Spice & Nicki Minaj"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q114114977: ethnic group Nigerian Americans (https://www.wikidata.org/wiki/Q114114977)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ice_Spice",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ice Spice (Bronx rapper) with Nicki Minaj; Like..? 2023",
+        "note": "Wikipedia category on the artist's own page documents African descent (any-lead rule for groups/collabs).",
+        "checked_at": "2026-12-15T01:31:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:45Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q114114977: ethnic group Nigerian Americans (https://www.wikidata.org/wiki/Q114114977)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ice Spice & Nicki Minaj",
+          "variants": [
+            "Ice Spice & Nicki Minaj"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q114114977: ethnic group Nigerian Americans (https://www.wikidata.org/wiki/Q114114977)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:46Z"
+        }
+      ]
     },
     "icona pop": {
       "artist": "Icona Pop",
@@ -36458,12 +36675,43 @@
         "Kodie Shane"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Kodie Shane is a Black American rapper/alternative artist from Texas, known for alt rap with Black artist identity.; first pass: False (claude-haiku-5-5: American country singer who is not Black, as far as I know.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:21Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kodie_Shane",
+          "quote": "African-American LGBTQ people"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kodie Shane, Atlanta rapper/singer",
+        "note": "Wikipedia category on the artist's own page documents African descent (any-lead rule for groups/collabs).",
+        "checked_at": "2026-12-15T01:31:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:46Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Kodie Shane is a Black American rapper/alternative artist from Texas, known for alt rap with Black artist identity.; first pass: False (claude-haiku-5-5: American country singer who is not Black, as far as I know.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kodie Shane",
+          "variants": [
+            "Kodie Shane"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Kodie Shane is a Black American rapper/alternative artist from Texas, known for alt rap with Black artist identity.; first pass: False (claude-haiku-5-5: American country singer who is not Black, as far as I know.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:21Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:46Z"
+        }
+      ]
     },
     "koffee": {
       "artist": "Koffee",
@@ -39402,12 +39650,43 @@
         "Lil Wayne & Drake"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Lil Wayne is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:13Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lil_Wayne",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lil Wayne and Drake; I Am Not a Human Being 2010",
+        "note": "Wikipedia category on the artist's own page documents African descent (any-lead rule for groups/collabs).",
+        "checked_at": "2026-12-15T01:31:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:45Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Lil Wayne is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lil Wayne & Drake",
+          "variants": [
+            "Lil Wayne & Drake"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Lil Wayne is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:46Z"
+        }
+      ]
     },
     "lil wayne and jon batiste": {
       "artist": "Lil Wayne & Jon Batiste",
@@ -44413,12 +44692,43 @@
         "Metro Boomin & Coi Leray"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Metro Boomin is a Black American producer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:00Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Coi_Leray",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Metro Boomin with Coi Leray; Across the Spider-Verse soundtrack 2023",
+        "note": "Wikipedia category on the artist's own page documents African descent (any-lead rule for groups/collabs).",
+        "checked_at": "2026-12-15T01:31:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:46Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Metro Boomin is a Black American producer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Metro Boomin & Coi Leray",
+          "variants": [
+            "Metro Boomin & Coi Leray"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Metro Boomin is a Black American producer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:46Z"
+        }
+      ]
     },
     "metro boomin don toliver and lil uzi vert": {
       "artist": "Metro Boomin, Don Toliver & Lil Uzi Vert",
@@ -44530,12 +44840,43 @@
         "Metro Boomin, T.I., Young Dro, Roscoe Dash, Travis Porter & DJ Spinz"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Metro Boomin, the lead artist, is a Black American producer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:46Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Young_Dro",
+          "quote": "African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Metro Boomin, T.I., Young Dro, Roscoe Dash, Travis Porter, DJ Spinz; A Futuristic Summa",
+        "note": "Wikipedia category on the artist's own page documents African descent (any-lead rule for groups/collabs).",
+        "checked_at": "2026-12-15T01:31:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:46Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Metro Boomin, the lead artist, is a Black American producer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Metro Boomin, T.I., Young Dro, Roscoe Dash, Travis Porter & DJ Spinz",
+          "variants": [
+            "Metro Boomin, T.I., Young Dro, Roscoe Dash, Travis Porter & DJ Spinz"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Metro Boomin, the lead artist, is a Black American producer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:46Z"
+        }
+      ]
     },
     "metro boomin young dro lil meany imcfli shad da god and dj spinz": {
       "artist": "Metro Boomin, Young Dro, Lil Meany, Imcfli, Shad Da God & DJ Spinz",
@@ -46005,12 +46346,43 @@
         "Mozzy & CMG The Label"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Mozzy is a Black American rapper from Sacramento.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:46Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mozzy",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mozzy (Sacramento rapper) with CMG The Label; Gangsta Art 2",
+        "note": "Wikipedia category on the artist's own page documents African descent (any-lead rule for groups/collabs).",
+        "checked_at": "2026-12-15T01:31:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:46Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Mozzy is a Black American rapper from Sacramento.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mozzy & CMG The Label",
+          "variants": [
+            "Mozzy & CMG The Label"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Mozzy is a Black American rapper from Sacramento.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:46Z"
+        }
+      ]
     },
     "mozzy and est gee": {
       "artist": "Mozzy & EST Gee",
@@ -49619,12 +49991,43 @@
         "PARTYNEXTDOOR"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Jahron Brathwaite, Canadian R&B singer of Black Caribbean heritage.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/PartyNextDoor",
+          "quote": "His father is of Trinidadian descent while his mother is of Jamaican descent."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "PartyNextDoor (Jahron Brathwaite), Canadian R&B",
+        "note": "Wikipedia text documents African descent (any-lead rule for groups/collabs).",
+        "checked_at": "2026-12-15T01:31:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:45Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Jahron Brathwaite, Canadian R&B singer of Black Caribbean heritage.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "PARTYNEXTDOOR",
+          "variants": [
+            "PARTYNEXTDOOR"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Jahron Brathwaite, Canadian R&B singer of Black Caribbean heritage.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:46Z"
+        }
+      ]
     },
     "passengers": {
       "artist": "Passengers",
@@ -52275,12 +52678,43 @@
         "Raekwon & Ghostface Killah"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Raekwon is a Black American rapper from the Wu-Tang Clan.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:46Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Raekwon",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Raekwon and Ghostface Killah of Wu-Tang Clan; The Emperor's New Clothes 2025",
+        "note": "Wikipedia category on the artist's own page documents African descent (any-lead rule for groups/collabs).",
+        "checked_at": "2026-12-15T01:31:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T01:31:45Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Raekwon is a Black American rapper from the Wu-Tang Clan.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Raekwon & Ghostface Killah",
+          "variants": [
+            "Raekwon & Ghostface Killah"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Raekwon is a Black American rapper from the Wu-Tang Clan.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:31:46Z"
+        }
+      ]
     },
     "rafael cortijo y su bonche": {
       "artist": "Rafael Cortijo y Su Bonche",
