@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T17:41:16Z",
+  "updated_at": "2026-12-15T18:41:51Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -29316,12 +29316,46 @@
         "Hannah Jadagu"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Hannah Jadagu is a Nigerian-American singer, of African descent.; first pass: unknown (claude-haiku-5-5: I don't reliably know Hannah Jadagu's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:38Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://atwoodmagazine.com/hjwg-hannah-jadagu-interview-music-feature/",
+          "quote": "candidly sharing her perspective and experiences as a young Black woman in America"
+        },
+        "self_id": {
+          "url": "https://atwoodmagazine.com/hjwg-hannah-jadagu-interview-music-feature/",
+          "quote": "the lyrics were based on the experiences of a Black woman in America"
+        },
+        "negative": null,
+        "researched": "Artist matched by name and album context",
+        "note": "Atwood interview describes her as Black woman; her own words",
+        "checked_at": "2026-12-15T18:41:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T18:41:51Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Hannah Jadagu is a Nigerian-American singer, of African descent.; first pass: unknown (claude-haiku-5-5: I don't reliably know Hannah Jadagu's background.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Hannah Jadagu",
+          "variants": [
+            "Hannah Jadagu"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Hannah Jadagu is a Nigerian-American singer, of African descent.; first pass: unknown (claude-haiku-5-5: I don't reliably know Hannah Jadagu's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:38Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T18:41:51Z"
+        }
+      ]
     },
     "hardy": {
       "artist": "HARDY",
@@ -110955,13 +110989,44 @@
       "variants": [
         "Faith Hill"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://ethnicelebs.com/faith-hill",
+          "quote": "Ethnicity: English, French, German, Scots-Irish/Northern Irish, Irish, Scottish, some Welsh, remote Dutch and Cornish"
+        },
+        "researched": "Artist matched by name and album context",
+        "note": "Ethnicelebs lists European ethnicity only",
+        "checked_at": "2026-12-15T18:41:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T18:41:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Faith Hill",
+          "variants": [
+            "Faith Hill"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T18:41:51Z"
+        }
+      ]
     },
     "demi lovato cher lloyd": {
       "artist": "Demi Lovato/Cher Lloyd",
