@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T14:39:45Z",
+  "updated_at": "2026-12-15T14:39:53Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -19616,12 +19616,43 @@
         "Dinner Party, Terrace Martin, Robert Glasper, 9th Wonder & Kamasi Washington"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Lead act Dinner Party's members (Robert Glasper, Terrace Martin, 9th Wonder, Kamasi Washington) are Black American musicians.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Terrace_Martin",
+          "quote": "African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dinner Party supergroup (Terrace Martin, Glasper, 9th Wonder, Kamasi Washington), 2020",
+        "note": "Terrace Martin, Glasper, Washington, 9th Wonder all in African-American categories on Wikipedia",
+        "checked_at": "2026-12-15T14:39:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:50Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Lead act Dinner Party's members (Robert Glasper, Terrace Martin, 9th Wonder, Kamasi Washington) are Black American musicians.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dinner Party, Terrace Martin, Robert Glasper, 9th Wonder & Kamasi Washington",
+          "variants": [
+            "Dinner Party, Terrace Martin, Robert Glasper, 9th Wonder & Kamasi Washington"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Lead act Dinner Party's members (Robert Glasper, Terrace Martin, 9th Wonder, Kamasi Washington) are Black American musicians.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T14:39:53Z"
+        }
+      ]
     },
     "dino": {
       "artist": "Dino",
@@ -21647,12 +21678,43 @@
         "Durand Jones & The Indications & Aaron Frazer"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Durand Jones & The Indications is a Black American soul group from Indiana.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Durand_Jones",
+          "quote": "Durand Jones pens a love letter to being Black, queer and from the rural South"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Durand Jones & The Indications (Bloomington soul band, Aaron Frazer co-lead)",
+        "note": "NPR headline cited on Wikipedia: Durand Jones is Black (lead singer)",
+        "checked_at": "2026-12-15T14:39:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:50Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Durand Jones & The Indications is a Black American soul group from Indiana.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Durand Jones & The Indications & Aaron Frazer",
+          "variants": [
+            "Durand Jones & The Indications & Aaron Frazer"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Durand Jones & The Indications is a Black American soul group from Indiana.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T14:39:53Z"
+        }
+      ]
     },
     "dusty springfield": {
       "artist": "Dusty Springfield",
@@ -41463,12 +41525,43 @@
         "Larry June, Curren$y & The Alchemist"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Larry June is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Larry_June",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Larry June, Curren$y, The Alchemist, Spiral Staircases 2026",
+        "note": "Larry June and Curren$y Wikipedia African-American rapper categories",
+        "checked_at": "2026-12-15T14:39:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:52Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Larry June is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Larry June, Curren$y & The Alchemist",
+          "variants": [
+            "Larry June, Curren$y & The Alchemist"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Larry June is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T14:39:53Z"
+        }
+      ]
     },
     "late night alumni": {
       "artist": "Late Night Alumni",
@@ -50623,13 +50716,47 @@
       "variants": [
         "Murkage Dave"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Murkage Dave is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise this name.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:05Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.clashmusic.com/features/london-has-its-hero-murkage-dave-interviewed/",
+          "quote": "as a Black man, often labelled as a grime artist or a rapper"
+        },
+        "self_id": {
+          "url": "https://www.clashmusic.com/features/london-has-its-hero-murkage-dave-interviewed/",
+          "quote": "I ended up at this school where I was the only Black kid"
+        },
+        "negative": null,
+        "researched": "Murkage Dave (David Lewis), Leytonstone London singer",
+        "note": "Clash interview: described as Black man; own words only Black kid",
+        "checked_at": "2026-12-15T14:39:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:53Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Murkage Dave is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise this name.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Murkage Dave",
+          "variants": [
+            "Murkage Dave"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Murkage Dave is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise this name.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T14:39:53Z"
+        }
+      ]
     },
     "muse": {
       "artist": "Muse",
@@ -107458,13 +107585,44 @@
       "variants": [
         "Cascada"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Natalie_Horler",
+          "quote": "German people of English descent"
+        },
+        "researched": "Cascada, Eurodance act fronted by Natalie Horler (Everytime We Touch 2005)",
+        "note": "Sole lead vocalist Natalie Horler is of English descent per Wikipedia category",
+        "checked_at": "2026-12-15T14:39:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cascada",
+          "variants": [
+            "Cascada"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T14:39:53Z"
+        }
+      ]
     },
     "ron banks": {
       "artist": "Ron Banks",
@@ -124856,13 +125014,44 @@
       "variants": [
         "Jet Life, Curren$y, Trademark Da Skydiver & Young Roddy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Curren%24y",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jet Life collective; Curren$y (Shante Franklin, New Orleans) is lead",
+        "note": "Curren$y Wikipedia category African-American male rappers; Jet Life lead",
+        "checked_at": "2026-12-15T14:39:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jet Life, Curren$y, Trademark Da Skydiver & Young Roddy",
+          "variants": [
+            "Jet Life, Curren$y, Trademark Da Skydiver & Young Roddy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T14:39:53Z"
+        }
+      ]
     },
     "currensy jet life trademark da skydiver and young roddy": {
       "artist": "Curren$y, Jet Life, Trademark Da Skydiver & Young Roddy",
@@ -134747,13 +134936,44 @@
       "variants": [
         "Muazana Ana Golja"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Ana_Golja",
+          "quote": "She is of Albanian descent, and also has \"some Spanish, some Greek, some German, and Jewish\" heritage."
+        },
+        "researched": "Ana Golja, Toronto actress and singer (Epilogue)",
+        "note": "Wikipedia states Albanian descent",
+        "checked_at": "2026-12-15T14:39:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Muazana Ana Golja",
+          "variants": [
+            "Muazana Ana Golja"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T14:39:53Z"
+        }
+      ]
     },
     "mree": {
       "artist": "Mree",
@@ -175681,13 +175901,47 @@
       "variants": [
         "Jneiro Jarel"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://magazine.waxpoetics.com/article/jneiro-jarel-the-viberian-way",
+          "quote": "my family has Geechee Gullah roots in South Carolina and Georgia"
+        },
+        "self_id": {
+          "url": "https://magazine.waxpoetics.com/article/jneiro-jarel-the-viberian-way",
+          "quote": "So I’m drawn to places that embody these Afro-Caribbean elements, because that’s what I am."
+        },
+        "negative": null,
+        "researched": "Jneiro Jarel (Omar Gilyard), Brooklyn producer, Timeless Vol. 1",
+        "note": "Wax Poetics interview: own words Geechee Gullah roots, Afro-Caribbean",
+        "checked_at": "2026-12-15T14:39:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Jneiro Jarel",
+          "variants": [
+            "Jneiro Jarel"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T14:39:53Z"
+        }
+      ]
     },
     "rocque wun": {
       "artist": "Rocque Wun",
@@ -176692,13 +176946,44 @@
       "variants": [
         "Eric Bellinger & Hitmaka"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Eric_Bellinger",
+          "quote": "African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Eric Bellinger (Norwalk CA R&B singer) with Hitmaka, 1-800-HIT-EAZY 2021",
+        "note": "Eric Bellinger in Wikipedia African-American categories",
+        "checked_at": "2026-12-15T14:39:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Eric Bellinger & Hitmaka",
+          "variants": [
+            "Eric Bellinger & Hitmaka"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T14:39:53Z"
+        }
+      ]
     },
     "nathan bajar": {
       "artist": "Nathan Bajar",
@@ -182601,13 +182886,44 @@
       "variants": [
         "beabadoobee"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Beabadoobee",
+          "quote": "British people of Filipino descent"
+        },
+        "researched": "Filipino-British singer-songwriter Beatrice Laus, album This Is How Tomorrow Moves 2024",
+        "note": "Filipino descent per Wikipedia category; no African ancestry",
+        "checked_at": "2026-12-15T14:39:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "beabadoobee",
+          "variants": [
+            "beabadoobee"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T14:39:53Z"
+        }
+      ]
     },
     "big sean and the alchemist": {
       "artist": "Big Sean & The Alchemist",
