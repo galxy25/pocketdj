@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T05:43:47Z",
+  "updated_at": "2026-12-15T06:34:07Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -256,12 +256,43 @@
         "50 Cent"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: 50 Cent is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/50_Cent",
+          "quote": "African-American male songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by albums/genres in collection",
+        "note": "Verified quote (category)",
+        "checked_at": "2026-12-15T06:34:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:05Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: 50 Cent is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "50 Cent",
+          "variants": [
+            "50 Cent"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: 50 Cent is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:07Z"
+        }
+      ]
     },
     "6lack": {
       "artist": "6LACK",
@@ -1618,12 +1649,46 @@
         "AJ McQueen"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding, We The People; claude-haiku-5-5: AJ McQueen is a Black American rapper.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://allhiphop.com/?p=6091347",
+          "quote": "Growing up on the west side of St. Louis was rough, especially for a young Black man."
+        },
+        "self_id": {
+          "url": "https://allhiphop.com/?p=6091347",
+          "quote": "Growing up on the west side of St. Louis was rough, especially for a young Black man."
+        },
+        "negative": null,
+        "researched": "Matched by albums/genres in collection",
+        "note": "Verified quote (body)",
+        "checked_at": "2026-12-15T06:34:04Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:04Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) G-Riding, We The People; claude-haiku-5-5: AJ McQueen is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "AJ McQueen",
+          "variants": [
+            "AJ McQueen"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding, We The People; claude-haiku-5-5: AJ McQueen is a Black American rapper.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:07Z"
+        }
+      ]
     },
     "akaba man and the nigie rokets": {
       "artist": "Akaba Man & The Nigie Rokets",
@@ -2871,12 +2936,43 @@
         "Amaarae"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Amaarae is a Ghanaian-American singer of African descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Amaarae",
+          "quote": "Ghanaian-American singer (born 1994)"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ama Serwah Genfi, Bronx-born Ghanaian-American; Passionfruit Summers/Fountain Baby",
+        "note": "Ghanaian-American, Ghanaian parents; no source calls her non-Black.",
+        "checked_at": "2026-12-15T06:34:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:05Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Amaarae is a Ghanaian-American singer of African descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Amaarae",
+          "variants": [
+            "Amaarae"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Amaarae is a Ghanaian-American singer of African descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:07Z"
+        }
+      ]
     },
     "amaarae kaytranada kaytramine and amine": {
       "artist": "Amaarae, KAYTRANADA, KAYTRAMINÉ & Aminé",
@@ -7990,13 +8086,44 @@
       "variants": [
         "Blue Lab Beats"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: I don't reliably recognise Blue Lab Beats' members.; first pass: unknown (claude-haiku-5-5: I am not sure of the membership backgrounds of the UK collective Blue Lab Beats.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:53Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Blue_Lab_Beats",
+          "quote": "Black British musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "London duo NK-OK and Mr DM; Xover 2018, Motherland Journey",
+        "note": "Wikipedia category on own page: Black British musical groups.",
+        "checked_at": "2026-12-15T06:34:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:07Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: I don't reliably recognise Blue Lab Beats' members.; first pass: unknown (claude-haiku-5-5: I am not sure of the membership backgrounds of the UK collective Blue Lab Beats.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Blue Lab Beats",
+          "variants": [
+            "Blue Lab Beats"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I don't reliably recognise Blue Lab Beats' members.; first pass: unknown (claude-haiku-5-5: I am not sure of the membership backgrounds of the UK collective Blue Lab Beats.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:07Z"
+        }
+      ]
     },
     "blue oyster cult": {
       "artist": "Blue Öyster Cult",
@@ -18043,12 +18170,43 @@
         "DESTIN CONRAD"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: DESTIN CONRAD is a Black American singer-songwriter.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Destin_Conrad",
+          "quote": "raised by a single Jamaican-born mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Destin Conrad b.2000 Tampa; Colorway 2021, Satin 2022",
+        "note": "Jamaican-born mother; category American musicians of Jamaican descent.",
+        "checked_at": "2026-12-15T06:34:06Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:06Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: DESTIN CONRAD is a Black American singer-songwriter.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DESTIN CONRAD",
+          "variants": [
+            "DESTIN CONRAD"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: DESTIN CONRAD is a Black American singer-songwriter.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:07Z"
+        }
+      ]
     },
     "destin conrad and kehlani": {
       "artist": "DESTIN CONRAD & Kehlani",
@@ -22264,12 +22422,43 @@
         "Epik High"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Epik High is a South Korean hip-hop group, not Black.; first pass: False (claude-haiku-5-5: Epik High is a South Korean hip-hop group.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:10Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Epik_High",
+          "quote": "is a South Korean hip-hop trio formed in 2002"
+        },
+        "researched": "Matched by albums/genres in collection",
+        "note": "Documented non-African descent/nationality",
+        "checked_at": "2026-12-15T06:34:04Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:04Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Epik High is a South Korean hip-hop group, not Black.; first pass: False (claude-haiku-5-5: Epik High is a South Korean hip-hop group.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Epik High",
+          "variants": [
+            "Epik High"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Epik High is a South Korean hip-hop group, not Black.; first pass: False (claude-haiku-5-5: Epik High is a South Korean hip-hop group.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:07Z"
+        }
+      ]
     },
     "eric bellinger": {
       "artist": "Eric Bellinger",
@@ -25562,12 +25751,43 @@
         "Gallant"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Gallant is an American R&B singer of Ghanaian heritage.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Gallant_(singer)",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by albums/genres in collection",
+        "note": "Verified quote (category)",
+        "checked_at": "2026-12-15T06:34:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:05Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Gallant is an American R&B singer of Ghanaian heritage.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Gallant",
+          "variants": [
+            "Gallant"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Gallant is an American R&B singer of Ghanaian heritage.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:07Z"
+        }
+      ]
     },
     "gangsta pat": {
       "artist": "Gangsta Pat",
@@ -44579,12 +44799,43 @@
         "Masego"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Masego is an American multi-instrumentalist of Black descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Masego_(musician)",
+          "quote": "to a Jamaican father and an African-American mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Micah Davis, Jamaican-American saxophonist; Lady Lady 2018",
+        "note": "Wikipedia early life: Jamaican father, African-American mother.",
+        "checked_at": "2026-12-15T06:34:06Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:06Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Masego is an American multi-instrumentalist of Black descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Masego",
+          "variants": [
+            "Masego"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Masego is an American multi-instrumentalist of Black descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:07Z"
+        }
+      ]
     },
     "masego and fkj": {
       "artist": "Masego & FKJ",
@@ -47326,13 +47577,44 @@
       "variants": [
         "Mndsgn"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Mndsgn is a producer whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Mndsgn is a producer/artist whose background I can't confirm.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:05Z",
-      "verified": false,
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Mndsgn",
+          "quote": "He is the youngest of four in a family of Filipino descent."
+        },
+        "researched": "Matched by albums/genres in collection",
+        "note": "Documented non-African descent/nationality",
+        "checked_at": "2026-12-15T06:34:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:03Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Mndsgn is a producer whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Mndsgn is a producer/artist whose background I can't confirm.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mndsgn",
+          "variants": [
+            "Mndsgn"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Mndsgn is a producer whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Mndsgn is a producer/artist whose background I can't confirm.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:07Z"
+        }
+      ]
     },
     "mobb deep": {
       "artist": "Mobb Deep",
@@ -57472,12 +57754,43 @@
         "SAINt JHN"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: SAINt JHN is a Brooklyn-raised rapper and singer of Trinidadian/Afro-Caribbean descent.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Saint_Jhn",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Carlos St. John Phillips, Brooklyn/Guyana rapper; Collection One 2018",
+        "note": "Wikipedia category on own page: African-American rappers; also American people of Guyanese descent.",
+        "checked_at": "2026-12-15T06:34:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:05Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: SAINt JHN is a Brooklyn-raised rapper and singer of Trinidadian/Afro-Caribbean descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "SAINt JHN",
+          "variants": [
+            "SAINt JHN"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: SAINt JHN is a Brooklyn-raised rapper and singer of Trinidadian/Afro-Caribbean descent.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:07Z"
+        }
+      ]
     },
     "saint motel": {
       "artist": "Saint Motel",
@@ -58380,12 +58693,43 @@
         "Sean Paul"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Sean Paul is a Jamaican dancehall artist, Black and of African descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sean_Paul",
+          "quote": "Paul's father also has black Jamaican ancestry."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by albums/genres in collection",
+        "note": "Verified quote (body)",
+        "checked_at": "2026-12-15T06:34:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:03Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Sean Paul is a Jamaican dancehall artist, Black and of African descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sean Paul",
+          "variants": [
+            "Sean Paul"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Sean Paul is a Jamaican dancehall artist, Black and of African descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:07Z"
+        }
+      ]
     },
     "seb": {
       "artist": "SEB",
@@ -65363,12 +65707,43 @@
         "The-Dream"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The-Dream (Terius Nash) is a Black American singer-songwriter.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The-Dream",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by albums/genres in collection",
+        "note": "Verified quote (category)",
+        "checked_at": "2026-12-15T06:34:04Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:04Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The-Dream (Terius Nash) is a Black American singer-songwriter.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The-Dream",
+          "variants": [
+            "The-Dream"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The-Dream (Terius Nash) is a Black American singer-songwriter.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:07Z"
+        }
+      ]
     },
     "the dream and usher": {
       "artist": "The-Dream & USHER",
@@ -73176,12 +73551,46 @@
         "Yaya Bey"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Yaya Bey is a Black American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.rollingstone.com/music/music-features/yaya-bey-interview-1159064/",
+          "quote": "Yaya Bey: A Black Girl Trying to Heal"
+        },
+        "self_id": {
+          "url": "https://daily.bandcamp.com/features/yaya-bey-remember-your-north-star-interview",
+          "quote": "When you look at Black women, we’re all responding to misogyny."
+        },
+        "negative": null,
+        "researched": "Hidaiyah Yaya Bey, Queens R&B singer; Ten Fold, Exodus the North Star",
+        "note": "Rolling Stone profile titled A Black Girl Trying to Heal; her own words on Black women.",
+        "checked_at": "2026-12-15T06:34:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:07Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Yaya Bey is a Black American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Yaya Bey",
+          "variants": [
+            "Yaya Bey"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Yaya Bey is a Black American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:07Z"
+        }
+      ]
     },
     "yazz": {
       "artist": "Yazz",
@@ -75187,13 +75596,44 @@
       "variants": [
         "Ari Lennox"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ari_Lennox",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by albums/genres in collection",
+        "note": "Verified quote (category)",
+        "checked_at": "2026-12-15T06:34:04Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:04Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ari Lennox",
+          "variants": [
+            "Ari Lennox"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T06:34:07Z"
+        }
+      ]
     },
     "ari lennox and j cole": {
       "artist": "Ari Lennox & J. Cole",
@@ -102134,13 +102574,44 @@
       "variants": [
         "Timbaland"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Timbaland",
+          "quote": "African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by albums/genres in collection",
+        "note": "Verified quote (category)",
+        "checked_at": "2026-12-15T06:34:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:05Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Timbaland",
+          "variants": [
+            "Timbaland"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T06:34:07Z"
+        }
+      ]
     },
     "timbaland and magoo": {
       "artist": "Timbaland & Magoo",
@@ -116260,13 +116731,44 @@
       "variants": [
         "ScHoolboy Q"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Schoolboy_Q",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by albums/genres in collection",
+        "note": "Verified quote (category)",
+        "checked_at": "2026-12-15T06:34:04Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:04Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "ScHoolboy Q",
+          "variants": [
+            "ScHoolboy Q"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T06:34:07Z"
+        }
+      ]
     },
     "juno akasawa": {
       "artist": "Juno Akasawa",
@@ -178687,13 +179189,44 @@
       "variants": [
         "Pink Siifu"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Pink_Siifu",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Livingston Matthews, Birmingham AL/Cincinnati; Ensley 2018",
+        "note": "Wikipedia category on own page: African-American male rappers.",
+        "checked_at": "2026-12-15T06:34:06Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:06Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pink Siifu",
+          "variants": [
+            "Pink Siifu"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T06:34:07Z"
+        }
+      ]
     },
     "tink and ty dolla sign": {
       "artist": "Tink & Ty Dolla $ign",
@@ -209993,13 +210526,44 @@
       "variants": [
         "Dead Prez"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dead_Prez",
+          "quote": "African-American musical duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "M-1 and stic.man duo; Let's Get Free 2000",
+        "note": "Wikipedia category on own page: African-American musical duos.",
+        "checked_at": "2026-12-15T06:34:06Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:06Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dead Prez",
+          "variants": [
+            "Dead Prez"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T06:34:07Z"
+        }
+      ]
     },
     "boyz ii men and mariah carey": {
       "artist": "Boyz II Men & Mariah Carey",
