@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T05:43:41Z",
+  "updated_at": "2026-12-15T05:43:47Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -28602,13 +28602,44 @@
       "variants": [
         "IAMDDB"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: IAMDDB, a rapper/singer whose background I cannot confidently verify. (in Levi's playlist(s) Bad Bitch Radio, G-Riding); first pass: unknown (claude-haiku-5-5: I do not reliably recognise IAMDDB's heritage (in Levi's playlist(s) Bad Bitch Radio, G-Riding))",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:38Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/IAMDDB",
+          "quote": "English people of Angolan descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "IAMDDB, Lisbon-born Manchester rapper (Waeveybby)",
+        "note": "Wikipedia category English people of Angolan descent",
+        "checked_at": "2026-12-15T05:43:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T05:43:46Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: IAMDDB, a rapper/singer whose background I cannot confidently verify. (in Levi's playlist(s) Bad Bitch Radio, G-Riding); first pass: unknown (claude-haiku-5-5: I do not reliably recognise IAMDDB's heritage (in Levi's playlist(s) Bad Bitch Radio, G-Riding))",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "IAMDDB",
+          "variants": [
+            "IAMDDB"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: IAMDDB, a rapper/singer whose background I cannot confidently verify. (in Levi's playlist(s) Bad Bitch Radio, G-Riding); first pass: unknown (claude-haiku-5-5: I do not reliably recognise IAMDDB's heritage (in Levi's playlist(s) Bad Bitch Radio, G-Riding))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:38Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T05:43:47Z"
+        }
+      ]
     },
     "iamnobodi": {
       "artist": "IAMNOBODI",
@@ -35904,12 +35935,43 @@
         "KAYTRANADA"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Haitian-Canadian producer KAYTRANADA is of Haitian (Afro-diaspora) descent",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:42Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kaytranada",
+          "quote": "21st-century Black Canadian musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kaytranada, Montreal producer (99.9%, BUBBA)",
+        "note": "Wikipedia category Black Canadian musicians / Haitian musicians",
+        "checked_at": "2026-12-15T05:43:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T05:43:45Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Haitian-Canadian producer KAYTRANADA is of Haitian (Afro-diaspora) descent",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "KAYTRANADA",
+          "variants": [
+            "KAYTRANADA"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Haitian-Canadian producer KAYTRANADA is of Haitian (Afro-diaspora) descent",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:42Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T05:43:47Z"
+        }
+      ]
     },
     "kc and the sunshine band": {
       "artist": "KC and the Sunshine Band",
@@ -38991,12 +39053,43 @@
         "Larry June"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Cadillac, G-Riding, Trenches; claude-haiku-5-5: Larry June is a Black American rapper",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:42Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Larry_June",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Larry June, Bay Area rapper (Orange Print)",
+        "note": "Wikipedia category African-American male rappers",
+        "checked_at": "2026-12-15T05:43:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T05:43:45Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Cadillac, G-Riding, Trenches; claude-haiku-5-5: Larry June is a Black American rapper",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Larry June",
+          "variants": [
+            "Larry June"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Cadillac, G-Riding, Trenches; claude-haiku-5-5: Larry June is a Black American rapper",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:42Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T05:43:47Z"
+        }
+      ]
     },
     "larry june and cardo got wings": {
       "artist": "Larry June & Cardo Got Wings",
@@ -67979,12 +68072,43 @@
         "The Treacherous Three"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Treacherous Three were a Black New York hip hop group.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:57Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kool_Moe_Dee",
+          "quote": "20th-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Treacherous Three, NYC Sugar Hill hip-hop group; lead member Kool Moe Dee",
+        "note": "Lead member Kool Moe Dee's Wikipedia category 20th-century African-American rappers (also Treacherous Three members).",
+        "checked_at": "2026-12-15T05:43:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T05:43:45Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Treacherous Three were a Black New York hip hop group.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Treacherous Three",
+          "variants": [
+            "The Treacherous Three"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Treacherous Three were a Black New York hip hop group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:57Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T05:43:47Z"
+        }
+      ]
     },
     "the turtles": {
       "artist": "The Turtles",
@@ -69897,12 +70021,43 @@
         "Trey Songz"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Trey Songz is a Black American singer",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:16:42Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Trey_Songz",
+          "quote": "African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Trey Songz, Virginia R&B singer (Ready)",
+        "note": "Wikipedia category African-American male singers",
+        "checked_at": "2026-12-15T05:43:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T05:43:45Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Trey Songz is a Black American singer",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Trey Songz",
+          "variants": [
+            "Trey Songz"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Trey Songz is a Black American singer",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:16:42Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T05:43:47Z"
+        }
+      ]
     },
     "triathalon": {
       "artist": "Triathalon",
@@ -78408,13 +78563,47 @@
       "variants": [
         "DJ Harrison"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://808sandjazzbreaks.com/features/3ietzgy3ipvqq78889np91g64txl2p",
+          "quote": "when Butcher Brown first got the LLC, I looked at it like this is pretty much a Black owned business"
+        },
+        "self_id": {
+          "url": "https://808sandjazzbreaks.com/features/3ietzgy3ipvqq78889np91g64txl2p",
+          "quote": "when Butcher Brown first got the LLC, I looked at it like this is pretty much a Black owned business"
+        },
+        "negative": null,
+        "researched": "DJ Harrison (Devonne Harris), Richmond VA producer, Stones Throw (HazyMoods, ElectroSoul)",
+        "note": "Own words describe Butcher Brown as a Black owned business, speaks of Black bands/Black American Music as his own lineage",
+        "checked_at": "2026-12-15T05:43:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T05:43:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "DJ Harrison",
+          "variants": [
+            "DJ Harrison"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T05:43:47Z"
+        }
+      ]
     },
     "jimmy smith": {
       "artist": "Jimmy Smith",
