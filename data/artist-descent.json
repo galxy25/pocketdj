@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T16:40:42Z",
+  "updated_at": "2026-12-15T16:40:49Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -67693,12 +67693,43 @@
         "Terrace Martin & Kenyon Dixon"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Lead artist Terrace Martin is a Black American musician.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Terrace_Martin",
+          "quote": "African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Terrace Martin with Kenyon Dixon, Come As You Are 2025",
+        "note": "Terrace Martin's Wikipedia categories list him as African-American (category only).",
+        "checked_at": "2026-12-15T16:40:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T16:40:47Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Lead artist Terrace Martin is a Black American musician.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Terrace Martin & Kenyon Dixon",
+          "variants": [
+            "Terrace Martin & Kenyon Dixon"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Lead artist Terrace Martin is a Black American musician.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T16:40:49Z"
+        }
+      ]
     },
     "terror squad": {
       "artist": "Terror Squad",
@@ -68013,12 +68044,43 @@
         "The Beach Boys"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Beach Boys are a white American band.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Brian_Wilson",
+          "quote": "American people of Irish descent"
+        },
+        "researched": "The Beach Boys (Pet Sounds)",
+        "note": "Brian Wilson categorized of Irish/German/Dutch/Swedish descent.",
+        "checked_at": "2026-12-15T16:40:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T16:40:48Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Beach Boys are a white American band.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Beach Boys",
+          "variants": [
+            "The Beach Boys"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Beach Boys are a white American band.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T16:40:49Z"
+        }
+      ]
     },
     "the beatles": {
       "artist": "The Beatles",
@@ -73968,12 +74030,43 @@
         "Toto"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Toto is a white American rock band.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Bobby_Kimball",
+          "quote": "He is of English, German, Irish, and Cajun French ancestry."
+        },
+        "researched": "Toto (Toto IV)",
+        "note": "Original lead singer Bobby Kimball of European ancestry.",
+        "checked_at": "2026-12-15T16:40:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T16:40:48Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Toto is a white American rock band.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Toto",
+          "variants": [
+            "Toto"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Toto is a white American rock band.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T16:40:49Z"
+        }
+      ]
     },
     "toulouse": {
       "artist": "Toulouse",
@@ -81763,13 +81856,44 @@
       "variants": [
         "Sonder"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Brent_Faiyaz",
+          "quote": "his mother is African-American"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sonder R&B trio fronted by Brent Faiyaz, Into",
+        "note": "Lead vocalist Brent Faiyaz has African-American mother per Wikipedia",
+        "checked_at": "2026-12-15T16:40:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T16:40:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sonder",
+          "variants": [
+            "Sonder"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T16:40:49Z"
+        }
+      ]
     },
     "internetboi": {
       "artist": "internetBoi",
@@ -156470,13 +156594,44 @@
       "variants": [
         "Yves Tumor"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Yves_Tumor",
+          "quote": "African-American rock musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yves Tumor (Sean Bowie), Heaven To a Tortured Mind",
+        "note": "Wikipedia categories: African-American rock musicians (category only).",
+        "checked_at": "2026-12-15T16:40:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T16:40:48Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yves Tumor",
+          "variants": [
+            "Yves Tumor"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T16:40:49Z"
+        }
+      ]
     },
     "rae khalil": {
       "artist": "Rae Khalil",
@@ -156574,13 +156729,44 @@
       "variants": [
         "yeule"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Yeule",
+          "quote": "Singaporean people of Chinese descent"
+        },
+        "researched": "yeule (Glitch Princess)",
+        "note": "Singapore-born, Chinese descent category.",
+        "checked_at": "2026-12-15T16:40:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T16:40:48Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "yeule",
+          "variants": [
+            "yeule"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T16:40:49Z"
+        }
+      ]
     },
     "mary j blige and cool and dre": {
       "artist": "Mary J. Blige & Cool & Dre",
@@ -185693,13 +185879,44 @@
       "variants": [
         "Abhi The Nomad"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Abhi_the_Nomad",
+          "quote": "American people of Indian Tamil descent"
+        },
+        "researched": "Abhi the Nomad (Marbled)",
+        "note": "Chennai-born, Tamil Indian descent category.",
+        "checked_at": "2026-12-15T16:40:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T16:40:48Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Abhi The Nomad",
+          "variants": [
+            "Abhi The Nomad"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T16:40:49Z"
+        }
+      ]
     },
     "charley crockett": {
       "artist": "Charley Crockett",
@@ -190547,13 +190764,44 @@
       "variants": [
         "Aerosmith"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Steven_Tyler",
+          "quote": "American people of Italian descent"
+        },
+        "researched": "Aerosmith (20th Century Masters)",
+        "note": "Frontman Steven Tyler categorized of Italian/German/Polish/Ukrainian descent.",
+        "checked_at": "2026-12-15T16:40:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T16:40:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Aerosmith",
+          "variants": [
+            "Aerosmith"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T16:40:49Z"
+        }
+      ]
     },
     "omaure": {
       "artist": "Omaure",
@@ -190898,13 +191146,44 @@
       "variants": [
         "Sir Mix-A-Lot"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sir_Mix-a-Lot",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Anthony Ray, Seattle rapper, Swass 1988",
+        "note": "Wikipedia category African-American rappers on his own page",
+        "checked_at": "2026-12-15T16:40:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T16:40:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sir Mix-A-Lot",
+          "variants": [
+            "Sir Mix-A-Lot"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T16:40:49Z"
+        }
+      ]
     },
     "lexi jayde": {
       "artist": "Lexi Jayde",
@@ -214907,13 +215186,47 @@
       "variants": [
         "Nas & DJ Premier"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Nas",
+          "quote": "African-American male rappers"
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/Nas",
+          "quote": "Nas describes himself as \"unapologetically black, the opposite of Doja Cat\""
+        },
+        "negative": null,
+        "researched": "Nas (Nasir Jones), Light-Years 2025 collab with DJ Premier",
+        "note": "Nas is a lead; Wikipedia category African-American male rappers plus his lyric describing himself as unapologetically black",
+        "checked_at": "2026-12-15T16:40:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T16:40:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Nas & DJ Premier",
+          "variants": [
+            "Nas & DJ Premier"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T16:40:49Z"
+        }
+      ]
     },
     "nas dj premier and steve miller band": {
       "artist": "Nas, DJ Premier & Steve Miller Band",
