@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T13:29:06Z",
+  "updated_at": "2026-12-15T13:39:18Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -25413,12 +25413,43 @@
         "Flo Rida"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American rapper from Florida.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:40Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Flo_Rida",
+          "quote": "African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Flo Rida the rapper matching the albums",
+        "note": "Wikipedia category on Flo Rida (Tramar Dillard, Miami rapper; Mail on Sunday/R.O.O.T.S./Wild Ones).",
+        "checked_at": "2026-12-15T13:39:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T13:39:17Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Black American rapper from Florida.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Flo Rida",
+          "variants": [
+            "Flo Rida"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American rapper from Florida.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:40Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T13:39:18Z"
+        }
+      ]
     },
     "flo rida lady gaga space cowboy": {
       "artist": "Flo Rida/Lady Gaga/Space Cowboy",
@@ -40949,12 +40980,43 @@
         "Lakeyah"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:40Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lakeyah",
+          "quote": "21st-century African-American rappers 21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lakeyah matched via Wikipedia page and albums",
+        "note": "Milwaukee rapper Lakeyah (b. 2001); Wikipedia categories",
+        "checked_at": "2026-12-15T13:39:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T13:39:18Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lakeyah",
+          "variants": [
+            "Lakeyah"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:40Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T13:39:18Z"
+        }
+      ]
     },
     "lalah hathaway": {
       "artist": "Lalah Hathaway",
@@ -55302,13 +55364,44 @@
       "variants": [
         "Planet Giza"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Planet Giza, a hip-hop and R&B act, is not a name I can confidently place.; first pass: unknown (claude-haiku-5-5: Not recognised with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:34Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Planet_Giza",
+          "quote": "Canadian hip-hop groups Black Canadian musical groups Musical groups from Montreal"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Planet Giza matched via Wikipedia page and albums",
+        "note": "Montreal hip-hop group; category evidence",
+        "checked_at": "2026-12-15T13:39:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T13:39:18Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Planet Giza, a hip-hop and R&B act, is not a name I can confidently place.; first pass: unknown (claude-haiku-5-5: Not recognised with confidence.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Planet Giza",
+          "variants": [
+            "Planet Giza"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Planet Giza, a hip-hop and R&B act, is not a name I can confidently place.; first pass: unknown (claude-haiku-5-5: Not recognised with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T13:39:18Z"
+        }
+      ]
     },
     "platinum hook": {
       "artist": "Platinum Hook",
@@ -58217,13 +58310,44 @@
       "variants": [
         "Reuben Vincent & 9th Wonder"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Lead artist Reuben Vincent; background not confidently known. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: Lead Reuben Vincent's background not confirmed. (in Levi's playlist(s) We The People))",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:48Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/9th_Wonder",
+          "quote": "American hip-hop record producers African-American male rappers 21st-century American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Reuben Vincent & 9th Wonder matched via Wikipedia page and albums",
+        "note": "Co-lead 9th Wonder (Patrick Douthit) categorized African-American male rappers; category evidence",
+        "checked_at": "2026-12-15T13:39:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T13:39:18Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Lead artist Reuben Vincent; background not confidently known. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: Lead Reuben Vincent's background not confirmed. (in Levi's playlist(s) We The People))",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Reuben Vincent & 9th Wonder",
+          "variants": [
+            "Reuben Vincent & 9th Wonder"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lead artist Reuben Vincent; background not confidently known. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: Lead Reuben Vincent's background not confirmed. (in Levi's playlist(s) We The People))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T13:39:18Z"
+        }
+      ]
     },
     "reuben vincent gq heather victoria ian kelly and rapsody": {
       "artist": "Reuben Vincent, GQ, Heather Victoria, Ian Kelly & Rapsody",
@@ -82395,13 +82519,45 @@
         "Mel & Tim",
         "Mel and Tim"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mel_%26_Tim",
+          "quote": "African-American musical duos Family musical groups Rhythm and blues duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mel & Tim matched via Wikipedia page and albums",
+        "note": "Mel & Tim 1969 soul duo, Holly Springs MS; category evidence",
+        "checked_at": "2026-12-15T13:39:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T13:39:18Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mel & Tim",
+          "variants": [
+            "Mel & Tim",
+            "Mel and Tim"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T13:39:18Z"
+        }
+      ]
     },
     "judy clay": {
       "artist": "Judy Clay",
@@ -125901,13 +126057,44 @@
       "variants": [
         "Playa"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Playa_(group)",
+          "quote": "Musical groups from Louisville, Kentucky African-American musical groups American musical trios"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Playa matched via Wikipedia page and albums",
+        "note": "Playa R&B trio (Cheers 2 U 1998); category evidence",
+        "checked_at": "2026-12-15T13:39:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T13:39:18Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Playa",
+          "variants": [
+            "Playa"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T13:39:18Z"
+        }
+      ]
     },
     "vikter duplaix": {
       "artist": "Vikter Duplaix",
@@ -202724,13 +202911,44 @@
       "variants": [
         "Ponderosa Twins Plus One"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ponderosa_Twins_Plus_One",
+          "quote": "Vocal quintets African-American musical groups American boy bands"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ponderosa Twins Plus One matched via Wikipedia page and albums",
+        "note": "Cleveland soul vocal group; category evidence",
+        "checked_at": "2026-12-15T13:39:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T13:39:18Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ponderosa Twins Plus One",
+          "variants": [
+            "Ponderosa Twins Plus One"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T13:39:18Z"
+        }
+      ]
     },
     "tong li": {
       "artist": "Tong Li",
