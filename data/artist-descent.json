@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T01:31:53Z",
+  "updated_at": "2026-12-15T02:32:11Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -8309,12 +8309,43 @@
         "Bobby Bryant Sextet"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Bobby Bryant is an African American trumpeter and bandleader.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:16Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bobby_Bryant_(musician)",
+          "quote": "20th-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bobby Bryant, jazz trumpeter (b. 1934 Hattiesburg MS), Cadet/Argo 1967 album leader",
+        "note": "Wikipedia category on Bryant's own page; sextet leader.",
+        "checked_at": "2026-12-15T02:32:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T02:32:10Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Bobby Bryant is an African American trumpeter and bandleader.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bobby Bryant Sextet",
+          "variants": [
+            "Bobby Bryant Sextet"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Bobby Bryant is an African American trumpeter and bandleader.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T02:32:11Z"
+        }
+      ]
     },
     "bobby caldwell": {
       "artist": "Bobby Caldwell",
@@ -25226,12 +25257,43 @@
         "George Clinton, P-Funk All Stars"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: George Clinton is a Black American musician.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:27Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/George_Clinton_(funk_musician)",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "George Clinton (Parliament-Funkadelic); Summer Swim 1996 matches P-Funk All Stars",
+        "note": "Wikipedia category on George Clinton's own page; lead of P-Funk All Stars.",
+        "checked_at": "2026-12-15T02:32:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T02:32:11Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: George Clinton is a Black American musician.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "George Clinton, P-Funk All Stars",
+          "variants": [
+            "George Clinton, P-Funk All Stars"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: George Clinton is a Black American musician.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:27Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T02:32:11Z"
+        }
+      ]
     },
     "george duke": {
       "artist": "George Duke",
@@ -56478,13 +56540,44 @@
       "variants": [
         "Santa Esmeralda Starring Leroy Gomez"
       ],
-      "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Leroy Gomez, the lead named, is a Chicano musician.; first pass: False (claude-haiku-5-5: The lead credit Santa Esmeralda is the French, not Black, disco project.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:38:00Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Leroy_Gomez",
+          "quote": "was born in 1950 in Wareham, Massachusetts of Cape Verdean descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Santa Esmeralda billed with lead vocalist/saxophonist Leroy Gomez (1977 album Don't Let Me Be Misunderstood)",
+        "note": "Lead Leroy Gomez is of Cape Verdean (African) descent per Wikipedia.",
+        "checked_at": "2026-12-15T02:32:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T02:32:11Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Leroy Gomez, the lead named, is a Chicano musician.; first pass: False (claude-haiku-5-5: The lead credit Santa Esmeralda is the French, not Black, disco project.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Santa Esmeralda Starring Leroy Gomez",
+          "variants": [
+            "Santa Esmeralda Starring Leroy Gomez"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Leroy Gomez, the lead named, is a Chicano musician.; first pass: False (claude-haiku-5-5: The lead credit Santa Esmeralda is the French, not Black, disco project.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T02:32:11Z"
+        }
+      ]
     },
     "santana": {
       "artist": "Santana",
@@ -63157,12 +63250,43 @@
         "The Chi-Lites / The Romanceers"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Chi-Lites, the lead act of this credit, are a Black Chicago vocal group.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Chi-Lites",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Chi-Lites, Chicago soul group (split 1972 release)",
+        "note": "Wikipedia category on The Chi-Lites page; group is African-American.",
+        "checked_at": "2026-12-15T02:32:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T02:32:11Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Chi-Lites, the lead act of this credit, are a Black Chicago vocal group.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Chi-Lites / The Romanceers",
+          "variants": [
+            "The Chi-Lites / The Romanceers"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Chi-Lites, the lead act of this credit, are a Black Chicago vocal group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T02:32:11Z"
+        }
+      ]
     },
     "the chiffons": {
       "artist": "The Chiffons",
@@ -65457,12 +65581,43 @@
         "The Original Soul Stirrers With J.J. Farley"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Soul Stirrers are an African American gospel group.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:04Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.blackpast.org/african-american-history/the-soul-stirrers-1926-1990/",
+          "quote": "by the 1950s the group perfected the contemporary doo-wop African American quartet sound"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Soul Stirrers gospel quartet (J.J. Farley-era lineup, 1983 Divine Love)",
+        "note": "BlackPast describes the Soul Stirrers as an African American quartet; Farley was a longtime member.",
+        "checked_at": "2026-12-15T02:32:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T02:32:10Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Soul Stirrers are an African American gospel group.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Original Soul Stirrers With J.J. Farley",
+          "variants": [
+            "The Original Soul Stirrers With J.J. Farley"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Soul Stirrers are an African American gospel group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:04Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T02:32:11Z"
+        }
+      ]
     },
     "the orioles": {
       "artist": "The Orioles",
@@ -65717,12 +65872,44 @@
         "the Ritchie Family"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: The Ritchie Family, a disco group with Black American members.; first pass: unknown (claude-haiku-5-5: The Ritchie Family's membership and background are not clear to me.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:38:47Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Ritchie_Family",
+          "quote": "Categories : African-American girl groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Ritchie Family, American disco vocal group from Philadelphia (Arabian Nights 1976); Wikipedia page",
+        "note": "Wikipedia category 'African-American girl groups' on the group's own page; vocal group so all singers count.",
+        "checked_at": "2026-12-15T02:32:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T02:32:10Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: The Ritchie Family, a disco group with Black American members.; first pass: unknown (claude-haiku-5-5: The Ritchie Family's membership and background are not clear to me.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "the Ritchie Family",
+          "variants": [
+            "The Ritchie Family",
+            "the Ritchie Family"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: The Ritchie Family, a disco group with Black American members.; first pass: unknown (claude-haiku-5-5: The Ritchie Family's membership and background are not clear to me.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T02:32:11Z"
+        }
+      ]
     },
     "the romanceers": {
       "artist": "The Romanceers",
