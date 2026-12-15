@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T04:32:58Z",
+  "updated_at": "2026-12-15T04:33:03Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -27016,13 +27016,44 @@
       "variants": [
         "Guerrilla Black"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Hip hop group name suggests Black identity, but I cannot confidently verify its members.; first pass: unknown (claude-haiku-5-5: Guerrilla Black is not an artist I can identify with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:38Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Guerilla_Black",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Guerilla Black (Charles Williamson, Compton/Chicago rapper, Guerilla City 2004)",
+        "note": "Wikipedia category on own page (spelling variant Guerilla)",
+        "checked_at": "2026-12-15T04:33:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T04:33:02Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Hip hop group name suggests Black identity, but I cannot confidently verify its members.; first pass: unknown (claude-haiku-5-5: Guerrilla Black is not an artist I can identify with confidence.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Guerrilla Black",
+          "variants": [
+            "Guerrilla Black"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Hip hop group name suggests Black identity, but I cannot confidently verify its members.; first pass: unknown (claude-haiku-5-5: Guerrilla Black is not an artist I can identify with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:38Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T04:33:03Z"
+        }
+      ]
     },
     "gunna": {
       "artist": "Gunna",
@@ -29227,13 +29258,44 @@
       "variants": [
         "INI"
       ],
-      "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: INI is a Japanese boy group.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:26Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/InI_(hip-hop_group)",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "InI, Pete Rock-produced Mount Vernon NY group, single Fakin' Jax",
+        "note": "Wikipedia category on group page",
+        "checked_at": "2026-12-15T04:33:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T04:33:02Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: INI is a Japanese boy group.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "INI",
+          "variants": [
+            "INI"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: INI is a Japanese boy group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T04:33:03Z"
+        }
+      ]
     },
     "ini kamoze": {
       "artist": "Ini Kamoze",
@@ -41935,12 +41997,43 @@
         "Lou Courtney, Buffalo Smoke"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Lou Courtney with Buffalo Smoke is an American soul act whose members are Black.; first pass: unknown (claude-haiku-5-5: Lou Courtney is a lead artist I do not reliably recognise, so ethnicity cannot be confirmed.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:37Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lou_Courtney",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lou Courtney (Louis Pegues), Buffalo NY soul singer, founder of band Buffalo Smoke, 1977 disco era",
+        "note": "Wikipedia category on his own page; category text only",
+        "checked_at": "2026-12-15T04:33:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T04:33:02Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Lou Courtney with Buffalo Smoke is an American soul act whose members are Black.; first pass: unknown (claude-haiku-5-5: Lou Courtney is a lead artist I do not reliably recognise, so ethnicity cannot be confirmed.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lou Courtney, Buffalo Smoke",
+          "variants": [
+            "Lou Courtney, Buffalo Smoke"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lou Courtney with Buffalo Smoke is an American soul act whose members are Black.; first pass: unknown (claude-haiku-5-5: Lou Courtney is a lead artist I do not reliably recognise, so ethnicity cannot be confirmed.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:37Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T04:33:03Z"
+        }
+      ]
     },
     "lou phelps": {
       "artist": "Lou Phelps",
