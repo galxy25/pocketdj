@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T11:38:22Z",
+  "updated_at": "2026-12-15T12:38:43Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -15563,12 +15563,46 @@
         "Cordae"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: American rapper who is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:29Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.spinmagazine.com/featured/almost-too-famous/",
+          "quote": "If you're Black in America, hip-hop is not something you discover, it's just there"
+        },
+        "self_id": {
+          "url": "https://www.spinmagazine.com/featured/almost-too-famous/",
+          "quote": "If you're Black in America, hip-hop is not something you discover, it's just there"
+        },
+        "negative": null,
+        "researched": "Cordae (Cordae Amari Dunston), Maryland/NC rapper, The Crossroads 2024",
+        "note": "Cordae in his own words speaks as Black in America (SPIN).",
+        "checked_at": "2026-12-15T12:38:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:43Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: American rapper who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Cordae",
+          "variants": [
+            "Cordae"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: American rapper who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:29Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T12:38:43Z"
+        }
+      ]
     },
     "cosmo s midnight": {
       "artist": "Cosmo's Midnight",
@@ -49791,12 +49825,46 @@
         "Moor Mother"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American musician Camae Ayewa.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:29Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Moor_Mother",
+          "quote": "African-American women poets"
+        },
+        "self_id": {
+          "url": "https://thecreativeindependent.com/people/moor-mother-on-creating-the-future-you-want-to-see/",
+          "quote": "the legacy of a Black woman or an African woman"
+        },
+        "negative": null,
+        "researched": "Moor Mother (Camae Ayewa), Philadelphia, Jazz Codes",
+        "note": "Wikipedia category African-American women poets on her page; own words on Black womanhood.",
+        "checked_at": "2026-12-15T12:38:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:42Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Black American musician Camae Ayewa.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Moor Mother",
+          "variants": [
+            "Moor Mother"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American musician Camae Ayewa.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:29Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T12:38:43Z"
+        }
+      ]
     },
     "morgan wade": {
       "artist": "Morgan Wade",
@@ -55700,12 +55768,43 @@
         "Pretty Ricky"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: American R&B group from Miami whose members are Black.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:29Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Pretty_Ricky",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Pretty Ricky, Miami R&B group (Bluestars)",
+        "note": "Wikipedia category African-American musical groups on group page.",
+        "checked_at": "2026-12-15T12:38:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:42Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: American R&B group from Miami whose members are Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pretty Ricky",
+          "variants": [
+            "Pretty Ricky"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: American R&B group from Miami whose members are Black.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:29Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T12:38:43Z"
+        }
+      ]
     },
     "prime minister pete nice and daddy rich": {
       "artist": "Prime Minister Pete Nice & Daddy Rich",
@@ -64995,12 +65094,43 @@
         "Suté Iwar"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "claude-haiku-5-5 with library context: Afrobeats artist, a genre rooted in West African music. (in Levi's playlist(s) Savanna, We The People); first pass: unknown (claude-haiku-5-5: Not confident who this artist is. (in Levi's playlist(s) Savanna, We The People))",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:38:33Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sut%C3%A9_Iwar",
+          "quote": "is a Nigerian Afro-Fusion rapper"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Suté Iwar, Nigerian rapper/producer, 199X",
+        "note": "Nigerian national, born Makurdi; no conflicting source.",
+        "checked_at": "2026-12-15T12:38:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:42Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Afrobeats artist, a genre rooted in West African music. (in Levi's playlist(s) Savanna, We The People); first pass: unknown (claude-haiku-5-5: Not confident who this artist is. (in Levi's playlist(s) Savanna, We The People))",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Suté Iwar",
+          "variants": [
+            "Suté Iwar"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "claude-haiku-5-5 with library context: Afrobeats artist, a genre rooted in West African music. (in Levi's playlist(s) Savanna, We The People); first pass: unknown (claude-haiku-5-5: Not confident who this artist is. (in Levi's playlist(s) Savanna, We The People))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:33Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T12:38:43Z"
+        }
+      ]
     },
     "suzanne vega": {
       "artist": "Suzanne Vega",
@@ -77271,12 +77401,43 @@
         "Yungeen Ace"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: American rapper who is Black.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:29Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.revolt.tv/article/2021-09-15/100914/yungeen-ace-says-music-is-his-therapy-when-im-in-the-studio-i-let-everything-out/",
+          "quote": "What does it mean to be a Black man in America today?"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yungeen Ace (Keyanta Bullard), Jacksonville rapper, Life of Betrayal 2018",
+        "note": "Revolt interview puts to him the question of being a Black man in America and he answers about the Black experience; weak, no explicit self-claim.",
+        "checked_at": "2026-12-15T12:38:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:43Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: American rapper who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yungeen Ace",
+          "variants": [
+            "Yungeen Ace"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: American rapper who is Black.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:29Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T12:38:43Z"
+        }
+      ]
     },
     "yusef lateef": {
       "artist": "Yusef Lateef",
@@ -80812,13 +80973,44 @@
       "variants": [
         "Tori Kelly"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tori_Kelly",
+          "quote": "Allwyn, who is of Jamaican and Puerto Rican ancestry"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tori Kelly (Victoria Loren Kelly), American singer; albums match Unbreakable Smile/Sing soundtrack",
+        "note": "Father of Jamaican and Puerto Rican ancestry; Wikipedia lists Afro-Puerto Rican descent category.",
+        "checked_at": "2026-12-15T12:38:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tori Kelly",
+          "variants": [
+            "Tori Kelly"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T12:38:43Z"
+        }
+      ]
     },
     "chloe adams": {
       "artist": "Chloe Adams",
@@ -143502,13 +143694,44 @@
       "variants": [
         "Thee Sacred Souls"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.spinmagazine.com/2024/10/thee-sacred-souls-have-got-a-story-or-two-to-",
+          "quote": "as a Black man he sees Thee Sacred Souls as a straight-up soul band"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Thee Sacred Souls, San Diego Daptone soul trio; lead singer Josh Lane",
+        "note": "Lead singer Josh Lane identifies as a Black man (SPIN, reported).",
+        "checked_at": "2026-12-15T12:38:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Thee Sacred Souls",
+          "variants": [
+            "Thee Sacred Souls"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T12:38:43Z"
+        }
+      ]
     },
     "paramida": {
       "artist": "PARAMIDA",
@@ -150280,13 +150503,44 @@
       "variants": [
         "Shy Glizzy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Shy_Glizzy",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Shy Glizzy, Washington DC rapper (Young Jefe 3)",
+        "note": "Wikipedia category on his page.",
+        "checked_at": "2026-12-15T12:38:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Shy Glizzy",
+          "variants": [
+            "Shy Glizzy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T12:38:43Z"
+        }
+      ]
     },
     "lil wayne and lil uzi vert": {
       "artist": "Lil Wayne & Lil Uzi Vert",
@@ -153407,13 +153661,44 @@
       "variants": [
         "THEY."
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/They_(duo)",
+          "quote": "African-American musical duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "THEY. R&B duo Dante Jones and Drew Love, The Amanda Tape 2020",
+        "note": "Wikipedia category African-American musical duos on the duo page (category only).",
+        "checked_at": "2026-12-15T12:38:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "THEY.",
+          "variants": [
+            "THEY."
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T12:38:43Z"
+        }
+      ]
     },
     "they and tinashe": {
       "artist": "THEY. & Tinashe",
@@ -230556,13 +230841,44 @@
       "variants": [
         "Dead Prez & Outlawz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dead_Prez",
+          "quote": "African-American musical duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dead Prez and Outlawz collab Soldier 2 Soldier (stic.man + Young Noble)",
+        "note": "Dead Prez page category African-American musical duos; Outlawz category African-American musical groups (category only).",
+        "checked_at": "2026-12-15T12:38:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T12:38:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dead Prez & Outlawz",
+          "variants": [
+            "Dead Prez & Outlawz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T12:38:43Z"
+        }
+      ]
     },
     "dead prez johnny polygon and dj green lantern": {
       "artist": "Dead Prez, Johnny Polygon & DJ Green Lantern",
