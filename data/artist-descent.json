@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T10:37:21Z",
+  "updated_at": "2026-12-15T10:37:33Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -49571,12 +49571,43 @@
         "Mozzy & EST Gee"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding, Trenches; claude-haiku-5-5: Mozzy is a Black American rapper and EST Gee is a Black American rapper from Memphis.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:56Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mozzy",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mozzy (Sacramento) and EST Gee (Louisville), CMG collaborators on Not a Chance in Hell",
+        "note": "Wikipedia category on Mozzy's page; EST Gee's page has the same African-American rappers category",
+        "checked_at": "2026-12-15T10:37:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:26Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) G-Riding, Trenches; claude-haiku-5-5: Mozzy is a Black American rapper and EST Gee is a Black American rapper from Memphis.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mozzy & EST Gee",
+          "variants": [
+            "Mozzy & EST Gee"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding, Trenches; claude-haiku-5-5: Mozzy is a Black American rapper and EST Gee is a Black American rapper from Memphis.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:56Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T10:37:33Z"
+        }
+      ]
     },
     "mr eazi empawa africa and c natty": {
       "artist": "Mr Eazi, emPawa Africa & C Natty",
@@ -50550,12 +50581,43 @@
         "NAV"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: NAV is Navraj Goraya, a Canadian rapper of Punjabi Indian descent.; first pass: False (claude-haiku-5-5: NAV is a Canadian rapper of Punjabi Sikh heritage.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:05Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Nav_(rapper)",
+          "quote": "immigrant Punjabi Sikh family, from Punjab , India"
+        },
+        "researched": "NAV (Navraj Goraya), Toronto rapper; Demons Protected By Angels",
+        "note": "Punjabi Indian descent",
+        "checked_at": "2026-12-15T10:37:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:26Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: NAV is Navraj Goraya, a Canadian rapper of Punjabi Indian descent.; first pass: False (claude-haiku-5-5: NAV is a Canadian rapper of Punjabi Sikh heritage.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "NAV",
+          "variants": [
+            "NAV"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: NAV is Navraj Goraya, a Canadian rapper of Punjabi Indian descent.; first pass: False (claude-haiku-5-5: NAV is a Canadian rapper of Punjabi Sikh heritage.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T10:37:33Z"
+        }
+      ]
     },
     "nb ridaz": {
       "artist": "NB Ridaz",
@@ -51012,13 +51074,44 @@
       "variants": [
         "Nick Grant"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Nick Grant is an artist whose background I can't confirm. (in Levi's playlist(s) G-Riding, Trenches); first pass: unknown (claude-haiku-5-5: I do not recognise Nick Grant well enough to judge. (in Levi's playlist(s) G-Riding, Trenches))",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:05Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Nick_Grant",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nick Grant, rapper from Walterboro SC/Atlanta; Sunday Dinner 2023",
+        "note": "Wikipedia category on his own page",
+        "checked_at": "2026-12-15T10:37:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:26Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Nick Grant is an artist whose background I can't confirm. (in Levi's playlist(s) G-Riding, Trenches); first pass: unknown (claude-haiku-5-5: I do not recognise Nick Grant well enough to judge. (in Levi's playlist(s) G-Riding, Trenches))",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nick Grant",
+          "variants": [
+            "Nick Grant"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Nick Grant is an artist whose background I can't confirm. (in Levi's playlist(s) G-Riding, Trenches); first pass: unknown (claude-haiku-5-5: I do not recognise Nick Grant well enough to judge. (in Levi's playlist(s) G-Riding, Trenches))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T10:37:33Z"
+        }
+      ]
     },
     "nick grant and ransom": {
       "artist": "Nick Grant & Ransom",
@@ -74011,13 +74104,44 @@
       "variants": [
         "Velvet Negroni"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Not confidently recognised as a specific artist.; first pass: unknown (claude-haiku-5-5: I do not recognise the act Velvet Negroni well enough to determine its background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:39:13Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://first-avenue.com/?p=24645",
+          "quote": "a black kid adopted into a white evangelical Christian family"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Velvet Negroni (Jeremy Nutzman), Minneapolis; NEON BROWN 2019 on 4AD",
+        "note": "Press bio quoted by First Avenue describes him as a black kid",
+        "checked_at": "2026-12-15T10:37:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:33Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Not confidently recognised as a specific artist.; first pass: unknown (claude-haiku-5-5: I do not recognise the act Velvet Negroni well enough to determine its background.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Velvet Negroni",
+          "variants": [
+            "Velvet Negroni"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Not confidently recognised as a specific artist.; first pass: unknown (claude-haiku-5-5: I do not recognise the act Velvet Negroni well enough to determine its background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T10:37:33Z"
+        }
+      ]
     },
     "venesti": {
       "artist": "Venesti",
@@ -78014,13 +78138,44 @@
       "variants": [
         "Oasis"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Liam_Gallagher",
+          "quote": "to Irish immigrant parents Peggy and Tommy Gallagher"
+        },
+        "researched": "Oasis, Manchester Britpop band; Definitely Maybe, Morning Glory",
+        "note": "Frontmen Liam and Noel Gallagher are of Irish descent",
+        "checked_at": "2026-12-15T10:37:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Oasis",
+          "variants": [
+            "Oasis"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T10:37:33Z"
+        }
+      ]
     },
     "dj evolution and yung goldie lloyd": {
       "artist": "Dj Evolution & Yung Goldie Lloyd",
@@ -82898,13 +83053,44 @@
       "variants": [
         "Tay Walker"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tay_Walker",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Taylor 'Tay' Walker, Inglewood CA R&B singer, ex-The Internet; Runaway 2017",
+        "note": "Wikipedia category on Tay Walker's page",
+        "checked_at": "2026-12-15T10:37:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tay Walker",
+          "variants": [
+            "Tay Walker"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T10:37:33Z"
+        }
+      ]
     },
     "tenderlonious": {
       "artist": "Tenderlonious",
@@ -91784,13 +91970,47 @@
       "variants": [
         "Quadron"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Coco_O.",
+          "quote": "Her father is biracial of Tanzanian descent."
+        },
+        "self_id": {
+          "url": "https://www.ladygunn.com/?p=62910",
+          "quote": "My father is half Tanzanian"
+        },
+        "negative": null,
+        "researched": "Danish duo Coco O. and Robin Hannibal; self-titled 2009 and Avalanche 2013",
+        "note": "Lead vocalist Coco O. has Tanzanian ancestry; duo name refers to multi-racial heritage",
+        "checked_at": "2026-12-15T10:37:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Quadron",
+          "variants": [
+            "Quadron"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T10:37:33Z"
+        }
+      ]
     },
     "james blake": {
       "artist": "James Blake",
@@ -100114,13 +100334,47 @@
       "variants": [
         "Poppy Ajudha"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://mixedmessages.substack.com/p/poppy-ajudha-regardless-of-how-people",
+          "quote": "who is of mixed St Lucian and English heritage"
+        },
+        "self_id": {
+          "url": "https://mixedmessages.substack.com/p/poppy-ajudha-regardless-of-how-people",
+          "quote": "in my blood I’m still half-Black"
+        },
+        "negative": null,
+        "researched": "Poppy Ajudha, South London jazz/R&B singer (FEMME EP, THE POWER IN US)",
+        "note": "St Lucian father; she says she is half-Black",
+        "checked_at": "2026-12-15T10:37:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Poppy Ajudha",
+          "variants": [
+            "Poppy Ajudha"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T10:37:33Z"
+        }
+      ]
     },
     "somewhere else": {
       "artist": "Somewhere Else",
@@ -116717,13 +116971,44 @@
       "variants": [
         "The Clovers"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://blackpast.org/aah/clovers-1946",
+          "quote": "African American Groups & Organizations"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Clovers, Washington D.C. R&B/doo-wop vocal group (Love Potion No. 9)",
+        "note": "BlackPast entry filed under African American Groups & Organizations",
+        "checked_at": "2026-12-15T10:37:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Clovers",
+          "variants": [
+            "The Clovers"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T10:37:33Z"
+        }
+      ]
     },
     "the searchers": {
       "artist": "The Searchers",
