@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T19:42:34Z",
+  "updated_at": "2026-12-15T20:43:07Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -78585,12 +78585,43 @@
         "Yusuf / Cat Stevens"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Yusuf / Cat Stevens is a British singer-songwriter who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Yusuf_Islam",
+          "quote": "was the youngest child of a Greek Cypriot father, Stavros Georgiou (1900–1978)"
+        },
+        "researched": "Yusuf / Cat Stevens (Steven Georgiou), King of a Land (2023)",
+        "note": "Greek Cypriot father, Swedish mother.",
+        "checked_at": "2026-12-15T20:43:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T20:43:07Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Yusuf / Cat Stevens is a British singer-songwriter who is white.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yusuf / Cat Stevens",
+          "variants": [
+            "Yusuf / Cat Stevens"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Yusuf / Cat Stevens is a British singer-songwriter who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T20:43:07Z"
+        }
+      ]
     },
     "yvng chriis and dxxn": {
       "artist": "Yvng Chriis & DXXN",
@@ -117338,13 +117369,44 @@
       "variants": [
         "Yussef Kamaal"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Yussef_Dayes",
+          "quote": "His father, of Jamaican Rastafarian descent, worked as a merchant and played the bass guitar."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yussef Kamaal (Yussef Dayes and Kamaal Williams), Black Focus (2016)",
+        "note": "Dayes has father of Jamaican Rastafarian descent.",
+        "checked_at": "2026-12-15T20:43:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T20:43:07Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yussef Kamaal",
+          "variants": [
+            "Yussef Kamaal"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T20:43:07Z"
+        }
+      ]
     },
     "octn": {
       "artist": "octn",
@@ -134298,13 +134360,44 @@
       "variants": [
         "Young Nudy & Pi’erre Bourne"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Young_Nudy",
+          "quote": "He is of Jamaican descent."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Young Nudy and Pi'erre Bourne, Sli'merre (2019)",
+        "note": "Young Nudy (lead) of Jamaican descent; Pi'erre Bourne also in African-American categories.",
+        "checked_at": "2026-12-15T20:43:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T20:43:07Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Young Nudy & Pi’erre Bourne",
+          "variants": [
+            "Young Nudy & Pi’erre Bourne"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T20:43:07Z"
+        }
+      ]
     },
     "kubus and joya mooi": {
       "artist": "Kubus & Joya Mooi",
@@ -143274,13 +143367,44 @@
       "variants": [
         "Yussef Dayes, Charlie Stacey & Rocco Palladino"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Yussef_Dayes",
+          "quote": "His father, of Jamaican Rastafarian descent, worked as a merchant and played the bass guitar."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yussef Dayes trio, Welcome to the Hills (2020)",
+        "note": "Dayes (lead/drummer) has father of Jamaican Rastafarian descent.",
+        "checked_at": "2026-12-15T20:43:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T20:43:07Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yussef Dayes, Charlie Stacey & Rocco Palladino",
+          "variants": [
+            "Yussef Dayes, Charlie Stacey & Rocco Palladino"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T20:43:07Z"
+        }
+      ]
     },
     "pk and izco": {
       "artist": "PK & IZCO",
@@ -153111,13 +153235,44 @@
       "variants": [
         "Young the Giant"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://www.rollingstone.com/music/music-features/young-the-giant-sameer-gadhia-rock-music-whitewashed-1141930/",
+          "quote": "an Indian kid from Michigan"
+        },
+        "researched": "Young the Giant, California rock band, American Bollywood (2022)",
+        "note": "Lead singer Sameer Gadhia describes himself as Indian-American (Asian descent).",
+        "checked_at": "2026-12-15T20:43:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T20:43:07Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Young the Giant",
+          "variants": [
+            "Young the Giant"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T20:43:07Z"
+        }
+      ]
     },
     "biscits": {
       "artist": "Biscits",
@@ -168334,13 +168489,47 @@
       "variants": [
         "Tyreek McDole"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://tyreekmcdole.com/about",
+          "quote": "Haitian-American vocalist Tyreek McDole is one of the most compelling new voices in Jazz and Black American Music."
+        },
+        "self_id": {
+          "url": "https://tyreekmcdole.com/about",
+          "quote": "Haitian-American vocalist Tyreek McDole is one of the most compelling new voices in Jazz and Black American Music."
+        },
+        "negative": null,
+        "researched": "Tyreek McDole, Haitian-American jazz vocalist, Open Up Your Senses (2025)",
+        "note": "Own site bio says Haitian-American, Black American Music.",
+        "checked_at": "2026-12-15T20:43:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T20:43:07Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Tyreek McDole",
+          "variants": [
+            "Tyreek McDole"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T20:43:07Z"
+        }
+      ]
     },
     "tyreek mcdole and kenny barron": {
       "artist": "Tyreek McDole & Kenny Barron",
@@ -184242,13 +184431,44 @@
       "variants": [
         "Trippie Redd & Travis Barker"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Trippie_Redd",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Trippie Redd (Michael White IV) with Travis Barker (white drummer); Pegasus 2021",
+        "note": "Lead Trippie Redd: Wikipedia category African-American male rappers (category only).",
+        "checked_at": "2026-12-15T20:43:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T20:43:05Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Trippie Redd & Travis Barker",
+          "variants": [
+            "Trippie Redd & Travis Barker"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T20:43:07Z"
+        }
+      ]
     },
     "trippie redd and lil mosey": {
       "artist": "Trippie Redd & Lil Mosey",
@@ -215605,13 +215825,44 @@
       "variants": [
         "The Game, DJ Drama & Mike & Keys"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Game_(rapper)",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Game (Compton rapper) lead with DJ Drama",
+        "note": "Wikipedia category on The Game's page; lead per any-lead rule",
+        "checked_at": "2026-12-15T20:43:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T20:43:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Game, DJ Drama & Mike & Keys",
+          "variants": [
+            "The Game, DJ Drama & Mike & Keys"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T20:43:07Z"
+        }
+      ]
     },
     "the game dj drama mike and keys and eric bellinger": {
       "artist": "The Game, DJ Drama, Mike & Keys & Eric Bellinger",
@@ -217588,13 +217839,47 @@
       "variants": [
         "Tolou"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.voguescandinavia.com/articles/tolou-afro-scandi-pop-interview",
+          "quote": "In Norwegian-Nigerian artist Tolou, the melancholic cool of Scandinavia meets the warm embrace of Africa."
+        },
+        "self_id": {
+          "url": "https://www.musicmusingsandsuch.com/musicmusingsandsuch/2026/2/22/feature-spotlight-tolou",
+          "quote": "I’m a Black girl, I can do pop"
+        },
+        "negative": null,
+        "researched": "Tolou, Norwegian-Nigerian pop singer, album Energy (2025)",
+        "note": "Vogue Scandinavia calls her Norwegian-Nigerian (Nigerian father); quoted saying she is a Black girl.",
+        "checked_at": "2026-12-15T20:43:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T20:43:05Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Tolou",
+          "variants": [
+            "Tolou"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T20:43:07Z"
+        }
+      ]
     },
     "ragz originale and demae": {
       "artist": "Ragz Originale & Demae",
