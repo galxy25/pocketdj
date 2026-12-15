@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T03:32:41Z",
+  "updated_at": "2026-12-15T04:32:58Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -6388,12 +6388,43 @@
         "Bethune-Cookman College"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Bethune-Cookman College is a historically Black college in Florida, and this album is its Black college gospel festival.; first pass: unknown (claude-haiku-5-5: An educational institution, not an artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bethune%E2%80%93Cookman_University",
+          "quote": "is a private historically black university"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bethune-Cookman College (now University), Daytona Beach FL, gospel choir on National Black College Gospel Festival LP",
+        "note": "Historically Black institution; choir ensemble",
+        "checked_at": "2026-12-15T04:32:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T04:32:55Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Bethune-Cookman College is a historically Black college in Florida, and this album is its Black college gospel festival.; first pass: unknown (claude-haiku-5-5: An educational institution, not an artist.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bethune-Cookman College",
+          "variants": [
+            "Bethune-Cookman College"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Bethune-Cookman College is a historically Black college in Florida, and this album is its Black college gospel festival.; first pass: unknown (claude-haiku-5-5: An educational institution, not an artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T04:32:58Z"
+        }
+      ]
     },
     "bette midler": {
       "artist": "Bette Midler",
@@ -8671,13 +8702,44 @@
       "variants": [
         "Body Head Bangerz"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Body Head Bangerz is not a name I can place, so I cannot judge the members' background.; first pass: unknown (claude-haiku-5-5: Name not recognised with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:07Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Roy_Jones_Jr.",
+          "quote": "21st-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Hip hop group founded by Roy Jones Jr. (Pensacola FL); Wikipedia group page",
+        "note": "Member Roy Jones Jr. (founder/rapper) categorised African-American musicians; category evidence only",
+        "checked_at": "2026-12-15T04:32:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T04:32:55Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Body Head Bangerz is not a name I can place, so I cannot judge the members' background.; first pass: unknown (claude-haiku-5-5: Name not recognised with confidence.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Body Head Bangerz",
+          "variants": [
+            "Body Head Bangerz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Body Head Bangerz is not a name I can place, so I cannot judge the members' background.; first pass: unknown (claude-haiku-5-5: Name not recognised with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:07Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T04:32:58Z"
+        }
+      ]
     },
     "bomba estereo": {
       "artist": "Bomba Estéreo",
@@ -9406,13 +9468,44 @@
       "variants": [
         "Breakbeat Era"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Breakbeat Era is not a name I can place, so I cannot judge the artist's background.; first pass: unknown (claude-haiku-5-5: Name not recognised with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:07Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Roni_Size",
+          "quote": "English people of Jamaican descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "British drum and bass group Roni Size, DJ Die, singer Leonie Laws (Bulletproof single)",
+        "note": "Roni Size categorised English people of Jamaican descent / Black British; category evidence only",
+        "checked_at": "2026-12-15T04:32:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T04:32:56Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Breakbeat Era is not a name I can place, so I cannot judge the artist's background.; first pass: unknown (claude-haiku-5-5: Name not recognised with confidence.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Breakbeat Era",
+          "variants": [
+            "Breakbeat Era"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Breakbeat Era is not a name I can place, so I cannot judge the artist's background.; first pass: unknown (claude-haiku-5-5: Name not recognised with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:07Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T04:32:58Z"
+        }
+      ]
     },
     "brent faiyaz": {
       "artist": "Brent Faiyaz",
@@ -15728,13 +15821,44 @@
       "variants": [
         "D.C. LaRue"
       ],
-      "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: D.C. LaRue is a Black American disco and soul singer.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this artist's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:37Z",
-      "verified": false,
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://www.liquisearch.com/dc_larue/history",
+          "quote": "D.C. was the first white male to ever hold the #1 R&B/Soul chart position in England."
+        },
+        "researched": "D.C. LaRue (David Charles L'Heureux), Cathedrals disco singer",
+        "note": "Bio describes him as white",
+        "checked_at": "2026-12-15T04:32:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T04:32:56Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: D.C. LaRue is a Black American disco and soul singer.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this artist's background.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "D.C. LaRue",
+          "variants": [
+            "D.C. LaRue"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: D.C. LaRue is a Black American disco and soul singer.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this artist's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:37Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T04:32:58Z"
+        }
+      ]
     },
     "d influence": {
       "artist": "D-Influence",
@@ -18370,10 +18494,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Dilated Peoples' members, including Evidence and Rakaa, are Black American rappers.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:27:15Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Dilated Peoples' members, including Evidence and Rakaa, are Black American rappers.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Dilated Peoples, LA trio (2001: A Rhyme Odyssey / Platform era)",
+        "note": "Lead member Rakaa Iriscience page categorised African-American rappers",
+        "checked_at": "2026-12-15T04:32:56Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Dilated Peoples",
+          "variants": [
+            "Dilated Peoples"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Dilated Peoples' members, including Evidence and Rakaa, are Black American rappers.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:15Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T04:32:58Z"
+        }
+      ]
     },
     "dinah washington": {
       "artist": "Dinah Washington",
@@ -20532,10 +20685,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Dynamic Syncopation is an instrumental groove act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this group.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:02Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Dynamic Syncopation is an instrumental groove act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this group.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Dynamic Syncopation, UK Ninja Tune group; Ground Zero",
+        "note": "Apple Music bio lists MC Juice Aleem as group MC; his own Wikipedia page category Black British rappers (membership vs guest slightly uncertain)",
+        "checked_at": "2026-12-15T04:32:56Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Dynamic Syncopation",
+          "variants": [
+            "Dynamic Syncopation"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Dynamic Syncopation is an instrumental groove act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this group.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:02Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T04:32:58Z"
+        }
+      ]
     },
     "dynasty": {
       "artist": "Dynasty",
@@ -23289,10 +23471,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Fat Boys were an African American hip hop trio from Brooklyn.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:27:26Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Fat Boys were an African American hip hop trio from Brooklyn.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Fat Boys, Brooklyn hip-hop trio (Street Mix 1984 compilation)",
+        "note": "Member Buff Love (Darren Robinson), beatboxer/vocalist, category African-American rappers on his own page",
+        "checked_at": "2026-12-15T04:32:57Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Fat Boys",
+          "variants": [
+            "Fat Boys"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Fat Boys were an African American hip hop trio from Brooklyn.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T04:32:58Z"
+        }
+      ]
     },
     "fat joe": {
       "artist": "Fat Joe",
@@ -23313,12 +23524,43 @@
         "Fatback"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Fatback (Fatback Band) was an African American funk and soul band.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:26Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://acerecords.co.uk/features/artist-profiles/fatback",
+          "quote": "like many black performers they had to face the sad indignities of segregation"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Fatback Band (Bill Curtis, NYC funk/disco)",
+        "note": "Ace Records profile describes Curtis's band as black performers",
+        "checked_at": "2026-12-15T04:32:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T04:32:58Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Fatback (Fatback Band) was an African American funk and soul band.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Fatback",
+          "variants": [
+            "Fatback"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Fatback (Fatback Band) was an African American funk and soul band.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T04:32:58Z"
+        }
+      ]
     },
     "fatback band": {
       "artist": "Fatback Band",
