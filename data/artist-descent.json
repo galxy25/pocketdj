@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T07:35:20Z",
+  "updated_at": "2026-12-15T08:36:20Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -3181,13 +3181,44 @@
       "variants": [
         "Amindi"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: I am not sure of the background of the R&B artist Amindi. (in Levi's playlist(s) Bad Bitch Radio, Cadillac, Trenches); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) Bad Bitch Radio, Cadillac, Tre)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:39Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://djbooth.net/features/2021-07-29-amindi-interview-audiomack/",
+          "quote": "blends her Jamaican roots with her LA-based upbringing"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Amindi, LA rapper/singer (Pine & Ginger); Take What You Need",
+        "note": "Profile states Jamaican roots; no own-words quote verified.",
+        "checked_at": "2026-12-15T08:36:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:17Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: I am not sure of the background of the R&B artist Amindi. (in Levi's playlist(s) Bad Bitch Radio, Cadillac, Trenches); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) Bad Bitch Radio, Cadillac, Tre)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Amindi",
+          "variants": [
+            "Amindi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I am not sure of the background of the R&B artist Amindi. (in Levi's playlist(s) Bad Bitch Radio, Cadillac, Trenches); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) Bad Bitch Radio, Cadillac, Tre)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T08:36:20Z"
+        }
+      ]
     },
     "amindi and monte booker": {
       "artist": "Amindi & monte booker",
@@ -19407,12 +19438,43 @@
         "DJ Quik"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Los Angeles producer and rapper, African American.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:14Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/DJ_Quik",
+          "quote": "African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "DJ Quik (David Blake), Compton rapper/producer; albums match",
+        "note": "Wikipedia categories African-American record producers / African-American rappers on own page.",
+        "checked_at": "2026-12-15T08:36:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:19Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Los Angeles producer and rapper, African American.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DJ Quik",
+          "variants": [
+            "DJ Quik"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Los Angeles producer and rapper, African American.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:14Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T08:36:20Z"
+        }
+      ]
     },
     "dj shadow": {
       "artist": "DJ Shadow",
@@ -24605,12 +24667,43 @@
         "FLO"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Bad Bitch Radio; claude-haiku-5-5: British R&B girl group whose members are Black British.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:14Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/FLO_(band)",
+          "quote": "Black British musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "UK girl trio FLO (Jorja Douglas, Stella Quaresma, Renee Downer); The Lead EP",
+        "note": "Wikipedia categories Black British musical groups / 21st-century Black British women singers; category only.",
+        "checked_at": "2026-12-15T08:36:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:18Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Bad Bitch Radio; claude-haiku-5-5: British R&B girl group whose members are Black British.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "FLO",
+          "variants": [
+            "FLO"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Bad Bitch Radio; claude-haiku-5-5: British R&B girl group whose members are Black British.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:14Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T08:36:20Z"
+        }
+      ]
     },
     "flo milli": {
       "artist": "Flo Milli",
@@ -31864,12 +31957,43 @@
         "Jaz Karis"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: British R&B singer of Black British heritage.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:14Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thelineofbestfit.com/features/interviews/jaz-karis-on-the-rise",
+          "quote": "For Karis, who has Saint Lucian heritage"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jaz Karis, South London R&B/soul singer",
+        "note": "Line of Best Fit: Saint Lucian heritage (predominantly Black Caribbean country); no source says white.",
+        "checked_at": "2026-12-15T08:36:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:19Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: British R&B singer of Black British heritage.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jaz Karis",
+          "variants": [
+            "Jaz Karis"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: British R&B singer of Black British heritage.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:14Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T08:36:20Z"
+        }
+      ]
     },
     "jazmine sullivan": {
       "artist": "Jazmine Sullivan",
@@ -34888,13 +35012,44 @@
       "variants": [
         "Joya Mooi"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Joya Mooi is an R&B/Soul artist whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:58Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Joya_Mooi",
+          "quote": "Mooi was born to a South African Tswana father from Soweto and a Dutch mother."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dutch singer-songwriter of South African Tswana father; albums The Ease of Others, The Waiting Room",
+        "note": "Documented South African Tswana parentage.",
+        "checked_at": "2026-12-15T08:36:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:18Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Joya Mooi is an R&B/Soul artist whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Joya Mooi",
+          "variants": [
+            "Joya Mooi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Joya Mooi is an R&B/Soul artist whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T08:36:20Z"
+        }
+      ]
     },
     "joyce everson": {
       "artist": "Joyce Everson",
@@ -38523,12 +38678,43 @@
         "Kokoroko"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: London Afrobeat band with Ghanaian and Nigerian members.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:14Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.okayafrica.com/kokoroko-ep-jazz-afrobeat-interview/",
+          "quote": "My mum is from Sierra Leone and my dad is from Guinea-Bissau, but I grew up with my step-dad"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "KOKOROKO, London afrobeat/jazz octet; trumpeter-vocalist Sheila Maurice-Grey; EP/album titles match",
+        "note": "Band co-founder Sheila Maurice-Grey states Sierra Leonean and Guinea-Bissauan parents (OkayAfrica interview); Grammy.com calls band British African.",
+        "checked_at": "2026-12-15T08:36:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:19Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: London Afrobeat band with Ghanaian and Nigerian members.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kokoroko",
+          "variants": [
+            "Kokoroko"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: London Afrobeat band with Ghanaian and Nigerian members.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:14Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T08:36:20Z"
+        }
+      ]
     },
     "konk": {
       "artist": "Konk",
@@ -49711,12 +49897,46 @@
         "Nia Archives"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: British drum and bass artist of Jamaican and Black British heritage.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:14Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.dazeddigital.com/music/article/55657/1/nia-archives-producer-junglist-black-women-music-jungle-manchester",
+          "quote": "Nia grew up on the music of her Jamaican heritage"
+        },
+        "self_id": {
+          "url": "https://www.clashmusic.com/features/queen-of-the-north-nia-archives-interviewed/",
+          "quote": "I grew up with both sides of my family, the British Northern working class as much as my British Jamaican"
+        },
+        "negative": null,
+        "researched": "British-Jamaican producer, Bradford-born; matched by Silence Is Loud",
+        "note": "Own words claim British Jamaican heritage; Dazed confirms.",
+        "checked_at": "2026-12-15T08:36:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:17Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: British drum and bass artist of Jamaican and Black British heritage.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Nia Archives",
+          "variants": [
+            "Nia Archives"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: British drum and bass artist of Jamaican and Black British heritage.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:14Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T08:36:20Z"
+        }
+      ]
     },
     "nia sultana": {
       "artist": "Nia Sultana",
@@ -70273,12 +70493,43 @@
         "TOKiMONSTA"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: TOKiMONSTA is Jennifer Lee, a Korean American producer.; first pass: False (claude-haiku-5-5: Jennifer Lee, Korean American producer.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:39:01Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/TOKiMONSTA",
+          "quote": "She is second generation Korean American"
+        },
+        "researched": "TOKiMONSTA (Jennifer Lee), LA producer",
+        "note": "Korean American per Wikipedia.",
+        "checked_at": "2026-12-15T08:36:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:18Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: TOKiMONSTA is Jennifer Lee, a Korean American producer.; first pass: False (claude-haiku-5-5: Jennifer Lee, Korean American producer.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "TOKiMONSTA",
+          "variants": [
+            "TOKiMONSTA"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: TOKiMONSTA is Jennifer Lee, a Korean American producer.; first pass: False (claude-haiku-5-5: Jennifer Lee, Korean American producer.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:01Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T08:36:20Z"
+        }
+      ]
     },
     "tom misch": {
       "artist": "Tom Misch",
@@ -82766,13 +83017,44 @@
       "variants": [
         "AYLØ"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ayl%C3%B8",
+          "quote": "is a Nigerian neo-soul , and alternative R&B singer, songwriter, and music producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nigerian alte artist AYLO (Elomaina Mafeni); Dnt'dlt, Clairsentience",
+        "note": "Nigerian national and born in Benin City; no source describes him as non-Black.",
+        "checked_at": "2026-12-15T08:36:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "AYLØ",
+          "variants": [
+            "AYLØ"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T08:36:20Z"
+        }
+      ]
     },
     "ray darwin": {
       "artist": "Ray Darwin",
@@ -89468,13 +89750,44 @@
       "variants": [
         "Young Money"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lil_Wayne",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Young Money (Lil Wayne's label/collective: Lil Wayne, Nicki Minaj, Drake, Tyga; We Are Young Money album)",
+        "note": "Lead member Lil Wayne (founder, lead act) carries Wikipedia category African-American rappers; category evidence only.",
+        "checked_at": "2026-12-15T08:36:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Young Money",
+          "variants": [
+            "Young Money"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T08:36:20Z"
+        }
+      ]
     },
     "robin schulz and disciples": {
       "artist": "Robin Schulz & Disciples",
@@ -148503,13 +148816,47 @@
       "variants": [
         "Pink Sweat$"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.xxlmag.com/pink-sweats-interview/",
+          "quote": "When you Black, it’s a survival guide."
+        },
+        "self_id": {
+          "url": "https://www.xxlmag.com/pink-sweats-interview/",
+          "quote": "When you Black, it’s a survival guide."
+        },
+        "negative": null,
+        "researched": "Philadelphia R&B singer (Honesty, Pink Planet)",
+        "note": "XXL interview; he speaks as a Black artist wanting to be a Black pop star.",
+        "checked_at": "2026-12-15T08:36:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:18Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Pink Sweat$",
+          "variants": [
+            "Pink Sweat$"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T08:36:20Z"
+        }
+      ]
     },
     "kiana lede and gary clark jr": {
       "artist": "Kiana Ledé & Gary Clark Jr.",
@@ -189087,13 +189434,44 @@
       "variants": [
         "The Kid LAROI"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/The_Kid_Laroi",
+          "quote": "His mother, Sloane Howard, was a talent manager and record executive of Aboriginal and European descent"
+        },
+        "researched": "The Kid LAROI (Charlton Howard), Australian rapper; albums match",
+        "note": "Wikipedia: Aboriginal and European descent on maternal side (also French descent category); no African ancestry.",
+        "checked_at": "2026-12-15T08:36:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T08:36:18Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Kid LAROI",
+          "variants": [
+            "The Kid LAROI"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T08:36:20Z"
+        }
+      ]
     },
     "the kid laroi and marshmello": {
       "artist": "The Kid LAROI & Marshmello",
