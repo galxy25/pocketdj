@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T17:41:10Z",
+  "updated_at": "2026-12-15T17:41:16Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -14379,13 +14379,48 @@
         "Chromonicci",
         "chromonicci"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: chromonicci is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: I don't recognise chromonicci.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:22Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://onestowatch.com/en/blog/chromonicci-on-soundcloud-making-a-space-for",
+          "quote": "I am very black!"
+        },
+        "self_id": {
+          "url": "https://onestowatch.com/en/blog/chromonicci-on-soundcloud-making-a-space-for",
+          "quote": "I am very black!"
+        },
+        "negative": null,
+        "researched": "Christian Crenshaw, Dallas/Houston producer on Chillhop",
+        "note": "Own words in Q&A: 'I am very black!'",
+        "checked_at": "2026-12-15T17:41:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T17:41:16Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: chromonicci is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: I don't recognise chromonicci.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "chromonicci",
+          "variants": [
+            "Chromonicci",
+            "chromonicci"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: chromonicci is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: I don't recognise chromonicci.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T17:41:16Z"
+        }
+      ]
     },
     "chubby checker": {
       "artist": "Chubby Checker",
@@ -83121,13 +83156,44 @@
       "variants": [
         "Bob James & Earl Klugh"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Earl_Klugh",
+          "quote": "African-American jazz guitarists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bob James and Earl Klugh duo, Cool (1992)",
+        "note": "Co-lead Earl Klugh is categorized African-American jazz guitarists on his Wikipedia page",
+        "checked_at": "2026-12-15T17:41:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T17:41:15Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bob James & Earl Klugh",
+          "variants": [
+            "Bob James & Earl Klugh"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T17:41:16Z"
+        }
+      ]
     },
     "foxy brown": {
       "artist": "Foxy Brown",
@@ -96303,13 +96369,44 @@
       "variants": [
         "Bishop Nehru"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bishop_Nehru",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Markel Scott, rapper from Nanuet NY, Nehruvia",
+        "note": "Wikipedia categories list African-American rappers",
+        "checked_at": "2026-12-15T17:41:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T17:41:15Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bishop Nehru",
+          "variants": [
+            "Bishop Nehru"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T17:41:16Z"
+        }
+      ]
     },
     "skrillex and the doors": {
       "artist": "Skrillex & The Doors",
@@ -197394,13 +197491,47 @@
       "variants": [
         "El Michels Affair & Black Thought"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Black_Thought",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/Black_Thought",
+          "quote": "We Black. We in Oregon. Look at us."
+        },
+        "negative": null,
+        "researched": "Glorious Game (2023); lead rapper Black Thought (Tarik Trotter) of The Roots",
+        "note": "Any-lead rule: Black Thought is lead vocalist; Wikipedia category African-American rappers; own voice-over quote.",
+        "checked_at": "2026-12-15T17:41:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T17:41:16Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "El Michels Affair & Black Thought",
+          "variants": [
+            "El Michels Affair & Black Thought"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T17:41:16Z"
+        }
+      ]
     },
     "kara jackson": {
       "artist": "Kara Jackson",
