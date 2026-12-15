@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T06:34:07Z",
+  "updated_at": "2026-12-15T06:34:17Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -2237,12 +2237,43 @@
         "Alex Isley"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Alex Isley is an American singer of Black heritage, daughter of Ronald Isley.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Alex_Isley",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Alex Isley (matched via collection albums/genres)",
+        "note": "Wikipedia category on own page; daughter of Ernie Isley of the Isley Brothers (African-American categories).",
+        "checked_at": "2026-12-15T06:34:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:12Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Alex Isley is an American singer of Black heritage, daughter of Ronald Isley.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Alex Isley",
+          "variants": [
+            "Alex Isley"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Alex Isley is an American singer of Black heritage, daughter of Ronald Isley.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:17Z"
+        }
+      ]
     },
     "alexander o neal": {
       "artist": "Alexander O'Neal",
@@ -5756,12 +5787,44 @@
         "bbymutha"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Bbymutha is a Black American rapper.; first pass: unknown (claude-haiku-5-5: I do not recognise Bbymutha well enough to judge the artist's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bbymutha",
+          "quote": "African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Memphis rapper BbyMutha (Muthaland, 2020); Wikipedia category",
+        "note": "Wikipedia category: African-American women rappers",
+        "checked_at": "2026-12-15T06:34:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:16Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Bbymutha is a Black American rapper.; first pass: unknown (claude-haiku-5-5: I do not recognise Bbymutha well enough to judge the artist's background.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bbymutha",
+          "variants": [
+            "Bbymutha",
+            "bbymutha"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Bbymutha is a Black American rapper.; first pass: unknown (claude-haiku-5-5: I do not recognise Bbymutha well enough to judge the artist's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:17Z"
+        }
+      ]
     },
     "bea miller": {
       "artist": "Bea Miller",
@@ -11872,12 +11935,43 @@
         "Cautious Clay"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Cautious Clay is an American R&B/soul singer who is Black.; first pass: unknown (claude-haiku-5-5: I am not sure of the background of the artist Cautious Clay.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:22Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Cautious_Clay",
+          "quote": "He is of Kru ethnicity from Liberia ."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Cautious Clay (matched via collection albums/genres)",
+        "note": "Wikipedia: father of Kru ethnicity from Liberia; category African-American singers.",
+        "checked_at": "2026-12-15T06:34:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:12Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Cautious Clay is an American R&B/soul singer who is Black.; first pass: unknown (claude-haiku-5-5: I am not sure of the background of the artist Cautious Clay.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cautious Clay",
+          "variants": [
+            "Cautious Clay"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Cautious Clay is an American R&B/soul singer who is Black.; first pass: unknown (claude-haiku-5-5: I am not sure of the background of the artist Cautious Clay.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:17Z"
+        }
+      ]
     },
     "cecily": {
       "artist": "Cecily",
@@ -31389,13 +31483,44 @@
       "variants": [
         "Jay Prince"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Jay Prince is a hip-hop name whose background I cannot confirm. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: I don't recognise an artist named Jay Prince well enough to judge. (in Levi's playlist(s) We The Peopl)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:50Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://goodliveartists.com/artists/jay-prince",
+          "quote": "Born in East London to both Angolan & Congolese parents"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jay Prince (matched via collection albums/genres)",
+        "note": "Booking-agency bio: Angolan and Congolese parents.",
+        "checked_at": "2026-12-15T06:34:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:16Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Jay Prince is a hip-hop name whose background I cannot confirm. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: I don't recognise an artist named Jay Prince well enough to judge. (in Levi's playlist(s) We The Peopl)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jay Prince",
+          "variants": [
+            "Jay Prince"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Jay Prince is a hip-hop name whose background I cannot confirm. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: I don't recognise an artist named Jay Prince well enough to judge. (in Levi's playlist(s) We The Peopl)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:17Z"
+        }
+      ]
     },
     "jay rock": {
       "artist": "Jay Rock",
@@ -34352,13 +34477,44 @@
       "variants": [
         "Jordan Ward"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Jordan Ward is a Hip-Hop/R&B artist; his background is not something I can confirm. (in Levi's playlist(s) Trenches, We The People); first pass: unknown (claude-haiku-5-5: I don't recognise a specific artist named Jordan Ward well enough to judge. (in Levi's playlist(s) Tre)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:58Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jordan_Ward",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jordan Ward (matched via collection albums/genres)",
+        "note": "Wikipedia category on his own page only.",
+        "checked_at": "2026-12-15T06:34:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:12Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Jordan Ward is a Hip-Hop/R&B artist; his background is not something I can confirm. (in Levi's playlist(s) Trenches, We The People); first pass: unknown (claude-haiku-5-5: I don't recognise a specific artist named Jordan Ward well enough to judge. (in Levi's playlist(s) Tre)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jordan Ward",
+          "variants": [
+            "Jordan Ward"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Jordan Ward is a Hip-Hop/R&B artist; his background is not something I can confirm. (in Levi's playlist(s) Trenches, We The People); first pass: unknown (claude-haiku-5-5: I don't recognise a specific artist named Jordan Ward well enough to judge. (in Levi's playlist(s) Tre)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:17Z"
+        }
+      ]
     },
     "jordan ward and 6lack": {
       "artist": "Jordan Ward & 6LACK",
@@ -44386,12 +44542,43 @@
         "MARINA"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: MARINA is a Welsh-Greek singer who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Marina_Diamandis",
+          "quote": "Describing herself as \"half Greek and half Welsh\""
+        },
+        "researched": "MARINA (matched via collection albums/genres)",
+        "note": "Welsh mother, Greek father.",
+        "checked_at": "2026-12-15T06:34:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:12Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: MARINA is a Welsh-Greek singer who is white.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "MARINA",
+          "variants": [
+            "MARINA"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: MARINA is a Welsh-Greek singer who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:17Z"
+        }
+      ]
     },
     "marina and the diamonds": {
       "artist": "Marina and The Diamonds",
@@ -50683,12 +50870,43 @@
         "Ojerime"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Bad Bitch Radio; claude-haiku-5-5: Ojerime is a Canadian R&B singer of Nigerian heritage.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ojerime",
+          "quote": "Ojerime was born to a Nigerian father and a Jamaican mother in Lewisham"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ojerime (matched via collection albums/genres)",
+        "note": "Wikipedia: Nigerian father, Jamaican mother.",
+        "checked_at": "2026-12-15T06:34:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:13Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Bad Bitch Radio; claude-haiku-5-5: Ojerime is a Canadian R&B singer of Nigerian heritage.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ojerime",
+          "variants": [
+            "Ojerime"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Bad Bitch Radio; claude-haiku-5-5: Ojerime is a Canadian R&B singer of Nigerian heritage.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:17Z"
+        }
+      ]
     },
     "olamide": {
       "artist": "Olamide",
@@ -55056,12 +55274,43 @@
         "Raveena"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Raveena is a Canadian singer of Indian (South Asian) descent.; first pass: False (claude-haiku-5-5: Raveena is a Canadian singer of Indian descent.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:48Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Raveena_Aurora",
+          "quote": "Raveena is Indian Punjabi American"
+        },
+        "researched": "Raveena (matched via collection albums/genres)",
+        "note": "Indian Punjabi American.",
+        "checked_at": "2026-12-15T06:34:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:16Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Raveena is a Canadian singer of Indian (South Asian) descent.; first pass: False (claude-haiku-5-5: Raveena is a Canadian singer of Indian descent.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Raveena",
+          "variants": [
+            "Raveena"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Raveena is a Canadian singer of Indian (South Asian) descent.; first pass: False (claude-haiku-5-5: Raveena is a Canadian singer of Indian descent.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:17Z"
+        }
+      ]
     },
     "ravyn lenae": {
       "artist": "Ravyn Lenae",
@@ -55235,12 +55484,43 @@
         "RAYE"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: RAYE is a British singer of Black British heritage.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Raye_(singer)",
+          "quote": "to a mother of Swiss-German and Ghanaian parentage"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "RAYE (matched via collection albums/genres)",
+        "note": "Wikipedia: mother of Swiss-German and Ghanaian parentage; category British people of Ghanaian descent.",
+        "checked_at": "2026-12-15T06:34:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:14Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: RAYE is a British singer of Black British heritage.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "RAYE",
+          "variants": [
+            "RAYE"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: RAYE is a British singer of Black British heritage.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:17Z"
+        }
+      ]
     },
     "raytheboffin": {
       "artist": "RayTheBoffin",
@@ -57630,12 +57910,43 @@
         "Sada Baby"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Sada Baby is a Black American rapper from Detroit.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:29Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sada_Baby",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Detroit rapper Sada Baby; Wikipedia category",
+        "note": "Wikipedia category: 21st-century African-American male rappers",
+        "checked_at": "2026-12-15T06:34:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:16Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Sada Baby is a Black American rapper from Detroit.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sada Baby",
+          "variants": [
+            "Sada Baby"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Sada Baby is a Black American rapper from Detroit.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:29Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:17Z"
+        }
+      ]
     },
     "sade": {
       "artist": "Sade",
@@ -62872,12 +63183,43 @@
         "SZA"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: SZA (Solána Rowe) is a Black American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/SZA",
+          "quote": "The album also broke the record for the longest-running US top-ten by a Black musician."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "SZA (matched via collection albums/genres)",
+        "note": "Wikipedia describes SOS as record for a Black musician; categories African-American women singer-songwriters.",
+        "checked_at": "2026-12-15T06:34:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:13Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: SZA (Solána Rowe) is a Black American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "SZA",
+          "variants": [
+            "SZA"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: SZA (Solána Rowe) is a Black American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:17Z"
+        }
+      ]
     },
     "t bone walker": {
       "artist": "T-Bone Walker",
@@ -65223,12 +65565,43 @@
         "The Commodores"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: The Commodores are a Black American funk and soul group.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:29Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Commodores",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Commodores of Tuskegee, Alabama (Lionel Richie, Motown); Wikipedia category",
+        "note": "Wikipedia category: African-American musical groups",
+        "checked_at": "2026-12-15T06:34:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:16Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: The Commodores are a Black American funk and soul group.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Commodores",
+          "variants": [
+            "The Commodores"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: The Commodores are a Black American funk and soul group.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:29Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T06:34:17Z"
+        }
+      ]
     },
     "the coup": {
       "artist": "The Coup",
@@ -81781,13 +82154,44 @@
       "variants": [
         "Billie Eilish"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Billie_Eilish",
+          "quote": "Eilish is of Irish and Scottish descent."
+        },
+        "researched": "Billie Eilish (matched via collection albums/genres)",
+        "note": "Wikipedia: Irish and Scottish descent.",
+        "checked_at": "2026-12-15T06:34:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Billie Eilish",
+          "variants": [
+            "Billie Eilish"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T06:34:17Z"
+        }
+      ]
     },
     "bazzi": {
       "artist": "Bazzi",
@@ -86480,13 +86884,47 @@
       "variants": [
         "Sy Ari Da Kid"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://atwoodmagazine.com/tlsd-sy-ari-da-kid-the-last-shadow-in-the-shade-album-interview-music-feature/",
+          "quote": "Black people don’t put hot sauce in the refrigerator, even though it says keep it in the refrigerator. We still leave it out in the cabinet"
+        },
+        "self_id": {
+          "url": "https://atwoodmagazine.com/tlsd-sy-ari-da-kid-the-last-shadow-in-the-shade-album-interview-music-feature/",
+          "quote": "Black people don’t put hot sauce in the refrigerator, even though it says keep it in the refrigerator. We still leave it out in the cabinet"
+        },
+        "negative": null,
+        "researched": "Sy Ari Da Kid (matched via collection albums/genres)",
+        "note": "His own words in Atwood interview: \"Black people... We still leave it out\", song \"Do Black Men Need Therapy\"; weak-ish but own-identification.",
+        "checked_at": "2026-12-15T06:34:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:15Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Sy Ari Da Kid",
+          "variants": [
+            "Sy Ari Da Kid"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T06:34:17Z"
+        }
+      ]
     },
     "astronote": {
       "artist": "Astronote",
@@ -93281,13 +93719,44 @@
       "variants": [
         "Missy Elliott"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Missy_Elliott",
+          "quote": "The Guardian and The Observer considered her America's first Black female music mogul"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Missy Elliott (matched via collection albums/genres)",
+        "note": "Wikipedia body: first Black female music mogul / first Black female rapper in mainstream.",
+        "checked_at": "2026-12-15T06:34:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Missy Elliott",
+          "variants": [
+            "Missy Elliott"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T06:34:17Z"
+        }
+      ]
     },
     "agajon": {
       "artist": "agajon",
@@ -136075,13 +136544,44 @@
       "variants": [
         "Chief Keef"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Chief_Keef",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Chicago rapper Chief Keef; Wikipedia category",
+        "note": "Wikipedia category: 21st-century African-American male rappers",
+        "checked_at": "2026-12-15T06:34:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Chief Keef",
+          "variants": [
+            "Chief Keef"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T06:34:17Z"
+        }
+      ]
     },
     "delroy edwards": {
       "artist": "Delroy Edwards",
@@ -139877,13 +140377,47 @@
       "variants": [
         "Sudan Archives"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sudan_Archives",
+          "quote": "to show the Blackness of the violin"
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/Sudan_Archives",
+          "quote": "I created this thoughtful persona centred on divine Black femininity"
+        },
+        "negative": null,
+        "researched": "Brittney Parks, Sudan Archives (Athena 2019, Natural Brown Prom Queen 2022)",
+        "note": "Wikipedia: African-American violinists category; own words on Black identity",
+        "checked_at": "2026-12-15T06:34:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T06:34:16Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Sudan Archives",
+          "variants": [
+            "Sudan Archives"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T06:34:17Z"
+        }
+      ]
     },
     "rauw alejandro nejo and dalmata": {
       "artist": "Rauw Alejandro, Ñejo & Dalmata",
