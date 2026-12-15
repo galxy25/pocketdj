@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T21:44:01Z",
+  "updated_at": "2026-12-15T21:44:07Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -18902,12 +18902,43 @@
         "DeJ Loaf"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: DeJ Loaf is a Black American rapper.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/DeJ_Loaf",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "DeJ Loaf, Detroit rapper",
+        "note": "Wikipedia category on own page",
+        "checked_at": "2026-12-15T21:44:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T21:44:07Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: DeJ Loaf is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DeJ Loaf",
+          "variants": [
+            "DeJ Loaf"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: DeJ Loaf is a Black American rapper.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T21:44:07Z"
+        }
+      ]
     },
     "dells": {
       "artist": "Dells",
@@ -22542,12 +22573,43 @@
         "Earl Sweatshirt & The Alchemist"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Cadillac, Trenches; claude-haiku-5-5: Lead artist Earl Sweatshirt is a Black American rapper.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Earl_Sweatshirt",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Earl Sweatshirt (Thebe Kgositsile), Voir Dire 2023 with Alchemist",
+        "note": "Lead Earl Sweatshirt: Wikipedia category African-American rappers; son of South African poet Keorapetse Kgositsile",
+        "checked_at": "2026-12-15T21:44:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T21:44:07Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Cadillac, Trenches; claude-haiku-5-5: Lead artist Earl Sweatshirt is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Earl Sweatshirt & The Alchemist",
+          "variants": [
+            "Earl Sweatshirt & The Alchemist"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Cadillac, Trenches; claude-haiku-5-5: Lead artist Earl Sweatshirt is a Black American rapper.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T21:44:07Z"
+        }
+      ]
     },
     "earth wind and fire": {
       "artist": "Earth, Wind & Fire",
@@ -28430,12 +28492,43 @@
         "Goldfrapp"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Goldfrapp's lead, Alison Goldfrapp, is a white British singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Alison_Goldfrapp",
+          "quote": "English people of German descent"
+        },
+        "researched": "English duo Alison Goldfrapp and Will Gregory, Black Cherry 2003",
+        "note": "Lead Alison Goldfrapp: category English people of German descent",
+        "checked_at": "2026-12-15T21:44:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T21:44:07Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Goldfrapp's lead, Alison Goldfrapp, is a white British singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Goldfrapp",
+          "variants": [
+            "Goldfrapp"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Goldfrapp's lead, Alison Goldfrapp, is a white British singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T21:44:07Z"
+        }
+      ]
     },
     "goldlink": {
       "artist": "GoldLink",
@@ -188826,13 +188919,44 @@
       "variants": [
         "Father MC"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Father_MC",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Timothy Brown, Uptown Records rapper, Close to You 1992",
+        "note": "Wikipedia category African-American rappers",
+        "checked_at": "2026-12-15T21:44:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T21:44:07Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Father MC",
+          "variants": [
+            "Father MC"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T21:44:07Z"
+        }
+      ]
     },
     "alessandra": {
       "artist": "Alessandra",
@@ -201583,13 +201707,44 @@
       "variants": [
         "Dave East & Cruch Calhoun"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dave_East",
+          "quote": "American people of Barbadian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dave East (lead artist), NYC rapper",
+        "note": "Lead Dave East: category Barbadian descent; African-American Muslims",
+        "checked_at": "2026-12-15T21:44:06Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T21:44:06Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dave East & Cruch Calhoun",
+          "variants": [
+            "Dave East & Cruch Calhoun"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T21:44:07Z"
+        }
+      ]
     },
     "dave east cruch calhoun and mike and keys": {
       "artist": "Dave East, Cruch Calhoun & Mike & Keys",
