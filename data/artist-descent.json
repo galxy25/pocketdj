@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T09:36:54Z",
+  "updated_at": "2026-12-15T09:37:01Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -12846,12 +12846,43 @@
         "Charli xcx"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Charli xcx is a white British singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:43Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Charli_Xcx",
+          "quote": "Her mother was born into a Muslim family of Gujarati Indian descent in Uganda"
+        },
+        "researched": "Charli xcx, English pop singer (Pop 2, Charli)",
+        "note": "Mother of Gujarati Indian descent, father Scottish.",
+        "checked_at": "2026-12-15T09:37:01Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:37:01Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Charli xcx is a white British singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Charli xcx",
+          "variants": [
+            "Charli xcx"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Charli xcx is a white British singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:43Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T09:37:01Z"
+        }
+      ]
     },
     "charlie": {
       "artist": "Charlie",
@@ -32102,13 +32133,44 @@
       "variants": [
         "Jayda G"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Jayda G is an electronic DJ whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: I am not sure of Jayda G's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:50Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.rollingstone.co.uk/music/features/jayda-g-dj-producer-bbc-glow-up-interview-18539/",
+          "quote": "As a Black man in a majority white neighbourhood, Guy’s father felt his culture was notably absent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jayda G (Jayda Guy), Canadian DJ (Guy, DJ-Kicks)",
+        "note": "Rolling Stone UK: her father is a Black man; she is described as a young Black woman and speaks of Black people.",
+        "checked_at": "2026-12-15T09:37:01Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:37:01Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Jayda G is an electronic DJ whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: I am not sure of Jayda G's background.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jayda G",
+          "variants": [
+            "Jayda G"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Jayda G is an electronic DJ whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: I am not sure of Jayda G's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T09:37:01Z"
+        }
+      ]
     },
     "jayla darden": {
       "artist": "Jayla Darden",
@@ -35187,10 +35249,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Journey is a white American rock band with no Black lead.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:18:43Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Journey is a white American rock band with no Black lead.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Journey (American rock band; Infinity 1978); current lead singer Arnel Pineda",
+        "note": "Current lead vocalist Arnel Pineda is Filipino (category text); founding-era lead Steve Perry not documented as African descent.",
+        "checked_at": "2026-12-15T09:36:58Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Journey",
+          "variants": [
+            "Journey"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Journey is a white American rock band with no Black lead.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:43Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T09:37:01Z"
+        }
+      ]
     },
     "joya mooi": {
       "artist": "Joya Mooi",
@@ -35255,12 +35346,43 @@
         "Joyce Wrice"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Joyce Wrice is an American R&B singer who is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:43Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Joyce_Wrice",
+          "quote": "to a Japanese mother and an African-American father."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Joyce Wrice, R&B singer from San Diego/Chula Vista (Stay Around EP, Overgrown)",
+        "note": "Wikipedia early life: African-American father.",
+        "checked_at": "2026-12-15T09:36:59Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:36:59Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Joyce Wrice is an American R&B singer who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Joyce Wrice",
+          "variants": [
+            "Joyce Wrice"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Joyce Wrice is an American R&B singer who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:43Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T09:37:01Z"
+        }
+      ]
     },
     "jozzy": {
       "artist": "Jozzy",
@@ -36024,12 +36146,43 @@
         "Kabza De Small & DJ Maphorisa"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Savanna; claude-haiku-5-5: Lead artist Kabza De Small is a South African amapiano producer, Black African.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:43Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kabza_De_Small",
+          "quote": "South African DJ & Record producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "South African amapiano duo Kabza De Small and DJ Maphorisa (Scorpion Kings, Piano Hub)",
+        "note": "Both South African nationals (predominantly Black country); no source describes either as white/European/Asian. Nationality basis only.",
+        "checked_at": "2026-12-15T09:36:59Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:36:59Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Savanna; claude-haiku-5-5: Lead artist Kabza De Small is a South African amapiano producer, Black African.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kabza De Small & DJ Maphorisa",
+          "variants": [
+            "Kabza De Small & DJ Maphorisa"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Savanna; claude-haiku-5-5: Lead artist Kabza De Small is a South African amapiano producer, Black African.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:43Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T09:37:01Z"
+        }
+      ]
     },
     "kacey musgraves": {
       "artist": "Kacey Musgraves",
@@ -38004,11 +38157,22 @@
         "Kid Capri"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Kid Capri is a Black American DJ and rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:43Z",
-      "verified": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kid_Capri",
+          "quote": "to a Black Father and Sicilian Mother."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kid Capri (David Love Jr.), Bronx DJ, Soundtrack to the Streets",
+        "note": "Wikipedia: Black father and Sicilian mother.",
+        "checked_at": "2026-12-15T09:36:59Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:36:59Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Kid Capri is a Black American DJ and rapper.",
       "prior_decision": {
         "blackArtist": true,
@@ -38024,7 +38188,37 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
-      "history": []
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kid Capri",
+          "variants": [
+            "Kid Capri"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Kid Capri is a Black American DJ and rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:43Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Kid Capri is a Black American DJ and rapper.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Artist/group matching collection context (Soundtrack To The Streets)",
+            "note": "Wikipedia category African-American.",
+            "checked_at": "2026-12-12T18:43:40Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-15T09:37:01Z"
+        }
+      ]
     },
     "kid cudi": {
       "artist": "Kid Cudi",
@@ -63300,12 +63494,43 @@
         "Sufjan Stevens"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Sufjan Stevens is a white American singer-songwriter.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:43Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Sufjan_Stevens",
+          "quote": "Stevens is of Lithuanian and Greek descent."
+        },
+        "researched": "Sufjan Stevens (Javelin 2023, Worst Christmas Ever 2012)",
+        "note": "Wikipedia: Lithuanian and Greek descent.",
+        "checked_at": "2026-12-15T09:36:59Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:36:59Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Sufjan Stevens is a white American singer-songwriter.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sufjan Stevens",
+          "variants": [
+            "Sufjan Stevens"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Sufjan Stevens is a white American singer-songwriter.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:43Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T09:37:01Z"
+        }
+      ]
     },
     "sugar minott": {
       "artist": "Sugar Minott",
@@ -93567,13 +93792,44 @@
       "variants": [
         "Domani"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/T.I.",
+          "quote": "African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Domani Harris (Atlanta; The Constellation 2017, Amygdala 2018); 1993 Wawamba is a different artist merged in the collection",
+        "note": "Son of T.I. (XXL source: son of Clifford T.I. Harris); evidence is T.I. page category text, inferred via parentage, not Domani own page.",
+        "checked_at": "2026-12-15T09:37:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:37:00Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Domani",
+          "variants": [
+            "Domani"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T09:37:01Z"
+        }
+      ]
     },
     "tierra whack": {
       "artist": "Tierra Whack",
@@ -107194,13 +107450,44 @@
       "variants": [
         "Kelvin Momo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://musicinafrica.net/directory/kelvin-momo/",
+          "quote": "Kelvin Momo is a South African amapiano DJ and producer."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kelvin Momo (Thato Kelvin Ledwaba), South African amapiano producer, Momo's Private School",
+        "note": "South African amapiano producer; nationality of predominantly Black country, no source says otherwise.",
+        "checked_at": "2026-12-15T09:37:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:37:00Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kelvin Momo",
+          "variants": [
+            "Kelvin Momo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T09:37:01Z"
+        }
+      ]
     },
     "sgvo": {
       "artist": "SGVO",
@@ -122607,13 +122894,44 @@
       "variants": [
         "Maroon 5"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Adam_Levine",
+          "quote": "Levine's father and maternal grandfather were Jewish"
+        },
+        "researched": "Maroon 5 (Songs About Jane, V); lead vocalist Adam Levine",
+        "note": "Frontman Adam Levine is Jewish-American, no African ancestry documented; PJ Morton is keyboardist/backing, not lead.",
+        "checked_at": "2026-12-15T09:36:59Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:36:59Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Maroon 5",
+          "variants": [
+            "Maroon 5"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T09:37:01Z"
+        }
+      ]
     },
     "pat travers": {
       "artist": "Pat Travers",
@@ -142580,13 +142898,44 @@
       "variants": [
         "Joanne Shenandoah"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Joanne_Shenandoah",
+          "quote": "Maisie Shenandoah, Wolf Clan Mother of the Oneida Indian Nation"
+        },
+        "researched": "Joanne Shenandoah, Oneida singer (Peace & Power)",
+        "note": "Native American (Oneida/Onondaga) per Wikipedia.",
+        "checked_at": "2026-12-15T09:37:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:37:00Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Joanne Shenandoah",
+          "variants": [
+            "Joanne Shenandoah"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T09:37:01Z"
+        }
+      ]
     },
     "traditional": {
       "artist": "Traditional",
@@ -183368,13 +183717,44 @@
       "variants": [
         "Metro Boomin & DJ Spinz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Metro_Boomin",
+          "quote": "African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Metro Boomin (Leland Wayne), Atlanta producer, with DJ Spinz; Futuristic Summa 2025",
+        "note": "Metro Boomin's Wikipedia categories list African-American record producers.",
+        "checked_at": "2026-12-15T09:37:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:37:00Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Metro Boomin & DJ Spinz",
+          "variants": [
+            "Metro Boomin & DJ Spinz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T09:37:01Z"
+        }
+      ]
     },
     "metro boomin travis porter young dro gucci mane and dj spinz": {
       "artist": "Metro Boomin, Travis Porter, Young Dro, Gucci Mane & DJ Spinz",
@@ -207947,13 +208327,44 @@
       "variants": [
         "Linn da Quebrada"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.dazeddigital.com/music/article/41083/1/linn-da-quebrada-brazilian-rapper-film",
+          "quote": "a black Brazilian woman flaunting her intellect as much as her queerness"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Linn da Quebrada, Brazilian singer (Pajuba 2017)",
+        "note": "Dazed describes her as a black Brazilian woman; widely described as Black trans artist.",
+        "checked_at": "2026-12-15T09:37:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:37:00Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Linn da Quebrada",
+          "variants": [
+            "Linn da Quebrada"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T09:37:01Z"
+        }
+      ]
     },
     "linn da quebrada and tayhana": {
       "artist": "Linn da Quebrada & TAYHANA",
