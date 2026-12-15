@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T22:35:03Z",
+  "updated_at": "2026-12-15T22:35:10Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -65797,13 +65797,47 @@
       "variants": [
         "St. Beauty"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: R&B/soul act St. Beauty, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: I don't recognise St. Beauty well enough to determine their background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:38:16Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://revolt.tv/article/2016-11-15/21659/meet-st-beauty-the-black-girl-magic-duo-gracing-issa-raes-insecure",
+          "quote": "We’re two dope, black females from Atlanta who want to make a difference."
+        },
+        "self_id": {
+          "url": "https://revolt.tv/article/2016-11-15/21659/meet-st-beauty-the-black-girl-magic-duo-gracing-issa-raes-insecure",
+          "quote": "We’re two dope, black females from Atlanta who want to make a difference."
+        },
+        "negative": null,
+        "researched": "St. Beauty, Atlanta R&B duo Alex Belle and Isis Valentino (Running to the Sun)",
+        "note": "Alex Belle speaks for both members in Revolt interview",
+        "checked_at": "2026-12-15T22:35:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T22:35:10Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: R&B/soul act St. Beauty, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: I don't recognise St. Beauty well enough to determine their background.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "St. Beauty",
+          "variants": [
+            "St. Beauty"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: R&B/soul act St. Beauty, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: I don't recognise St. Beauty well enough to determine their background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T22:35:10Z"
+        }
+      ]
     },
     "st lucia": {
       "artist": "St. Lucia",
@@ -111171,13 +111205,44 @@
       "variants": [
         "Ryn Weaver"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Ryn_Weaver",
+          "quote": "American people of German descent"
+        },
+        "researched": "Ryn Weaver, San Diego singer, The Fool 2015",
+        "note": "Wikipedia descent categories: German, Irish, Swiss, Ukrainian.",
+        "checked_at": "2026-12-15T22:35:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T22:35:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ryn Weaver",
+          "variants": [
+            "Ryn Weaver"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T22:35:10Z"
+        }
+      ]
     },
     "billy boyo": {
       "artist": "Billy Boyo",
@@ -146562,13 +146627,47 @@
       "variants": [
         "Run The Jewels"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Killer_Mike",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/Killer_Mike",
+          "quote": "I feel I have to be politically active and I have to be a credit to my race"
+        },
+        "negative": null,
+        "researched": "Run the Jewels (Killer Mike and El-P), RTJ4",
+        "note": "Killer Mike (lead) is African-American; any-lead rule. Own quote about representing his race.",
+        "checked_at": "2026-12-15T22:35:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T22:35:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Run The Jewels",
+          "variants": [
+            "Run The Jewels"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T22:35:10Z"
+        }
+      ]
     },
     "pugilist": {
       "artist": "Pugilist",
@@ -151925,13 +152024,44 @@
       "variants": [
         "Steely Dan"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Donald_Fagen",
+          "quote": "to Jewish parents, descendants of immigrants from Russia, Latvia and Austria"
+        },
+        "researched": "Steely Dan, US rock band; frontman Donald Fagen",
+        "note": "Frontman Fagen descends from Russian, Latvian and Austrian immigrants",
+        "checked_at": "2026-12-15T22:35:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T22:35:10Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Steely Dan",
+          "variants": [
+            "Steely Dan"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T22:35:10Z"
+        }
+      ]
     },
     "donatella viggiano": {
       "artist": "Donatella Viggiano",
@@ -157641,13 +157771,44 @@
       "variants": [
         "Patrick Paige II"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thecityceleb.com/biography/celebrity/musician/patrick-paige-ii-biography-parents-religion-songs-ethnicity-awards-net-worth-age-girlfriend-height-instagram/",
+          "quote": "He grew up in the Mid City neighborhood of Los Angeles and belongs to the African American community."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Patrick Paige II, bassist of The Internet, Letters of Irrelevance 2018",
+        "note": "Celebrity-bio site says African American; member of The Internet (Wikipedia: African-American musical groups). Moderate confidence.",
+        "checked_at": "2026-12-15T22:35:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T22:35:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Patrick Paige II",
+          "variants": [
+            "Patrick Paige II"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T22:35:10Z"
+        }
+      ]
     },
     "weldon irvine": {
       "artist": "Weldon Irvine",
@@ -164431,13 +164592,44 @@
       "variants": [
         "Quando Rondo & YoungBoy Never Broke Again"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/YoungBoy_Never_Broke_Again",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Quando Rondo and NBA YoungBoy, 3860",
+        "note": "Both rappers carry African-American Wikipedia categories.",
+        "checked_at": "2026-12-15T22:35:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T22:35:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Quando Rondo & YoungBoy Never Broke Again",
+          "variants": [
+            "Quando Rondo & YoungBoy Never Broke Again"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T22:35:10Z"
+        }
+      ]
     },
     "pva": {
       "artist": "PVA",
@@ -173125,13 +173317,44 @@
       "variants": [
         "Samia"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Samia_(musician)",
+          "quote": "American people of Lebanese descent"
+        },
+        "researched": "Samia Finnerty, singer-songwriter, album Honey (2023)",
+        "note": "Wikipedia category: Lebanese descent; no African descent source",
+        "checked_at": "2026-12-15T22:35:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T22:35:10Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Samia",
+          "variants": [
+            "Samia"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T22:35:10Z"
+        }
+      ]
     },
     "ellie goulding and madeon": {
       "artist": "Ellie Goulding & Madeon",
@@ -216136,13 +216359,44 @@
       "variants": [
         "PARTYNEXTDOOR & Drake"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Drake_(musician)",
+          "quote": "is an African-American drummer from Memphis, Tennessee"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Drake (Aubrey Graham) and PARTYNEXTDOOR (Jahron Brathwaite), OVO duo on $ome $exy $ongs 4 U",
+        "note": "Drake's father is African-American; PND is of Trinidadian/Jamaican descent per Wikipedia.",
+        "checked_at": "2026-12-15T22:35:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T22:35:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "PARTYNEXTDOOR & Drake",
+          "variants": [
+            "PARTYNEXTDOOR & Drake"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T22:35:10Z"
+        }
+      ]
     },
     "pimmie partynextdoor and drake": {
       "artist": "Pimmie, PARTYNEXTDOOR & Drake",
