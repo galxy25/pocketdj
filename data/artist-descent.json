@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T20:43:07Z",
+  "updated_at": "2026-12-15T20:43:15Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -5040,12 +5040,43 @@
         "Austra"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Austra is a Canadian synth-pop project led by Katie Stelmanis, who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Katie_Stelmanis",
+          "quote": "Canadian people of Latvian descent"
+        },
+        "researched": "Austra, Toronto project of Katie Stelmanis (Future Politics 2016)",
+        "note": "Sole member Katie Stelmanis categorized Canadian people of Latvian descent (category evidence).",
+        "checked_at": "2026-12-15T20:43:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T20:43:12Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Austra is a Canadian synth-pop project led by Katie Stelmanis, who is white.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Austra",
+          "variants": [
+            "Austra"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Austra is a Canadian synth-pop project led by Katie Stelmanis, who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T20:43:15Z"
+        }
+      ]
     },
     "avant": {
       "artist": "Avant",
@@ -5396,13 +5427,44 @@
       "variants": [
         "Baby Osamaa"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: I do not recognise Baby Osamaa well enough to determine background.; first pass: False (claude-haiku-5-5: Baby Osamaa is a Palestinian-Arab rapper, not Black.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:39Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Baby_Osama",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bronx rapper b. 2003, Sexc Summer 2024, Skidmarks 2025 (Wikipedia Baby Osama)",
+        "note": "Wikipedia category on her own page; category evidence only",
+        "checked_at": "2026-12-15T20:43:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T20:43:12Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: I do not recognise Baby Osamaa well enough to determine background.; first pass: False (claude-haiku-5-5: Baby Osamaa is a Palestinian-Arab rapper, not Black.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Baby Osamaa",
+          "variants": [
+            "Baby Osamaa"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not recognise Baby Osamaa well enough to determine background.; first pass: False (claude-haiku-5-5: Baby Osamaa is a Palestinian-Arab rapper, not Black.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T20:43:15Z"
+        }
+      ]
     },
     "baby rose": {
       "artist": "Baby Rose",
@@ -13406,12 +13468,43 @@
         "Charlie Puth"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Charlie Puth is a white American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://ethnicelebs.com/charlie-puth",
+          "quote": "His father, who is Catholic, is of German, Hungarian, one quarter Italian, English, and Dutch, descent"
+        },
+        "researched": "NJ pop singer, CHARLIE 2022",
+        "note": "Paternal European descent; mother Ashkenazi Jewish (religion not used)",
+        "checked_at": "2026-12-15T20:43:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T20:43:15Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Charlie Puth is a white American singer.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Charlie Puth",
+          "variants": [
+            "Charlie Puth"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Charlie Puth is a white American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T20:43:15Z"
+        }
+      ]
     },
     "charlie wilson": {
       "artist": "Charlie Wilson",
@@ -13523,12 +13616,43 @@
         "Cher Lloyd"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Cher Lloyd is an English singer who is white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Cher_Lloyd",
+          "quote": "Her family is of Romani origin"
+        },
+        "researched": "English singer from Malvern, Sticks & Stones 2011",
+        "note": "Romani ancestry per Wikipedia",
+        "checked_at": "2026-12-15T20:43:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T20:43:15Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Cher Lloyd is an English singer who is white.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cher Lloyd",
+          "variants": [
+            "Cher Lloyd"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Cher Lloyd is an English singer who is white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T20:43:15Z"
+        }
+      ]
     },
     "cheri": {
       "artist": "Cheri",
@@ -116917,13 +117041,44 @@
       "variants": [
         "August Greene"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Common_(rapper)",
+          "quote": "African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "August Greene, supergroup of Common, Robert Glasper, Karriem Riggins (2018 album)",
+        "note": "Lead rapper Common is categorized African-American male rappers (category evidence).",
+        "checked_at": "2026-12-15T20:43:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T20:43:12Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "August Greene",
+          "variants": [
+            "August Greene"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T20:43:15Z"
+        }
+      ]
     },
     "digable planets": {
       "artist": "Digable Planets",
@@ -128613,13 +128768,44 @@
       "variants": [
         "Bianca Bonnie"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bianca_Bonnie",
+          "quote": "African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Harlem rapper Bianca Dupree, formerly Young B (Chicken Noodle Soup)",
+        "note": "Wikipedia category on her own page; category evidence only",
+        "checked_at": "2026-12-15T20:43:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T20:43:12Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bianca Bonnie",
+          "variants": [
+            "Bianca Bonnie"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T20:43:15Z"
+        }
+      ]
     },
     "kendrick lamar sza": {
       "artist": "Kendrick Lamar, SZA",
@@ -157314,13 +157500,44 @@
       "variants": [
         "BOSCO"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.xonecole.com/bosco-singer-interview",
+          "quote": "how do you feel about the climate of the music industry as a black woman?"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Brittany Bosco, Savannah/Atlanta R&B singer, Slug Records; Car Therapy 2020",
+        "note": "xoNecole interview presumes and she answers as a Black woman; founded agency for artists of color; moderate evidence, interviewer wording",
+        "checked_at": "2026-12-15T20:43:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T20:43:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "BOSCO",
+          "variants": [
+            "BOSCO"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T20:43:15Z"
+        }
+      ]
     },
     "tayla parx": {
       "artist": "Tayla Parx",
@@ -202236,13 +202453,44 @@
       "variants": [
         "Brian Eno & Fred again.."
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Fred_Again..",
+          "quote": "Gibson's father is descended from Huntingdonshire gentry"
+        },
+        "researched": "Brian Eno and Fred Gibson, Secret Life 2023",
+        "note": "Fred again.. English gentry/Irish descent; Eno Wikipedia category English people of Belgian descent",
+        "checked_at": "2026-12-15T20:43:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T20:43:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Brian Eno & Fred again..",
+          "variants": [
+            "Brian Eno & Fred again.."
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T20:43:15Z"
+        }
+      ]
     },
     "pig destroyer": {
       "artist": "Pig Destroyer",
@@ -234682,13 +234930,44 @@
       "variants": [
         "Anderson .Paak & Cordae"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Anderson_.Paak",
+          "quote": "He is of mixed African American and Korean heritage."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Anderson .Paak and Cordae, 2026 collaboration album Heavy Is The Crown",
+        "note": "Anderson .Paak is of mixed African American and Korean heritage; Cordae also categorized African-American.",
+        "checked_at": "2026-12-15T20:43:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T20:43:12Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Anderson .Paak & Cordae",
+          "variants": [
+            "Anderson .Paak & Cordae"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T20:43:15Z"
+        }
+      ]
     },
     "black ken and k forest": {
       "artist": "BLACK KEN & K. Forest",
