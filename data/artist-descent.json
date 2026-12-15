@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T13:24:24Z",
+  "updated_at": "2026-12-15T13:29:06Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -232867,13 +232867,44 @@
       "variants": [
         "Grupo Sensação"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://almapreta.com.br/sessao/quilombo/o-brasil-passou-pelo-refrao-do-sensacao/",
+          "quote": "Nas mãos de um grupo negro surgido numa escola de samba, a expressão ganha outros ares."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Grupo Sensação, São Paulo pagode group formed 1986 in Limão, tied to the Camisa Verde e Branco samba school (albums Mais Uma Paixão 1992, Canto Nacional 1994, Trem Brasil 1995); not the 2026 funk releases filed under the same name",
+        "note": "Alma Preta (Pâmela Carvalho) describes the group as 'um grupo negro' of Black men from a samba school; requested by Levi via CMO",
+        "checked_at": "2026-12-15T13:29:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T13:29:05Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Grupo Sensação",
+          "variants": [
+            "Grupo Sensação"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-15T13:29:06Z"
+        }
+      ]
     },
     "mania do brasil and grupo sensacao": {
       "artist": "Mania do Brasil & Grupo Sensação",
