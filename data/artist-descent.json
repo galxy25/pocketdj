@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T19:42:26Z",
+  "updated_at": "2026-12-15T19:42:34Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -62301,13 +62301,44 @@
       "variants": [
         "Scott Xylo!"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Scott Xylo! is not an artist I can confidently identify.; first pass: unknown (claude-haiku-5-5: I do not recognise this act.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:38:00Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Scott_Xylo",
+          "quote": "is a British producer & Songwriter of Jamaican descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Scott Xylo (Shaquille Thompson), Leicester producer, Analogue Eyes with Digital Minds 2016",
+        "note": "Wikipedia: Jamaican descent",
+        "checked_at": "2026-12-15T19:42:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T19:42:34Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Scott Xylo! is not an artist I can confidently identify.; first pass: unknown (claude-haiku-5-5: I do not recognise this act.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Scott Xylo!",
+          "variants": [
+            "Scott Xylo!"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Scott Xylo! is not an artist I can confidently identify.; first pass: unknown (claude-haiku-5-5: I do not recognise this act.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T19:42:34Z"
+        }
+      ]
     },
     "sean na auao": {
       "artist": "Sean Na'auao",
@@ -91813,13 +91844,44 @@
       "variants": [
         "Rick Astley"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://ethnicelebs.com/rick-astley",
+          "quote": "Ethnicity: English, some Irish"
+        },
+        "researched": "Rick Astley, English pop singer (50, 2016)",
+        "note": "Ethnicity listed English, some Irish",
+        "checked_at": "2026-12-15T19:42:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T19:42:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rick Astley",
+          "variants": [
+            "Rick Astley"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T19:42:34Z"
+        }
+      ]
     },
     "iggy azalea and pabllo vittar": {
       "artist": "Iggy Azalea & Pabllo Vittar",
@@ -161254,13 +161316,44 @@
       "variants": [
         "Raheem DeVaughn & Apollo Brown"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Raheem_DeVaughn",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Raheem DeVaughn (singer, b.1975 DC/MD) and producer Apollo Brown, Lovesick 2021",
+        "note": "Raheem DeVaughn Wikipedia category African-American male singer-songwriters (category only).",
+        "checked_at": "2026-12-15T19:42:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T19:42:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Raheem DeVaughn & Apollo Brown",
+          "variants": [
+            "Raheem DeVaughn & Apollo Brown"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T19:42:34Z"
+        }
+      ]
     },
     "by alexander": {
       "artist": "_BY.ALEXANDER",
@@ -170211,13 +170304,44 @@
       "variants": [
         "Qadir Bijoux"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://qadir-bijoux.bandcamp.com",
+          "quote": "has roots and family in Turkey"
+        },
+        "researched": "Qadir Bijoux, Schweinfurt producer/rapper on Kabul Fire, MEWE. 2020",
+        "note": "Own Bandcamp bio: roots and family in Turkey.",
+        "checked_at": "2026-12-15T19:42:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T19:42:31Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Qadir Bijoux",
+          "variants": [
+            "Qadir Bijoux"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T19:42:34Z"
+        }
+      ]
     },
     "anthony drawn": {
       "artist": "Anthony Drawn",
@@ -196279,13 +196403,44 @@
       "variants": [
         "Shygirl"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Shygirl",
+          "quote": "She is of Grenadian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Shygirl, South London artist, Nymph 2022",
+        "note": "Wikipedia: Grenadian descent",
+        "checked_at": "2026-12-15T19:42:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T19:42:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Shygirl",
+          "variants": [
+            "Shygirl"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T19:42:34Z"
+        }
+      ]
     },
     "ambre and jay electronica": {
       "artist": "Ambré & Jay Electronica",
@@ -216791,13 +216946,44 @@
       "variants": [
         "SALIMATA"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.theculturecrypt.com/posts/salimata-the-happening-album-review",
+          "quote": "There's no box for this Black woman"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "SALIMATA, Brooklyn rapper (Salma Calhoun), The Happening 2025",
+        "note": "Culture Crypt review calls her a Black woman",
+        "checked_at": "2026-12-15T19:42:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T19:42:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "SALIMATA",
+          "variants": [
+            "SALIMATA"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T19:42:34Z"
+        }
+      ]
     },
     "salimata and kelly moonstone": {
       "artist": "SALIMATA & Kelly Moonstone",
@@ -219468,13 +219654,44 @@
       "variants": [
         "Oddisee & Heno."
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Oddisee",
+          "quote": "Oddisee was born to an African-American mother and a Sudanese father"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Oddisee (Amir Mohamed) and Heno., From Takoma With Love (2026)",
+        "note": "Oddisee born to African-American mother and Sudanese father; Heno. reported Ethiopian American.",
+        "checked_at": "2026-12-15T19:42:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T19:42:31Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Oddisee & Heno.",
+          "variants": [
+            "Oddisee & Heno."
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T19:42:34Z"
+        }
+      ]
     },
     "zara larsson and pinkpantheress": {
       "artist": "Zara Larsson & PinkPantheress",
