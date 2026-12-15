@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T16:40:49Z",
+  "updated_at": "2026-12-15T17:41:10Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -117758,13 +117758,47 @@
       "variants": [
         "Waldo, Savon & Sango"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thefader.com/2014/05/14/beat-construction-sango",
+          "quote": "people even get surprised when they find out I’m black"
+        },
+        "self_id": {
+          "url": "https://www.thefader.com/2014/05/14/beat-construction-sango",
+          "quote": "people even get surprised when they find out I’m black"
+        },
+        "negative": null,
+        "researched": "Grand Rapids AGO collective album Grove (2019); Sango = Kai Asa Savon Wright, Seattle producer",
+        "note": "Group any-lead rule: Sango (credited artist) says in The Fader he is black.",
+        "checked_at": "2026-12-15T17:41:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T17:41:10Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Waldo, Savon & Sango",
+          "variants": [
+            "Waldo, Savon & Sango"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T17:41:10Z"
+        }
+      ]
     },
     "waldo and mozaic ago": {
       "artist": "Waldo & Mozaic-AGO",
@@ -160977,13 +161011,47 @@
       "variants": [
         "Silas Short"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thelineofbestfit.com/features/interviews/silas-short-on-the-rise",
+          "quote": "tokenised or ostracised completely for his blackness"
+        },
+        "self_id": {
+          "url": "https://www.thelineofbestfit.com/features/interviews/silas-short-on-the-rise",
+          "quote": "I’ve always struggled with ‘you act too white’ or ‘you’re my black friend’"
+        },
+        "negative": null,
+        "researched": "Stones Throw R&B singer, Milwaukee-born, LUSHLAND 2025",
+        "note": "Own words about being biracial and 'my black friend'; press says ostracised for his blackness.",
+        "checked_at": "2026-12-15T17:41:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T17:41:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Silas Short",
+          "variants": [
+            "Silas Short"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T17:41:10Z"
+        }
+      ]
     },
     "omb peezy and fblmanny": {
       "artist": "OMB Peezy & FBLMANNY",
@@ -188085,13 +188153,47 @@
       "variants": [
         "Allyn"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.okayplayer.com/first-look-friday-classically-trained-musician-allyn-is-trying-to-conquer-rb-all-by-herselfand-shes-ok-with-that/685733",
+          "quote": "about her African-American and Indian roots"
+        },
+        "self_id": {
+          "url": "https://www.okayplayer.com/first-look-friday-classically-trained-musician-allyn-is-trying-to-conquer-rb-all-by-herselfand-shes-ok-with-that/685733",
+          "quote": "Black culture, Indian culture. I was blessed to have"
+        },
+        "negative": null,
+        "researched": "Allyn, Sacramento-born LA R&B singer (Until You Know 2024)",
+        "note": "Okayplayer interview: African-American and Indian roots; mother from Memphis",
+        "checked_at": "2026-12-15T17:41:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T17:41:10Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Allyn",
+          "variants": [
+            "Allyn"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T17:41:10Z"
+        }
+      ]
     },
     "invt": {
       "artist": "INVT",
