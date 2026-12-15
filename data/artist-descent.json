@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T18:41:51Z",
+  "updated_at": "2026-12-15T18:41:59Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -31042,13 +31042,44 @@
       "variants": [
         "inc."
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: inc. is an electronic act whose members' backgrounds I cannot confirm.; first pass: unknown (claude-haiku-5-5: I don't recognise inc. well enough to judge.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:50Z",
-      "verified": false,
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://factmag.com/2013/03/04/vandross-prince-dangelo-theyre-saints-to-us-inc-talk-debut-album-no-world-and-stripping-the-blackness-out-of-rb",
+          "quote": "I was the only little white kid in the band and I became really close to everyone."
+        },
+        "researched": "Los Angeles duo inc. no world (brothers Andrew and Daniel Aged), album No World 2013.",
+        "note": "Fact interview: the Aged brothers describe themselves as white kids playing Black music.",
+        "checked_at": "2026-12-15T18:41:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T18:41:56Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: inc. is an electronic act whose members' backgrounds I cannot confirm.; first pass: unknown (claude-haiku-5-5: I don't recognise inc. well enough to judge.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "inc.",
+          "variants": [
+            "inc."
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: inc. is an electronic act whose members' backgrounds I cannot confirm.; first pass: unknown (claude-haiku-5-5: I don't recognise inc. well enough to judge.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T18:41:59Z"
+        }
+      ]
     },
     "india arie": {
       "artist": "India.Arie",
@@ -37828,13 +37859,44 @@
       "variants": [
         "KALLITECHNIS"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Not confident of KALLITECHNIS's background.; first pass: False (claude-haiku-5-5: KALLITECHNIS is a Greek producer, not Black or of African descent.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:12Z",
-      "verified": false,
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://www.okayplayer.com/kallitechnis-releases-intimate-remix-ep-blends-vol-1/649864",
+          "quote": "the space she takes up as a white artist"
+        },
+        "researched": "Montreal singer KALLITECHNIS (blends vol. 1, Chromatic).",
+        "note": "Okayplayer: she examines the space she takes up as a white artist.",
+        "checked_at": "2026-12-15T18:41:57Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T18:41:57Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Not confident of KALLITECHNIS's background.; first pass: False (claude-haiku-5-5: KALLITECHNIS is a Greek producer, not Black or of African descent.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "KALLITECHNIS",
+          "variants": [
+            "KALLITECHNIS"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Not confident of KALLITECHNIS's background.; first pass: False (claude-haiku-5-5: KALLITECHNIS is a Greek producer, not Black or of African descent.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:12Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T18:41:59Z"
+        }
+      ]
     },
     "kallitechnis and eskay": {
       "artist": "KALLITECHNIS & Eskay",
@@ -42405,13 +42467,44 @@
       "variants": [
         "LEN"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: LEN is a Canadian pop/rap artist; ethnicity not confidently known.; first pass: unknown (claude-haiku-5-5: I don't reliably know LEN's members.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:21Z",
-      "verified": false,
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Marc_Costanzo",
+          "quote": "He is of half Italian and half English descent."
+        },
+        "researched": "Canadian band Len (siblings Marc and Sharon Costanzo), Steal My Sunshine",
+        "note": "lead Marc Costanzo; sister Sharon assumed same family ancestry, not separately sourced",
+        "checked_at": "2026-12-15T18:41:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T18:41:58Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: LEN is a Canadian pop/rap artist; ethnicity not confidently known.; first pass: unknown (claude-haiku-5-5: I don't reliably know LEN's members.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "LEN",
+          "variants": [
+            "LEN"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: LEN is a Canadian pop/rap artist; ethnicity not confidently known.; first pass: unknown (claude-haiku-5-5: I don't reliably know LEN's members.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:21Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T18:41:59Z"
+        }
+      ]
     },
     "len faki": {
       "artist": "Len Faki",
@@ -93469,13 +93562,44 @@
       "variants": [
         "Ivana Santilli"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Ivana_Santilli",
+          "quote": "born to an Italian father and a French-Canadian mother"
+        },
+        "researched": "Toronto singer Ivana Santilli, Corduroy Boogie.",
+        "note": "Wikipedia: Italian father and French-Canadian mother.",
+        "checked_at": "2026-12-15T18:41:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T18:41:56Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ivana Santilli",
+          "variants": [
+            "Ivana Santilli"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T18:41:59Z"
+        }
+      ]
     },
     "allen ginsberg": {
       "artist": "Allen Ginsberg",
@@ -126544,13 +126668,44 @@
       "variants": [
         "Le Kacang"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://lekacang.bandcamp.com/music",
+          "quote": "the Dutch-Indonesian producer connects that foundation"
+        },
+        "researched": "Dutch-Indonesian producer Le Kacang (Heerlen/Amsterdam)",
+        "note": "own Bandcamp bio: Dutch-Indonesian",
+        "checked_at": "2026-12-15T18:41:57Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T18:41:57Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Le Kacang",
+          "variants": [
+            "Le Kacang"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T18:41:59Z"
+        }
+      ]
     },
     "maroon 5": {
       "artist": "Maroon 5",
@@ -130632,13 +130787,44 @@
       "variants": [
         "Lee Fields & The Expressions"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lee_Fields",
+          "quote": "21st-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lee Fields, soul singer b. Wilson NC, fronts the Expressions; My World 2009",
+        "note": "Wikipedia category on his own page",
+        "checked_at": "2026-12-15T18:41:57Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T18:41:57Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lee Fields & The Expressions",
+          "variants": [
+            "Lee Fields & The Expressions"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T18:41:59Z"
+        }
+      ]
     },
     "aloe blacc and lee fields and the expressions": {
       "artist": "Aloe Blacc & Lee Fields & The Expressions",
@@ -137980,13 +138166,44 @@
       "variants": [
         "Luciana Rodrigues"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Luciana_Mello",
+          "quote": "Afro-Brazilian women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Luciana Mello (b. 1979 Rio), whose Wikipedia discography lists 1995 album Luciana Rodrigues",
+        "note": "Wikipedia category; discography lists 'Luciana Rodrigues Released: 1995'; daughter of Jair Rodrigues",
+        "checked_at": "2026-12-15T18:41:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T18:41:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Luciana Rodrigues",
+          "variants": [
+            "Luciana Rodrigues"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T18:41:59Z"
+        }
+      ]
     },
     "simple minds": {
       "artist": "Simple Minds",
@@ -148478,13 +148695,44 @@
       "variants": [
         "JAŸ-Z & Kanye West"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jay-Z",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jay-Z and Kanye West, Watch the Throne (2011).",
+        "note": "Wikipedia category on Jay-Z's page; Kanye West page has African-American categories too.",
+        "checked_at": "2026-12-15T18:41:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T18:41:56Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "JAŸ-Z & Kanye West",
+          "variants": [
+            "JAŸ-Z & Kanye West"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T18:41:59Z"
+        }
+      ]
     },
     "selena gomez and benny blanco": {
       "artist": "Selena Gomez & benny blanco",
@@ -148886,13 +149134,44 @@
       "variants": [
         "Illa J & Calvin Valentine"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Illa_J",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Illa J (John Yancey, Detroit; brother of J Dilla) is the lead; Calvin Valentine is the producer. Album John Yancey (2018) matches.",
+        "note": "Wikipedia category on Illa J's own page; lead of duo is African American.",
+        "checked_at": "2026-12-15T18:41:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T18:41:56Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Illa J & Calvin Valentine",
+          "variants": [
+            "Illa J & Calvin Valentine"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T18:41:59Z"
+        }
+      ]
     },
     "kota the friend": {
       "artist": "Kota the Friend",
@@ -158285,13 +158564,47 @@
       "variants": [
         "Madeline Edwards"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://news.yahoo.com/madeline-edwards-making-human-intelligent-120025712.html",
+          "quote": "female country artist of African-American and Polish/Jewish ancestry"
+        },
+        "self_id": {
+          "url": "https://www.yahoo.com/entertainment/madeline-edwards-debut-album-crashlanded-205013177.html",
+          "quote": "Navigating life, especially in America, as a Black woman in country music"
+        },
+        "negative": null,
+        "researched": "Houston-raised country singer Madeline Edwards, Warner Nashville, Crashlanded 2022",
+        "note": "press profile states African-American ancestry; her own words claim Black identity",
+        "checked_at": "2026-12-15T18:41:59Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T18:41:59Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Madeline Edwards",
+          "variants": [
+            "Madeline Edwards"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T18:41:59Z"
+        }
+      ]
     },
     "marques houston": {
       "artist": "Marques Houston",
@@ -186096,13 +186409,44 @@
       "variants": [
         "Interplanetary Criminal"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Interplanetary_Criminal",
+          "quote": "Bruce was born in 1993 in Blackburn to a half- Singaporean mother"
+        },
+        "researched": "Zach Bruce, Manchester UK garage producer (Get Money 2018, Nobody EP 2020).",
+        "note": "Wikipedia and Mixmag: half-Singaporean mother, English; no African descent.",
+        "checked_at": "2026-12-15T18:41:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T18:41:56Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Interplanetary Criminal",
+          "variants": [
+            "Interplanetary Criminal"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T18:41:59Z"
+        }
+      ]
     },
     "abhi the nomad": {
       "artist": "Abhi The Nomad",
@@ -211741,13 +212085,44 @@
       "variants": [
         "Jitwam"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://passionweiss.com/2022/08/24/jitwam-interview-new-album-third",
+          "quote": "my heritage is Indian"
+        },
+        "researched": "Jitwam, India-born producer in New York; Honeycomb 2019.",
+        "note": "Own words: heritage is Indian.",
+        "checked_at": "2026-12-15T18:41:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T18:41:56Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jitwam",
+          "variants": [
+            "Jitwam"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T18:41:59Z"
+        }
+      ]
     },
     "tina hoodcelebrityy": {
       "artist": "Tina (Hoodcelebrityy)",
@@ -217678,13 +218053,44 @@
       "variants": [
         "Lack of Afro"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Lack_of_Afro",
+          "quote": "as a fairly nerdy looking white guy, there was never going to be an afro involved"
+        },
+        "researched": "Adam Gibbons, UK funk producer from Exeter",
+        "note": "Wikipedia quotes Lloyd Bradley describing Gibbons as a white guy",
+        "checked_at": "2026-12-15T18:41:57Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T18:41:57Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lack of Afro",
+          "variants": [
+            "Lack of Afro"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T18:41:59Z"
+        }
+      ]
     },
     "akofa akoussah": {
       "artist": "Akofa Akoussah",
