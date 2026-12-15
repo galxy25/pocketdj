@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T04:33:13Z",
+  "updated_at": "2026-12-15T05:43:41Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -50758,12 +50758,43 @@
         "Orlando Gibbons"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: English Renaissance composer of European descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:44Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Orlando_Gibbons",
+          "quote": "was an English composer and keyboard player who was one of the last masters of the English Virginalist School"
+        },
+        "researched": "Orlando Gibbons (1583-1625), English composer credited on Music From Mathematics",
+        "note": "16th-17th century English composer; Wikipedia categories English composers",
+        "checked_at": "2026-12-15T05:43:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T05:43:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: English Renaissance composer of European descent.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Orlando Gibbons",
+          "variants": [
+            "Orlando Gibbons"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: English Renaissance composer of European descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T05:43:41Z"
+        }
+      ]
     },
     "orville peck": {
       "artist": "Orville Peck",
@@ -53074,13 +53105,44 @@
       "variants": [
         "Prime Minister Pete Nice & Daddy Rich"
       ],
-      "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Prime Minister Pete Nice, the lead of this credit, is a white American hip-hop figure.; first pass: False (claude-haiku-5-5: The lead artist, Prime Minister Pete Nice, is a white American rapper of 3rd Bass.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:34Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Daddy_Rich",
+          "quote": "is a Jamaican-American record producer and turntablist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Duo of Pete Nice (white, Peter Nash) and Daddy Rich (Richard Lawson) of 3rd Bass; album Dust to Dust",
+        "note": "Daddy Rich, half of the duo, is Jamaican-American; no source calls him white",
+        "checked_at": "2026-12-15T05:43:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T05:43:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Prime Minister Pete Nice, the lead of this credit, is a white American hip-hop figure.; first pass: False (claude-haiku-5-5: The lead artist, Prime Minister Pete Nice, is a white American rapper of 3rd Bass.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Prime Minister Pete Nice & Daddy Rich",
+          "variants": [
+            "Prime Minister Pete Nice & Daddy Rich"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Prime Minister Pete Nice, the lead of this credit, is a white American hip-hop figure.; first pass: False (claude-haiku-5-5: The lead artist, Prime Minister Pete Nice, is a white American rapper of 3rd Bass.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T05:43:41Z"
+        }
+      ]
     },
     "primeridian": {
       "artist": "Primeridian",
@@ -60924,13 +60986,44 @@
       "variants": [
         "Spunkadelic"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Funk/soul group Spunkadelic, but I cannot confirm membership.; first pass: unknown (claude-haiku-5-5: Spunkadelic is a funk group whose members I can't confirm.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:38:16Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Spunkadelic",
+          "quote": "Black Canadian musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and album/genre context",
+        "note": "Wikipedia category on the group page.",
+        "checked_at": "2026-12-15T05:43:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T05:43:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Funk/soul group Spunkadelic, but I cannot confirm membership.; first pass: unknown (claude-haiku-5-5: Spunkadelic is a funk group whose members I can't confirm.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Spunkadelic",
+          "variants": [
+            "Spunkadelic"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Funk/soul group Spunkadelic, but I cannot confirm membership.; first pass: unknown (claude-haiku-5-5: Spunkadelic is a funk group whose members I can't confirm.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T05:43:41Z"
+        }
+      ]
     },
     "st beauty": {
       "artist": "St. Beauty",
@@ -62013,13 +62106,44 @@
       "variants": [
         "Swollen Members"
       ],
-      "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Canadian hip-hop duo Swollen Members (Prevail and Madchild), who are white.; first pass: False (claude-haiku-5-5: Swollen Members is a Vancouver hip hop group whose lead members are white Canadians.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:38:33Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Moka_Only",
+          "quote": "21st-century Black Canadian musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and album/genre context",
+        "note": "Rapper Moka Only (group member per Wikipedia) has Black Canadian category; any-lead rule.",
+        "checked_at": "2026-12-15T05:43:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T05:43:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Canadian hip-hop duo Swollen Members (Prevail and Madchild), who are white.; first pass: False (claude-haiku-5-5: Swollen Members is a Vancouver hip hop group whose lead members are white Canadians.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Swollen Members",
+          "variants": [
+            "Swollen Members"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Canadian hip-hop duo Swollen Members (Prevail and Madchild), who are white.; first pass: False (claude-haiku-5-5: Swollen Members is a Vancouver hip hop group whose lead members are white Canadians.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:33Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T05:43:41Z"
+        }
+      ]
     },
     "swv": {
       "artist": "SWV",
@@ -64605,12 +64729,43 @@
         "The Cold Crush"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Cold Crush (Cold Crush Brothers) was a Black Bronx hip hop group.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:57Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Grandmaster_Caz",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and album/genre context",
+        "note": "Lead MC Grandmaster Caz is a member of Cold Crush Brothers (Wikipedia member list); category on his page.",
+        "checked_at": "2026-12-15T05:43:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T05:43:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Cold Crush (Cold Crush Brothers) was a Black Bronx hip hop group.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Cold Crush",
+          "variants": [
+            "The Cold Crush"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Cold Crush (Cold Crush Brothers) was a Black Bronx hip hop group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:57Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T05:43:41Z"
+        }
+      ]
     },
     "the combo kings": {
       "artist": "The Combo Kings",
@@ -65399,12 +65554,43 @@
         "The Fatback Band"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Fatback Band was a Black New York funk band.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:27:57Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://acerecords.co.uk/features/artist-profiles/fatback",
+          "quote": "like many black performers they had to face the sad indignities of segregation"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Fatback Band (NYC funk/disco, Bill Curtis), matched by album/genre",
+        "note": "Ace Records profile of founder Bill Curtis describes the band as black performers facing segregation.",
+        "checked_at": "2026-12-15T05:43:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T05:43:41Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Fatback Band was a Black New York funk band.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Fatback Band",
+          "variants": [
+            "The Fatback Band"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Fatback Band was a Black New York funk band.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:57Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T05:43:41Z"
+        }
+      ]
     },
     "the fifth dimension": {
       "artist": "The Fifth Dimension",
