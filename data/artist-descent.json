@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-14T18:34:35Z",
+  "updated_at": "2026-12-15T01:22:11Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -23443,12 +23443,30 @@
         "Flyana Boss"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Flyana Boss is a female hip-hop artist on Missy Elliott collaborations, and I take her to be a Black American rapper.; first pass: unknown (claude-haiku-5-5: I do not recognise Flyana Boss with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:24Z",
-      "verified": false,
-      "history": []
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi: yes (2026-12-14)",
+        "method": "manual",
+        "checked_at": "2026-12-15T01:22:11Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-15T01:22:11Z",
+      "verified": true,
+      "history": [
+        {
+          "artist": "Flyana Boss",
+          "variants": [
+            "Flyana Boss"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Flyana Boss is a female hip-hop artist on Missy Elliott collaborations, and I take her to be a Black American rapper.; first pass: unknown (claude-haiku-5-5: I do not recognise Flyana Boss with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:24Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T01:22:11Z"
+        }
+      ]
     },
     "flying lotus": {
       "artist": "Flying Lotus",
