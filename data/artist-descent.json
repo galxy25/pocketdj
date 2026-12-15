@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T08:36:31Z",
+  "updated_at": "2026-12-15T09:36:54Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -16434,12 +16434,43 @@
         "D Smoke"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: D Smoke is a Black American rapper from Los Angeles.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:32Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.revolt.tv/article/2020-02-19/129640/d-smoke-talks-inglewood-roots-black-habits-album-musical-family-giving-back-to-his-community-and-more",
+          "quote": "recounts his upbringing as a young black man in Inglewood"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "matched by albums/genres in context",
+        "note": "Revolt profile describes him as a young black man from Inglewood.",
+        "checked_at": "2026-12-15T09:36:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:36:50Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: D Smoke is a Black American rapper from Los Angeles.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "D Smoke",
+          "variants": [
+            "D Smoke"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: D Smoke is a Black American rapper from Los Angeles.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:32Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T09:36:54Z"
+        }
+      ]
     },
     "d tek": {
       "artist": "D-Tek",
@@ -23304,10 +23335,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Estelle is a British singer of Grenadian descent, Afro-Caribbean heritage.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:18:32Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Estelle is a British singer of Grenadian descent, Afro-Caribbean heritage.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "matched by albums/genres in context",
+        "note": "Wikipedia categories Black British rappers, English people of Grenadian descent.",
+        "checked_at": "2026-12-15T09:36:50Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Estelle",
+          "variants": [
+            "Estelle"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Estelle is a British singer of Grenadian descent, Afro-Caribbean heritage.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:32Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T09:36:54Z"
+        }
+      ]
     },
     "esther phillips": {
       "artist": "Esther Phillips",
@@ -36143,13 +36203,47 @@
       "variants": [
         "Kalisway"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Not confident of Kalisway's background.; first pass: unknown (claude-haiku-5-5: Kalisway is an artist I do not recognise.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:12Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.onestowatch.com/blog/kalisway-like-that-interview",
+          "quote": "as a black female artist I'm making music entirely by myself"
+        },
+        "self_id": {
+          "url": "https://www.onestowatch.com/blog/kalisway-like-that-interview",
+          "quote": "as a black female artist I'm making music entirely by myself"
+        },
+        "negative": null,
+        "researched": "Toronto singer-producer Kalisway (A Kid From Toronto 2024)",
+        "note": "Her own words in Ones2Watch Q&A identify as a black female artist.",
+        "checked_at": "2026-12-15T09:36:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:36:50Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Not confident of Kalisway's background.; first pass: unknown (claude-haiku-5-5: Kalisway is an artist I do not recognise.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Kalisway",
+          "variants": [
+            "Kalisway"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Not confident of Kalisway's background.; first pass: unknown (claude-haiku-5-5: Kalisway is an artist I do not recognise.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:12Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T09:36:54Z"
+        }
+      ]
     },
     "kallitechnis": {
       "artist": "KALLITECHNIS",
@@ -46635,12 +46729,46 @@
         "Melii"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Melii is a Black American R&B singer from Atlanta.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:32Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://sheenmagazine.com/?p=120223",
+          "quote": "Mellii is a Afro-Latina singer, songwriter, and rapper"
+        },
+        "self_id": {
+          "url": "https://sheenmagazine.com/?p=120223",
+          "quote": "I have a responsibility to incorporate my Afro-Latina roots into my music"
+        },
+        "negative": null,
+        "researched": "Harlem rapper/singer Melii (phAses 2019, MOTIONS 2019)",
+        "note": "Sheen Magazine bio and her own words claim Afro-Latina roots.",
+        "checked_at": "2026-12-15T09:36:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:36:51Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Melii is a Black American R&B singer from Atlanta.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Melii",
+          "variants": [
+            "Melii"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Melii is a Black American R&B singer from Atlanta.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:32Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T09:36:54Z"
+        }
+      ]
     },
     "melissa lopes": {
       "artist": "Melissa Lopes",
@@ -59051,12 +59179,43 @@
         "Samthing Soweto"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Savanna, We The People; claude-haiku-5-5: Samthing Soweto is a South African amapiano-linked group, African.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:32Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Samthing_Soweto",
+          "quote": "is a South African singer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "South African singer Samkelo Mdolomba (Isphithiphithi 2019)",
+        "note": "South African (predominantly Black country) born in Soweto; no source describes him as white/European/Asian. Nationality-based.",
+        "checked_at": "2026-12-15T09:36:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:36:52Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Savanna, We The People; claude-haiku-5-5: Samthing Soweto is a South African amapiano-linked group, African.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Samthing Soweto",
+          "variants": [
+            "Samthing Soweto"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Savanna, We The People; claude-haiku-5-5: Samthing Soweto is a South African amapiano-linked group, African.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:32Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T09:36:54Z"
+        }
+      ]
     },
     "samthing soweto and blxckie": {
       "artist": "Samthing Soweto & Blxckie",
@@ -76201,13 +76360,44 @@
       "variants": [
         "Gucci Mane"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Gucci_Mane",
+          "quote": "20th-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "matched by albums/genres in context",
+        "note": "Wikipedia category on his own page.",
+        "checked_at": "2026-12-15T09:36:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:36:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Gucci Mane",
+          "variants": [
+            "Gucci Mane"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T09:36:54Z"
+        }
+      ]
     },
     "gucci mane and drake": {
       "artist": "Gucci Mane & Drake",
@@ -79911,13 +80101,44 @@
       "variants": [
         "The Diplomats"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Juelz_Santana",
+          "quote": "James was born in New York City to African-American parents."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "matched by albums/genres in context",
+        "note": "Lead member Juelz Santana; Cam'ron also categorized African-American rappers.",
+        "checked_at": "2026-12-15T09:36:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:36:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Diplomats",
+          "variants": [
+            "The Diplomats"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T09:36:54Z"
+        }
+      ]
     },
     "tonicmotion": {
       "artist": "TonicMotion",
@@ -98649,13 +98870,44 @@
       "variants": [
         "Robert Glasper Experiment"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Robert_Glasper",
+          "quote": "20th-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "matched by albums/genres in context",
+        "note": "Band led by pianist Robert Glasper; category on his own Wikipedia page.",
+        "checked_at": "2026-12-15T09:36:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:36:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Robert Glasper Experiment",
+          "variants": [
+            "Robert Glasper Experiment"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T09:36:54Z"
+        }
+      ]
     },
     "med and dabrye": {
       "artist": "MED & Dabrye",
@@ -151162,13 +151414,44 @@
       "variants": [
         "Armani Caesar"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Armani_Caesar",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Buffalo rapper Armani Caesar (THE LIZ, Griselda)",
+        "note": "Wikipedia category on her own page.",
+        "checked_at": "2026-12-15T09:36:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:36:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Armani Caesar",
+          "variants": [
+            "Armani Caesar"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T09:36:54Z"
+        }
+      ]
     },
     "armani caesar and benny the butcher": {
       "artist": "Armani Caesar & Benny the Butcher",
@@ -167007,13 +167290,47 @@
       "variants": [
         "BLK ODYSSY"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://first-avenue.com/?p=99538",
+          "quote": "dives into his personal history as a Black musician"
+        },
+        "self_id": {
+          "url": "https://first-avenue.com/?p=99538",
+          "quote": "I want to create something that will be culturally impactful for my people"
+        },
+        "negative": null,
+        "researched": "Juwan Elcock, Plainfield NJ/Austin (BLK VINTAGE, 1-800 FANTASY)",
+        "note": "First Avenue bio calls him a Black musician; own quote about 'my people' and Black youth.",
+        "checked_at": "2026-12-15T09:36:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T09:36:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "BLK ODYSSY",
+          "variants": [
+            "BLK ODYSSY"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T09:36:54Z"
+        }
+      ]
     },
     "blk odyssy and wiz khalifa": {
       "artist": "BLK ODYSSY & Wiz Khalifa",
