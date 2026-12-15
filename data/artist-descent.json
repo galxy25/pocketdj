@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T22:35:10Z",
+  "updated_at": "2026-12-15T23:35:32Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -84592,13 +84592,44 @@
       "variants": [
         "Blue Magic"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Blue_Magic_(group)",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Philadelphia soul group (Blue Magic 1974)",
+        "note": "Wikipedia category on group page",
+        "checked_at": "2026-12-15T23:35:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T23:35:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Blue Magic",
+          "variants": [
+            "Blue Magic"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T23:35:32Z"
+        }
+      ]
     },
     "pleasure p": {
       "artist": "Pleasure P",
@@ -87228,13 +87259,44 @@
       "variants": [
         "bLAck pARty"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Black_Party",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Malik Flint, LA/Arkansas singer-producer (Mango 2016)",
+        "note": "Wikipedia category on his own page",
+        "checked_at": "2026-12-15T23:35:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T23:35:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "bLAck pARty",
+          "variants": [
+            "bLAck pARty"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T23:35:32Z"
+        }
+      ]
     },
     "billy lemos": {
       "artist": "Billy Lemos",
@@ -107815,13 +107877,47 @@
       "variants": [
         "Charlotte Dos Santos"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://daily.bandcamp.com/features/charlotte-dos-santos-interview",
+          "quote": "the whole Afro-Brazilian blood we have"
+        },
+        "self_id": {
+          "url": "https://daily.bandcamp.com/features/charlotte-dos-santos-interview",
+          "quote": "the whole Afro-Brazilian blood we have"
+        },
+        "negative": null,
+        "researched": "Brazilian-Norwegian singer b.1990 Oslo (Cleo 2017)",
+        "note": "Own words in Bandcamp Daily interview on her Brazilian father side",
+        "checked_at": "2026-12-15T23:35:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T23:35:31Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Charlotte Dos Santos",
+          "variants": [
+            "Charlotte Dos Santos"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T23:35:32Z"
+        }
+      ]
     },
     "jid": {
       "artist": "JID",
@@ -132022,13 +132118,44 @@
       "variants": [
         "Dean Blunt"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dean_Blunt",
+          "quote": "He is of Igbo descent."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "London artist Roy Chukwuemeka Nnawuchi (Soul on Fire 2018)",
+        "note": "Wikipedia: of Igbo (Nigerian) descent",
+        "checked_at": "2026-12-15T23:35:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T23:35:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dean Blunt",
+          "variants": [
+            "Dean Blunt"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T23:35:32Z"
+        }
+      ]
     },
     "asher kaliym": {
       "artist": "Asher Kaliym",
@@ -151897,13 +152024,44 @@
       "variants": [
         "Crosby, Stills, Nash & Young"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/David_Crosby",
+          "quote": "American people of Dutch descent"
+        },
+        "researched": "US/UK folk-rock supergroup (Deja Vu 1970)",
+        "note": "Leads Crosby (Dutch descent) and Young (American/French ancestry); no Black lead found",
+        "checked_at": "2026-12-15T23:35:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T23:35:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Crosby, Stills, Nash & Young",
+          "variants": [
+            "Crosby, Stills, Nash & Young"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T23:35:32Z"
+        }
+      ]
     },
     "paul mccartney": {
       "artist": "Paul McCartney",
@@ -237609,13 +237767,44 @@
       "variants": [
         "Bonnot, M1 & Dead Prez"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/M-1_(rapper)",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dead Prez (M-1 and stic.man) with Bonnot, Between Me and the World 2015",
+        "note": "M-1 category African-American rappers; Dead Prez page category African-American musical duos",
+        "checked_at": "2026-12-15T23:35:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T23:35:31Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bonnot, M1 & Dead Prez",
+          "variants": [
+            "Bonnot, M1 & Dead Prez"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T23:35:32Z"
+        }
+      ]
     },
     "bun b dead prez and dj green lantern": {
       "artist": "Bun B, Dead Prez & DJ Green Lantern",
@@ -238243,13 +238432,44 @@
       "variants": [
         "Blu & Sinopsis"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Blu_(rapper)",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Blu (Johnson Barnes III, LA rapper) with producer Sinopsis, One More Story 2026",
+        "note": "Blu category African-American rappers on his own page",
+        "checked_at": "2026-12-15T23:35:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T23:35:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Blu & Sinopsis",
+          "variants": [
+            "Blu & Sinopsis"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T23:35:32Z"
+        }
+      ]
     },
     "boss hogg outlawz slim thug les and killa kyleon": {
       "artist": "Boss Hogg Outlawz, Slim Thug, LE$ & Killa Kyleon",
