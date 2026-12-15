@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T09:37:01Z",
+  "updated_at": "2026-12-15T10:37:21Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -612,13 +612,13 @@
         },
         "self_id": null,
         "negative": null,
-        "researched": "A.C. Reed And His Spark Plugs (Take These Blues And Shove 'Em!)",
-        "note": "A.C. Reed (Contemporary Black Biography), Chicago blues sax; joined Great Migration",
-        "checked_at": "2026-12-15T01:31:52Z",
+        "researched": "A.C. Reed, Chicago blues saxophonist",
+        "note": "Contemporary Black Biography entry says he joined young African Americans migrating north",
+        "checked_at": "2026-12-15T10:37:14Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T01:31:52Z",
+      "decided_at": "2026-12-15T10:37:14Z",
       "verified": true,
       "prior_evidence": "claude-haiku-5-5: A.C. Reed was a Black American blues saxophonist from Mississippi/Chicago.",
       "prior_decision": {
@@ -639,6 +639,36 @@
           "decided_at": "2026-12-12T17:25:53Z",
           "verified": false,
           "replaced_at": "2026-12-15T01:31:53Z"
+        },
+        {
+          "artist": "A.C. Reed And His Spark Plugs",
+          "variants": [
+            "A.C. Reed And His Spark Plugs"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://encyclopedia.com/education/news-wires-white-papers-and-books/reed-c-1926",
+              "quote": "young African Americans who migrated north to take factory jobs"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "A.C. Reed And His Spark Plugs (Take These Blues And Shove 'Em!)",
+            "note": "A.C. Reed (Contemporary Black Biography), Chicago blues sax; joined Great Migration",
+            "checked_at": "2026-12-15T01:31:52Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T01:31:52Z",
+          "verified": true,
+          "prior_evidence": "claude-haiku-5-5: A.C. Reed was a Black American blues saxophonist from Mississippi/Chicago.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -1370,17 +1400,17 @@
       "evidence": {
         "ancestry": {
           "url": "https://en.wikipedia.org/wiki/Afrika_Bambaataa",
-          "quote": "to Jamaican and Barbadian immigrants"
+          "quote": "Jamaican and Barbadian immigrants"
         },
         "self_id": null,
         "negative": null,
-        "researched": "Afrika Bambaataa, Bronx hip hop DJ; Beware (The Funk Is Everywhere) 1986",
-        "note": "Born to Jamaican and Barbadian immigrants; also African-American categories.",
-        "checked_at": "2026-12-15T01:31:51Z",
+        "researched": "Afrika Bambaataa, Bronx DJ",
+        "note": "Parents Jamaican and Barbadian immigrants; categories African-American DJs",
+        "checked_at": "2026-12-15T10:37:13Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T01:31:51Z",
+      "decided_at": "2026-12-15T10:37:13Z",
       "verified": true,
       "prior_evidence": "Wikidata Q316872: ethnic group African Americans (https://www.wikidata.org/wiki/Q316872)",
       "prior_decision": {
@@ -1401,6 +1431,36 @@
           "decided_at": "2026-12-12T17:14:54Z",
           "verified": false,
           "replaced_at": "2026-12-15T01:31:53Z"
+        },
+        {
+          "artist": "Afrika Bambaataa & Family",
+          "variants": [
+            "Afrika Bambaataa & Family"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Afrika_Bambaataa",
+              "quote": "to Jamaican and Barbadian immigrants"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Afrika Bambaataa, Bronx hip hop DJ; Beware (The Funk Is Everywhere) 1986",
+            "note": "Born to Jamaican and Barbadian immigrants; also African-American categories.",
+            "checked_at": "2026-12-15T01:31:51Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T01:31:51Z",
+          "verified": true,
+          "prior_evidence": "Wikidata Q316872: ethnic group African Americans (https://www.wikidata.org/wiki/Q316872)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -3006,13 +3066,13 @@
         },
         "self_id": null,
         "negative": null,
-        "researched": "Ama Serwah Genfi, Bronx-born Ghanaian-American; Passionfruit Summers/Fountain Baby",
-        "note": "Ghanaian-American, Ghanaian parents; no source calls her non-Black.",
-        "checked_at": "2026-12-15T06:34:05Z",
+        "researched": "Ama Serwah Genfi, Ghanaian-American",
+        "note": "Ghanaian-American, Ghanaian parents",
+        "checked_at": "2026-12-15T10:37:14Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T06:34:05Z",
+      "decided_at": "2026-12-15T10:37:14Z",
       "verified": true,
       "prior_evidence": "claude-haiku-5-5: Amaarae is a Ghanaian-American singer of African descent.",
       "prior_decision": {
@@ -3033,6 +3093,36 @@
           "decided_at": "2026-12-12T17:17:06Z",
           "verified": false,
           "replaced_at": "2026-12-15T06:34:07Z"
+        },
+        {
+          "artist": "Amaarae",
+          "variants": [
+            "Amaarae"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Amaarae",
+              "quote": "Ghanaian-American singer (born 1994)"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Ama Serwah Genfi, Bronx-born Ghanaian-American; Passionfruit Summers/Fountain Baby",
+            "note": "Ghanaian-American, Ghanaian parents; no source calls her non-Black.",
+            "checked_at": "2026-12-15T06:34:05Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T06:34:05Z",
+          "verified": true,
+          "prior_evidence": "claude-haiku-5-5: Amaarae is a Ghanaian-American singer of African descent.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -3221,13 +3311,13 @@
         },
         "self_id": null,
         "negative": null,
-        "researched": "Amindi, LA rapper/singer (Pine & Ginger); Take What You Need",
-        "note": "Profile states Jamaican roots; no own-words quote verified.",
-        "checked_at": "2026-12-15T08:36:17Z",
+        "researched": "LA rapper/singer",
+        "note": "Profile states Jamaican roots; no own-words quote verified; no contrary source.",
+        "checked_at": "2026-12-15T10:37:15Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T08:36:17Z",
+      "decided_at": "2026-12-15T10:37:15Z",
       "verified": true,
       "prior_evidence": "claude-haiku-5-5 with library context: I am not sure of the background of the R&B artist Amindi. (in Levi's playlist(s) Bad Bitch Radio, Cadillac, Trenches); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) Bad Bitch Radio, Cadillac, Tre)",
       "prior_decision": {
@@ -3248,6 +3338,36 @@
           "decided_at": "2026-12-12T17:33:39Z",
           "verified": false,
           "replaced_at": "2026-12-15T08:36:20Z"
+        },
+        {
+          "artist": "Amindi",
+          "variants": [
+            "Amindi"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://djbooth.net/features/2021-07-29-amindi-interview-audiomack/",
+              "quote": "blends her Jamaican roots with her LA-based upbringing"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Amindi, LA rapper/singer (Pine & Ginger); Take What You Need",
+            "note": "Profile states Jamaican roots; no own-words quote verified.",
+            "checked_at": "2026-12-15T08:36:17Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T08:36:17Z",
+          "verified": true,
+          "prior_evidence": "claude-haiku-5-5 with library context: I am not sure of the background of the R&B artist Amindi. (in Levi's playlist(s) Bad Bitch Radio, Cadillac, Trenches); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) Bad Bitch Radio, Cadillac, Tre)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -5566,17 +5686,17 @@
       "evidence": {
         "ancestry": {
           "url": "https://www.blackpast.org/african-american-history/barbara-mason-1947/",
-          "quote": "is a popular singer/songwriter and one of the true pioneers of Philly Soul"
+          "quote": "People in African American History"
         },
         "self_id": null,
         "negative": null,
-        "researched": "Matched by name and album context",
-        "note": "Profiled in BlackPast African American History encyclopedia (category-type evidence).",
-        "checked_at": "2026-12-15T08:36:28Z",
+        "researched": "Philadelphia soul singer b. 1947",
+        "note": "BlackPast lists her under People in African American History (category text only).",
+        "checked_at": "2026-12-15T10:37:20Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T08:36:28Z",
+      "decided_at": "2026-12-15T10:37:20Z",
       "verified": true,
       "prior_evidence": "claude-haiku-5-5: African American singer from Philadelphia.",
       "prior_decision": {
@@ -5597,6 +5717,36 @@
           "decided_at": "2026-12-12T17:18:24Z",
           "verified": false,
           "replaced_at": "2026-12-15T08:36:31Z"
+        },
+        {
+          "artist": "Barbara Mason",
+          "variants": [
+            "Barbara Mason"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://www.blackpast.org/african-american-history/barbara-mason-1947/",
+              "quote": "is a popular singer/songwriter and one of the true pioneers of Philly Soul"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by name and album context",
+            "note": "Profiled in BlackPast African American History encyclopedia (category-type evidence).",
+            "checked_at": "2026-12-15T08:36:28Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T08:36:28Z",
+          "verified": true,
+          "prior_evidence": "claude-haiku-5-5: African American singer from Philadelphia.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -12092,17 +12242,17 @@
       "evidence": {
         "ancestry": {
           "url": "https://en.wikipedia.org/wiki/Cautious_Clay",
-          "quote": "He is of Kru ethnicity from Liberia ."
+          "quote": "He is of Kru ethnicity from Liberia"
         },
         "self_id": null,
         "negative": null,
-        "researched": "Cautious Clay (matched via collection albums/genres)",
-        "note": "Wikipedia: father of Kru ethnicity from Liberia; category African-American singers.",
-        "checked_at": "2026-12-15T06:34:12Z",
+        "researched": "Cautious Clay (Joshua Karpeh), DC/Brooklyn",
+        "note": "Kru ethnicity from Liberia; African-American singers category",
+        "checked_at": "2026-12-15T10:37:14Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T06:34:12Z",
+      "decided_at": "2026-12-15T10:37:14Z",
       "verified": true,
       "prior_evidence": "claude-haiku-5-5 with library context: Cautious Clay is an American R&B/soul singer who is Black.; first pass: unknown (claude-haiku-5-5: I am not sure of the background of the artist Cautious Clay.)",
       "prior_decision": {
@@ -12123,6 +12273,36 @@
           "decided_at": "2026-12-12T17:34:22Z",
           "verified": false,
           "replaced_at": "2026-12-15T06:34:17Z"
+        },
+        {
+          "artist": "Cautious Clay",
+          "variants": [
+            "Cautious Clay"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Cautious_Clay",
+              "quote": "He is of Kru ethnicity from Liberia ."
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Cautious Clay (matched via collection albums/genres)",
+            "note": "Wikipedia: father of Kru ethnicity from Liberia; category African-American singers.",
+            "checked_at": "2026-12-15T06:34:12Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T06:34:12Z",
+          "verified": true,
+          "prior_evidence": "claude-haiku-5-5 with library context: Cautious Clay is an American R&B/soul singer who is Black.; first pass: unknown (claude-haiku-5-5: I am not sure of the background of the artist Cautious Clay.)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -18518,13 +18698,13 @@
         },
         "self_id": null,
         "negative": null,
-        "researched": "Destin Conrad b.2000 Tampa; Colorway 2021, Satin 2022",
-        "note": "Jamaican-born mother; category American musicians of Jamaican descent.",
-        "checked_at": "2026-12-15T06:34:06Z",
+        "researched": "Destin Conrad b.2000 Tampa",
+        "note": "Jamaican-born mother; category American musicians of Jamaican descent",
+        "checked_at": "2026-12-15T10:37:14Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T06:34:06Z",
+      "decided_at": "2026-12-15T10:37:14Z",
       "verified": true,
       "prior_evidence": "claude-haiku-5-5: DESTIN CONRAD is a Black American singer-songwriter.",
       "prior_decision": {
@@ -18545,6 +18725,36 @@
           "decided_at": "2026-12-12T17:17:06Z",
           "verified": false,
           "replaced_at": "2026-12-15T06:34:07Z"
+        },
+        {
+          "artist": "DESTIN CONRAD",
+          "variants": [
+            "DESTIN CONRAD"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Destin_Conrad",
+              "quote": "raised by a single Jamaican-born mother"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Destin Conrad b.2000 Tampa; Colorway 2021, Satin 2022",
+            "note": "Jamaican-born mother; category American musicians of Jamaican descent.",
+            "checked_at": "2026-12-15T06:34:06Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T06:34:06Z",
+          "verified": true,
+          "prior_evidence": "claude-haiku-5-5: DESTIN CONRAD is a Black American singer-songwriter.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -21928,17 +22138,17 @@
       "evidence": {
         "ancestry": {
           "url": "https://encyclopediaofalabama.org/article/eddie-kirkland/",
-          "quote": "Like many African Americans in the South, Kirkland joined the"
+          "quote": "Like many African Americans in the South, Kirkland joined"
         },
         "self_id": null,
         "negative": null,
-        "researched": "Eddie Kirkland, blues guitarist (Have Mercy 1988)",
-        "note": "Encyclopedia of Alabama describes Kirkland among African Americans in the South.",
-        "checked_at": "2026-12-15T03:32:29Z",
+        "researched": "Eddie Kirkland, blues guitarist raised in Dothan, Alabama",
+        "note": "Encyclopedia of Alabama groups him with African Americans in the South",
+        "checked_at": "2026-12-15T10:37:14Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T03:32:29Z",
+      "decided_at": "2026-12-15T10:37:14Z",
       "verified": true,
       "prior_evidence": "claude-haiku-5-5: Eddie Kirkland was a Black American blues guitarist.",
       "prior_decision": {
@@ -21959,6 +22169,36 @@
           "decided_at": "2026-12-12T17:25:44Z",
           "verified": false,
           "replaced_at": "2026-12-15T03:32:34Z"
+        },
+        {
+          "artist": "Eddie Kirkland",
+          "variants": [
+            "Eddie Kirkland"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://encyclopediaofalabama.org/article/eddie-kirkland/",
+              "quote": "Like many African Americans in the South, Kirkland joined the"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Eddie Kirkland, blues guitarist (Have Mercy 1988)",
+            "note": "Encyclopedia of Alabama describes Kirkland among African Americans in the South.",
+            "checked_at": "2026-12-15T03:32:29Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T03:32:29Z",
+          "verified": true,
+          "prior_evidence": "claude-haiku-5-5: Eddie Kirkland was a Black American blues guitarist.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -23197,17 +23437,17 @@
       "evidence": {
         "ancestry": {
           "url": "https://en.wikipedia.org/wiki/Precious_Wilson",
-          "quote": "Precious Wilson (born 18 October 1957) is a Jamaican soul singer."
+          "quote": "first black UK based female artiste"
         },
         "self_id": null,
         "negative": null,
-        "researched": "Eruption, British disco band (Precious Wilson lead), 1977 album Eruption; not the German Kluster-related band",
-        "note": "Lead singer Precious Wilson is Jamaican-born; band formed of musicians of Caribbean origins; no source calls her white.",
-        "checked_at": "2026-12-15T03:32:29Z",
+        "researched": "Eruption, British disco band led by Precious Wilson",
+        "note": "Lead singer Precious Wilson described on Wikipedia as first black UK-based female artiste on an extensive tour; Jamaican-born",
+        "checked_at": "2026-12-15T10:37:14Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T03:32:29Z",
+      "decided_at": "2026-12-15T10:37:14Z",
       "verified": true,
       "prior_evidence": "claude-haiku-5-5 with library context: Eruption was a British disco/funk group led by Precious Wilson, a Black British singer; the group is predominantly Black.; first pass: unknown (claude-haiku-5-5: Eruption is a band I cannot confidently identify the members of.)",
       "prior_decision": {
@@ -23228,6 +23468,36 @@
           "decided_at": "2026-12-12T17:35:10Z",
           "verified": false,
           "replaced_at": "2026-12-15T03:32:34Z"
+        },
+        {
+          "artist": "Eruption",
+          "variants": [
+            "Eruption"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Precious_Wilson",
+              "quote": "Precious Wilson (born 18 October 1957) is a Jamaican soul singer."
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Eruption, British disco band (Precious Wilson lead), 1977 album Eruption; not the German Kluster-related band",
+            "note": "Lead singer Precious Wilson is Jamaican-born; band formed of musicians of Caribbean origins; no source calls her white.",
+            "checked_at": "2026-12-15T03:32:29Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T03:32:29Z",
+          "verified": true,
+          "prior_evidence": "claude-haiku-5-5 with library context: Eruption was a British disco/funk group led by Precious Wilson, a Black British singer; the group is predominantly Black.; first pass: unknown (claude-haiku-5-5: Eruption is a band I cannot confidently identify the members of.)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -31925,13 +32195,13 @@
         },
         "self_id": null,
         "negative": null,
-        "researched": "Jay Prince (matched via collection albums/genres)",
-        "note": "Booking-agency bio: Angolan and Congolese parents.",
-        "checked_at": "2026-12-15T06:34:16Z",
+        "researched": "Jay Prince, East London rapper",
+        "note": "Angolan and Congolese parents",
+        "checked_at": "2026-12-15T10:37:15Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T06:34:16Z",
+      "decided_at": "2026-12-15T10:37:15Z",
       "verified": true,
       "prior_evidence": "claude-haiku-5-5 with library context: Jay Prince is a hip-hop name whose background I cannot confirm. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: I don't recognise an artist named Jay Prince well enough to judge. (in Levi's playlist(s) We The Peopl)",
       "prior_decision": {
@@ -31952,6 +32222,36 @@
           "decided_at": "2026-12-12T17:35:50Z",
           "verified": false,
           "replaced_at": "2026-12-15T06:34:17Z"
+        },
+        {
+          "artist": "Jay Prince",
+          "variants": [
+            "Jay Prince"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://goodliveartists.com/artists/jay-prince",
+              "quote": "Born in East London to both Angolan & Congolese parents"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Jay Prince (matched via collection albums/genres)",
+            "note": "Booking-agency bio: Angolan and Congolese parents.",
+            "checked_at": "2026-12-15T06:34:16Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T06:34:16Z",
+          "verified": true,
+          "prior_evidence": "claude-haiku-5-5 with library context: Jay Prince is a hip-hop name whose background I cannot confirm. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: I don't recognise an artist named Jay Prince well enough to judge. (in Levi's playlist(s) We The Peopl)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -34908,6 +35208,48 @@
           "verified": false,
           "replaced_at": "2026-12-13T03:38:22Z"
         }
+      ],
+      "proposals": [
+        {
+          "artist": "Jon Lucien",
+          "variants": [
+            "Jon Lucien"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Jon_Lucien",
+              "quote": "was a singer from Tortola in the British Virgin Islands"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Jon Lucien (Lucien Leopold Harrigan), Rashida 1973 jazz singer from Tortola/St. Thomas",
+            "note": "Wikipedia: singer from Tortola, British Virgin Islands (predominantly Black country); no source describes him as white. Marketed as a 'black Sinatra'.",
+            "checked_at": "2026-12-13T03:38:22Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-13T03:38:22Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Jon Lucien is a Saint Lucian-born singer of African descent.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Jon Lucien (Lucien Harrigan), Tortola/St. Thomas jazz singer",
+            "note": "COO 12-15: birthplace (Tortola) only, with no family-heritage or race source. Birthplace alone is never enough. Unknown.",
+            "checked_at": "2026-12-15T10:37:13Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "proposed_at": "2026-12-15T10:37:21Z"
+        }
       ]
     },
     "jonny chingas": {
@@ -35297,13 +35639,13 @@
         },
         "self_id": null,
         "negative": null,
-        "researched": "Dutch singer-songwriter of South African Tswana father; albums The Ease of Others, The Waiting Room",
-        "note": "Documented South African Tswana parentage.",
-        "checked_at": "2026-12-15T08:36:18Z",
+        "researched": "Dutch singer, South African Tswana father",
+        "note": "Documented Tswana father (African descent).",
+        "checked_at": "2026-12-15T10:37:16Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T08:36:18Z",
+      "decided_at": "2026-12-15T10:37:16Z",
       "verified": true,
       "prior_evidence": "claude-haiku-5-5 with library context: Joya Mooi is an R&B/Soul artist whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
       "prior_decision": {
@@ -35324,6 +35666,36 @@
           "decided_at": "2026-12-12T17:35:58Z",
           "verified": false,
           "replaced_at": "2026-12-15T08:36:20Z"
+        },
+        {
+          "artist": "Joya Mooi",
+          "variants": [
+            "Joya Mooi"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Joya_Mooi",
+              "quote": "Mooi was born to a South African Tswana father from Soweto and a Dutch mother."
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Dutch singer-songwriter of South African Tswana father; albums The Ease of Others, The Waiting Room",
+            "note": "Documented South African Tswana parentage.",
+            "checked_at": "2026-12-15T08:36:18Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T08:36:18Z",
+          "verified": true,
+          "prior_evidence": "claude-haiku-5-5 with library context: Joya Mooi is an R&B/Soul artist whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -35599,6 +35971,48 @@
           "decided_at": "2026-12-12T17:35:58Z",
           "verified": false,
           "replaced_at": "2026-12-15T03:32:41Z"
+        }
+      ],
+      "proposals": [
+        {
+          "artist": "Junie Ranks",
+          "variants": [
+            "Junie Ranks"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": {
+            "ancestry": {
+              "url": "https://jamaicaobserver.com/2014/06/19/pulling-rank",
+              "quote": "treated like a Jamaican dancehall act"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Junie Ranks (June Evans), Jamaican dancehall deejay; Big and Ready",
+            "note": "Jamaican dancehall artist per Jamaica Observer (own words); Jamaica predominantly Black; no source says otherwise",
+            "checked_at": "2026-12-15T03:32:40Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T03:32:40Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Junie Ranks is a reggae artist whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: I am not sure of Junie Ranks' background.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Junie Ranks, Jamaican dancehall deejay",
+            "note": "COO 12-15: the quote says he was 'treated like a Jamaican dancehall act', which is not ancestry or nationality evidence. Unknown.",
+            "checked_at": "2026-12-15T10:37:14Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "proposed_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -36149,18 +36563,18 @@
       "basis": "web",
       "evidence": {
         "ancestry": {
-          "url": "https://en.wikipedia.org/wiki/Kabza_De_Small",
-          "quote": "South African DJ & Record producer"
+          "url": "https://en.wikipedia.org/wiki/DJ_Maphorisa",
+          "quote": "is a South African DJ, record"
         },
         "self_id": null,
         "negative": null,
-        "researched": "South African amapiano duo Kabza De Small and DJ Maphorisa (Scorpion Kings, Piano Hub)",
-        "note": "Both South African nationals (predominantly Black country); no source describes either as white/European/Asian. Nationality basis only.",
-        "checked_at": "2026-12-15T09:36:59Z",
+        "researched": "South African amapiano duo",
+        "note": "Both South African; nationality only; no source says white/European/Asian.",
+        "checked_at": "2026-12-15T10:37:21Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T09:36:59Z",
+      "decided_at": "2026-12-15T10:37:21Z",
       "verified": true,
       "prior_evidence": "in Levi's playlist(s) Savanna; claude-haiku-5-5: Lead artist Kabza De Small is a South African amapiano producer, Black African.",
       "prior_decision": {
@@ -36181,6 +36595,36 @@
           "decided_at": "2026-12-12T17:18:43Z",
           "verified": false,
           "replaced_at": "2026-12-15T09:37:01Z"
+        },
+        {
+          "artist": "Kabza De Small & DJ Maphorisa",
+          "variants": [
+            "Kabza De Small & DJ Maphorisa"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Kabza_De_Small",
+              "quote": "South African DJ & Record producer"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "South African amapiano duo Kabza De Small and DJ Maphorisa (Scorpion Kings, Piano Hub)",
+            "note": "Both South African nationals (predominantly Black country); no source describes either as white/European/Asian. Nationality basis only.",
+            "checked_at": "2026-12-15T09:36:59Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T09:36:59Z",
+          "verified": true,
+          "prior_evidence": "in Levi's playlist(s) Savanna; claude-haiku-5-5: Lead artist Kabza De Small is a South African amapiano producer, Black African.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "playlist"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -39095,24 +39539,27 @@
       "evidence": {
         "ancestry": {
           "url": "https://www.okayafrica.com/kokoroko-ep-jazz-afrobeat-interview/",
-          "quote": "My mum is from Sierra Leone and my dad is from Guinea-Bissau, but I grew up with my step-dad"
+          "quote": "My mum is from Sierra Leone and my dad is from Guinea-Bissau"
         },
-        "self_id": null,
+        "self_id": {
+          "url": "https://www.okayafrica.com/kokoroko-ep-jazz-afrobeat-interview/",
+          "quote": "My mum is from Sierra Leone and my dad is from Guinea-Bissau"
+        },
         "negative": null,
-        "researched": "KOKOROKO, London afrobeat/jazz octet; trumpeter-vocalist Sheila Maurice-Grey; EP/album titles match",
-        "note": "Band co-founder Sheila Maurice-Grey states Sierra Leonean and Guinea-Bissauan parents (OkayAfrica interview); Grammy.com calls band British African.",
-        "checked_at": "2026-12-15T08:36:19Z",
+        "researched": "London afrobeat/jazz octet; Sheila Maurice-Grey co-founder/trumpeter-vocalist",
+        "note": "Frontperson Sheila Maurice-Grey's own words on Sierra Leonean and Bissau-Guinean parents.",
+        "checked_at": "2026-12-15T10:37:17Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T08:36:19Z",
+      "decided_at": "2026-12-15T10:37:17Z",
       "verified": true,
       "prior_evidence": "claude-haiku-5-5: London Afrobeat band with Ghanaian and Nigerian members.",
       "prior_decision": {
         "blackArtist": true,
         "basis": "model"
       },
-      "claims_identity": false,
+      "claims_identity": true,
       "history": [
         {
           "artist": "Kokoroko",
@@ -39126,6 +39573,36 @@
           "decided_at": "2026-12-12T17:18:14Z",
           "verified": false,
           "replaced_at": "2026-12-15T08:36:20Z"
+        },
+        {
+          "artist": "Kokoroko",
+          "variants": [
+            "Kokoroko"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://www.okayafrica.com/kokoroko-ep-jazz-afrobeat-interview/",
+              "quote": "My mum is from Sierra Leone and my dad is from Guinea-Bissau, but I grew up with my step-dad"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "KOKOROKO, London afrobeat/jazz octet; trumpeter-vocalist Sheila Maurice-Grey; EP/album titles match",
+            "note": "Band co-founder Sheila Maurice-Grey states Sierra Leonean and Guinea-Bissauan parents (OkayAfrica interview); Grammy.com calls band British African.",
+            "checked_at": "2026-12-15T08:36:19Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T08:36:19Z",
+          "verified": true,
+          "prior_evidence": "claude-haiku-5-5: London Afrobeat band with Ghanaian and Nigerian members.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -51661,13 +52138,13 @@
         },
         "self_id": null,
         "negative": null,
-        "researched": "Odunsi the Engine, Nigerian alte artist (Lagos)",
-        "note": "Nigerian national; no source says non-Black",
-        "checked_at": "2026-12-15T08:36:28Z",
+        "researched": "Nigerian alte artist, Lagos",
+        "note": "Nigerian national; nationality only; no source says non-Black.",
+        "checked_at": "2026-12-15T10:37:20Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T08:36:28Z",
+      "decided_at": "2026-12-15T10:37:20Z",
       "verified": true,
       "prior_evidence": "in Levi's playlist(s) Savanna; claude-haiku-5-5: Nigerian artist from Lagos, African.",
       "prior_decision": {
@@ -51688,6 +52165,36 @@
           "decided_at": "2026-12-12T17:18:24Z",
           "verified": false,
           "replaced_at": "2026-12-15T08:36:31Z"
+        },
+        {
+          "artist": "Odunsi (The Engine)",
+          "variants": [
+            "Odunsi (The Engine)"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Odunsi_the_Engine",
+              "quote": "is a Nigerian alternative singer-songwriter, rapper and record producer"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Odunsi the Engine, Nigerian alte artist (Lagos)",
+            "note": "Nigerian national; no source says non-Black",
+            "checked_at": "2026-12-15T08:36:28Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T08:36:28Z",
+          "verified": true,
+          "prior_evidence": "in Levi's playlist(s) Savanna; claude-haiku-5-5: Nigerian artist from Lagos, African.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "playlist"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -51855,13 +52362,13 @@
         },
         "self_id": null,
         "negative": null,
-        "researched": "Ojerime (matched via collection albums/genres)",
-        "note": "Wikipedia: Nigerian father, Jamaican mother.",
-        "checked_at": "2026-12-15T06:34:13Z",
+        "researched": "Ojerime, London R&B singer",
+        "note": "Nigerian father, Jamaican mother",
+        "checked_at": "2026-12-15T10:37:15Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T06:34:13Z",
+      "decided_at": "2026-12-15T10:37:15Z",
       "verified": true,
       "prior_evidence": "in Levi's playlist(s) Bad Bitch Radio; claude-haiku-5-5: Ojerime is a Canadian R&B singer of Nigerian heritage.",
       "prior_decision": {
@@ -51882,6 +52389,36 @@
           "decided_at": "2026-12-12T17:17:18Z",
           "verified": false,
           "replaced_at": "2026-12-15T06:34:17Z"
+        },
+        {
+          "artist": "Ojerime",
+          "variants": [
+            "Ojerime"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Ojerime",
+              "quote": "Ojerime was born to a Nigerian father and a Jamaican mother in Lewisham"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Ojerime (matched via collection albums/genres)",
+            "note": "Wikipedia: Nigerian father, Jamaican mother.",
+            "checked_at": "2026-12-15T06:34:13Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T06:34:13Z",
+          "verified": true,
+          "prior_evidence": "in Levi's playlist(s) Bad Bitch Radio; claude-haiku-5-5: Ojerime is a Canadian R&B singer of Nigerian heritage.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "playlist"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -54712,6 +55249,48 @@
           "verified": false,
           "replaced_at": "2026-12-15T05:43:41Z"
         }
+      ],
+      "proposals": [
+        {
+          "artist": "Prime Minister Pete Nice & Daddy Rich",
+          "variants": [
+            "Prime Minister Pete Nice & Daddy Rich"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Daddy_Rich",
+              "quote": "is a Jamaican-American record producer and turntablist"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Duo of Pete Nice (white, Peter Nash) and Daddy Rich (Richard Lawson) of 3rd Bass; album Dust to Dust",
+            "note": "Daddy Rich, half of the duo, is Jamaican-American; no source calls him white",
+            "checked_at": "2026-12-15T05:43:39Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T05:43:39Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Prime Minister Pete Nice, the lead of this credit, is a white American hip-hop figure.; first pass: False (claude-haiku-5-5: The lead artist, Prime Minister Pete Nice, is a white American rapper of 3rd Bass.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Duo of Pete Nice (white) and Daddy Rich (Richard Lawson) of 3rd Bass",
+            "note": "COO 12-15: decided on Daddy Rich (DJ), but the lead rapper is Pete Nice, so the any-lead rule hinges on him and no African-descent source was found for him. Unknown.",
+            "checked_at": "2026-12-15T10:37:14Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "proposed_at": "2026-12-15T10:37:21Z"
+        }
       ]
     },
     "primeridian": {
@@ -54787,13 +55366,13 @@
         },
         "self_id": null,
         "negative": null,
-        "researched": "Prince Jammy / King Jammy, Jamaican dub producer (reggae albums match)",
-        "note": "Jamaican national; no source says non-Black",
-        "checked_at": "2026-12-15T08:36:28Z",
+        "researched": "Jamaican dub producer",
+        "note": "Jamaican national; nationality only; no source says non-Black.",
+        "checked_at": "2026-12-15T10:37:20Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T08:36:28Z",
+      "decided_at": "2026-12-15T10:37:20Z",
       "verified": true,
       "prior_evidence": "claude-haiku-5-5: Jamaican dub and reggae producer.",
       "prior_decision": {
@@ -54814,6 +55393,36 @@
           "decided_at": "2026-12-12T17:18:24Z",
           "verified": false,
           "replaced_at": "2026-12-15T08:36:31Z"
+        },
+        {
+          "artist": "Prince Jammy",
+          "variants": [
+            "Prince Jammy"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Prince_Jammy",
+              "quote": "is a Jamaican dub mixer, sound system owner and record producer"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Prince Jammy / King Jammy, Jamaican dub producer (reggae albums match)",
+            "note": "Jamaican national; no source says non-Black",
+            "checked_at": "2026-12-15T08:36:28Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T08:36:28Z",
+          "verified": true,
+          "prior_evidence": "claude-haiku-5-5: Jamaican dub and reggae producer.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -56534,13 +57143,13 @@
         },
         "self_id": null,
         "negative": null,
-        "researched": "RAYE (matched via collection albums/genres)",
-        "note": "Wikipedia: mother of Swiss-German and Ghanaian parentage; category British people of Ghanaian descent.",
-        "checked_at": "2026-12-15T06:34:14Z",
+        "researched": "RAYE, British singer from Tooting",
+        "note": "Ghanaian and Swiss-German parentage; British people of Ghanaian descent category",
+        "checked_at": "2026-12-15T10:37:15Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T06:34:14Z",
+      "decided_at": "2026-12-15T10:37:15Z",
       "verified": true,
       "prior_evidence": "claude-haiku-5-5: RAYE is a British singer of Black British heritage.",
       "prior_decision": {
@@ -56561,6 +57170,36 @@
           "decided_at": "2026-12-12T17:17:18Z",
           "verified": false,
           "replaced_at": "2026-12-15T06:34:17Z"
+        },
+        {
+          "artist": "RAYE",
+          "variants": [
+            "RAYE"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Raye_(singer)",
+              "quote": "to a mother of Swiss-German and Ghanaian parentage"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "RAYE (matched via collection albums/genres)",
+            "note": "Wikipedia: mother of Swiss-German and Ghanaian parentage; category British people of Ghanaian descent.",
+            "checked_at": "2026-12-15T06:34:14Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T06:34:14Z",
+          "verified": true,
+          "prior_evidence": "claude-haiku-5-5: RAYE is a British singer of Black British heritage.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -59381,13 +60020,13 @@
         },
         "self_id": null,
         "negative": null,
-        "researched": "South African singer Samkelo Mdolomba (Isphithiphithi 2019)",
-        "note": "South African (predominantly Black country) born in Soweto; no source describes him as white/European/Asian. Nationality-based.",
-        "checked_at": "2026-12-15T09:36:52Z",
+        "researched": "South African singer Samkelo Mdolomba",
+        "note": "Nationality only (South Africa); no source describes him as white/European/Asian.",
+        "checked_at": "2026-12-15T10:37:21Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T09:36:52Z",
+      "decided_at": "2026-12-15T10:37:21Z",
       "verified": true,
       "prior_evidence": "in Levi's playlist(s) Savanna, We The People; claude-haiku-5-5: Samthing Soweto is a South African amapiano-linked group, African.",
       "prior_decision": {
@@ -59408,6 +60047,36 @@
           "decided_at": "2026-12-12T17:18:32Z",
           "verified": false,
           "replaced_at": "2026-12-15T09:36:54Z"
+        },
+        {
+          "artist": "Samthing Soweto",
+          "variants": [
+            "Samthing Soweto"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Samthing_Soweto",
+              "quote": "is a South African singer and songwriter"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "South African singer Samkelo Mdolomba (Isphithiphithi 2019)",
+            "note": "South African (predominantly Black country) born in Soweto; no source describes him as white/European/Asian. Nationality-based.",
+            "checked_at": "2026-12-15T09:36:52Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T09:36:52Z",
+          "verified": true,
+          "prior_evidence": "in Levi's playlist(s) Savanna, We The People; claude-haiku-5-5: Samthing Soweto is a South African amapiano-linked group, African.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "playlist"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -74946,9 +75615,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "XXXTENTACION, Jahseh Onfroy, Florida rapper (? 2018, Bad Vibes Forever)",
-        "note": "Born to Jamaican parents; also cited African-American in categories; he stated some Syrian/Indian/possible Italian ancestry too.",
-        "checked_at": "2026-12-15T07:35:02Z",
+        "researched": "Jahseh Onfroy, Florida rapper",
+        "note": "Born to Jamaican parents; Wikipedia also categorizes as African-American rappers; no source says white.",
+        "checked_at": "2026-12-15T10:37:15Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -74965,6 +75634,34 @@
           "decided_at": "2026-12-12T17:17:40Z",
           "verified": false,
           "replaced_at": "2026-12-15T07:35:10Z"
+        },
+        {
+          "artist": "XXXTENTACION",
+          "variants": [
+            "XXXTENTACION"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: XXXTENTACION (Jahseh Onfroy) was an American rapper who is Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:17:40Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: XXXTENTACION (Jahseh Onfroy) was an American rapper who is Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "XXXTENTACION, Jahseh Onfroy, Florida rapper (? 2018, Bad Vibes Forever)",
+            "note": "Born to Jamaican parents; also cited African-American in categories; he stated some Syrian/Indian/possible Italian ancestry too.",
+            "checked_at": "2026-12-15T07:35:02Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -79662,24 +80359,21 @@
           "url": "https://streamlinefeed.co.ke/news/ezra-collectives-femi-koleoso-makes-the-case-for-hope",
           "quote": "Born to Nigerian parents and raised in Enfield"
         },
-        "self_id": {
-          "url": "https://streamlinefeed.co.ke/news/ezra-collectives-femi-koleoso-makes-the-case-for-hope",
-          "quote": "Born to Nigerian parents and raised in Enfield"
-        },
+        "self_id": null,
         "negative": null,
-        "researched": "Ezra Collective, London jazz quintet; bandleader Femi Koleoso",
-        "note": "Bandleader Femi Koleoso quoted: born to Nigerian parents",
-        "checked_at": "2026-12-15T08:36:30Z",
+        "researched": "London jazz quintet; bandleader Femi Koleoso",
+        "note": "Bandleader/frontman Femi Koleoso born to Nigerian parents.",
+        "checked_at": "2026-12-15T10:37:21Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T08:36:30Z",
+      "decided_at": "2026-12-15T10:37:21Z",
       "prior_evidence": "",
       "prior_decision": {
         "blackArtist": "unknown",
         "basis": "pending"
       },
-      "claims_identity": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Ezra Collective",
@@ -79693,6 +80387,39 @@
           "decided_by": "cao-seed",
           "decided_at": "2026-12-12T19:16:52Z",
           "replaced_at": "2026-12-15T08:36:31Z"
+        },
+        {
+          "artist": "Ezra Collective",
+          "variants": [
+            "Ezra Collective"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "verified": true,
+          "evidence": {
+            "ancestry": {
+              "url": "https://streamlinefeed.co.ke/news/ezra-collectives-femi-koleoso-makes-the-case-for-hope",
+              "quote": "Born to Nigerian parents and raised in Enfield"
+            },
+            "self_id": {
+              "url": "https://streamlinefeed.co.ke/news/ezra-collectives-femi-koleoso-makes-the-case-for-hope",
+              "quote": "Born to Nigerian parents and raised in Enfield"
+            },
+            "negative": null,
+            "researched": "Ezra Collective, London jazz quintet; bandleader Femi Koleoso",
+            "note": "Bandleader Femi Koleoso quoted: born to Nigerian parents",
+            "checked_at": "2026-12-15T08:36:30Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T08:36:30Z",
+          "prior_evidence": "",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "pending"
+          },
+          "claims_identity": true,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -83721,17 +84448,17 @@
       "evidence": {
         "ancestry": {
           "url": "https://en.wikipedia.org/wiki/Ayl%C3%B8",
-          "quote": "is a Nigerian neo-soul , and alternative R&B singer, songwriter, and music producer"
+          "quote": "is a Nigerian neo-soul"
         },
         "self_id": null,
         "negative": null,
-        "researched": "Nigerian alte artist AYLO (Elomaina Mafeni); Dnt'dlt, Clairsentience",
-        "note": "Nigerian national and born in Benin City; no source describes him as non-Black.",
-        "checked_at": "2026-12-15T08:36:17Z",
+        "researched": "Nigerian alte artist",
+        "note": "Nigerian national; nationality only; no source says non-Black.",
+        "checked_at": "2026-12-15T10:37:16Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T08:36:17Z",
+      "decided_at": "2026-12-15T10:37:16Z",
       "prior_evidence": "",
       "prior_decision": {
         "blackArtist": "unknown",
@@ -83751,6 +84478,36 @@
           "decided_by": "cao-seed",
           "decided_at": "2026-12-12T19:16:52Z",
           "replaced_at": "2026-12-15T08:36:20Z"
+        },
+        {
+          "artist": "AYLØ",
+          "variants": [
+            "AYLØ"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "verified": true,
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Ayl%C3%B8",
+              "quote": "is a Nigerian neo-soul , and alternative R&B singer, songwriter, and music producer"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Nigerian alte artist AYLO (Elomaina Mafeni); Dnt'dlt, Clairsentience",
+            "note": "Nigerian national and born in Benin City; no source describes him as non-Black.",
+            "checked_at": "2026-12-15T08:36:17Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T08:36:17Z",
+          "prior_evidence": "",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "pending"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -107460,13 +108217,13 @@
         },
         "self_id": null,
         "negative": null,
-        "researched": "Kelvin Momo (Thato Kelvin Ledwaba), South African amapiano producer, Momo's Private School",
-        "note": "South African amapiano producer; nationality of predominantly Black country, no source says otherwise.",
-        "checked_at": "2026-12-15T09:37:00Z",
+        "researched": "Thato Kelvin Ledwaba, South African amapiano producer",
+        "note": "Nationality only (South Africa); no source says non-Black.",
+        "checked_at": "2026-12-15T10:37:21Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T09:37:00Z",
+      "decided_at": "2026-12-15T10:37:21Z",
       "prior_evidence": "",
       "prior_decision": {
         "blackArtist": "unknown",
@@ -107486,6 +108243,36 @@
           "decided_by": "cao-seed",
           "decided_at": "2026-12-12T19:16:52Z",
           "replaced_at": "2026-12-15T09:37:01Z"
+        },
+        {
+          "artist": "Kelvin Momo",
+          "variants": [
+            "Kelvin Momo"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "verified": true,
+          "evidence": {
+            "ancestry": {
+              "url": "https://musicinafrica.net/directory/kelvin-momo/",
+              "quote": "Kelvin Momo is a South African amapiano DJ and producer."
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Kelvin Momo (Thato Kelvin Ledwaba), South African amapiano producer, Momo's Private School",
+            "note": "South African amapiano producer; nationality of predominantly Black country, no source says otherwise.",
+            "checked_at": "2026-12-15T09:37:00Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T09:37:00Z",
+          "prior_evidence": "",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "pending"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -139524,13 +140311,13 @@
         },
         "self_id": null,
         "negative": null,
-        "researched": "Barrington Hendricks (Brooklyn/Baltimore rapper",
-        "note": "Barrington Hendricks (Brooklyn/Baltimore rapper; albums LP!, EP2!); Wikipedia: Jamaican parents, also categorized African-American rappers.",
-        "checked_at": "2026-12-15T07:35:17Z",
+        "researched": "Barrington Hendricks, Brooklyn rapper",
+        "note": "Jamaican parents; also African-American rappers categories; no source says white.",
+        "checked_at": "2026-12-15T10:37:15Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T07:35:17Z",
+      "decided_at": "2026-12-15T10:37:15Z",
       "prior_evidence": "",
       "prior_decision": {
         "blackArtist": "unknown",
@@ -139550,6 +140337,36 @@
           "decided_by": "cao-seed",
           "decided_at": "2026-12-12T19:16:52Z",
           "replaced_at": "2026-12-15T07:35:20Z"
+        },
+        {
+          "artist": "JPEGMAFIA",
+          "variants": [
+            "JPEGMAFIA"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "verified": true,
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/JPEGMAFIA",
+              "quote": "Barrington DeVaughn Hendricks was born October 22, 1989, in the Flatbush neighborhood of Brooklyn to Jamaican parents."
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Barrington Hendricks (Brooklyn/Baltimore rapper",
+            "note": "Barrington Hendricks (Brooklyn/Baltimore rapper; albums LP!, EP2!); Wikipedia: Jamaican parents, also categorized African-American rappers.",
+            "checked_at": "2026-12-15T07:35:17Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T07:35:17Z",
+          "prior_evidence": "",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "pending"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
@@ -180585,13 +181402,13 @@
         },
         "self_id": null,
         "negative": null,
-        "researched": "Kabza De Small, South African amapiano DJ (Kabelo Motha)",
-        "note": "South African born eMalahleni; no source says white; nationality evidence only",
-        "checked_at": "2026-12-15T07:35:20Z",
+        "researched": "South African amapiano DJ",
+        "note": "Nationality only (South Africa); no source describes him as white/European/Asian.",
+        "checked_at": "2026-12-15T10:37:15Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-15T07:35:20Z",
+      "decided_at": "2026-12-15T10:37:15Z",
       "prior_evidence": "",
       "prior_decision": {
         "blackArtist": "unknown",
@@ -180611,6 +181428,36 @@
           "decided_by": "cao-seed",
           "decided_at": "2026-12-12T19:16:52Z",
           "replaced_at": "2026-12-15T07:35:20Z"
+        },
+        {
+          "artist": "Kabza De Small",
+          "variants": [
+            "Kabza De Small"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "verified": true,
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Kabza_De_Small",
+              "quote": "South African DJ & Record producer"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Kabza De Small, South African amapiano DJ (Kabelo Motha)",
+            "note": "South African born eMalahleni; no source says white; nationality evidence only",
+            "checked_at": "2026-12-15T07:35:20Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-15T07:35:20Z",
+          "prior_evidence": "",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "pending"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-15T10:37:21Z"
         }
       ]
     },
