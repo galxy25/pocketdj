@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T14:39:53Z",
+  "updated_at": "2026-12-15T15:40:14Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -203,13 +203,44 @@
       "variants": [
         "310babii"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Rapper whose background I cannot confirm. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: I am not certain of this artist's background. (in Levi's playlist(s) G-Riding))",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:26Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/310babii",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "310babii, Inglewood CA rapper, webkam 2025",
+        "note": "Wikipedia categories African-American male rappers.",
+        "checked_at": "2026-12-15T15:40:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:14Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Rapper whose background I cannot confirm. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: I am not certain of this artist's background. (in Levi's playlist(s) G-Riding))",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "310babii",
+          "variants": [
+            "310babii"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Rapper whose background I cannot confirm. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: I am not certain of this artist's background. (in Levi's playlist(s) G-Riding))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T15:40:14Z"
+        }
+      ]
     },
     "3lw": {
       "artist": "3LW",
@@ -7538,12 +7569,43 @@
         "Big Sean & Metro Boomin"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Big Sean is a Black American rapper, and he is the lead artist.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Big_Sean",
+          "quote": "one of the first ever black female captains in the United States Army"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Big Sean (Detroit) and Metro Boomin, Double or Nothing 2017",
+        "note": "Big Sean page: grandmother was one of first black female captains in US Army; Big Sean also categorised African-American rappers.",
+        "checked_at": "2026-12-15T15:40:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:14Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Big Sean is a Black American rapper, and he is the lead artist.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Big Sean & Metro Boomin",
+          "variants": [
+            "Big Sean & Metro Boomin"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Big Sean is a Black American rapper, and he is the lead artist.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T15:40:14Z"
+        }
+      ]
     },
     "big twist and the mellow fellows": {
       "artist": "Big Twist & The Mellow Fellows",
@@ -100583,13 +100645,44 @@
       "variants": [
         "Best Coast"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Bethany_Cosentino",
+          "quote": "She is of half- Italian descent"
+        },
+        "researched": "Best Coast, Bethany Cosentino (frontperson)",
+        "note": "Frontperson Bethany Cosentino is of half-Italian descent per Wikipedia.",
+        "checked_at": "2026-12-15T15:40:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:14Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Best Coast",
+          "variants": [
+            "Best Coast"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T15:40:14Z"
+        }
+      ]
     },
     "classical harp music": {
       "artist": "Classical Harp Music",
@@ -116392,13 +116485,44 @@
       "variants": [
         "The Detroit Experiment"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Geri_Allen",
+          "quote": "African-American jazz pianists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "2003 Ropeadope collaborative project (Carl Craig/Aaron Levinson); Geri Allen is a featured member per Wikipedia",
+        "note": "Featured pianist Geri Allen categorised African-American; Regina Carter likewise.",
+        "checked_at": "2026-12-15T15:40:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Detroit Experiment",
+          "variants": [
+            "The Detroit Experiment"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T15:40:14Z"
+        }
+      ]
     },
     "penthouse penthouse and bobby saint": {
       "artist": "Penthouse Penthouse & Bobby Saint",
@@ -152551,13 +152675,44 @@
       "variants": [
         "Robert Glasper & Derrick Hodge"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Derrick_Hodge",
+          "quote": "Hodge became the first Black composer to compose Hip Hop for the National Symphony Orchestra"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Robert Glasper (Houston pianist) and Derrick Hodge (Philadelphia bassist); Run the World S2",
+        "note": "Hodge described as Black composer; Glasper also categorized African-American",
+        "checked_at": "2026-12-15T15:40:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Robert Glasper & Derrick Hodge",
+          "variants": [
+            "Robert Glasper & Derrick Hodge"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T15:40:14Z"
+        }
+      ]
     },
     "bomba estereo and yemi alade": {
       "artist": "Bomba Estéreo & Yemi Alade",
@@ -167354,13 +167509,44 @@
       "variants": [
         "Paul McCartney & Wings"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Paul_McCartney",
+          "quote": "Both of his parents were of Irish descent"
+        },
+        "researched": "Paul McCartney and Wings (Liverpool); Wings Greatest",
+        "note": "Frontman McCartney is of Irish descent; Wings leads McCartney, Linda McCartney, Denny Laine are white British/American",
+        "checked_at": "2026-12-15T15:40:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Paul McCartney & Wings",
+          "variants": [
+            "Paul McCartney & Wings"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T15:40:14Z"
+        }
+      ]
     },
     "paul mccartney and linda mccartney": {
       "artist": "Paul McCartney & Linda McCartney",
@@ -171569,13 +171755,44 @@
       "variants": [
         "¥$, Kanye West & Ty Dolla $ign"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ty_Dolla_Sign",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kanye West and Ty Dolla Sign; Vultures 2",
+        "note": "Both leads carry African-American categories on their Wikipedia pages (Kanye: African-American male rappers)",
+        "checked_at": "2026-12-15T15:40:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "¥$, Kanye West & Ty Dolla $ign",
+          "variants": [
+            "¥$, Kanye West & Ty Dolla $ign"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T15:40:14Z"
+        }
+      ]
     },
     "kelbz": {
       "artist": "Këlbz",
@@ -181076,13 +181293,44 @@
       "variants": [
         "Young Disciples"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Carleen_Anderson",
+          "quote": "21st-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Young Disciples (acid jazz, Road to Freedom 1991); lead vocalist Carleen Anderson",
+        "note": "Lead vocalist Anderson categorised African-American; she is a founding vocalist per Young Disciples page.",
+        "checked_at": "2026-12-15T15:40:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Young Disciples",
+          "variants": [
+            "Young Disciples"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T15:40:14Z"
+        }
+      ]
     },
     "deli girls and murderpact": {
       "artist": "Deli Girls & MURDERPACT",
@@ -188929,13 +189177,44 @@
       "variants": [
         "aja monet"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Aja_Monet",
+          "quote": "African-American women poets"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Aja Monet, Brooklyn poet/musician, When the Poems Do What They Do 2023",
+        "note": "Wikipedia categories African-American women poets/activists; no own-words quote verified.",
+        "checked_at": "2026-12-15T15:40:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:14Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "aja monet",
+          "variants": [
+            "aja monet"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T15:40:14Z"
+        }
+      ]
     },
     "kodak black and wizdawizard": {
       "artist": "Kodak Black & WizDaWizard",
@@ -206554,13 +206833,44 @@
       "variants": [
         "Ana Roxanne"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Ana_Roxanne",
+          "quote": "She is of Filipino descent"
+        },
+        "researched": "Ana Roxanne Recto, Bay Area ambient musician",
+        "note": "Wikipedia: of Filipino descent.",
+        "checked_at": "2026-12-15T15:40:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:14Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ana Roxanne",
+          "variants": [
+            "Ana Roxanne"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T15:40:14Z"
+        }
+      ]
     },
     "the wallflowers": {
       "artist": "The Wallflowers",
@@ -214162,13 +214472,44 @@
       "variants": [
         "Ozuna & Beéle"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ozuna",
+          "quote": "one of the only, and certainly the most famous, Afro-Latinos to hit the mainstream"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ozuna (Puerto Rican) and Beele (Colombian); album Stendhal 2025",
+        "note": "Ozuna described as an Afro-Latino (Billboard via Wikipedia); lead of the duo",
+        "checked_at": "2026-12-15T15:40:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ozuna & Beéle",
+          "variants": [
+            "Ozuna & Beéle"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T15:40:14Z"
+        }
+      ]
     },
     "ozuna beele and ovy on the drums": {
       "artist": "Ozuna, Beéle & Ovy On the Drums",
