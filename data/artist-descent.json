@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T07:35:10Z",
+  "updated_at": "2026-12-15T07:35:20Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -22313,13 +22313,44 @@
       "variants": [
         "Elmiene"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Elmiene is an R&B/Soul artist whose background I cannot confirm from the record details. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: I do not recognise the artist Elmiene well enough to know their background. (in Levi's playlist(s) We )",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:10Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Elmiene",
+          "quote": "21st-century Black British male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Elmiene, British R&B singer (Live From 525)",
+        "note": "Category Black British; born to Sudanese parents",
+        "checked_at": "2026-12-15T07:35:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:18Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Elmiene is an R&B/Soul artist whose background I cannot confirm from the record details. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: I do not recognise the artist Elmiene well enough to know their background. (in Levi's playlist(s) We )",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Elmiene",
+          "variants": [
+            "Elmiene"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Elmiene is an R&B/Soul artist whose background I cannot confirm from the record details. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: I do not recognise the artist Elmiene well enough to know their background. (in Levi's playlist(s) We )",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T07:35:20Z"
+        }
+      ]
     },
     "elobrian sunrise": {
       "artist": "Elobrian Sunrise",
@@ -35310,12 +35341,43 @@
         "K CAMP"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American rapper K CAMP.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:52Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/K_Camp",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kristopher Campbell, Milwaukee-born Atlanta rapper",
+        "note": "Kristopher Campbell, Milwaukee-born Atlanta rapper; Wikipedia category only.",
+        "checked_at": "2026-12-15T07:35:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:17Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Black American rapper K CAMP.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "K CAMP",
+          "variants": [
+            "K CAMP"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American rapper K CAMP.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:52Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T07:35:20Z"
+        }
+      ]
     },
     "k camp and redh1ll": {
       "artist": "K CAMP & Redh1ll",
@@ -55656,13 +55718,47 @@
       "variants": [
         "Rayana Jay"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Rayana Jay is a Canadian R&B singer; background not confidently known.; first pass: unknown (claude-haiku-5-5: I do not recognise Rayana Jay well enough to know their background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:48Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://psmag.com/?p=2919",
+          "quote": "The R&B artist refuses to conform to the world's expectations for plus-sized black women"
+        },
+        "self_id": {
+          "url": "https://kqed.org/arts/13720273/women-to-watch-rayana-jay",
+          "quote": "how much I love black people"
+        },
+        "negative": null,
+        "researched": "Rayana Jay, Bay Area R&B singer (Sorry About Last Night)",
+        "note": "Pacific Standard describes her as a black woman; KQED interview own words",
+        "checked_at": "2026-12-15T07:35:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:19Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Rayana Jay is a Canadian R&B singer; background not confidently known.; first pass: unknown (claude-haiku-5-5: I do not recognise Rayana Jay well enough to know their background.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Rayana Jay",
+          "variants": [
+            "Rayana Jay"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Rayana Jay is a Canadian R&B singer; background not confidently known.; first pass: unknown (claude-haiku-5-5: I do not recognise Rayana Jay well enough to know their background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T07:35:20Z"
+        }
+      ]
     },
     "raye": {
       "artist": "RAYE",
@@ -87284,13 +87380,44 @@
       "variants": [
         "Mos Def"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Yasiin_Bey",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yasiin Bey (Mos Def), Brooklyn rapper; Black on Both Sides matches",
+        "note": "Wikipedia category on own page",
+        "checked_at": "2026-12-15T07:35:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:18Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mos Def",
+          "variants": [
+            "Mos Def"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T07:35:20Z"
+        }
+      ]
     },
     "mc hammer": {
       "artist": "MC Hammer",
@@ -92098,13 +92225,47 @@
       "variants": [
         "LION BABE"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jillian_Hervey",
+          "quote": "In addition to having African-American heritage, Hervey is also of English"
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/Jillian_Hervey",
+          "quote": "the only black girl, ever, in any capacity"
+        },
+        "negative": null,
+        "researched": "Lion Babe NYC duo: Jillian Hervey (lead vocalist) and Lucas Goodman (producer)",
+        "note": "Lead vocalist Jillian Hervey has documented African-American heritage; own words on being a Black girl",
+        "checked_at": "2026-12-15T07:35:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:18Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "LION BABE",
+          "variants": [
+            "LION BABE"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T07:35:20Z"
+        }
+      ]
     },
     "clearside": {
       "artist": "Clearside",
@@ -98466,13 +98627,44 @@
       "variants": [
         "UMI"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Umi_(singer)",
+          "quote": "Wilson was born in Seattle in 1999 to an African-American father and a Japanese mother."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tierra Umi Wilson, Seattle R&B singer",
+        "note": "Tierra Umi Wilson, Seattle R&B singer; African-American father.",
+        "checked_at": "2026-12-15T07:35:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "UMI",
+          "variants": [
+            "UMI"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T07:35:20Z"
+        }
+      ]
     },
     "promnite": {
       "artist": "Promnite",
@@ -138091,13 +138283,44 @@
       "variants": [
         "JPEGMAFIA"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/JPEGMAFIA",
+          "quote": "Barrington DeVaughn Hendricks was born October 22, 1989, in the Flatbush neighborhood of Brooklyn to Jamaican parents."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Barrington Hendricks (Brooklyn/Baltimore rapper",
+        "note": "Barrington Hendricks (Brooklyn/Baltimore rapper; albums LP!, EP2!); Wikipedia: Jamaican parents, also categorized African-American rappers.",
+        "checked_at": "2026-12-15T07:35:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "JPEGMAFIA",
+          "variants": [
+            "JPEGMAFIA"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T07:35:20Z"
+        }
+      ]
     },
     "zyah belle": {
       "artist": "Zyah Belle",
@@ -144843,13 +145066,44 @@
       "variants": [
         "Jenevieve"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jenevieve",
+          "quote": "Jenevieve was born in Miami, Florida, and is of Cuban and Bahamian descent."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jenevieve Johnson, R&B singer (Division 2021)",
+        "note": "Jenevieve Johnson, R&B singer (Division 2021); Bahamian descent (predominantly Black country), no source describing her as white.",
+        "checked_at": "2026-12-15T07:35:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:18Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jenevieve",
+          "variants": [
+            "Jenevieve"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T07:35:20Z"
+        }
+      ]
     },
     "andrew lloyd webber": {
       "artist": "Andrew Lloyd Webber",
@@ -178929,13 +179183,44 @@
       "variants": [
         "Kabza De Small"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kabza_De_Small",
+          "quote": "South African DJ & Record producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kabza De Small, South African amapiano DJ (Kabelo Motha)",
+        "note": "South African born eMalahleni; no source says white; nationality evidence only",
+        "checked_at": "2026-12-15T07:35:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kabza De Small",
+          "variants": [
+            "Kabza De Small"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T07:35:20Z"
+        }
+      ]
     },
     "kabza de small and dlala thukzin": {
       "artist": "Kabza De Small & Dlala Thukzin",
@@ -188326,13 +188611,47 @@
       "variants": [
         "James Brown & The Famous Flames"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Famous_Flames",
+          "quote": "African-American musical groups"
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/James_Brown",
+          "quote": "Say It Loud – I'm Black and I'm Proud"
+        },
+        "negative": null,
+        "researched": "James Brown and The Famous Flames, soul group",
+        "note": "Category on group page; James Brown's 1968 song title/lyric claims Black identity",
+        "checked_at": "2026-12-15T07:35:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "James Brown & The Famous Flames",
+          "variants": [
+            "James Brown & The Famous Flames"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T07:35:20Z"
+        }
+      ]
     },
     "james brown and bea ford": {
       "artist": "James Brown & Bea Ford",
