@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T10:37:33Z",
+  "updated_at": "2026-12-15T10:37:39Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -6280,12 +6280,43 @@
         "Bedouine"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Bedouine (Azniv Korkejian) is a Syrian-born Armenian-American singer, not of African descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:08Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Bedouine",
+          "quote": "Her family is Armenian."
+        },
+        "researched": "artist matched by albums/genre in collection",
+        "note": "Syrian-born Armenian American",
+        "checked_at": "2026-12-15T10:37:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Bedouine (Azniv Korkejian) is a Syrian-born Armenian-American singer, not of African descent.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bedouine",
+          "variants": [
+            "Bedouine"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Bedouine (Azniv Korkejian) is a Syrian-born Armenian-American singer, not of African descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:08Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T10:37:39Z"
+        }
+      ]
     },
     "bee gees": {
       "artist": "Bee Gees",
@@ -12212,12 +12243,43 @@
         "Cat Stevens"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Cat Stevens is a white British singer-songwriter.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:08Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Cat_Stevens",
+          "quote": "was the youngest child of a Greek Cypriot father"
+        },
+        "researched": "artist matched by albums/genre in collection",
+        "note": "Greek Cypriot father, Swedish mother",
+        "checked_at": "2026-12-15T10:37:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Cat Stevens is a white British singer-songwriter.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cat Stevens",
+          "variants": [
+            "Cat Stevens"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Cat Stevens is a white British singer-songwriter.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:08Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T10:37:39Z"
+        }
+      ]
     },
     "catey shaw": {
       "artist": "Catey Shaw",
@@ -27824,12 +27886,43 @@
         "Greentea Peng"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Greentea Peng is a British singer of Black British (Jamaican-heritage) background.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:08Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Greentea_Peng",
+          "quote": "21st-century Black British women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "artist matched by albums/genre in collection",
+        "note": "Wikipedia Black British category; mum Trinidadian/European/Jewish per Big Issue",
+        "checked_at": "2026-12-15T10:37:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Greentea Peng is a British singer of Black British (Jamaican-heritage) background.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Greentea Peng",
+          "variants": [
+            "Greentea Peng"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Greentea Peng is a British singer of Black British (Jamaican-heritage) background.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:08Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T10:37:39Z"
+        }
+      ]
     },
     "greg green": {
       "artist": "Greg Green",
@@ -29051,12 +29144,43 @@
         "Hieroglyphics"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Hieroglyphics is an Oakland hip hop collective whose lead artist Del the Funky Homosapien and most members are Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:18:56Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Del_the_Funky_Homosapien",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched to given albums/genres",
+        "note": "Member/lead rapper Del the Funky Homosapien (Wikipedia category)",
+        "checked_at": "2026-12-15T10:37:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:37Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Hieroglyphics is an Oakland hip hop collective whose lead artist Del the Funky Homosapien and most members are Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Hieroglyphics",
+          "variants": [
+            "Hieroglyphics"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Hieroglyphics is an Oakland hip hop collective whose lead artist Del the Funky Homosapien and most members are Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:18:56Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T10:37:39Z"
+        }
+      ]
     },
     "high inergy": {
       "artist": "High Inergy",
@@ -31469,13 +31593,45 @@
         "JAEL",
         "Jael"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: JAEL is an electronic/R&B act whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise the artist JAEL well enough to determine their background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:50Z",
-      "verified": false,
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://www.oculate.uk/gettoknow/jael",
+          "quote": "Your identity as both Moluccan and Dutch"
+        },
+        "researched": "Artist matched to given albums/genres",
+        "note": "Moluccan-Dutch DJ/producer Giovanni Jael Jano; Moluccan and Dutch heritage per interview",
+        "checked_at": "2026-12-15T10:37:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:38Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: JAEL is an electronic/R&B act whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise the artist JAEL well enough to determine their background.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "JAEL",
+          "variants": [
+            "JAEL",
+            "Jael"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: JAEL is an electronic/R&B act whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise the artist JAEL well enough to determine their background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T10:37:39Z"
+        }
+      ]
     },
     "jagged edge": {
       "artist": "Jagged Edge",
@@ -32728,12 +32884,43 @@
         "Jean Deaux"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Jean Deaux is a Black American R&B singer-songwriter.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:08Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jean_Deaux",
+          "quote": "21st-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched to given albums/genres",
+        "note": "Wikipedia category on her own page",
+        "checked_at": "2026-12-15T10:37:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:38Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Jean Deaux is a Black American R&B singer-songwriter.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jean Deaux",
+          "variants": [
+            "Jean Deaux"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Jean Deaux is a Black American R&B singer-songwriter.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:08Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T10:37:39Z"
+        }
+      ]
     },
     "jean grae": {
       "artist": "Jean Grae",
@@ -60649,12 +60836,43 @@
         "Saweetie"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Bad Bitch Radio; claude-haiku-5-5: Saweetie is a Black American rapper.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:08Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Saweetie",
+          "quote": "Johnny Harper, who is African American"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched to given albums/genres",
+        "note": "Saweetie: father Johnny Harper is African American (mother Chinese-Filipina)",
+        "checked_at": "2026-12-15T10:37:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:38Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Bad Bitch Radio; claude-haiku-5-5: Saweetie is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Saweetie",
+          "variants": [
+            "Saweetie"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Bad Bitch Radio; claude-haiku-5-5: Saweetie is a Black American rapper.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:08Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T10:37:39Z"
+        }
+      ]
     },
     "saxappeal": {
       "artist": "Saxappeal",
@@ -71452,12 +71670,44 @@
         "thủy"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Vietnamese R&B artist (thủy), not Black or of African descent.; first pass: unknown (claude-haiku-5-5: Vietnamese artist name; I cannot confidently determine the artist's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:39:01Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://coveteur.com/thuy-singer-interview",
+          "quote": "first Vietnamese American female artist to perform at Coachella"
+        },
+        "researched": "artist matched by albums/genre in collection",
+        "note": "Vietnamese American, daughter of Vietnamese refugees",
+        "checked_at": "2026-12-15T10:37:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Vietnamese R&B artist (thủy), not Black or of African descent.; first pass: unknown (claude-haiku-5-5: Vietnamese artist name; I cannot confidently determine the artist's background.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "thủy",
+          "variants": [
+            "thuy",
+            "thủy"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Vietnamese R&B artist (thủy), not Black or of African descent.; first pass: unknown (claude-haiku-5-5: Vietnamese artist name; I cannot confidently determine the artist's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:01Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T10:37:39Z"
+        }
+      ]
     },
     "tia maria producoes": {
       "artist": "Tia Maria Produções",
@@ -73218,12 +73468,43 @@
         "Ty Dolla $ign"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Ty Dolla $ign is a Black American rapper and singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:08Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ty_Dolla_Sign",
+          "quote": "African-American male singer-songwriters African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "artist matched by albums/genre in collection",
+        "note": "Los Angeles-born Tyrone Griffin Jr.; Wikipedia African-American categories only",
+        "checked_at": "2026-12-15T10:37:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Ty Dolla $ign is a Black American rapper and singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ty Dolla $ign",
+          "variants": [
+            "Ty Dolla $ign"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Ty Dolla $ign is a Black American rapper and singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:08Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T10:37:39Z"
+        }
+      ]
     },
     "tyga": {
       "artist": "Tyga",
@@ -125050,13 +125331,44 @@
       "variants": [
         "Snoop Dogg & Tha Eastsidaz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Snoop_Dogg",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched to given albums/genres",
+        "note": "Trio member Snoop Dogg; Wikipedia category on his page",
+        "checked_at": "2026-12-15T10:37:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Snoop Dogg & Tha Eastsidaz",
+          "variants": [
+            "Snoop Dogg & Tha Eastsidaz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T10:37:39Z"
+        }
+      ]
     },
     "sharon forrester": {
       "artist": "Sharon Forrester",
@@ -167027,13 +167339,47 @@
       "variants": [
         "Southern Avenue"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.americansongwriter.com/no-more-fear-tikyra-jackson-song-interview/",
+          "quote": "I have a responsibility as a young, African-American and also as a woman"
+        },
+        "self_id": {
+          "url": "https://www.americansongwriter.com/no-more-fear-tikyra-jackson-song-interview/",
+          "quote": "I have a responsibility as a young, African-American and also as a woman"
+        },
+        "negative": null,
+        "researched": "Artist matched to given albums/genres",
+        "note": "Memphis band led by sisters Tierinii (lead vocal) and Tikyra Jackson; Tikyra self-identifies as African-American",
+        "checked_at": "2026-12-15T10:37:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T10:37:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Southern Avenue",
+          "variants": [
+            "Southern Avenue"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T10:37:39Z"
+        }
+      ]
     },
     "silicon teens": {
       "artist": "Silicon Teens",
