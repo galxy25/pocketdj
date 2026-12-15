@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T06:34:17Z",
+  "updated_at": "2026-12-15T07:35:10Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -10346,13 +10346,44 @@
       "variants": [
         "Buddy"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Buddy is too generic a name for me to identify the Harlan & Alondra artist reliably.; first pass: unknown (claude-haiku-5-5: I cannot identify this artist reliably.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:07Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Buddy_(rapper)",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Compton rapper Buddy (Simmie Sims III), albums Harlan & Alondra matched",
+        "note": "Wikipedia category on own page",
+        "checked_at": "2026-12-15T07:35:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:08Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Buddy is too generic a name for me to identify the Harlan & Alondra artist reliably.; first pass: unknown (claude-haiku-5-5: I cannot identify this artist reliably.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Buddy",
+          "variants": [
+            "Buddy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Buddy is too generic a name for me to identify the Harlan & Alondra artist reliably.; first pass: unknown (claude-haiku-5-5: I cannot identify this artist reliably.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:07Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T07:35:10Z"
+        }
+      ]
     },
     "budgie": {
       "artist": "Budgie",
@@ -14357,12 +14388,43 @@
         "clipping."
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: clipping. is an American hip hop trio led by Daveed Diggs, who is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:40Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Daveed_Diggs",
+          "quote": "and his father is African-American"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Clipping (band): rapper Daveed Diggs, producers Hutson and Snipes",
+        "note": "Lead rapper Daveed Diggs has an African-American father (Wikipedia); band page says group consists of rapper Daveed Diggs and producers.",
+        "checked_at": "2026-12-15T07:35:01Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:01Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: clipping. is an American hip hop trio led by Daveed Diggs, who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "clipping.",
+          "variants": [
+            "clipping."
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: clipping. is an American hip hop trio led by Daveed Diggs, who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:40Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T07:35:10Z"
+        }
+      ]
     },
     "clipse": {
       "artist": "Clipse",
@@ -19288,12 +19350,43 @@
         "DJ KRUSH"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: DJ Krush is a Japanese turntablist.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:52Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/DJ_Krush",
+          "quote": "Japanese record producer and DJ"
+        },
+        "researched": "DJ Krush (Hideaki Ishi), Tokyo",
+        "note": "Japanese producer born Tokyo",
+        "checked_at": "2026-12-15T07:35:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:08Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: DJ Krush is a Japanese turntablist.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DJ KRUSH",
+          "variants": [
+            "DJ KRUSH"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: DJ Krush is a Japanese turntablist.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:52Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T07:35:10Z"
+        }
+      ]
     },
     "dj paleface and flukes": {
       "artist": "DJ PALEFACE & Flukes",
@@ -35116,12 +35209,43 @@
         "Justine Skye"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: American singer Justine Skye, a Black artist.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:52Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Justine_Skye",
+          "quote": "is of Afro-Jamaican and Indo-Jamaican descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Justine Skye, Brooklyn R&B singer, Collide/Ultraviolet matched",
+        "note": "Wikipedia: mother Afro-Jamaican and Indo-Jamaican, father Afro-Jamaican",
+        "checked_at": "2026-12-15T07:35:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:08Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: American singer Justine Skye, a Black artist.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Justine Skye",
+          "variants": [
+            "Justine Skye"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: American singer Justine Skye, a Black artist.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:52Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T07:35:10Z"
+        }
+      ]
     },
     "juvenile": {
       "artist": "Juvenile",
@@ -37472,12 +37596,43 @@
         "Kid Cudi"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Kid Cudi (Scott Mescudi) is an American rapper and singer who is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:17:40Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kid_Cudi",
+          "quote": "is an African-American school choir teacher at Roxboro Middle School"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kid Cudi, Scott Mescudi, Cleveland rapper",
+        "note": "Mother described as African-American on Wikipedia.",
+        "checked_at": "2026-12-15T07:35:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:02Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Kid Cudi (Scott Mescudi) is an American rapper and singer who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kid Cudi",
+          "variants": [
+            "Kid Cudi"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Kid Cudi (Scott Mescudi) is an American rapper and singer who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:40Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T07:35:10Z"
+        }
+      ]
     },
     "kid n play": {
       "artist": "Kid 'n Play",
@@ -45703,12 +45858,43 @@
         "MED, Blu & Madlib"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "claude-haiku-5-5 with library context: Lead artist MED is a Black American rapper, and Blu and Madlib are also Black. (in Levi's playlist(s) Trenches); first pass: False (claude-haiku-5-5: Lead artist MED is a white Jewish American rapper, so the credit is judged as not Black. (in Levi's pl)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:50Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Blu_(rapper)",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Collaborative album by MED, Blu and Madlib; Blu is a lead rapper",
+        "note": "Blu (lead rapper) has African-American category on own page; any-lead rule",
+        "checked_at": "2026-12-15T07:35:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:08Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Lead artist MED is a Black American rapper, and Blu and Madlib are also Black. (in Levi's playlist(s) Trenches); first pass: False (claude-haiku-5-5: Lead artist MED is a white Jewish American rapper, so the credit is judged as not Black. (in Levi's pl)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "MED, Blu & Madlib",
+          "variants": [
+            "MED, Blu & Madlib"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "claude-haiku-5-5 with library context: Lead artist MED is a Black American rapper, and Blu and Madlib are also Black. (in Levi's playlist(s) Trenches); first pass: False (claude-haiku-5-5: Lead artist MED is a white Jewish American rapper, so the credit is judged as not Black. (in Levi's pl)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T07:35:10Z"
+        }
+      ]
     },
     "medasin": {
       "artist": "Medasin",
@@ -73799,10 +73985,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: XXXTENTACION (Jahseh Onfroy) was an American rapper who is Black.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:17:40Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: XXXTENTACION (Jahseh Onfroy) was an American rapper who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "XXXTENTACION, Jahseh Onfroy, Florida rapper (? 2018, Bad Vibes Forever)",
+        "note": "Born to Jamaican parents; also cited African-American in categories; he stated some Syrian/Indian/possible Italian ancestry too.",
+        "checked_at": "2026-12-15T07:35:02Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "XXXTENTACION",
+          "variants": [
+            "XXXTENTACION"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: XXXTENTACION (Jahseh Onfroy) was an American rapper who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:17:40Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T07:35:10Z"
+        }
+      ]
     },
     "yaeji": {
       "artist": "Yaeji",
@@ -96157,13 +96372,44 @@
       "variants": [
         "JayDaYoungan"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/JayDaYoungan",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "JayDaYoungan (Bogalusa, Louisiana), Endless Pain matched",
+        "note": "Wikipedia category on own page",
+        "checked_at": "2026-12-15T07:35:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:08Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "JayDaYoungan",
+          "variants": [
+            "JayDaYoungan"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T07:35:10Z"
+        }
+      ]
     },
     "jason donovan": {
       "artist": "Jason Donovan",
@@ -97781,13 +98027,44 @@
       "variants": [
         "N.E.R.D"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Pharrell_Williams",
+          "quote": "African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "N.E.R.D, Pharrell Williams-led band",
+        "note": "Lead vocalist Pharrell Williams is categorized African-American on his Wikipedia page; N.E.R.D page lists him as lead vocals.",
+        "checked_at": "2026-12-15T07:35:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:02Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "N.E.R.D",
+          "variants": [
+            "N.E.R.D"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T07:35:10Z"
+        }
+      ]
     },
     "beenie man and ms thing": {
       "artist": "Beenie Man & Ms. Thing",
@@ -113136,13 +113413,44 @@
       "variants": [
         "Wafia"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Wafia",
+          "quote": "is an Australian singer-songwriter of Iraqi - Syrian origin"
+        },
+        "researched": "Wafia Al-Rikabi, Australian singer, XXIX/VIII EPs",
+        "note": "Iraqi-Syrian origin",
+        "checked_at": "2026-12-15T07:35:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:08Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Wafia",
+          "variants": [
+            "Wafia"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T07:35:10Z"
+        }
+      ]
     },
     "st south": {
       "artist": "St. South",
@@ -121803,13 +122111,44 @@
       "variants": [
         "KYLE"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kyle_(rapper)",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kyle (Kyle Harvey, Ventura County/LA), Light of Mine matched",
+        "note": "Wikipedia category on own page",
+        "checked_at": "2026-12-15T07:35:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:08Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "KYLE",
+          "variants": [
+            "KYLE"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T07:35:10Z"
+        }
+      ]
     },
     "kristine blond": {
       "artist": "Kristine Blond",
@@ -129578,13 +129917,47 @@
       "variants": [
         "DUCKWRTH"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://schonmagazine.com/?p=64872",
+          "quote": "Black punk that makes Hip Hop, funk-infused music"
+        },
+        "self_id": {
+          "url": "https://schonmagazine.com/?p=64872",
+          "quote": "Black punk that makes Hip Hop, funk-infused music"
+        },
+        "negative": null,
+        "researched": "DUCKWRTH, Jared Lee, South Central LA rapper (SuperGood)",
+        "note": "Self-identifies as Black in Schon interview.",
+        "checked_at": "2026-12-15T07:35:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T07:35:07Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "DUCKWRTH",
+          "variants": [
+            "DUCKWRTH"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T07:35:10Z"
+        }
+      ]
     },
     "g e m": {
       "artist": "G.E.M.",
