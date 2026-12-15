@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T02:32:16Z",
+  "updated_at": "2026-12-15T03:32:34Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -9083,12 +9083,43 @@
         "Brand Nubian"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Brand Nubian was a Black American hip hop group from New York.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Grand_Puba",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Brand Nubian (New Rochelle, NY hip hop group; Everything Is Everything 1994)",
+        "note": "Lead MC Grand Puba (also Sadat X, Lord Jamar) carries African-American categories; any-lead rule.",
+        "checked_at": "2026-12-15T03:32:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:33Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Brand Nubian was a Black American hip hop group from New York.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Brand Nubian",
+          "variants": [
+            "Brand Nubian"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Brand Nubian was a Black American hip hop group from New York.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:34Z"
+        }
+      ]
     },
     "brandon": {
       "artist": "Brandon",
@@ -13960,10 +13991,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Club Nouveau was a Black American R&B group from Los Angeles led by Jeff Lorber's collaborators and Bobby Lee Johnson.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:25:53Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Club Nouveau was a Black American R&B group from Los Angeles led by Jeff Lorber's collaborators and Bobby Lee Johnson.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Club Nouveau (Sacramento R&B group, Life Love & Pain 1986)",
+        "note": "Founder/leader Jay King's Wikipedia category.",
+        "checked_at": "2026-12-15T03:32:34Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Club Nouveau",
+          "variants": [
+            "Club Nouveau"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Club Nouveau was a Black American R&B group from Los Angeles led by Jeff Lorber's collaborators and Bobby Lee Johnson.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:34Z"
+        }
+      ]
     },
     "cock robin": {
       "artist": "Cock Robin",
@@ -20967,12 +21027,43 @@
         "Eddie Kirkland"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Eddie Kirkland was a Black American blues guitarist.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:44Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://encyclopediaofalabama.org/article/eddie-kirkland/",
+          "quote": "Like many African Americans in the South, Kirkland joined the"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Eddie Kirkland, blues guitarist (Have Mercy 1988)",
+        "note": "Encyclopedia of Alabama describes Kirkland among African Americans in the South.",
+        "checked_at": "2026-12-15T03:32:29Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:29Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Eddie Kirkland was a Black American blues guitarist.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Eddie Kirkland",
+          "variants": [
+            "Eddie Kirkland"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Eddie Kirkland was a Black American blues guitarist.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:34Z"
+        }
+      ]
     },
     "eddie money": {
       "artist": "Eddie Money",
@@ -21079,12 +21170,43 @@
         "Eddy Grant"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q399890: citizenship/origin Guyana + genre reggae (https://www.wikidata.org/wiki/Q399890)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:56Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Eddy_Grant",
+          "quote": "20th-century Black British male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Eddy Grant, Guyanese-born British singer (Walking on Sunshine)",
+        "note": "Wikipedia category on own page; Guyanese-born.",
+        "checked_at": "2026-12-15T03:32:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:34Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q399890: citizenship/origin Guyana + genre reggae (https://www.wikidata.org/wiki/Q399890)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Eddy Grant",
+          "variants": [
+            "Eddy Grant"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q399890: citizenship/origin Guyana + genre reggae (https://www.wikidata.org/wiki/Q399890)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:56Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:34Z"
+        }
+      ]
     },
     "edwin birdsong": {
       "artist": "Edwin Birdsong",
@@ -22112,12 +22234,43 @@
         "Eruption"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Eruption was a British disco/funk group led by Precious Wilson, a Black British singer; the group is predominantly Black.; first pass: unknown (claude-haiku-5-5: Eruption is a band I cannot confidently identify the members of.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:10Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Precious_Wilson",
+          "quote": "Precious Wilson (born 18 October 1957) is a Jamaican soul singer."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Eruption, British disco band (Precious Wilson lead), 1977 album Eruption; not the German Kluster-related band",
+        "note": "Lead singer Precious Wilson is Jamaican-born; band formed of musicians of Caribbean origins; no source calls her white.",
+        "checked_at": "2026-12-15T03:32:29Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:29Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Eruption was a British disco/funk group led by Precious Wilson, a Black British singer; the group is predominantly Black.; first pass: unknown (claude-haiku-5-5: Eruption is a band I cannot confidently identify the members of.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Eruption",
+          "variants": [
+            "Eruption"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Eruption was a British disco/funk group led by Precious Wilson, a Black British singer; the group is predominantly Black.; first pass: unknown (claude-haiku-5-5: Eruption is a band I cannot confidently identify the members of.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:34Z"
+        }
+      ]
     },
     "erykah badu": {
       "artist": "Erykah Badu",
@@ -26642,12 +26795,43 @@
         "Guy"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Guy is a Black American R&B group.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:27Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Aaron_Hall_(singer)",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Guy, Teddy Riley/Aaron Hall R&B group (New Jack City, The Future)",
+        "note": "Lead vocalist Aaron Hall's Wikipedia category.",
+        "checked_at": "2026-12-15T03:32:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:34Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Guy is a Black American R&B group.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Guy",
+          "variants": [
+            "Guy"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Guy is a Black American R&B group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:27Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:34Z"
+        }
+      ]
     },
     "gwen guthrie": {
       "artist": "Gwen Guthrie",
@@ -50254,13 +50438,44 @@
       "variants": [
         "Pacific Gas & Electric"
       ],
-      "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Pacific Gas & Electric was a white American rock band.; first pass: False (claude-haiku-5-5: Pacific Gas & Electric was a white American rock/soul band from San Francisco.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:18Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.loudersound.com/features/pacific-gas-and-electric-the-story",
+          "quote": "So Charlie, our black singer, gets up and says to the audience of about 30,000 people"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Pacific Gas & Electric, LA blues rock band, PG&E 1971; lead vocalist Charlie Allen",
+        "note": "Louder feature: bandmate calls lead singer Charlie Allen the band's black singer.",
+        "checked_at": "2026-12-15T03:32:29Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:29Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Pacific Gas & Electric was a white American rock band.; first pass: False (claude-haiku-5-5: Pacific Gas & Electric was a white American rock/soul band from San Francisco.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pacific Gas & Electric",
+          "variants": [
+            "Pacific Gas & Electric"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Pacific Gas & Electric was a white American rock band.; first pass: False (claude-haiku-5-5: Pacific Gas & Electric was a white American rock/soul band from San Francisco.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:34Z"
+        }
+      ]
     },
     "pacific standard": {
       "artist": "Pacific Standard",
@@ -50910,12 +51125,43 @@
         "Peaches & Herb"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Peaches & Herb were led by Francine Barker (Peaches) and Herb Fame, both Black American singers.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.blackpast.org/african-american-history/peaches-herb-1966/",
+          "quote": "African American Groups & Organizations"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Peaches & Herb, Washington DC duo (Twice the Fire 1979)",
+        "note": "BlackPast files the duo under African American Groups & Organizations (category text only).",
+        "checked_at": "2026-12-15T03:32:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:33Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Peaches & Herb were led by Francine Barker (Peaches) and Herb Fame, both Black American singers.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Peaches & Herb",
+          "variants": [
+            "Peaches & Herb"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Peaches & Herb were led by Francine Barker (Peaches) and Herb Fame, both Black American singers.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:34Z"
+        }
+      ]
     },
     "pearl jam": {
       "artist": "Pearl Jam",
@@ -61574,13 +61820,44 @@
       "variants": [
         "Taka Boom"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Disco/funk group, but I cannot identify its members.; first pass: unknown (claude-haiku-5-5: Taka Boom is not a name I can confidently place.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:38:33Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Chaka_Khan",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Taka Boom (Yvonne Stevens), Chicago singer, sister of Chaka Khan",
+        "note": "Sister of Chaka Khan per Wikipedia (Taka Boom page); sister's African-American category used as family heritage evidence.",
+        "checked_at": "2026-12-15T03:32:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:34Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Disco/funk group, but I cannot identify its members.; first pass: unknown (claude-haiku-5-5: Taka Boom is not a name I can confidently place.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Taka Boom",
+          "variants": [
+            "Taka Boom"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Disco/funk group, but I cannot identify its members.; first pass: unknown (claude-haiku-5-5: Taka Boom is not a name I can confidently place.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:33Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:34Z"
+        }
+      ]
     },
     "take 6": {
       "artist": "Take 6",
@@ -65469,10 +65746,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: The Memphis Horns are a session horn section led by Andrew Love, who is Black.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:25:44Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: The Memphis Horns are a session horn section led by Andrew Love, who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "The Memphis Horns, duo Andrew Love and Wayne Jackson (Get Up & Dance 1977)",
+        "note": "Co-founder Andrew Love categorized African-American saxophonists on his own page (category only); Jackson is white.",
+        "checked_at": "2026-12-15T03:32:29Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "The Memphis Horns",
+          "variants": [
+            "The Memphis Horns"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Memphis Horns are a session horn section led by Andrew Love, who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:34Z"
+        }
+      ]
     },
     "the miracles": {
       "artist": "The Miracles",
@@ -66291,12 +66597,43 @@
         "The Spinners"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Spinners were a Black American vocal group from Detroit.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.encyclopedia.com/arts/dictionaries-thesauruses-pictures-and-press-releases/spinners",
+          "quote": "Spinners, The, long-lived Detroit-based black vocal group."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Spinners, Detroit R&B group (Pick of the Litter 1975), not the English folk band",
+        "note": "Encyclopedia entry calls them a black vocal group.",
+        "checked_at": "2026-12-15T03:32:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:33Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Spinners were a Black American vocal group from Detroit.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Spinners",
+          "variants": [
+            "The Spinners"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Spinners were a Black American vocal group from Detroit.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:34Z"
+        }
+      ]
     },
     "the spirit of atlanta": {
       "artist": "The Spirit of Atlanta",
