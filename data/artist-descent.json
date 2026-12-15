@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T03:32:34Z",
+  "updated_at": "2026-12-15T03:32:41Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -1529,13 +1529,44 @@
       "variants": [
         "AG"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Hip hop artist AG whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Abbreviated stage name I cannot match to a specific artist with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:26Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/AG_(rapper)",
+          "quote": "African-American musical duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "A.G. (Andre Barnes) of Showbiz and A.G./D.I.T.C., hip hop; matches Hip Hop genre",
+        "note": "Wikipedia category African-American musical duos on Showbiz and A.G. page (A.G. is a duo member); category-only evidence.",
+        "checked_at": "2026-12-15T03:32:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:41Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Hip hop artist AG whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Abbreviated stage name I cannot match to a specific artist with confidence.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "AG",
+          "variants": [
+            "AG"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Hip hop artist AG whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Abbreviated stage name I cannot match to a specific artist with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:41Z"
+        }
+      ]
     },
     "ahmad ras kass saafir": {
       "artist": "Ahmad, Ras Kass, Saafir",
@@ -6412,12 +6443,43 @@
         "Betty Boo"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Betty Boo (Margaret Jones) is a British artist of Sri Lankan Burgher descent, not African.; first pass: False (claude-haiku-5-5: British singer Betty Boo is of Malaysian-Chinese descent, not African.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Betty_Boo",
+          "quote": "English people of Malaysian descent"
+        },
+        "researched": "Betty Boo (Alison Clarkson), English rapper/singer, Where Are You Baby? 1990",
+        "note": "English of Malaysian and Scottish descent per Wikipedia categories",
+        "checked_at": "2026-12-15T03:32:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Betty Boo (Margaret Jones) is a British artist of Sri Lankan Burgher descent, not African.; first pass: False (claude-haiku-5-5: British singer Betty Boo is of Malaysian-Chinese descent, not African.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Betty Boo",
+          "variants": [
+            "Betty Boo"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Betty Boo (Margaret Jones) is a British artist of Sri Lankan Burgher descent, not African.; first pass: False (claude-haiku-5-5: British singer Betty Boo is of Malaysian-Chinese descent, not African.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:41Z"
+        }
+      ]
     },
     "betty wright": {
       "artist": "Betty Wright",
@@ -34080,13 +34142,44 @@
       "variants": [
         "Junie Ranks"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Junie Ranks is a reggae artist whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: I am not sure of Junie Ranks' background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:58Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://jamaicaobserver.com/2014/06/19/pulling-rank",
+          "quote": "treated like a Jamaican dancehall act"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Junie Ranks (June Evans), Jamaican dancehall deejay; Big and Ready",
+        "note": "Jamaican dancehall artist per Jamaica Observer (own words); Jamaica predominantly Black; no source says otherwise",
+        "checked_at": "2026-12-15T03:32:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:40Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Junie Ranks is a reggae artist whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: I am not sure of Junie Ranks' background.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Junie Ranks",
+          "variants": [
+            "Junie Ranks"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Junie Ranks is a reggae artist whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: I am not sure of Junie Ranks' background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:41Z"
+        }
+      ]
     },
     "jurassic 5": {
       "artist": "Jurassic 5",
@@ -37421,10 +37514,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Kool Keith is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:50Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Kool Keith is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Kool Keith, Bronx rapper; Sex Style 1997",
+        "note": "Wikipedia category African-American songwriters; Afro-Surrealists",
+        "checked_at": "2026-12-15T03:32:40Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Kool Keith",
+          "variants": [
+            "Kool Keith"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Kool Keith is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:41Z"
+        }
+      ]
     },
     "koralle": {
       "artist": "Koralle",
@@ -40735,12 +40857,43 @@
         "Little Johnny Taylor"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Little Johnny Taylor was a Black American blues singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:27Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Little_Johnny_Taylor",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Little Johnny Taylor (1943-2002), Arkansas-born blues/soul singer; Soul Jewels match",
+        "note": "Wikipedia category on his own page: African-American male singers",
+        "checked_at": "2026-12-15T03:32:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:38Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Little Johnny Taylor was a Black American blues singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Little Johnny Taylor",
+          "variants": [
+            "Little Johnny Taylor"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Little Johnny Taylor was a Black American blues singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:27Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:41Z"
+        }
+      ]
     },
     "little milton": {
       "artist": "Little Milton",
@@ -43378,12 +43531,43 @@
         "Marilyn Chambers"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Marilyn Chambers was a white American actress and disco singer.; first pass: False (claude-haiku-5-5: Marilyn Chambers was a white American actress and singer.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:50Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Marilyn_Chambers",
+          "quote": "a white woman having sex with a black man"
+        },
+        "researched": "Marilyn Chambers, US actress/singer on Best Disco in Town comp",
+        "note": "Described as a white woman",
+        "checked_at": "2026-12-15T03:32:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:40Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Marilyn Chambers was a white American actress and disco singer.; first pass: False (claude-haiku-5-5: Marilyn Chambers was a white American actress and singer.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Marilyn Chambers",
+          "variants": [
+            "Marilyn Chambers"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Marilyn Chambers was a white American actress and disco singer.; first pass: False (claude-haiku-5-5: Marilyn Chambers was a white American actress and singer.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:41Z"
+        }
+      ]
     },
     "marimba ecos del grijalba": {
       "artist": "Marimba Ecos Del Grijalba",
@@ -44896,13 +45080,44 @@
       "variants": [
         "Mellow Man Ace"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Mellow Man Ace is a Cuban-born Latin hip hop rapper; not clearly Black.; first pass: False (claude-haiku-5-5: Mellow Man Ace is a Cuban-American rapper.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:50Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mellow_Man_Ace",
+          "quote": "Cuban people of African descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mellow Man Ace (Ulpiano Sergio Reyes), Cuban-American rapper, If You Were Mine 1990",
+        "note": "Wikipedia categories: Cuban people of African descent; Afro-Cuban descent",
+        "checked_at": "2026-12-15T03:32:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Mellow Man Ace is a Cuban-born Latin hip hop rapper; not clearly Black.; first pass: False (claude-haiku-5-5: Mellow Man Ace is a Cuban-American rapper.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mellow Man Ace",
+          "variants": [
+            "Mellow Man Ace"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Mellow Man Ace is a Cuban-born Latin hip hop rapper; not clearly Black.; first pass: False (claude-haiku-5-5: Mellow Man Ace is a Cuban-American rapper.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:41Z"
+        }
+      ]
     },
     "melodiesinfonie": {
       "artist": "Melodiesinfonie",
@@ -52698,12 +52913,43 @@
         "Pyotr Ilyich Tchaikovsky"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Pyotr Ilyich Tchaikovsky was a Russian composer of European descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Pyotr_Ilyich_Tchaikovsky",
+          "quote": "Russian people of German descent"
+        },
+        "researched": "Pyotr Ilyich Tchaikovsky, Russian composer, Symphony No. 6",
+        "note": "Russian composer of French/German descent (Wikipedia category)",
+        "checked_at": "2026-12-15T03:32:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Pyotr Ilyich Tchaikovsky was a Russian composer of European descent.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pyotr Ilyich Tchaikovsky",
+          "variants": [
+            "Pyotr Ilyich Tchaikovsky"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Pyotr Ilyich Tchaikovsky was a Russian composer of European descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:41Z"
+        }
+      ]
     },
     "pyrmdplaza": {
       "artist": "PYRMDPLAZA",
@@ -53800,12 +54046,43 @@
         "Ras Kass"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: American rapper Ras Kass is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ras_Kass",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ras Kass, Carson CA rapper; Ghetto Fabulous 1998",
+        "note": "Wikipedia category African-American rappers",
+        "checked_at": "2026-12-15T03:32:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: American rapper Ras Kass is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ras Kass",
+          "variants": [
+            "Ras Kass"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: American rapper Ras Kass is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:41Z"
+        }
+      ]
     },
     "raul malo": {
       "artist": "Raul Malo",
@@ -63552,12 +63829,43 @@
         "The Chambers Brothers"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Chambers Brothers, the American gospel and psychedelic group, are a Black group.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lester_Chambers",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Chambers Brothers (Lester, George, Willie, Joe), Live in Concert on Mars 1976; lead vocalist Lester Chambers",
+        "note": "Lead vocalist Lester Chambers page category African-American male singers",
+        "checked_at": "2026-12-15T03:32:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Chambers Brothers, the American gospel and psychedelic group, are a Black group.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Chambers Brothers",
+          "variants": [
+            "The Chambers Brothers"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Chambers Brothers, the American gospel and psychedelic group, are a Black group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:41Z"
+        }
+      ]
     },
     "the checkmates ltd": {
       "artist": "The Checkmates Ltd.",
@@ -66099,12 +66407,43 @@
         "The Orlons"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Orlons, a Philadelphia vocal group, have Black lead and members.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Orlons",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Orlons, Philadelphia girl group (Rosetta Hightower et al.), Cameo-Parkway",
+        "note": "Wikipedia category African-American musical groups; all-vocal group",
+        "checked_at": "2026-12-15T03:32:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The Orlons, a Philadelphia vocal group, have Black lead and members.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Orlons",
+          "variants": [
+            "The Orlons"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Orlons, a Philadelphia vocal group, have Black lead and members.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:41Z"
+        }
+      ]
     },
     "the persuasions": {
       "artist": "The Persuasions",
@@ -70644,13 +70983,44 @@
       "variants": [
         "Washboard Rhythm Kings"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Washboard Rhythm Kings, a jazz band whose membership is not confidently known.; first pass: unknown (claude-haiku-5-5: 1920s-30s jazz ensemble whose lead members I cannot confirm.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:39:13Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://pages.stolaf.edu/americanmusic/tag/washboard/",
+          "quote": "the group was a small band of predominantly black musicians that performed jazz music"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "1930s Washboard Rhythm Kings jazz band (Teddy Bunn, Leo Watson among personnel)",
+        "note": "St. Olaf American music page describes band as predominantly black musicians.",
+        "checked_at": "2026-12-15T03:32:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T03:32:40Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Washboard Rhythm Kings, a jazz band whose membership is not confidently known.; first pass: unknown (claude-haiku-5-5: 1920s-30s jazz ensemble whose lead members I cannot confirm.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Washboard Rhythm Kings",
+          "variants": [
+            "Washboard Rhythm Kings"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Washboard Rhythm Kings, a jazz band whose membership is not confidently known.; first pass: unknown (claude-haiku-5-5: 1920s-30s jazz ensemble whose lead members I cannot confirm.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T03:32:41Z"
+        }
+      ]
     },
     "wavemaker": {
       "artist": "Wavemaker",
