@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T15:40:14Z",
+  "updated_at": "2026-12-15T15:40:23Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -13995,12 +13995,43 @@
         "Chlöe & Timbaland"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Chlöe Bailey is a Black American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Chloe_Bailey",
+          "quote": "21st-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Chloe Bailey and Timbaland, Resurrection 2026",
+        "note": "Chloe Bailey Wikipedia category African-American women singers; Timbaland also categorized African-American",
+        "checked_at": "2026-12-15T15:40:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:19Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Chlöe Bailey is a Black American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Chlöe & Timbaland",
+          "variants": [
+            "Chlöe & Timbaland"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Chlöe Bailey is a Black American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T15:40:23Z"
+        }
+      ]
     },
     "chloe x halle": {
       "artist": "Chloe x Halle",
@@ -16596,12 +16627,43 @@
         "Curren$y & The Alchemist"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Curren$y is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Curren%24y",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Curren$y (New Orleans rapper) with The Alchemist, Continuance 2022",
+        "note": "Curren$y Wikipedia category African-American male rappers",
+        "checked_at": "2026-12-15T15:40:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:19Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Curren$y is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Curren$y & The Alchemist",
+          "variants": [
+            "Curren$y & The Alchemist"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Curren$y is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T15:40:23Z"
+        }
+      ]
     },
     "curtis mayfield": {
       "artist": "Curtis Mayfield",
@@ -22356,13 +22418,44 @@
       "variants": [
         "Ebrahim"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Ebrahim is an R&B name whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist well enough to be sure.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:02Z",
-      "verified": false,
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://www.radiostar.club/artist/Ebrahim",
+          "quote": "A Canadian neo-soul singer and songwriter of Afghan and Pakistani heritage"
+        },
+        "researched": "Ebrahim (Ebrahim Lakhani), Canadian R&B, Goldrush 2007",
+        "note": "Bio states Afghan and Pakistani heritage",
+        "checked_at": "2026-12-15T15:40:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:20Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Ebrahim is an R&B name whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist well enough to be sure.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ebrahim",
+          "variants": [
+            "Ebrahim"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Ebrahim is an R&B name whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist well enough to be sure.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:02Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T15:40:23Z"
+        }
+      ]
     },
     "ed bruce": {
       "artist": "Ed Bruce",
@@ -22938,13 +23031,44 @@
       "variants": [
         "El Michels Affair meets Liam Bailey"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Lead artist is El Michels Affair, a Brooklyn group whose members' backgrounds I cannot confirm.; first pass: unknown (claude-haiku-5-5: The lead act, El Michels Affair, is a Brooklyn soul band whose membership I cannot confirm.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:02Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Liam_Bailey",
+          "quote": "21st-century Black British male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Liam Bailey, Nottingham soul singer, with El Michels Affair, Ekundayo Inversions 2021",
+        "note": "Liam Bailey Wikipedia category Black British male singers",
+        "checked_at": "2026-12-15T15:40:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:20Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Lead artist is El Michels Affair, a Brooklyn group whose members' backgrounds I cannot confirm.; first pass: unknown (claude-haiku-5-5: The lead act, El Michels Affair, is a Brooklyn soul band whose membership I cannot confirm.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "El Michels Affair meets Liam Bailey",
+          "variants": [
+            "El Michels Affair meets Liam Bailey"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lead artist is El Michels Affair, a Brooklyn group whose members' backgrounds I cannot confirm.; first pass: unknown (claude-haiku-5-5: The lead act, El Michels Affair, is a Brooklyn soul band whose membership I cannot confirm.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:02Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T15:40:23Z"
+        }
+      ]
     },
     "el train": {
       "artist": "El Train",
@@ -32335,13 +32459,47 @@
       "variants": [
         "James Bambu"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: James Bambu is an R&B/Soul name whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: I am not sure of James Bambu's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:50Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.yamstheplaylist.com/p/proud-and-unfiltered-r-and-bs-queer",
+          "quote": "being more honest has certainly opened more doors amongst the Black and Queer communities"
+        },
+        "self_id": {
+          "url": "https://www.yamstheplaylist.com/p/proud-and-unfiltered-r-and-bs-queer",
+          "quote": "being more honest has certainly opened more doors amongst the Black and Queer communities"
+        },
+        "negative": null,
+        "researched": "James Bambu (Micheal Butler), Atlanta R&B singer, Angels in the City",
+        "note": "Own interview words place himself in the Black and Queer communities; weaker than explicit self-label.",
+        "checked_at": "2026-12-15T15:40:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:21Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: James Bambu is an R&B/Soul name whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: I am not sure of James Bambu's background.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "James Bambu",
+          "variants": [
+            "James Bambu"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: James Bambu is an R&B/Soul name whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: I am not sure of James Bambu's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T15:40:23Z"
+        }
+      ]
     },
     "james bowman louis halsey louis halsey singers and david lumsden": {
       "artist": "James Bowman, Louis Halsey, Louis Halsey Singers & David Lumsden",
@@ -81654,13 +81812,44 @@
       "variants": [
         "JONES"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jones_(singer)",
+          "quote": "21st-century Black British women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "JONES (Cherie Jones), London singer, album New Skin (2016)",
+        "note": "Wikipedia category Black British women singers only.",
+        "checked_at": "2026-12-15T15:40:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "JONES",
+          "variants": [
+            "JONES"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T15:40:23Z"
+        }
+      ]
     },
     "tori kelly": {
       "artist": "Tori Kelly",
@@ -127602,13 +127791,44 @@
       "variants": [
         "Bow Wow & Omarion"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Omarion",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bow Wow & Omarion, 2007 duo album Face Off",
+        "note": "Omarion (lead of the duo) carries Wikipedia category African-American male singer-songwriters; Bow Wow says his heritage is mixed",
+        "checked_at": "2026-12-15T15:40:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:18Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bow Wow & Omarion",
+          "variants": [
+            "Bow Wow & Omarion"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T15:40:23Z"
+        }
+      ]
     },
     "carrie underwood": {
       "artist": "Carrie Underwood",
@@ -129962,13 +130182,44 @@
       "variants": [
         "Michael Seyer"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://daily.bandcamp.com/features/michael-seyer-a-good-fool-interview",
+          "quote": "dissects his identity as a Filipino immigrant over a steady and relaxed drumbeat"
+        },
+        "researched": "Michael Seyer, LA singer-songwriter, Bad Bonez 2018",
+        "note": "Identifies himself as Filipino.",
+        "checked_at": "2026-12-15T15:40:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Michael Seyer",
+          "variants": [
+            "Michael Seyer"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T15:40:23Z"
+        }
+      ]
     },
     "dean blunt": {
       "artist": "Dean Blunt",
@@ -130762,13 +131013,44 @@
       "variants": [
         "Jess Connelly"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://www.philstar.com/ystyle/2018/08/24/1845168/her-name-jess-connelly",
+          "quote": "the Filipino-Irish singer staged a listening party the night before"
+        },
+        "researched": "Jess Connelly (Jcon), Manila-based Australian R&B singer, JCON 2018",
+        "note": "Described as Filipino-Irish.",
+        "checked_at": "2026-12-15T15:40:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jess Connelly",
+          "variants": [
+            "Jess Connelly"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T15:40:23Z"
+        }
+      ]
     },
     "stas": {
       "artist": "Stas",
@@ -132385,13 +132667,44 @@
       "variants": [
         "FU-Schnickens"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/FU-Schnickens",
+          "quote": "African-American musical trios"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "FU-Schnickens, Brooklyn hip-hop trio",
+        "note": "Wikipedia category African-American musical trios",
+        "checked_at": "2026-12-15T15:40:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "FU-Schnickens",
+          "variants": [
+            "FU-Schnickens"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T15:40:23Z"
+        }
+      ]
     },
     "busta rhymes and zhane": {
       "artist": "Busta Rhymes & Zhané",
@@ -157512,13 +157825,44 @@
       "variants": [
         "Drake & 21 Savage"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Drake_(musician)",
+          "quote": "His father, Dennis Graham, is an African-American drummer from Memphis, Tennessee"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Drake and 21 Savage, Her Loss 2022",
+        "note": "Drake has African-American father; 21 Savage is of Caribbean descent and considers himself African-American",
+        "checked_at": "2026-12-15T15:40:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Drake & 21 Savage",
+          "variants": [
+            "Drake & 21 Savage"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T15:40:23Z"
+        }
+      ]
     },
     "madeline edwards": {
       "artist": "Madeline Edwards",
@@ -158770,13 +159114,44 @@
       "variants": [
         "Lastlings"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Lastlings",
+          "quote": "Australian people of Japanese descent"
+        },
+        "researched": "Lastlings, Australian sibling duo Amy and Josh Dowdle, First Contact 2020",
+        "note": "Wikipedia category lists Japanese descent; no African descent evidence.",
+        "checked_at": "2026-12-15T15:40:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lastlings",
+          "variants": [
+            "Lastlings"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T15:40:23Z"
+        }
+      ]
     },
     "dillon francis": {
       "artist": "Dillon Francis",
@@ -185297,13 +185672,44 @@
       "variants": [
         "Charley Crockett"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.dallasobserver.com/music/charley-crockett-tapped-the-soul-of-dallas-blues-by-traveling-the-country-7400786",
+          "quote": "always most comfortable with his African American side"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Charley Crockett, Texas country singer, In the Night 2016",
+        "note": "Dallas Observer: an eighth Black, Creole and Cajun ancestry, most comfortable with his African American side",
+        "checked_at": "2026-12-15T15:40:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Charley Crockett",
+          "variants": [
+            "Charley Crockett"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T15:40:23Z"
+        }
+      ]
     },
     "akinyele": {
       "artist": "Akinyele",
@@ -196586,13 +196992,47 @@
       "variants": [
         "Kara Jackson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://kalx.berkeley.edu/kara-jackson-interview/",
+          "quote": "A Black Queer polymath"
+        },
+        "self_id": {
+          "url": "https://chicago.gopride.com/news/article.cfm/articleid/I1723284",
+          "quote": "Representing myself as a Black woman is very important to me, especially in aligning myself with other Black women."
+        },
+        "negative": null,
+        "researched": "Kara Jackson, Oak Park IL poet/folk singer, album Why Does the Earth Give Us People to Love? (2023)",
+        "note": "Described as a Black queer polymath; her own words claim Black identity.",
+        "checked_at": "2026-12-15T15:40:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T15:40:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Kara Jackson",
+          "variants": [
+            "Kara Jackson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T15:40:23Z"
+        }
+      ]
     },
     "venna and knucks": {
       "artist": "Venna & Knucks",
