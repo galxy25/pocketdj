@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T02:32:11Z",
+  "updated_at": "2026-12-15T02:32:16Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -17791,12 +17791,43 @@
         "Destiny's Child, R. Kelly"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Destiny's Child, the lead act, is a Black American R&B group.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:26:50Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Destiny%27s_Child",
+          "quote": "African-American girl groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Destiny's Child (Beyonce, Kelly Rowland, Michelle Williams); R. Kelly feature, 'Independent Woman' single",
+        "note": "Wikipedia category on group page; all singing members are leads",
+        "checked_at": "2026-12-15T02:32:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T02:32:15Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Destiny's Child, the lead act, is a Black American R&B group.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Destiny's Child, R. Kelly",
+          "variants": [
+            "Destiny's Child, R. Kelly"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Destiny's Child, the lead act, is a Black American R&B group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T02:32:16Z"
+        }
+      ]
     },
     "detroit emeralds": {
       "artist": "Detroit Emeralds",
@@ -31886,12 +31917,43 @@
         "Jimmy McCracklin"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Jimmy McCracklin is a Black American blues musician.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:30Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jimmy_McCracklin",
+          "quote": "after more than 10 years of McCracklin selling records in the black community on a series of small labels"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jimmy McCracklin, West Coast blues pianist (Yesterday Is Gone, 1972)",
+        "note": "Wikipedia describes his audience as the black community; Inquirer obit calls The Walk an expression of pride for rural African-Americans. Weak-ish (no explicit self-identification).",
+        "checked_at": "2026-12-15T02:32:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T02:32:15Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Jimmy McCracklin is a Black American blues musician.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jimmy McCracklin",
+          "variants": [
+            "Jimmy McCracklin"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Jimmy McCracklin is a Black American blues musician.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:30Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T02:32:16Z"
+        }
+      ]
     },
     "jimmy reed": {
       "artist": "Jimmy Reed",
@@ -38346,13 +38408,44 @@
       "variants": [
         "Laura Nyro, Labelle"
       ],
-      "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Laura Nyro is a white American singer-songwriter; lead artist of the credit.; first pass: False (claude-haiku-5-5: Laura Nyro, the lead artist, is a white American singer-songwriter.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:21Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Labelle",
+          "quote": "Labelle became the first African-American vocal group to make the cover of Rolling Stone"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Gonna Take A Miracle (1971): Laura Nyro with Labelle (Patti LaBelle, Nona Hendryx, Sarah Dash)",
+        "note": "Labelle is an African-American vocal group (all singing members lead); Nyro is white but group any-lead rule applies.",
+        "checked_at": "2026-12-15T02:32:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T02:32:16Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Laura Nyro is a white American singer-songwriter; lead artist of the credit.; first pass: False (claude-haiku-5-5: Laura Nyro, the lead artist, is a white American singer-songwriter.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Laura Nyro, Labelle",
+          "variants": [
+            "Laura Nyro, Labelle"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Laura Nyro is a white American singer-songwriter; lead artist of the credit.; first pass: False (claude-haiku-5-5: Laura Nyro, the lead artist, is a white American singer-songwriter.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:21Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T02:32:16Z"
+        }
+      ]
     },
     "lauren daigle": {
       "artist": "Lauren Daigle",
@@ -56029,13 +56122,44 @@
       "variants": [
         "Sa-Ra"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Sa-Ra is a collective whose membership I can't confidently identify.; first pass: unknown (claude-haiku-5-5: I am not sure of the ethnic background of the artist 'Sa-Ra'.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:38:00Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sa-Ra",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sa-Ra Creative Partners, Los Angeles production trio (Om'Mas Keith, Shafiq Husayn, Taz Arnold)",
+        "note": "Wikipedia category on group page",
+        "checked_at": "2026-12-15T02:32:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T02:32:15Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Sa-Ra is a collective whose membership I can't confidently identify.; first pass: unknown (claude-haiku-5-5: I am not sure of the ethnic background of the artist 'Sa-Ra'.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sa-Ra",
+          "variants": [
+            "Sa-Ra"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Sa-Ra is a collective whose membership I can't confidently identify.; first pass: unknown (claude-haiku-5-5: I am not sure of the ethnic background of the artist 'Sa-Ra'.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T02:32:16Z"
+        }
+      ]
     },
     "sabrina carpenter": {
       "artist": "Sabrina Carpenter",
