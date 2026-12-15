@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T13:39:24Z",
+  "updated_at": "2026-12-15T14:39:45Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -42536,12 +42536,46 @@
         "Liam Bailey"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Liam Bailey is a London singer of Black British (Caribbean) heritage.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.largeup.com/2020/11/16/liam-bailey-duppy-rock-winter-reggae/",
+          "quote": "Bailey — son of a British mother and Jamaican father"
+        },
+        "self_id": {
+          "url": "https://www.largeup.com/2014/03/18/now-things-liam-bailey/4/",
+          "quote": "The “duppy rock” is like the ghost spirit of my heritage coming through this wave of blues and soul."
+        },
+        "negative": null,
+        "researched": "Liam Bailey, Nottingham soul singer (Ekundayo 2020)",
+        "note": "Jamaican father (LargeUp); own words on his heritage",
+        "checked_at": "2026-12-15T14:39:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:38Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Liam Bailey is a London singer of Black British (Caribbean) heritage.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Liam Bailey",
+          "variants": [
+            "Liam Bailey"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Liam Bailey is a London singer of Black British (Caribbean) heritage.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T14:39:45Z"
+        }
+      ]
     },
     "lil bibby": {
       "artist": "Lil Bibby",
@@ -45591,12 +45625,43 @@
         "Macklemore & Ryan Lewis"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: The credit is led by Macklemore, a white American rapper.; first pass: False (claude-haiku-5-5: Macklemore & Ryan Lewis are white American rappers and producers.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:37Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://www.songfacts.com/facts/macklemore",
+          "quote": "As a white rapper from Seattle"
+        },
+        "researched": "Macklemore & Ryan Lewis, Seattle (The Heist)",
+        "note": "Front person Macklemore described as white; Lewis is producer",
+        "checked_at": "2026-12-15T14:39:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: The credit is led by Macklemore, a white American rapper.; first pass: False (claude-haiku-5-5: Macklemore & Ryan Lewis are white American rappers and producers.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Macklemore & Ryan Lewis",
+          "variants": [
+            "Macklemore & Ryan Lewis"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: The credit is led by Macklemore, a white American rapper.; first pass: False (claude-haiku-5-5: Macklemore & Ryan Lewis are white American rappers and producers.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:37Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T14:39:45Z"
+        }
+      ]
     },
     "macy gray": {
       "artist": "Macy Gray",
@@ -61477,13 +61542,47 @@
       "variants": [
         "Saxappeal"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Saxappeal is not an artist I can confidently identify. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: I do not recognise this artist with enough confidence to judge their background. (in Levi's playlist(s)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:38:00Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://blac.media/culture/saxophonist-saxappeal-introduces-a-new-project-and-recalls-his-rise",
+          "quote": "We aren’t just the slaves or the minority they wanted us to be."
+        },
+        "self_id": {
+          "url": "https://blac.media/culture/saxophonist-saxappeal-introduces-a-new-project-and-recalls-his-rise",
+          "quote": "The name came from wanting to let Black people know who and what they are."
+        },
+        "negative": null,
+        "researched": "Saxappeal (LaDarrel Johnson, Detroit saxophonist; Black Gold)",
+        "note": "BLAC interview: speaks as a Black person; album Black Gold",
+        "checked_at": "2026-12-15T14:39:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:45Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Saxappeal is not an artist I can confidently identify. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: I do not recognise this artist with enough confidence to judge their background. (in Levi's playlist(s)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Saxappeal",
+          "variants": [
+            "Saxappeal"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Saxappeal is not an artist I can confidently identify. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: I do not recognise this artist with enough confidence to judge their background. (in Levi's playlist(s)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T14:39:45Z"
+        }
+      ]
     },
     "saz": {
       "artist": "Saz",
@@ -84906,13 +85005,44 @@
       "variants": [
         "Pixie Lott"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://ethnicelebs.com/pixie-lott",
+          "quote": "Ethnicity: English, some Irish"
+        },
+        "researched": "Pixie Lott, English singer from Bromley",
+        "note": "English and Irish ancestry",
+        "checked_at": "2026-12-15T14:39:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pixie Lott",
+          "variants": [
+            "Pixie Lott"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T14:39:45Z"
+        }
+      ]
     },
     "zedd and aloe blacc": {
       "artist": "Zedd & Aloe Blacc",
@@ -85093,13 +85223,44 @@
       "variants": [
         "Prince & The New Power Generation"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Prince_(musician)",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Prince & The New Power Generation (Diamonds and Pearls)",
+        "note": "Prince is the lead; Wikipedia category",
+        "checked_at": "2026-12-15T14:39:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Prince & The New Power Generation",
+          "variants": [
+            "Prince & The New Power Generation"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T14:39:45Z"
+        }
+      ]
     },
     "amos lee": {
       "artist": "Amos Lee",
@@ -90332,13 +90493,44 @@
       "variants": [
         "Liquid Crystal Project & J. Rawls"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/J_Rawls",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "J. Rawls, Columbus Ohio producer (The Liquid Crystal Project 2006)",
+        "note": "Wikipedia category on J Rawls page; lead of project",
+        "checked_at": "2026-12-15T14:39:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:39Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Liquid Crystal Project & J. Rawls",
+          "variants": [
+            "Liquid Crystal Project & J. Rawls"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T14:39:45Z"
+        }
+      ]
     },
     "sy ari da kid": {
       "artist": "Sy Ari Da Kid",
@@ -91875,13 +92067,44 @@
       "variants": [
         "Pharrell Williams"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Pharrell_Williams",
+          "quote": "African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Pharrell Williams, Virginia Beach (In My Mind)",
+        "note": "Wikipedia category; ancestors emigrated to West Africa per article",
+        "checked_at": "2026-12-15T14:39:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pharrell Williams",
+          "variants": [
+            "Pharrell Williams"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T14:39:45Z"
+        }
+      ]
     },
     "bluestaeb and s fidelity": {
       "artist": "Bluestaeb & S. Fidelity",
@@ -111962,13 +112185,44 @@
       "variants": [
         "Mbnel"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://codamusic.me/artists/mbnel",
+          "quote": "Hailing from California with Filipino roots"
+        },
+        "researched": "MBnel, Stockton CA rapper (Misunderstood, Forever)",
+        "note": "Filipino American per label bio",
+        "checked_at": "2026-12-15T14:39:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:40Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mbnel",
+          "variants": [
+            "Mbnel"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T14:39:45Z"
+        }
+      ]
     },
     "jaydayoungan and yungeen ace": {
       "artist": "JayDaYoungan & Yungeen Ace",
@@ -114324,13 +114578,44 @@
       "variants": [
         "WSTRN"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/WSTRN",
+          "quote": "Black British musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "WSTRN (West London trio; DOU3LE 3AK)",
+        "note": "Wikipedia category for WSTRN",
+        "checked_at": "2026-12-15T14:39:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "WSTRN",
+          "variants": [
+            "WSTRN"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T14:39:45Z"
+        }
+      ]
     },
     "samthing soweto and kabza de small": {
       "artist": "Samthing Soweto & Kabza De Small",
@@ -134649,13 +134934,44 @@
       "variants": [
         "Rich The Kid"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Rich_the_Kid",
+          "quote": "He is of Haitian descent and grew up speaking Haitian Creole fluently."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rich The Kid (Dimitri Roger, Queens/Atlanta rapper; The World Is Yours 2)",
+        "note": "Wikipedia body: Haitian descent",
+        "checked_at": "2026-12-15T14:39:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rich The Kid",
+          "variants": [
+            "Rich The Kid"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T14:39:45Z"
+        }
+      ]
     },
     "kaiit": {
       "artist": "Kaiit",
@@ -153643,13 +153959,44 @@
       "variants": [
         "Saba & No ID"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Saba_(rapper)",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Saba (Chicago rapper) and producer No I.D. (Chicago); 2025 collab album",
+        "note": "Wikipedia categories for Saba (lead of duo); No I.D. also African-American record producers",
+        "checked_at": "2026-12-15T14:39:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Saba & No ID",
+          "variants": [
+            "Saba & No ID"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T14:39:45Z"
+        }
+      ]
     },
     "pugilist and tamen": {
       "artist": "Pugilist & Tamen",
@@ -186639,13 +186986,44 @@
       "variants": [
         "No Doubt"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Gwen_Stefani",
+          "quote": "Her father, Dennis Stefani, is Italian American and worked as a Yamaha marketing executive."
+        },
+        "researched": "No Doubt, Anaheim band (The Singles 1992-2003); lead vocalist Gwen Stefani",
+        "note": "Sole lead vocalist Gwen Stefani is Italian/Irish American",
+        "checked_at": "2026-12-15T14:39:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:40Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "No Doubt",
+          "variants": [
+            "No Doubt"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T14:39:45Z"
+        }
+      ]
     },
     "heather headley": {
       "artist": "Heather Headley",
@@ -192598,13 +192976,44 @@
       "variants": [
         "2 Chainz & Lil Wayne"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lil_Wayne",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "2 Chainz and Lil Wayne (Welcome 2 Collegrove)",
+        "note": "Wikipedia category on Lil Wayne page; 2 Chainz also African-American male songwriters",
+        "checked_at": "2026-12-15T14:39:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "2 Chainz & Lil Wayne",
+          "variants": [
+            "2 Chainz & Lil Wayne"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T14:39:45Z"
+        }
+      ]
     },
     "2 chainz lil wayne and 21 savage": {
       "artist": "2 Chainz, Lil Wayne & 21 Savage",
@@ -209117,13 +209526,44 @@
       "variants": [
         "Nathaniel Merriweather"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Dan_the_Automator",
+          "quote": "His parents spent time in Japanese internment camps as children."
+        },
+        "researched": "Nathaniel Merriweather = Dan the Automator (Lovage)",
+        "note": "Alias per Wikipedia: 'Nakamura used the Nathaniel Merriweather pseudonym for his Lovage project'; Japanese American",
+        "checked_at": "2026-12-15T14:39:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:40Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nathaniel Merriweather",
+          "variants": [
+            "Nathaniel Merriweather"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T14:39:45Z"
+        }
+      ]
     },
     "james bay": {
       "artist": "James Bay",
@@ -230621,13 +231061,44 @@
       "variants": [
         "Nipsey Hussle & Bino Rideaux"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Nipsey_Hussle",
+          "quote": "Angelique Smith ( née Boutte), a Black-American, and Dawit Asghedom, an Eritrean"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nipsey Hussle & Bino Rideaux, LA rappers (PROLIFIC)",
+        "note": "Nipsey is Black American and Eritrean",
+        "checked_at": "2026-12-15T14:39:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T14:39:40Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nipsey Hussle & Bino Rideaux",
+          "variants": [
+            "Nipsey Hussle & Bino Rideaux"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T14:39:45Z"
+        }
+      ]
     },
     "ayra starr and rema": {
       "artist": "Ayra Starr & Rema",
