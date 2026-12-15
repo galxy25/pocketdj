@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T15:40:23Z",
+  "updated_at": "2026-12-15T16:40:42Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -23399,13 +23399,47 @@
       "variants": [
         "Elujay, J.Robb & JEMS!"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Credit led by Elujay, a hip-hop/R&B artist; lead's background is not confirmed with certainty. (in Levi's playlist(s) Trenches); first pass: unknown (claude-haiku-5-5: I am not sure of Elujay's background or the members' backgrounds. (in Levi's playlist(s) Trenches))",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:10Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.onestowatch.com/en/blog/elujay-circmvnt-interview",
+          "quote": "Elujay is a black creative from Oakland, CA who just likes to create alternate universes for people to live in"
+        },
+        "self_id": {
+          "url": "https://www.onestowatch.com/en/blog/elujay-circmvnt-interview",
+          "quote": "Elujay is a black creative from Oakland, CA who just likes to create alternate universes for people to live in"
+        },
+        "negative": null,
+        "researched": "Elujay (Ian Jackson, Oakland), one half of JEMS! with J.Robb; GEMS IN THE CORNERSTORE 2020.",
+        "note": "Elujay, a lead member of the duo, describes himself as a black creative from Oakland (any-lead rule).",
+        "checked_at": "2026-12-15T16:40:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T16:40:42Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Credit led by Elujay, a hip-hop/R&B artist; lead's background is not confirmed with certainty. (in Levi's playlist(s) Trenches); first pass: unknown (claude-haiku-5-5: I am not sure of Elujay's background or the members' backgrounds. (in Levi's playlist(s) Trenches))",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Elujay, J.Robb & JEMS!",
+          "variants": [
+            "Elujay, J.Robb & JEMS!"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Credit led by Elujay, a hip-hop/R&B artist; lead's background is not confirmed with certainty. (in Levi's playlist(s) Trenches); first pass: unknown (claude-haiku-5-5: I am not sure of Elujay's background or the members' backgrounds. (in Levi's playlist(s) Trenches))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T16:40:42Z"
+        }
+      ]
     },
     "elwd": {
       "artist": "ELWD",
