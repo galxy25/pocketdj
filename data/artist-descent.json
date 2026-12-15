@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T13:39:18Z",
+  "updated_at": "2026-12-15T13:39:24Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -505,12 +505,43 @@
         "9th Wonder, JADA & S14H"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding, We The People; claude-haiku-5-5: Lead 9th Wonder is a Black American producer from North Carolina.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:40Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/9th_Wonder",
+          "quote": "African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name/genre/albums to the artist in the cited Wikipedia page.",
+        "note": "9th Wonder (lead) is in Wikipedia category African-American male rappers; trio, any-lead rule.",
+        "checked_at": "2026-12-15T13:39:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T13:39:23Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) G-Riding, We The People; claude-haiku-5-5: Lead 9th Wonder is a Black American producer from North Carolina.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "9th Wonder, JADA & S14H",
+          "variants": [
+            "9th Wonder, JADA & S14H"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding, We The People; claude-haiku-5-5: Lead 9th Wonder is a Black American producer from North Carolina.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:40Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T13:39:24Z"
+        }
+      ]
     },
     "a": {
       "artist": "A+",
@@ -4876,13 +4907,44 @@
       "variants": [
         "Atomic Kitten"
       ],
-      "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Atomic Kitten is a British girl group whose members are white.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:53Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Natasha_Hamilton",
+          "quote": "Her father is mixed race, being of white and black ancestry."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name/genre/albums to the artist in the cited Wikipedia page.",
+        "note": "Lead vocalist Natasha Hamilton has Black ancestry; any-lead rule for vocal group.",
+        "checked_at": "2026-12-15T13:39:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T13:39:23Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Atomic Kitten is a British girl group whose members are white.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Atomic Kitten",
+          "variants": [
+            "Atomic Kitten"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Atomic Kitten is a British girl group whose members are white.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T13:39:24Z"
+        }
+      ]
     },
     "atu": {
       "artist": "Atu",
@@ -21696,12 +21758,43 @@
         "dvsn & Ty Dolla $ign"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: dvsn is a Toronto duo of Black Canadian members Daniel Daley and Nippy Noya, and the lead artist is dvsn.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ty_Dolla_Sign",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ty Dolla Sign (African-American, per category) is a lead of the collaboration; dvsn is Toronto duo",
+        "note": "Wikipedia category evidence",
+        "checked_at": "2026-12-15T13:39:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T13:39:23Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: dvsn is a Toronto duo of Black Canadian members Daniel Daley and Nippy Noya, and the lead artist is dvsn.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "dvsn & Ty Dolla $ign",
+          "variants": [
+            "dvsn & Ty Dolla $ign"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: dvsn is a Toronto duo of Black Canadian members Daniel Daley and Nippy Noya, and the lead artist is dvsn.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T13:39:24Z"
+        }
+      ]
     },
     "dwele": {
       "artist": "Dwele",
@@ -32800,12 +32893,43 @@
         "Jay-Z/Kanye West"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Jay-Z, the lead artist, is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:19:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jay-Z",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Watch the Throne duo; Jay-Z page",
+        "note": "Wikipedia category evidence",
+        "checked_at": "2026-12-15T13:39:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T13:39:24Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Jay-Z, the lead artist, is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jay-Z/Kanye West",
+          "variants": [
+            "Jay-Z/Kanye West"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Jay-Z, the lead artist, is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:19:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T13:39:24Z"
+        }
+      ]
     },
     "jayda g": {
       "artist": "Jayda G",
@@ -35712,12 +35836,43 @@
         "Jordan Rakei"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Jordan Rakei is a British-New Zealand singer-songwriter of Maori/Sri Lankan/English heritage, not Black or African-descended.; first pass: False (claude-haiku-5-5: Jordan Rakei is a New Zealand singer of Māori and other non-African descent, not Black.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:58Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Jordan_Rakei",
+          "quote": "to a Pākehā mother and a Cook Islands Māori father"
+        },
+        "researched": "NZ-born Australian singer-songwriter Jordan Rakei (Cloak 2016)",
+        "note": "Pākehā mother, Cook Islands Māori father; no African ancestry",
+        "checked_at": "2026-12-15T13:39:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T13:39:24Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Jordan Rakei is a British-New Zealand singer-songwriter of Maori/Sri Lankan/English heritage, not Black or African-descended.; first pass: False (claude-haiku-5-5: Jordan Rakei is a New Zealand singer of Māori and other non-African descent, not Black.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jordan Rakei",
+          "variants": [
+            "Jordan Rakei"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Jordan Rakei is a British-New Zealand singer-songwriter of Maori/Sri Lankan/English heritage, not Black or African-descended.; first pass: False (claude-haiku-5-5: Jordan Rakei is a New Zealand singer of Māori and other non-African descent, not Black.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-15T13:39:24Z"
+        }
+      ]
     },
     "jordan ward": {
       "artist": "Jordan Ward",
@@ -109320,13 +109475,44 @@
       "variants": [
         "Kojo Funds"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kojo_Funds",
+          "quote": "English people of Ghanaian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kojo Funds (Errol Bellot), UK Afroswing, Golden Boy",
+        "note": "Mother Ghanaian (Fante), father Dominican; Wikipedia body also says so",
+        "checked_at": "2026-12-15T13:39:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T13:39:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kojo Funds",
+          "variants": [
+            "Kojo Funds"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T13:39:24Z"
+        }
+      ]
     },
     "remedee": {
       "artist": "Remedee",
@@ -109903,13 +110089,44 @@
       "variants": [
         "CyHi"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/CyHi_the_Prynce",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name/genre/albums to the artist in the cited Wikipedia page.",
+        "note": "Wikipedia category African-American male rappers (CyHi the Prynce).",
+        "checked_at": "2026-12-15T13:39:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T13:39:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "CyHi",
+          "variants": [
+            "CyHi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T13:39:24Z"
+        }
+      ]
     },
     "stalley": {
       "artist": "Stalley",
@@ -137314,13 +137531,44 @@
       "variants": [
         "Abhi//Dijon"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dijon_Duenas",
+          "quote": "mixed-race mother of black, white, and Native American descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name/genre/albums to the artist in the cited Wikipedia page.",
+        "note": "Duo Abhi//Dijon; Dijon Duenas has Black ancestry per Wikipedia; any-lead rule.",
+        "checked_at": "2026-12-15T13:39:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T13:39:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Abhi//Dijon",
+          "variants": [
+            "Abhi//Dijon"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T13:39:24Z"
+        }
+      ]
     },
     "jansport j": {
       "artist": "Jansport J",
@@ -140787,13 +141035,44 @@
       "variants": [
         "21 Savage"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/21_Savage",
+          "quote": "His family is of Caribbean descent; his mother's family is from Dominica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name/genre/albums to the artist in the cited Wikipedia page.",
+        "note": "Wikipedia: British-born, Caribbean descent (Dominica, St Vincent, Haitian grandfather).",
+        "checked_at": "2026-12-15T13:39:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T13:39:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "21 Savage",
+          "variants": [
+            "21 Savage"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T13:39:24Z"
+        }
+      ]
     },
     "chief keef": {
       "artist": "Chief Keef",
@@ -145097,13 +145376,44 @@
       "variants": [
         "Future & Lil Uzi Vert"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Future_(rapper)",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Future (Atlanta rapper), Pluto x Baby Pluto",
+        "note": "Wikipedia category evidence",
+        "checked_at": "2026-12-15T13:39:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T13:39:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Future & Lil Uzi Vert",
+          "variants": [
+            "Future & Lil Uzi Vert"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T13:39:24Z"
+        }
+      ]
     },
     "too short and dj khaled": {
       "artist": "Too $hort & DJ Khaled",
@@ -231941,13 +232251,44 @@
       "variants": [
         "Boss Hogg Outlawz, Slim Thug, LE$ & Killa Kyleon"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Slim_Thug",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name/genre/albums to the artist in the cited Wikipedia page.",
+        "note": "Slim Thug (lead) in Wikipedia category African-American male rappers; any-lead.",
+        "checked_at": "2026-12-15T13:39:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-15T13:39:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Boss Hogg Outlawz, Slim Thug, LE$ & Killa Kyleon",
+          "variants": [
+            "Boss Hogg Outlawz, Slim Thug, LE$ & Killa Kyleon"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-15T13:39:24Z"
+        }
+      ]
     },
     "lil kayla and big sad 1900": {
       "artist": "Lil Kayla & Big Sad 1900",
