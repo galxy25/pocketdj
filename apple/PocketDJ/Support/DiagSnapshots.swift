@@ -141,9 +141,16 @@ extension DiagSources {
                 guard let burns else { return [:] }
                 let items = burns.items.values.sorted { $0.downloadedAt > $1.downloadedAt }
                 let holds = burns.temporaryHolds.values.sorted { $0.createdAtMs > $1.createdAtMs }
+                #if os(tvOS)
+                // tvOS has no "important usage" capacity key.
+                let free = (try? URL(fileURLWithPath: NSHomeDirectory())
+                    .resourceValues(forKeys: [.volumeAvailableCapacityKey]))?
+                    .volumeAvailableCapacity.map { Int64($0) }
+                #else
                 let free = (try? URL(fileURLWithPath: NSHomeDirectory())
                     .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
                     .volumeAvailableCapacityForImportantUsage
+                #endif
                 return [
                     "totals": .object([
                         "itemCount": .int(items.count),
