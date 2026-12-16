@@ -173,6 +173,7 @@ final class PlaybackWatchdog {
             p.shouldPlay = setlist.isRunning && !setlist.isHeldForResume && !setlist.pausedByCascade
                 && player.listenerIntentPlaying && !player.pausedByListener && !player.interruptionHoldsAudio
                 && !(amLane && coordinator.appleMusic.pauseIsIntentional)
+                && !(amLane && player.systemPauseHeld)
                 && (owner == nil || owner === player)
                 && setlist.mixSessionActive?() != true
             // Rendering: the owning lane says playing AND its playhead moved since the last beat.

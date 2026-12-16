@@ -472,6 +472,7 @@ final class SetlistPlayer {
         // P1-7 — the start window (runway + start watchdog) closes on the FIRST real audio of
         // either lane: the AVPlayer rendering, or MusicKit reporting `.playing`.
         player.onFirstAudio = { [weak self] in self?.handleFirstAudio(source: "player") }
+        coordinator.appleMusic.onPlayRequested = { [weak player] in player?.noteAppleMusicPlayRequested() }
         coordinator.appleMusic.onFirstAudio = { [weak self] in
             self?.handleFirstAudio(source: "appleMusic")
             // A keep-alive / hand-off left our session mixable: take the exclusive one back.
@@ -942,6 +943,11 @@ final class SetlistPlayer {
     /// re-resolves the current row in place (the rate limit lives in the watchdog).
     func watchdogHeal(_ action: PlaybackWatchdog.Action) {
         guard isRunning, index < queue.count, !isHeldForResume, !pausedByCascade else { return }
+        // A call / Siri / another app holds the audio: never heal over it.
+        guard !player.interruptionHoldsAudio else {
+            DiagLog.shared.log("watchdog", "stand by — a call/interruption holds the audio")
+            return
+        }
         let cur = queue[index]
         let amDead = coordinator.appleMusic.isFailingRecently() && rowInstantStart(cur) != .rip && !rowOnDevice(cur)
         if action == .hop || amDead {

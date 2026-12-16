@@ -125,6 +125,9 @@ final class AppleMusicPlaybackProvider: TrackPlaybackProvider {
     /// True while OUR audio session has an open interruption (a call / Siri) — injected from
     /// `PlayerEngine`. The bounded `.interrupted` auto-resume never fires inside one.
     @ObservationIgnored var sessionInterruptionOpen: (() -> Bool)?
+    /// Fired right before each MusicKit `play()` — the engine stamps it to tell MusicKit's own
+    /// start-time "phantom" interruption from a real call (`PlayerEngine.interruptionHoldsAudio`).
+    @ObservationIgnored var onPlayRequested: (() -> Void)?
     /// P1-8 — the bounded auto-resume for a stream interrupted by a session fight (see the gate).
     @ObservationIgnored var interruptedResume = InterruptedResumeGate()
 
@@ -716,6 +719,7 @@ extension AppleMusicPlaybackProvider {
             queued = true
             do {
                 player.queue = [catalogSong]
+                onPlayRequested?()
                 try await player.play()
             } catch {
                 // A skip storm's overlapping queue-swaps can make the NEWEST intent's play()

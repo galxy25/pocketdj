@@ -2,6 +2,9 @@ import Foundation
 import Observation
 import AVFoundation
 import MediaPlayer
+#if os(iOS) && !targetEnvironment(macCatalyst)
+import CallKit
+#endif
 #if canImport(UIKit)
 import UIKit
 #elseif canImport(AppKit)
@@ -548,12 +551,45 @@ final class PlayerEngine {
     @ObservationIgnored private(set) var interruptionOpen = false
     /// The open interruption began while we were impersonating Apple Music (`externalActive`).
     @ObservationIgnored private(set) var interruptionBeganExternal = false
-    /// An open interruption that really holds the audio (a call, Siri, another app) — NOT the one
-    /// MusicKit's own start raises on our session and never ends (field ios-3712BFDE: "AM play …"
-    /// then "interruption began … external=1" in the same second, open for the whole AM row and
-    /// every failing AM start after it). The sequencer's own "never start over a call" guards read
-    /// THIS: reading `interruptionOpen` there froze every hop while Apple Music refused plays.
-    var interruptionHoldsAudio: Bool { interruptionOpen && !interruptionBeganExternal }
+    /// When the open interruption began.
+    @ObservationIgnored private(set) var interruptionBeganAt: Date?
+    /// The last MusicKit `play()` request (`AppleMusicPlaybackProvider.onPlayRequested`).
+    @ObservationIgnored private(set) var amPlayStartedAt: Date?
+    /// How close to a MusicKit play request a silent external interruption must begin to count
+    /// as MusicKit's own phantom.
+    static var phantomInterruptionWindowSeconds: Double = 4
+    /// SEAM: is a phone / VoIP call active right now? Production (iOS): `CXCallObserver` — no
+    /// entitlement. Tests replace it.
+    static var callActiveProbe: () -> Bool = { ActiveCallMonitor.shared.callActive }
+
+    /// Latched verdict for the OPEN interruption (see `interruptionIsMusicKitPhantom`). Decided
+    /// once and kept for its lifetime, so a later MusicKit play (an AM → AM hop) can't flip it.
+    @ObservationIgnored private var interruptionPhantomLatched = false
+
+    func noteAppleMusicPlayRequested(at t: Date = Date()) {
+        amPlayStartedAt = t
+        // The phantom can land just BEFORE the play request is stamped: latch it then too.
+        if interruptionOpen, !interruptionPhantomLatched, interruptionBeganExternal, !wasPlayingAtInterruption,
+           let began = interruptionBeganAt, abs(t.timeIntervalSince(began)) <= Self.phantomInterruptionWindowSeconds {
+            interruptionPhantomLatched = true
+        }
+    }
+
+    /// The open interruption is MusicKit's own START-TIME phantom (field ios-3712BFDE: "AM play …"
+    /// then "interruption began … external=1" in the same second, never ended, open for the whole
+    /// AM row and every failing AM start after it): it began while impersonating Apple Music,
+    /// nothing was sounding, and within `phantomInterruptionWindowSeconds` of a MusicKit play request.
+    var interruptionIsMusicKitPhantom: Bool { interruptionOpen && interruptionPhantomLatched }
+
+    /// Something really holds the audio: an active call (always), or an open interruption that is
+    /// not MusicKit's phantom (a call, Siri, another app). The sequencer's "never start over a
+    /// call" guards read THIS — raw `interruptionOpen` froze every hop while Apple Music refused
+    /// plays; ignoring every external interruption let a real call during an AM song be healed
+    /// over through the mixable keep-alive session.
+    var interruptionHoldsAudio: Bool {
+        if Self.callActiveProbe() { return true }
+        return interruptionOpen && !interruptionIsMusicKitPhantom
+    }
     /// The SYSTEM silenced audio that was sounding — an interruption that began while playing
     /// (and has not resumed), one that ended without `shouldResume`, a route loss (headphones /
     /// CarPlay / Bluetooth gone) — and nothing has started audio since (`play` / `load` /
@@ -1152,6 +1188,10 @@ final class PlayerEngine {
             wasPlayingAtInterruption = externalActive ? (externalIsPlaying?() ?? false) : player.rate > 0
             interruptionOpen = true
             interruptionBeganExternal = externalActive
+            let began = Date()
+            interruptionBeganAt = began
+            interruptionPhantomLatched = externalActive && !wasPlayingAtInterruption
+                && amPlayStartedAt.map { abs(began.timeIntervalSince($0)) <= Self.phantomInterruptionWindowSeconds } == true
             if wasPlayingAtInterruption { systemPauseHeld = true }
             DiagLog.shared.log("session", "interruption began engine=player wasPlaying=\(wasPlayingAtInterruption ? 1 : 0) "
                                + "external=\(externalActive ? 1 : 0) owner=\(owner)")
@@ -1535,4 +1575,17 @@ final class PlayerEngine {
         }
         NowPlayingArbiter.shared.resign(self)                           // release so the Mix can reclaim
     }
+}
+
+/// Active-call detection for `PlayerEngine.interruptionHoldsAudio`. `CXCallObserver` needs no
+/// entitlement; it is retained so `calls` stays current. Always false off iOS.
+@MainActor
+final class ActiveCallMonitor {
+    static let shared = ActiveCallMonitor()
+    #if os(iOS) && !targetEnvironment(macCatalyst)
+    private let observer = CXCallObserver()
+    var callActive: Bool { observer.calls.contains { !$0.hasEnded } }
+    #else
+    var callActive: Bool { false }
+    #endif
 }

@@ -157,6 +157,85 @@ final class BgAMHandoffCascadeTests: XCTestCase {
         r.seq.stop()
     }
 
+    // MARK: Real calls vs MusicKit's phantom interruption (re-review)
+
+    /// The engine impersonates Apple Music (as for an AM row), `playing` = is the stream sounding.
+    private func impersonateAM(_ r: Rig, playing: Bool) {
+        r.player.beginExternalNowPlaying(title: "am", artist: "A", songId: "amPrev", durationSeconds: 200,
+                                         position: { 10 }, isPlaying: { playing }, play: {}, pause: {})
+    }
+
+    /// A stalled start with a ready ripped row (c2) to hop to.
+    private func stalledStartRig() async -> Rig {
+        SetlistPlayer.resolveStallSeconds = 30
+        let r = makeRig()
+        manifest(r.rips, ["hang", "c2"])
+        CascadeStub.hangPresign = ["hang"]
+        r.seq.play([item("hang"), item("c2")])
+        await waitUntil("start in flight") { r.seq.isStartPending }
+        return r
+    }
+
+    func testARealCallDuringAnAppleMusicSongBlocksHealHopAndResume() async {
+        let r = await stalledStartRig()
+        r.player.noteAppleMusicPlayRequested(at: Date().addingTimeInterval(-90))   // the AM song began long ago
+        impersonateAM(r, playing: true)
+        r.player.handleInterruption(began: true, shouldResume: nil)                // the phone rings mid-song
+        XCTAssertFalse(r.player.interruptionIsMusicKitPhantom, "audio was sounding: a real interruption")
+        XCTAssertTrue(r.player.interruptionHoldsAudio)
+        r.seq.escalateStalledStart(reason: "test escalate")
+        r.seq.watchdogHeal(.hop)
+        r.seq.watchdogHeal(.restart)
+        XCTAssertEqual(r.seq.queue.map(\.id), ["hang", "c2"], "no hop / heal over the call")
+        XCTAssertEqual(r.seq.currentSongId, "hang")
+        r.seq.handleRouteLost(previousOutputs: [speaker])
+        r.seq.handleRouteChanged(currentOutputs: [speaker])
+        XCTAssertTrue(r.seq.isHoldingForRoute, "no reconnect resume during the call")
+        r.seq.stop()
+    }
+
+    func testMusicKitsPhantomInterruptionAtAnAMStartStillAllowsTheHop() async {
+        let r = await stalledStartRig()
+        impersonateAM(r, playing: false)
+        r.player.noteAppleMusicPlayRequested()                                     // "AM play …"
+        r.player.handleInterruption(began: true, shouldResume: nil)                // "interruption began external=1"
+        XCTAssertTrue(r.player.interruptionIsMusicKitPhantom)
+        XCTAssertFalse(r.player.interruptionHoldsAudio)
+        r.seq.escalateStalledStart(reason: "test escalate")
+        XCTAssertEqual(r.seq.currentSongId, "c2", "the phantom never blocks the hop")
+        r.seq.stop()
+    }
+
+    func testThePhantomStaysAPhantomAcrossAnAMToAMHop() async {
+        let r = await stalledStartRig()
+        impersonateAM(r, playing: false)
+        r.player.handleInterruption(began: true, shouldResume: nil)                // lands just before the stamp
+        r.player.noteAppleMusicPlayRequested()
+        XCTAssertTrue(r.player.interruptionIsMusicKitPhantom)
+        r.player.noteAppleMusicPlayRequested(at: Date().addingTimeInterval(30))    // the hop's next AM play
+        XCTAssertTrue(r.player.interruptionIsMusicKitPhantom, "latched for the interruption's lifetime")
+        r.seq.escalateStalledStart(reason: "test escalate")
+        XCTAssertEqual(r.seq.currentSongId, "c2")
+        r.seq.stop()
+    }
+
+    func testAnActiveCallMakesTheWatchdogStandBy() async {
+        let saved = PlayerEngine.callActiveProbe
+        defer { PlayerEngine.callActiveProbe = saved }
+        let r = await stalledStartRig()
+        PlayerEngine.callActiveProbe = { true }
+        XCTAssertTrue(r.player.interruptionHoldsAudio, "an active call always holds the audio")
+        let w = PlaybackWatchdog(setlist: r.seq, player: r.player, coordinator: r.coord)
+        XCTAssertFalse(w.probe().shouldPlay, "the watchdog stands by during a call")
+        r.seq.watchdogHeal(.hop)
+        r.seq.escalateStalledStart(reason: "test escalate")
+        XCTAssertEqual(r.seq.queue.map(\.id), ["hang", "c2"])
+        PlayerEngine.callActiveProbe = { false }
+        r.seq.escalateStalledStart(reason: "test escalate")
+        XCTAssertEqual(r.seq.currentSongId, "c2", "the call ended: the hop works again")
+        r.seq.stop()
+    }
+
     func testHopEligibilityPolicy() {
         typealias S = SetlistPlayer
         XCTAssertFalse(S.hopEligible(onDevice: true, instant: .rip, mayStart: false, appleMusicFailing: false).eligible,
