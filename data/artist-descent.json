@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-16T21:41:23Z",
+  "updated_at": "2026-12-16T21:51:39Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -112088,13 +112088,44 @@
       "variants": [
         "Jade Novah"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jade_Novah",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jade Novah, Cleveland R&B singer; Wikipedia page lists All Blue (2018) NAACP nomination",
+        "note": "Wikipedia category on her own page",
+        "checked_at": "2026-12-16T21:51:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T21:51:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jade Novah",
+          "variants": [
+            "Jade Novah"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T21:51:39Z"
+        }
+      ]
     },
     "azealia banks": {
       "artist": "Azealia Banks",
@@ -129282,13 +129313,45 @@
         "JAY Z & LINKIN PARK",
         "JAŸ-Z & LINKIN PARK"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jay-Z",
+          "quote": "African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jay-Z (lead of the Collision Course collaboration)",
+        "note": "Any-lead rule: Jay-Z's Wikipedia category African-American male rappers",
+        "checked_at": "2026-12-16T21:51:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T21:51:39Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "JAY Z & LINKIN PARK",
+          "variants": [
+            "JAY Z & LINKIN PARK",
+            "JAŸ-Z & LINKIN PARK"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T21:51:39Z"
+        }
+      ]
     },
     "lucas nord and tove lo": {
       "artist": "Lucas Nord & Tove Lo",
