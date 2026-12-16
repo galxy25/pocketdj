@@ -34,6 +34,10 @@ struct IncidentType: RawRepresentable, Hashable, Sendable, ExpressibleByStringLi
     /// MusicKit refused plays repeatedly → the player was rebuilt (AppleMusicPlaybackProvider).
     static let amPlayWedge: IncidentType = "am-play-wedge"
 
+    /// Apple Music sync / write-back kept failing (>= 3 in a row) or hit the unacknowledged
+    /// privacy notice (AMSyncDiag `[amsync]` lane).
+    static let amSyncFailed: IncidentType = "am-sync-failed"
+
     /// Filename-safe form.
     var slug: String { String(rawValue.map { $0.isLetter || $0.isNumber || $0 == "-" ? $0 : "-" }.prefix(40)) }
 }
@@ -57,6 +61,8 @@ enum IncidentReporter {
 /// every line already flows through `DiagLog.log`, which taps here.
 enum DiagIncidentClassifier {
     static let deadAirSeconds = 10.0
+    /// Consecutive `[amsync]` failures that make an incident.
+    static let amSyncStreak = 3
 
     struct Hit: Equatable {
         var type: IncidentType
@@ -103,6 +109,18 @@ enum DiagIncidentClassifier {
                 let err = message.split(separator: ":", maxSplits: 1).dropFirst().first
                     .map { String($0.suffix(120)).trimmingCharacters(in: .whitespaces) } ?? ""
                 return Hit(type: .musicKitError, context: ["detail": "tryPlay", "error": err])
+            }
+        case "amsync":
+            // `fail op=favorites-add kind=privacy-ack streak=1 status=403 …` — only the privacy
+            // notice (user-blocking, never self-heals) or a streak of >= 3 is an incident.
+            if message.hasPrefix("fail ") {
+                let kind = field("kind", in: message) ?? ""
+                let streak = intField("streak", in: message) ?? 1
+                if kind == "privacy-ack" || streak >= amSyncStreak {
+                    return Hit(type: .amSyncFailed, context: ["detail": field("op", in: message) ?? "",
+                                                              "status": field("status", in: message) ?? "",
+                                                              "error": kind, "reason": "streak=\(streak)"])
+                }
             }
         case "stemlock":
             if message.hasPrefix("carry"), message.contains("UNAVAILABLE (no stems)") {

@@ -180,11 +180,25 @@ final class MusicKitFavoritesTransport: AppleMusicFavoritesTransport {
     }
 
     func send(_ request: URLRequest) async throws -> Data {
-        guard canSync else { throw StreamingError.notConfigured }
-        // MusicDataRequest takes an arbitrary URLRequest — so PUT/POST/DELETE all work —
-        // and injects Authorization + Music-User-Token itself.
-        let response = try await MusicDataRequest(urlRequest: request).response()
-        return response.data
+        let op = AMSyncDiag.operation(for: request)
+        guard canSync else {
+            AMSyncDiag.failed(op: op, error: StreamingError.notConfigured)
+            throw StreamingError.notConfigured
+        }
+        if AMSyncDiag.isWrite(request) { AMSyncDiag.attempt(op: op, count: AMSyncDiag.idCount(request)) }
+        do {
+            // MusicDataRequest takes an arbitrary URLRequest — so PUT/POST/DELETE all work —
+            // and injects Authorization + Music-User-Token itself.
+            let response = try await MusicDataRequest(urlRequest: request).response()
+            if AMSyncDiag.isWrite(request) { AMSyncDiag.ok(op: op, status: response.urlResponse.statusCode) }
+            else { AMSyncDiag.noteSuccess() }
+            Task { @MainActor in AMSyncNotice.shared.clear() }
+            return response.data
+        } catch {
+            let c = AMSyncDiag.failed(op: op, error: error)
+            if c.kind == .privacyAcknowledgement { throw AMSyncPrivacyAcknowledgementRequired() }
+            throw error
+        }
     }
 }
 #endif

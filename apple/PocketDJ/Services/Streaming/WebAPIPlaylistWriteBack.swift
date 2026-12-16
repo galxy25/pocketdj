@@ -536,7 +536,13 @@ enum AppleMusicLibraryAddFallback {
             nativeError = error
             let ns = error as NSError
             diag("amwrite \(kind.rawValue) \(storeID) native THREW \(ns.domain)#\(ns.code) — trying web API")
+            // The native error is the one that carries MusicKit's own enum case (privacy notice,
+            // token revoked ...) - the web retry below would otherwise hide it.
+            if !(error is NativeUnavailable) {
+                AMSyncDiag.failed(op: "library-add-native", error: error, song: storeID, willRetry: true)
+            }
         }
+        AMSyncDiag.attempt(op: "library-add", song: storeID, catalogIdPresent: true)
 
         let data: Data
         let status: Int
@@ -545,11 +551,13 @@ enum AppleMusicLibraryAddFallback {
                 AppleMusicWebAPI.addToLibraryRequest(kind: kind, ids: [storeID]))
         } catch {
             diag("amwrite \(kind.rawValue) \(storeID) web transport failed: \(error.localizedDescription)")
+            AMSyncDiag.failed(op: "library-add", error: error, song: storeID, willRetry: false)
             throw webFailure(native: nativeError, status: 0,
                              summary: "web fallback couldn’t send: \(error.localizedDescription)")
         }
         guard (200...299).contains(status) else {   // documented success is 202 Accepted
             let body = bodySummary(data)
+            AMSyncDiag.failed(op: "library-add", status: status, body: data, song: storeID, willRetry: false)
             diag("amwrite \(kind.rawValue) \(storeID) web → HTTP \(status)\(body.isEmpty ? "" : " " + body)")
             throw webFailure(native: nativeError, status: status,
                              summary: "web fallback HTTP \(status)\(body.isEmpty ? "" : ": " + body)")
@@ -628,6 +636,11 @@ final class WebAPIPlaylistWriteBackTransport: PlaylistWriteBackTransport {
     }
 
     // MARK: Write
+
+    func containsSong(appleMusicId: String, inPlaylistId playlistId: String) async -> Bool? {
+        guard let ids = try? await trackCatalogIds(playlistId: playlistId) else { return nil }
+        return ids.contains(appleMusicId)
+    }
 
     func addSong(appleMusicId: String, toPlaylistId playlistId: String) async throws {
         guard canWrite else { throw PlaylistWriteBackError.notAuthorized }
@@ -787,17 +800,39 @@ final class MusicDataRequestSender: AppleMusicWebSender {
     }
 
     func send(_ request: URLRequest) async throws -> (data: Data, status: Int) {
-        guard canSend else { throw PlaylistWriteBackError.notAuthorized }
+        let op = AMSyncDiag.operation(for: request)
+        let write = AMSyncDiag.isWrite(request)
+        guard canSend else {
+            AMSyncDiag.failed(op: op, error: PlaylistWriteBackError.notAuthorized)
+            throw PlaylistWriteBackError.notAuthorized
+        }
+        if write { AMSyncDiag.attempt(op: op, count: AMSyncDiag.idCount(request)) }
         do {
             let response = try await MusicDataRequest(urlRequest: request).response()
             noteRetryAfter(response.urlResponse)
+            if write { AMSyncDiag.ok(op: op, status: response.urlResponse.statusCode) }
+            else { AMSyncDiag.noteSuccess() }
+            Task { @MainActor in AMSyncNotice.shared.clear() }
             return (response.data, response.urlResponse.statusCode)
         } catch let e as MusicDataRequest.Error {
             // `response()` THROWS on any non-2xx, which would collapse the status distinctions this
             // transport depends on (404-means-empty above all). Recover the real status and body
             // from the error and hand them back as a normal result.
             noteRetryAfter(e.originalResponse.urlResponse)
-            return (e.originalResponse.data, e.originalResponse.urlResponse.statusCode)
+            let status = e.originalResponse.urlResponse.statusCode
+            let body = e.originalResponse.data
+            // 404 on a read is a documented "empty" answer, not a failure worth an incident.
+            if !(status == 404 && !write) {
+                let c = AMSyncDiag.failed(op: op, error: e, status: status)
+                if c.kind == .privacyAcknowledgement || AMSyncDiag.isPrivacyAcknowledgement(status: status, body: body) {
+                    // Throw (not return a 403) so every caller keeps the work queued.
+                    throw AMSyncPrivacyAcknowledgementRequired()
+                }
+            }
+            return (body, status)
+        } catch {
+            AMSyncDiag.failed(op: op, error: error)
+            throw error
         }
     }
 }

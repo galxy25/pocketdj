@@ -177,6 +177,9 @@ final class PlaylistWriteBack {
     @ObservationIgnored private var unsyncableMemo: Set<String>?
     /// True while `run()` is draining (a second call is a no-op, so the UI can call it freely).
     private(set) var isRunning = false
+    /// Set when the last drain stopped because Apple Music wants its privacy notice accepted.
+    /// Jobs stay queued (attempts untouched); cleared at the start of the next drain.
+    private(set) var blockedByPrivacy = false
     /// Most recent delivery failure, for a Settings/debug surface. Cleared on a clean drain.
     private(set) var lastError: String?
 
@@ -408,7 +411,7 @@ final class PlaylistWriteBack {
     /// Fire-and-forget drain for call sites that can't await (a Button action, `.onAppear`,
     /// a scene-phase hook). Re-entrant-safe: `run()` no-ops while a drain is in flight.
     func runSoon() {
-        guard !isRunning, !pending.isEmpty else { return }
+        guard !isRunning, !pending.isEmpty || jobs.contains(where: { $0.state == .failed }) else { return }
         Task { await self.run() }
     }
 
@@ -431,8 +434,12 @@ final class PlaylistWriteBack {
         // an attempt: leave the jobs queued and try again next launch.
         guard transport.canWrite else {
             lastError = "Sign in to Apple Music to finish adding these songs to your Apple Music playlists."
+            AMSyncDiag.emit("blocked op=playlist-add reason=cannot-write queue=\(pending.count)")
+            Task { AMSyncDiag.emit("state " + (await AMSyncDiag.stateProvider())) }
             return
         }
+        blockedByPrivacy = false
+        requeueStaleFailed()
 
         let nowMs = Self.nowMs
         let due = jobs
@@ -444,6 +451,7 @@ final class PlaylistWriteBack {
         var anyFailed = false
         for id in due {
             let delivered = await attempt(id, transport: transport)
+            if blockedByPrivacy { anyFailed = true; save(); break }
             // Persist after EVERY job, not once after the drain. `MusicLibrary.add` is not
             // idempotent and the write it performs is not retractable from this app, so the
             // ledger has to be durable at each transition: if iOS jettisons the process
@@ -471,6 +479,8 @@ final class PlaylistWriteBack {
     @discardableResult
     private func attempt(_ jobId: String, transport: any PlaylistWriteBackTransport) async -> Bool {
         guard let job = jobs.first(where: { $0.id == jobId }) else { return true }
+        AMSyncDiag.attempt(op: "playlist-add", song: job.songId, catalogIdPresent: !job.appleMusicId.isEmpty,
+                           queue: pending.count, attempts: job.attempts)
         do {
             // The catalog id to write: the job's own (indexer-resolved), or — when our indexer
             // never matched this "Apple Music (Local)" song — one resolved ON-DEVICE from the
@@ -524,8 +534,42 @@ final class PlaylistWriteBack {
                 $0.settledAtMs = Self.nowMs
             }
             DiagLog.shared.log("writeback", "delivered jobId=\(jobId) title=\(job.title)")
+            AMSyncDiag.ok(op: "playlist-add", detail: "song=\(job.songId) queue=\(pending.count)")
             return true
         } catch {
+            // PRIVACY NOTICE UNACKNOWLEDGED: a condition the USER fixes in the Music app, so it must
+            // neither burn an attempt nor settle the job `.failed` (which only a manual retry
+            // revives). Keep it `.queued` with no backoff; the foreground / authorization-change
+            // trigger re-drains it once the notice is accepted. `run()` stops the drain on this.
+            // VERIFY-THEN-SETTLE (Levi 2026-12-15: 9 of 11 "failed" songs were already in the
+            // playlist - the add threw "An unknown error occurred" AFTER succeeding). Before any
+            // failure is recorded, read the live playlist; present => delivered, no re-add.
+            if !AMSyncDiag.isPrivacyAcknowledgement(error),
+               let target = resolvedPlaylistIds[job.indexPlaylistId],
+               let catalog = resolvedCatalogId(jobId),
+               await transport.containsSong(appleMusicId: catalog, inPlaylistId: target) == true {
+                AMSyncDiag.emit("verified-present op=playlist-add song=\(job.songId) after-error=\(AMSyncDiag.chainText(error).prefix(300)) -> delivered")
+                update(jobId) {
+                    $0.attempts += 1
+                    $0.lastError = nil
+                    $0.state = .delivered
+                    $0.nextAttemptAtMs = nil
+                    $0.settledAtMs = Self.nowMs
+                }
+                return true
+            }
+            if AMSyncDiag.isPrivacyAcknowledgement(error) {
+                AMSyncDiag.failed(op: "playlist-add", error: error, song: job.songId,
+                                  queue: pending.count, attempts: job.attempts, willRetry: true)
+                update(jobId) {
+                    $0.state = .queued
+                    $0.nextAttemptAtMs = nil
+                    $0.lastError = AMSyncNotice.message
+                }
+                lastError = AMSyncNotice.message
+                blockedByPrivacy = true
+                return false
+            }
             let attempts = job.attempts + 1
             let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             let terminal = attempts >= Self.maxAttempts
@@ -547,6 +591,8 @@ final class PlaylistWriteBack {
             DiagLog.shared.log("writeback",
                 "attempt failed jobId=\(jobId) title=\(job.title) attempts=\(attempts) terminal=\(terminal) error=\(message)")
             lastError = message
+            AMSyncDiag.failed(op: "playlist-add", error: error, song: job.songId,
+                              queue: pending.count, attempts: attempts, willRetry: !terminal)
             return false
         }
     }
@@ -678,6 +724,27 @@ final class PlaylistWriteBack {
 
     /// 30 s → 1 min → 2 min. Short enough that a "was offline for a second" job lands in the
     /// same session, long enough that four failures don't all happen inside one screen tap.
+    private func resolvedCatalogId(_ jobId: String) -> String? {
+        jobs.first(where: { $0.id == jobId }).flatMap { $0.appleMusicId.isEmpty ? nil : $0.appleMusicId }
+    }
+
+    /// `.failed` jobs are NEVER dropped and never wait for a manual tap: after this cool-down a
+    /// foreground drain gives each one another round (one attempt, then back to `.failed` with a
+    /// fresh clock if it still throws - verify-then-settle runs first every time).
+    nonisolated(unsafe) static var failedAutoRetryMs: Double = 10 * 60 * 1000
+
+    private func requeueStaleFailed() {
+        let now = Self.nowMs
+        for j in jobs where j.state == .failed && now - (j.settledAtMs ?? 0) >= Self.failedAutoRetryMs {
+            AMSyncDiag.emit("auto-retry op=playlist-add song=\(j.songId) attempts=\(j.attempts)")
+            update(j.id) {
+                $0.state = .queued
+                $0.attempts = max(0, Self.maxAttempts - 1)
+                $0.nextAttemptAtMs = nil
+            }
+        }
+    }
+
     private static func backoffMs(_ attempts: Int) -> Double {
         30_000 * pow(2, Double(max(0, attempts - 1)))
     }
@@ -915,6 +982,8 @@ protocol PlaylistWriteBackTransport: AnyObject {
     /// Throws `PlaylistWriteBackError.playlistGone` when the id no longer resolves, so the
     /// caller can drop its cached mapping and re-resolve once; throws anything else for retry.
     func addSong(appleMusicId: String, toPlaylistId playlistId: String) async throws
+    /// Membership read used to verify a failed add (see the extension default).
+    func containsSong(appleMusicId: String, inPlaylistId playlistId: String) async -> Bool?
     /// Resolve a song with NO known catalog id to one ON-DEVICE (our indexer missed it, but the
     /// user's own Apple Music catalog can match it). Returns the catalog store id on a confident
     /// match, or nil when Apple Music has none — the queue reads nil as `.unresolvable`. THROWS
@@ -932,6 +1001,11 @@ protocol PlaylistWriteBackTransport: AnyObject {
 }
 
 extension PlaylistWriteBackTransport {
+    /// Is the catalog song already in the live library playlist? nil = could not tell. Used to
+    /// VERIFY before a job is marked failed: `MusicLibrary.add` (and the iOS 27 beta) can throw
+    /// "An unknown error occurred" AFTER the song landed, which must settle as delivered, never
+    /// as a failure that a retry would turn into a duplicate.
+    func containsSong(appleMusicId: String, inPlaylistId playlistId: String) async -> Bool? { nil }
     var lastResolutionNote: String? { nil }
     func resolveCatalogId(for song: WriteBackSong) async throws -> String? { nil }
     func reconcile(playlistId: String, orderedAppleMusicIds: [String]) async throws -> PlaylistReconcileResult { .unsupported }
@@ -1059,6 +1133,15 @@ final class MusicKitPlaylistWriteBackTransport: PlaylistWriteBackTransport {
     }
 
     // MARK: Write
+
+    func containsSong(appleMusicId: String, inPlaylistId playlistId: String) async -> Bool? {
+        var listReq = MusicLibraryRequest<MusicKit.Playlist>()
+        listReq.filter(matching: \.id, equalTo: MusicItemID(playlistId))
+        listReq.limit = 1
+        guard let playlist = try? await listReq.response().items.first,
+              let tracks = (try? await playlist.with([.tracks]))?.tracks else { return nil }
+        return tracks.contains(where: { Self.catalogIds(of: $0).contains(appleMusicId) })
+    }
 
     func addSong(appleMusicId: String, toPlaylistId playlistId: String) async throws {
         guard canWrite else { throw PlaylistWriteBackError.notAuthorized }

@@ -437,6 +437,7 @@ struct AppleMusicSettingsView: View {
 
     private var favoritesSyncSection: some View {
         Section {
+            AMSyncPrivacyBanner()
             // OWNER installs are always-on (the allowlist grant); everyone else gets a real
             // opt-in TOGGLE (parity review: the old read-only gate line made "Sync favorites
             // now" a permanently-enabled no-op for every non-owner).
