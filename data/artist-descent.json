@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-16T03:18:11Z",
+  "updated_at": "2026-12-16T20:40:00Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -54911,12 +54911,43 @@
         "Organized Konfusion"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Organized Konfusion is a Black American hip hop duo from New York.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Pharoahe_Monch",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Organized Konfusion, Queens hip-hop duo (Prince Po and Pharoahe Monch); The Equinox (1997) matches. Ancestry quote taken from lead Pharoahe Monch's page.",
+        "note": "Lead Pharoahe Monch (Troy Jamerson) has category text only; Prince Po page also carries 21st-century African-American rappers category. Group-level category also present.",
+        "checked_at": "2026-12-16T20:40:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:40:00Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Organized Konfusion is a Black American hip hop duo from New York.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Organized Konfusion",
+          "variants": [
+            "Organized Konfusion"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Organized Konfusion is a Black American hip hop duo from New York.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-16T20:40:00Z"
+        }
+      ]
     },
     "orlando gibbons": {
       "artist": "Orlando Gibbons",
@@ -67746,12 +67777,43 @@
         "Tag Team"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Tag Team was a Black American hip hop duo from Miami.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:23Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tag_Team_(duo)",
+          "quote": "African-American musical duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tag Team (duo), Atlanta hip-hop/pop-rap duo, 'Whoomp! (There It Is)' (1993); Twice as Nice (1998) matches the context. Members Cecil Glenn (DC the Brain Supreme) and Steve Gibson (Steve Rolln).",
+        "note": "Category only on the group's own page; lead members not individually quoted. BlackPast places the duo in its African American History collection (not quoted).",
+        "checked_at": "2026-12-16T20:39:59Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:39:59Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Tag Team was a Black American hip hop duo from Miami.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tag Team",
+          "variants": [
+            "Tag Team"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Tag Team was a Black American hip hop duo from Miami.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-16T20:40:00Z"
+        }
+      ]
     },
     "taj mahal": {
       "artist": "Taj Mahal",
