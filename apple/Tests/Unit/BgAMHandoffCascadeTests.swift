@@ -93,15 +93,22 @@ final class BgAMHandoffCascadeTests: XCTestCase {
     func testTonightReplayAMRefusesEverySongPlaysFromBurnedSongsWithUnderTwoSecondsDeadAir() async {
         SetlistPlayer.resolveStallSeconds = 6
         let r = makeRig()
-        await burn(r, ["b1", "b2"])
+        await burn(r, ["b0", "b1", "b2"])
         CascadeStub.ripJobsQueuedForever = true                     // no AM row's rip is ready
         r.seq.startsInstantlyOverrideForTesting = { $0.hasPrefix("am") ? true : nil }   // prefetched AM rows
-        r.coord.appleMusic.setPlayFailureForTests(at: Date())       // MusicKit is refusing plays
+
+        // The set is already playing (b0); every later transition is the set moving ON ITS OWN —
+        // a row the listener TAPS plays as asked (review C1), so the field cascade is auto-only.
+        r.seq.play([item("b0"), item("am1"), item("am2"), item("b1"), item("am3"), item("am4"), item("b2"), item("am5")])
+        await waitUntil("b0 plays") { r.rips.nowPlaying?.songId == "b0" }
+        r.player.onFirstAudio?()
+        await settleLoad()
+        r.coord.appleMusic.setPlayFailureForTests(at: Date())       // MusicKit starts refusing plays
 
         var dead = 0.0
-        r.seq.play([item("am1"), item("am2"), item("b1"), item("am3"), item("am4"), item("b2"), item("am5")])
+        r.player.onTrackEnded?()                                    // b0 ends → next row is an AM row
         dead += await gap("the first transition plays a burned song") { r.rips.nowPlaying?.songId == "b1" }
-        XCTAssertEqual(r.seq.queue.first?.id, "b1")
+        XCTAssertEqual(r.seq.currentSongId, "b1")
         r.player.onFirstAudio?()
         await settleLoad()
 

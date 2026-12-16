@@ -46,7 +46,8 @@ final class PlaybackWatchdog {
 
         /// Longest the watchdog keeps the keep-alive held over ONE silence before standing down
         /// (the keep-alive's own `.watchdog` cap — re-holding on the next beat used to defeat it).
-        static var holdCapSeconds: Double { PlaybackKeepAlive.maxHoldSeconds[.watchdog] ?? 600 }
+        /// Matches `PlaybackKeepAlive.maxHoldSeconds[.watchdog]` (10 min).
+        nonisolated(unsafe) static var holdCapSeconds: Double = 10 * 60
 
         private(set) var silentSince: Date?
         private(set) var heals: [Date] = []
