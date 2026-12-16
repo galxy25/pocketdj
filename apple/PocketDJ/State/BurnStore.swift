@@ -679,6 +679,32 @@ final class BurnStore {
         return hit.count
     }
 
+    /// STANDING SAFETY BUFFER (SetlistPlayer): download these ripped songs so a failing stream
+    /// always has something ready — but as TEMPORARY HOLDS with the buffer TTL, never pins (a
+    /// pinned buffer grew the library by about a song per song played). Only songs with no
+    /// ledger row and no owed download are touched — anything the user already asked for keeps
+    /// its explicit status. Analog sides are skipped (shared files; a sweep must never take one).
+    /// Playing a song from the buffer does not pin it; an explicit Download does (`pin`).
+    /// Returns how many landed as temporary holds.
+    @discardableResult
+    func bufferForSafety(_ songs: [(id: String, title: String, artist: String)]) async -> Int {
+        let fresh = orderedUnique(songs).filter {
+            items[$0.id] == nil && pendingAfterRip[$0.id] == nil && rips.manifest[$0.id]?.source != "analog"
+        }
+        guard !fresh.isEmpty else { return 0 }
+        _ = await burn(fresh, automatic: true)
+        var n = 0
+        for s in fresh {
+            guard let it = items[s.id], it.state == .ready, temporaryHolds[s.id] == nil,
+                  let url = localURL(forSong: s.id) else { continue }
+            noteBufferCreated(songId: s.id, audioBytes: it.bytes, inUserFolder: it.wasAppStorage == false,
+                              folderURL: url.deletingLastPathComponent(), fileURL: url)
+            if temporaryHolds[s.id] != nil { n += 1 }
+        }
+        DiagLog.shared.log("storage", "safety buffer landed=\(n)/\(fresh.count) as temporary holds")
+        return n
+    }
+
     /// Settings ▸ Storage ▸ "Keep all": every buffered asset becomes a normal download.
     @discardableResult
     func pinAllTemporary(reason: String) -> Int {

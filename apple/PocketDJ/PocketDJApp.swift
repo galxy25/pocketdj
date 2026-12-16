@@ -261,6 +261,7 @@ struct PocketDJApp: App {
     /// a set the listener wants playing but that has gone silent — never while paused or during
     /// an interruption. App-scoped beside `widgetSync` (docs/design/playback-bulletproof-plan.md §3).
     @State private var playbackSupervisor: PlaybackSupervisor
+    @State private var playbackWatchdog: PlaybackWatchdog
     /// Lazily resolves streaming cover art (Apple Music) for albums lacking a bundled
     /// cover, keyed off the indexer's catalog id — fetched ONLY when an album is on-screen.
     @State private var albumArt: AlbumArtworkStore
@@ -584,6 +585,7 @@ struct PocketDJApp: App {
         let coordinator = PlaybackCoordinator(
             ripProvider: RipServerPlaybackProvider(rips: rips, player: player),
             appleMusic: AppleMusicPlaybackProvider(provider: amProvider))
+        coordinator.appleMusic.onWedgeReset = { [weak player] in player?.rearmSessionForAppleMusicReset() }
         _app = State(initialValue: app)
         _settings = State(initialValue: settings)
         // Debug capture persists across launches: a relaunch mid-repro starts a fresh session
@@ -1441,6 +1443,34 @@ struct PocketDJApp: App {
         let playbackSupervisor = PlaybackSupervisor(setlist: setlistPlayer, player: player, coordinator: coordinator)
         playbackSupervisor.start()
         _playbackSupervisor = State(initialValue: playbackSupervisor)
+        // Heartbeat watchdog (5 s): should-play-but-silent → keep-alive + rate-limited self-heal.
+        let playbackWatchdog = PlaybackWatchdog(setlist: setlistPlayer, player: player, coordinator: coordinator)
+        playbackWatchdog.start()
+        _playbackWatchdog = State(initialValue: playbackWatchdog)
+        // Resume when speaker reconnects (Settings ▸ Playback, default ON).
+        setlistPlayer.resumeOnSpeakerReconnect = { [weak settings] in settings?.resumeOnSpeakerReconnect ?? true }
+        // Standing safety buffer: rank by the listener's own plays / favorites / library, download
+        // the ripped picks as TEMPORARY holds (buffer TTL — never pinned). Wi-Fi: the whole plan;
+        // cellular: at most 2 songs, and only while nothing at all is ready; offline: none.
+        setlistPlayer.seedAffinity = { [weak playStats, weak favorites, weak coordinator] id in
+            MusicSeedSelector.affinity(playCount: playStats?.playCount(id) ?? 0,
+                                       lastPlayedAtMs: playStats?.lastPlayedAt(id),
+                                       favorite: favorites?.isFavorite(id) ?? false,
+                                       inLibrary: coordinator?.isAppleMusicSourced(id: id) ?? false,
+                                       nowMs: Date().timeIntervalSince1970 * 1000)
+        }
+        let safetyNetwork = StemLockNetworkMonitor()
+        setlistPlayer.safetyBufferFetchLimit = { ready in
+            switch safetyNetwork.current {
+            case .unmetered: return .max
+            case .expensive, .constrained: return ready == 0 ? 2 : 0
+            default: return 0
+            }
+        }
+        setlistPlayer.safetyBufferFetch = { [weak burns] rows in
+            guard let burns else { return }
+            _ = await burns.bufferForSafety(rows)
+        }
         // Remote debug: read-only snapshot sources for state/history/storage/dead-air requests
         // and incident bundles. Inert unless TestFlight/DEBUG + diag key + Remote telemetry.
         DiagRemoteDebug.shared.attach(.live(

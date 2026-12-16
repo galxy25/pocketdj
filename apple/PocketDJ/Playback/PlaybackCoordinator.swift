@@ -206,9 +206,17 @@ final class PlaybackCoordinator {
     /// Can this row start with no network round trip before play? Its rip URL is cached (the
     /// rip provider starts instantly), or it streams Apple Music first and is pre-resolved.
     func startsInstantly(id: String, resolveId: String, title: String, artist: String, variant: SongVariant?) -> Bool {
-        if ripProvider.canPlayImmediately(resolveId) { return true }
+        instantStart(id: id, resolveId: resolveId, title: title, artist: artist, variant: variant) != .none
+    }
+
+    /// WHY a row starts instantly: its rip URL is cached (`.rip`), or it streams Apple Music first
+    /// and its catalog Song is pre-resolved (`.appleMusic` — it still STREAMS, and MusicKit may
+    /// refuse it: see `AppleMusicPlaybackProvider.isFailingRecently`).
+    enum InstantStart: Equatable { case none, rip, appleMusic }
+    func instantStart(id: String, resolveId: String, title: String, artist: String, variant: SongVariant?) -> InstantStart {
+        if ripProvider.canPlayImmediately(resolveId) { return .rip }
         let song = projectedSong(id: id, title: title, artist: artist, variant: variant)
-        return providers(for: song).first?.backend == .appleMusic && appleMusic.isPrefetched(song)
+        return providers(for: song).first?.backend == .appleMusic && appleMusic.isPrefetched(song) ? .appleMusic : .none
     }
 
     /// Pre-resolve the upcoming rows that will stream from Apple Music (see

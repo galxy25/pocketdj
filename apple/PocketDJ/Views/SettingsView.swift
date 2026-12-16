@@ -58,6 +58,7 @@ struct SettingsView: View {
             identitySection
             sourcesSection
             collectionsSection
+            playbackSection
             smartShuffleSection
             appleMusicSection
             searchSection
@@ -459,6 +460,19 @@ struct SettingsView: View {
             Text("Collections")
         } footer: {
             Text("How many items the “Recently added” playlist shows — the last N songs you added to your library (Apple Music adds, ＋Add, imports, and custom audio).")
+        }
+    }
+
+    /// Settings ▸ Playback — keep-playing behaviour.
+    private var playbackSection: some View {
+        Section {
+            Toggle("Resume when speaker reconnects", isOn: $settings.resumeOnSpeakerReconnect)
+                .accessibilityIdentifier("settings-resume-on-reconnect")
+                .onChange(of: settings.resumeOnSpeakerReconnect) { settings.persist() }
+        } header: {
+            Text("Playback")
+        } footer: {
+            Text("If your Bluetooth speaker or CarPlay disconnects while music is playing, PocketDJ pauses (never out of the phone speaker) and picks up the same song where it left off when that speaker comes back within 30 minutes — unless you paused or skipped in the meantime.")
         }
     }
 

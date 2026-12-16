@@ -27,6 +27,12 @@ struct IncidentType: RawRepresentable, Hashable, Sendable, ExpressibleByStringLi
     static let stemLockNoStems: IncidentType = "stemlock-no-stems"
     /// First launch after a run that ended while playing / foregrounded.
     static let suspectedKill: IncidentType = "suspected-kill"
+    /// PlaybackWatchdog: should-play-but-silent past its threshold → a self-heal (once per silence).
+    static let watchdogTrip: IncidentType = "watchdog-trip"
+    /// PlaybackWatchdog: its heal budget is spent and the set is still silent.
+    static let watchdogExhausted: IncidentType = "watchdog-exhausted"
+    /// MusicKit refused plays repeatedly → the player was rebuilt (AppleMusicPlaybackProvider).
+    static let amPlayWedge: IncidentType = "am-play-wedge"
 
     /// Filename-safe form.
     var slug: String { String(rawValue.map { $0.isLetter || $0.isNumber || $0 == "-" ? $0 : "-" }.prefix(40)) }
