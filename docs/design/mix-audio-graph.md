@@ -670,24 +670,30 @@ and never rewired; the voice is silent unless a scratch is armed.
   not a group). A group whose nodes run at different sample rates can't share a sample timeline
   and falls back to one host time.
 - **The Now Playing full-song voice starts on a HOST time, never a sample time** (the silent DJ
-  incoming, field 2026-12-15). `engine.connect` on a running graph lands on the render thread
-  later, so a player re-connected at a new file format (48 kHz rip → 44.1 kHz rip) still reports
-  the OLD format's `lastRenderTime` in that turn. A `play(at:)` sample time read off it lies
-  engine-uptime × (1 − new/old rate) in the future once the new timeline takes over: minutes of
-  silence after half an hour of playback, with `isPlaying` true and the card running. The hazard
-  is ANY re-connect of the main voice at a new rate on a running graph, full-mix or stem-locked
-  outgoing alike (it is a race against the next render cycle; a stem-locked outgoing is what
-  made it show in the field). `NowPlayingDSP`'s lone full-song voice, re-connected every track,
-  therefore starts at the `inputMixer`'s host time (`StemSync.startTogether(...,
-  sampleAccurate: false)` — a lone voice has nothing to flam against). Stem groups keep their
-  one-frame sample-time start. A node's `lastRenderTime` rate label is NOT a usable "re-connect
-  in flight" tell: it stays on the node's first format after the re-connect lands (measured), so
-  rejecting on it put every re-formatted group on a host time (a 1–2 frame flam —
-  `testReformattedGroupStillStartsOnOneFrame`). `StemSync.sampleStart` returning nil and a
-  `startTogether` with no render clock each log a throttled `[stemsync]` diag line (host-time
-  fallbacks, visible in the field). No graph topology changed. Tests:
-  `DJStemLockSilentIncomingTests`. Not covered: the Mix tab's single-file deck start
-  (`MixEngine`) re-connects on load the same way and still starts sample-accurately.
+  incoming, field 2026-12-15). Two separate facts about a player's `lastRenderTime` (measured):
+  - *Stale this turn* — the hazard. `engage` re-connects the main voice at every track's file
+    format; `engine.connect` on a running graph lands on the render thread later, so in the same
+    turn the clock is still the OLD format's timeline (48 kHz rip → 44.1 kHz rip). A `play(at:)`
+    sample time read off it lies engine-uptime × (1 − new/old rate) in the future once the new
+    timeline takes over: minutes of silence after half an hour of playback, with `isPlaying` true
+    and the card running. Any main-voice re-connect at a new rate can hit it (a race against the
+    next render cycle; full-mix and stem-locked outgoings alike); a stem-locked outgoing is what
+    made it show in the field.
+  - *Sticky rate label* — why the fix is not a "trust check". After the re-connect HAS landed,
+    the clock's `sampleRate` still reads the node's FIRST format, so "label ≠ format" can't tell
+    "in flight" from "landed long ago"; rejecting on it put every re-formatted group on a host
+    time (a 1–2 frame flam — `testReformattedGroupStillStartsOnOneFrame`). `onClock` compares
+    only that label, so it is no protection either.
+
+  So the lone full-song voice starts on the `inputMixer`'s HOST time at every start site:
+  `startScheduled` (`StemSync.startTogether(..., sampleAccurate: false)`), the stems → full song
+  handover (`cutToFullMix`; the 60 ms linear cross hides a few samples) and the DJ hand-back
+  (`beginDJReturn`). A lone voice has nothing to flam against. Stem groups keep their one-frame
+  sample-time start. `StemSync.sampleStart` returning nil and a `startTogether` with no render
+  clock each log a throttled `[stemsync]` diag line (host-time fallbacks, visible in the field).
+  No graph topology changed. Tests: `DJStemLockSilentIncomingTests`. Not covered: the Mix tab's
+  single-file deck start (`MixEngine`) re-connects on load the same way and still starts
+  sample-accurately.
 - **Stem streams are not range-windowed.** Stems stream whole (≈4 × 8 MB for a 4-minute song)
   alongside the deck's own stream. They run at low task priority and are cancelled once unwanted,
   but on a slow link a WANTED set still shares the pipe with the on-air full mix, whose runway can

@@ -1563,7 +1563,9 @@ final class NowPlayingDSP {
             guard scheduleMain(fromSongSeconds: p) else { reportEndDeferred(was); return }
             mainVoiceGain = 0
             player.volume = 0
-            player.play(at: StemSync.onClock(player, start.when) ? start.when : AVAudioTime(hostTime: start.hostTime))
+            // The lone full-song voice: always a HOST time (see `startScheduled` — its own clock
+            // can't be trusted after a re-format; a 60 ms linear cross hides a few samples).
+            player.play(at: AVAudioTime(hostTime: start.hostTime))
             _stemMode = false
             _stemHandover = nil
             pausedAt = p
@@ -3244,9 +3246,14 @@ final class NowPlayingDSP {
             resetDJOverlays()
             return false
         }
-        let voices: [AVAudioPlayerNode] = _stemMode ? stemVoices() : [player]
-        for n in voices {
-            n.play(at: StemSync.onClock(n, start.when) ? start.when : AVAudioTime(hostTime: start.hostTime))
+        if _stemMode {
+            for n in stemVoices() {
+                n.play(at: StemSync.onClock(n, start.when) ? start.when : AVAudioTime(hostTime: start.hostTime))
+            }
+        } else {
+            // The lone full-song voice: always a HOST time (see `startScheduled` — its own clock
+            // can't be trusted after a re-format; it has nothing to flam against).
+            player.play(at: AVAudioTime(hostTime: start.hostTime))
         }
         pausedAt = p
         playAnchor = (start.hostTime, p)

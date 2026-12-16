@@ -6,15 +6,22 @@ import XCTest
 /// a DJ fade from a stem-locked outgoing into a song with no stems. The incoming's card ran,
 /// the DSP said playing at full gain, and nothing sounded until ⏸ ▶.
 ///
-/// The hazard is any re-connect of the main voice at a new rate on the running graph (a
-/// stem-locked outgoing is what made it show in the field). The main voice (`player`) is
-/// re-connected at every track's file format (`engage`). That
-/// reconnect lands on the render thread LATER, so in the same turn the node's `lastRenderTime`
-/// is still on its OLD format's timeline (48 kHz rip) while it will render on the new one
-/// (44.1 kHz). `StemSync.startTogether` took the node's own stale clock first and started it
-/// with `play(at:)` on a SAMPLE time of the old timeline — which, read on the new timeline, lies
-/// engine-uptime × (1 − 44.1/48) in the future: minutes of silence after half an hour of
-/// playback, while `isPlaying` stayed true and the card ran off the host-time anchor.
+/// Two separate facts about a player's `lastRenderTime` (both measured in the simulator):
+///  • STALE THIS TURN — the hazard. `engage` re-connects the main voice at every track's file
+///    format; on a running graph that lands on the render thread LATER, so in the same turn the
+///    clock is still the OLD format's timeline (48 kHz rip) while the node will render on the
+///    new one (44.1 kHz). A `play(at:)` SAMPLE time read off it lies, on the new timeline,
+///    engine-uptime × (1 − 44.1/48) in the future: minutes of silence after half an hour of
+///    playback, `isPlaying` true, the card running off the host-time anchor. Any main-voice
+///    re-connect at a new rate can hit it (a race against the next render cycle); a stem-locked
+///    outgoing is what made it show in the field.
+///  • STICKY RATE LABEL — why the fix isn't a "trust check". After the re-connect HAS landed,
+///    the clock's `sampleRate` still reads the node's FIRST format, so "label ≠ format" can't
+///    tell "re-connect in flight" from "landed long ago"; rejecting on it stranded every
+///    re-formatted node on a host time (`testReformattedGroupStillStartsOnOneFrame`).
+/// The fix: the lone full-song voice always starts on a HOST time (`startTogether(...,
+/// sampleAccurate: false)`, and the stems→full / DJ hand-back starts) — a single voice has
+/// nothing to flam against. Stem groups keep their one-frame sample-time start.
 /// Every wait polls the asserted condition (no fixed sleeps).
 @MainActor
 final class DJStemLockSilentIncomingTests: XCTestCase {
@@ -133,10 +140,10 @@ final class DJStemLockSilentIncomingTests: XCTestCase {
     }
 
     /// The fix must not strand a node type: a stem GROUP re-connected at a new rate (canonical
-    /// 44.1 kHz → a 48 kHz set) still starts on ONE frame, promptly, on its own clock. (A node's
-    /// rate label stays on its first format after the re-connect lands — measured — so a
-    /// rate-label "trust" check, the review's first draft, put such groups on a host time: 1–2
-    /// frames apart, a flam. This test failed on it.)
+    /// 44.1 kHz → a 48 kHz set) still starts on ONE frame, promptly, on its own clock — once the
+    /// re-connect has landed. (STICKY RATE LABEL: the clock's rate keeps reading the first
+    /// format, so a rate-label "trust" check — the first draft — put such groups on a host time:
+    /// 1–2 frames apart, a flam. This test failed on it.)
     func testReformattedGroupStillStartsOnOneFrame() async throws {
         let engine = AVAudioEngine()
         let mixer = AVAudioMixerNode()
@@ -164,5 +171,43 @@ final class DJStemLockSilentIncomingTests: XCTestCase {
             let f = nodes.compactMap { StemSync.startFrame(of: $0) }
             XCTAssertEqual(f.count, 4)
             XCTAssertEqual((f.max() ?? 0) - (f.min() ?? 0), 0, "round \(round): one frame — \(f)")        }
+    }
+
+    // MARK: - The host-time path (`sampleAccurate: false`)
+
+    /// `startTogether([node], clocks: [mixer], sampleAccurate: false)` starts the node on a HOST
+    /// time and promptly even when its own clock is bogus — re-connected at a new rate in this
+    /// very turn (STALE THIS TURN), the exact state the silent incoming started from.
+    func testHostTimeStartIgnoresABogusOwnClock() async throws {
+        let engine = AVAudioEngine()
+        let mixer = AVAudioMixerNode()
+        engine.attach(mixer)
+        engine.connect(mixer, to: engine.mainMixerNode, format: AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2)!)
+        let node = AVAudioPlayerNode()
+        let hi = try loopBuffer(96_000), canon = try loopBuffer(44_100)
+        engine.attach(node)
+        engine.connect(node, to: mixer, format: hi.format)
+        engine.prepare()
+        do { try engine.start() } catch { throw XCTSkip("no audio device on this test host") }
+        defer { engine.stop() }
+        node.scheduleBuffer(hi, at: nil, options: .loops, completionHandler: nil)
+        node.play()
+        // Uptime is what a bogus clock's error scales with — let the 96 kHz timeline run a while.
+        await waitUntil("the 96 kHz node renders for a few seconds", timeout: 8) {
+            (node.lastRenderTime.flatMap { node.playerTime(forNodeTime: $0) }?.sampleTime ?? 0) > 3 * 96_000
+        }
+        node.stop()
+        engine.connect(node, to: mixer, format: canon.format)        // re-format, same turn as the start
+        node.scheduleBuffer(canon, at: nil, options: .loops, completionHandler: nil)
+        let t0 = Date()
+        let start = StemSync.startTogether([node], clocks: [mixer], lead: 0.05, sampleAccurate: false)
+        XCTAssertTrue(start.when.isHostTimeValid, "a host-time start")
+        XCTAssertFalse(start.when.isSampleTimeValid, "never a sample time off any clock")
+        let ahead = AVAudioTime.seconds(forHostTime: start.hostTime) - AVAudioTime.seconds(forHostTime: mach_absolute_time())
+        XCTAssertLessThan(ahead, 0.5, "the start is the clock's lead out, not the bogus clock's future")
+        await waitUntil("the node renders", timeout: 5) {
+            (node.lastRenderTime.flatMap { node.playerTime(forNodeTime: $0) }?.sampleTime ?? -1) > 0
+        }
+        XCTAssertLessThan(Date().timeIntervalSince(t0), 0.5, "it sounds at its lead, not seconds later")
     }
 }
