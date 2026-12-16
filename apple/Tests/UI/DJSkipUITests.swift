@@ -101,4 +101,21 @@ final class DJSkipUITests: XCTestCase {
         waitForTitle(Self.titles[2], "a double-tap on ⏭ is ONE skip with DJ Mode on (never none, never two)")
         #endif
     }
+
+    /// Hold ⏭ for 4 s (past the 3 s HOLD_THRESHOLD): the seek indicator appears, and the hold does
+    /// NOT skip. The indicator lingers ~1.5 s after the lift, so it is still on screen when the press
+    /// (which blocks for its full duration) returns.
+    func testHoldNextShowsSeekIndicatorAndDoesNotSkip() throws {
+        #if os(macOS)
+        throw XCTSkip("iOS gesture check")
+        #else
+        startSet()
+        revealNext()
+        // Through the centre coordinate, like tapNext(): the transport row is not hittable as an element.
+        next.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 4)
+        XCTAssertTrue(app.any("np-seek-indicator").waitForExistence(timeout: 3),
+                      "holding ⏭ past 3 s shows the seek indicator")
+        XCTAssertEqual(title, Self.titles[0], "a hold seeks; it must not skip to the next row")
+        #endif
+    }
 }

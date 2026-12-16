@@ -1073,7 +1073,7 @@ struct NPSkipNextButton<Label: View>: View {
     /// `DragGesture(minimumDistance: 0)` swallowed both taps (⏭ did nothing with DJ Mode on —
     /// the 1.0.5 release blocker; `DJSkipUITests`).
     @State private var flash = false
-    /// Hold = fast-forward (HoldToSeekController). A tap still skips; see `tapShouldSkip`.
+    /// Hold = fast-forward (HoldToSeekController). The taps are untouched.
     @State private var hold = HoldToSeekController(direction: .forward)
     @Environment(PlayerEngine.self) private var player
     @Environment(PlaybackCoordinator.self) private var coordinator
@@ -1088,15 +1088,17 @@ struct NPSkipNextButton<Label: View>: View {
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
                 .opacity(flash ? 0.35 : 1)
-                .onTapGesture(count: 2) {
-                    flashPress()
-                    if hold.tapShouldSkip() { sequencer.skipNext(fast: true) }   // fast 5 s sweep
-                }
-                .onTapGesture(count: 1) {
-                    flashPress()
-                    if hold.tapShouldSkip() { sequencer.skipNext() }             // Skip fade
-                }
-                .holdToSeek(hold, access: seekAccess)
+                .onTapGesture(count: 2) { flashPress(); sequencer.skipNext(fast: true) }   // fast 5 s sweep
+                .onTapGesture(count: 1) { flashPress(); sequencer.skipNext() }             // Skip fade
+                // Hold = fast-forward. A long press is recognised first (3 s); the drag's end is the lift.
+                .simultaneousGesture(
+                    LongPressGesture(minimumDuration: HoldToSeekController.holdThreshold)
+                        .sequenced(before: DragGesture(minimumDistance: 0))
+                        .onChanged { value in
+                            if case .first(true) = value { hold.holdRecognized() }
+                        }
+                        .onEnded { _ in hold.release() })
+                .holdSeekTicks(hold, access: seekAccess, pressed: hold.isEngaged)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { sequencer.skipNext() }
                 .accessibilityHint("Double-tap for a fast five second sweep")
@@ -1118,9 +1120,9 @@ struct NPSkipNextButton<Label: View>: View {
     }
 
     private var plain: some View {
-        Button { if hold.tapShouldSkip() { sequencer.skipNext() } } label: { label() }
+        Button { if hold.consumeActivation() { sequencer.skipNext() } } label: { label() }
+            .buttonStyle(HoldSeekButtonStyle(hold: hold, access: seekAccess))
             .help(help ?? "Next track")
-            .holdToSeek(hold, access: seekAccess)
             .accessibilityIdentifier(identifier)
     }
 }
@@ -1136,92 +1138,111 @@ struct NPSkipPreviousButton<Label: View>: View {
     @Environment(PlaybackCoordinator.self) private var coordinator
 
     var body: some View {
-        Button { if hold.tapShouldSkip() { sequencer.skipPrevious() } } label: { label() }
+        Button { if hold.consumeActivation() { sequencer.skipPrevious() } } label: { label() }
+            .buttonStyle(HoldSeekButtonStyle(hold: hold, access: seekAccess))
             .help("Previous track · hold to rewind")
-            .holdToSeek(hold, access: NPSeekAccess.live(sequencer: sequencer, player: player,
-                                                        coordinator: coordinator))
             .accessibilityIdentifier(identifier)
+    }
+
+    private var seekAccess: NPSeekAccess {
+        NPSeekAccess.live(sequencer: sequencer, player: player, coordinator: coordinator)
     }
 }
 
-/// How the Now Playing transport reads and moves the playhead. Mirrors the record's
-/// `playProgress()`: Apple Music reads `coordinator.appleMusic`, everything else the shared
-/// `PlayerEngine`, and the seek goes through the SAME call the scrubbers use
-/// (`coordinator.seekAppleMusic(to:)` / `player.seek(to:)`). Mix and DSP run through the engine's
-/// external seek, so `player.seek(to:)` covers them too. No new playback logic lives here.
+/// How the Now Playing transport reads and moves the playhead. Position mirrors `playProgress()`
+/// (Apple Music reads `coordinator.appleMusic`, everything else the shared `PlayerEngine`). The seek
+/// goes through the SAME call the scrubbers use (`coordinator.seekAppleMusic(to:)` /
+/// `player.seek(to:)`); Mix and DSP run through the engine's external seek. Duration comes from the
+/// ACTIVE backend only, so a stale `player.duration` never bounds an Apple Music seek.
 struct NPSeekAccess {
     let position: () -> Double
     let duration: () -> Double?
     let seek: (Double) -> Void
+    /// Identifies the current queue entry, so a song change cancels a hold in progress.
+    let songKey: String?
 
     @MainActor
     static func live(sequencer: SetlistPlayer, player: PlayerEngine,
                      coordinator: PlaybackCoordinator) -> NPSeekAccess {
-        NPSeekAccess(
+        let item = sequencer.isRunning && sequencer.index < sequencer.queue.count
+            ? sequencer.queue[sequencer.index] : nil
+        let am = coordinator.activeBackend == .appleMusic
+        return NPSeekAccess(
             position: {
-                coordinator.activeBackend == .appleMusic
-                    ? coordinator.appleMusic.positionSeconds : player.currentTime
+                am ? coordinator.appleMusic.positionSeconds : player.currentTime
             },
             duration: {
-                let am = coordinator.activeBackend == .appleMusic
-                let item = sequencer.isRunning && sequencer.index < sequencer.queue.count
-                    ? sequencer.queue[sequencer.index] : nil
-                let length = max(item?.lengthMs.map { Double($0) / 1000 } ?? 0,
-                                 player.duration,
-                                 am ? coordinator.appleMusic.durationSeconds : 0)
+                let length: Double
+                if am {
+                    length = item?.lengthMs.map { Double($0) / 1000 } ?? coordinator.appleMusic.durationSeconds
+                } else {
+                    length = player.duration > 0 ? player.duration : (item?.lengthMs.map { Double($0) / 1000 } ?? 0)
+                }
                 return length > 0 ? length : nil
             },
             seek: { seconds in
-                if coordinator.activeBackend == .appleMusic {
+                if am {
                     coordinator.seekAppleMusic(to: seconds)
                 } else {
                     player.seek(to: seconds)
                 }
-            })
+            },
+            songKey: item.map { "\(sequencer.index)|\($0.id)" })
     }
 }
 
-extension View {
-    /// Press-and-hold seeking on a ⏮ / ⏭ control. Tap behaviour is untouched; the owner's
-    /// tap action asks `hold.tapShouldSkip()` before skipping.
-    func holdToSeek(_ hold: HoldToSeekController, access: NPSeekAccess) -> some View {
-        #if os(tvOS)
-        self
-        #else
-        modifier(HoldToSeekModifier(hold: hold, access: access))
-        #endif
-    }
-}
-
-#if !os(tvOS)
-/// Drives a `HoldToSeekController`: the press/release gesture, the 0.25 s seek ticks, the start
-/// haptic, the live "⏩ 1:23" indicator, and the VoiceOver 15 s seek action.
-private struct HoldToSeekModifier: ViewModifier {
+/// The Button style for ⏮ / ⏭: a plain look, with the press and lift reported to the controller.
+/// Shared by tvOS too (no tvOS-incompatible API here); only the haptic is iOS-only.
+/// The Button action (tap / VoiceOver / keyboard) asks `consumeActivation()` before skipping.
+private struct HoldSeekButtonStyle: ButtonStyle {
     let hold: HoldToSeekController
     let access: NPSeekAccess
 
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .onChange(of: configuration.isPressed) { _, pressed in
+                if pressed { hold.press() } else { hold.release() }
+            }
+            .holdSeekTicks(hold, access: access, pressed: configuration.isPressed)
+    }
+}
+
+private extension View {
+    func holdSeekTicks(_ hold: HoldToSeekController, access: NPSeekAccess, pressed: Bool) -> some View {
+        modifier(HoldSeekTicks(hold: hold, access: access, pressed: pressed))
+    }
+}
+
+/// Drives a `HoldToSeekController` while a press is in progress: the 0.25 s tick loop (keyed off
+/// the press), the start haptic, the live "⏩ 1:23" indicator, the lingering indicator after a hold,
+/// the VoiceOver 15 s seek action, and cancellation on song change or disappearance.
+private struct HoldSeekTicks: ViewModifier {
+    let hold: HoldToSeekController
+    let access: NPSeekAccess
+    let pressed: Bool
+    @State private var lingering = false
+
     func body(content: Content) -> some View {
         content
-            .onLongPressGesture(minimumDuration: HoldToSeekController.holdThreshold,
-                                maximumDistance: 30,
-                                perform: {},
-                                onPressingChanged: { down in
-                                    if down { hold.press() } else { hold.release() }
-                                })
-            // Runs only while a press or a seek is in progress; cancelled on release.
-            .task(id: hold.phase != .idle) {
-                guard hold.phase != .idle else { return }
+            .task(id: pressed) {
                 let interval = Duration.milliseconds(Int(HoldToSeekController.stepInterval * 1000))
-                while hold.phase != .idle, !Task.isCancelled {
+                while !Task.isCancelled, pressed || hold.isEngaged {
                     try? await Task.sleep(for: interval)
-                    guard hold.phase != .idle, !Task.isCancelled else { break }
+                    guard !Task.isCancelled else { break }
                     let result = hold.tick(position: access.position(), duration: access.duration())
                     if result.started { Self.startHaptic() }
                     if let target = result.seekTo { access.seek(target) }
                 }
             }
+            .onChange(of: access.songKey) { _, _ in hold.cancel() }
+            .onChange(of: hold.lastSeekEnd) { _, end in if end != nil { lingering = true } }
+            .task(id: lingering) {
+                guard lingering else { return }
+                try? await Task.sleep(for: .milliseconds(Int(HoldToSeekController.lingerSeconds * 1000)))
+                if !Task.isCancelled { lingering = false }
+            }
             .overlay(alignment: .top) {
-                if hold.phase == .seeking {
+                if hold.phase == .seeking || lingering {
                     Text("\(hold.direction == .forward ? "⏩" : "⏪") \(HoldToSeekController.format(hold.target))")
                         .font(.caption.monospacedDigit().weight(.semibold))
                         .foregroundStyle(Theme.fg)
@@ -1233,6 +1254,7 @@ private struct HoldToSeekModifier: ViewModifier {
                         .accessibilityIdentifier("np-seek-indicator")
                 }
             }
+            .onDisappear { hold.cancel() }
             .accessibilityAction(named: Text(hold.direction == .forward
                                              ? "Fast forward 15 seconds" : "Rewind 15 seconds")) {
                 access.seek(HoldToSeekController.accessibilityTarget(
@@ -1246,7 +1268,6 @@ private struct HoldToSeekModifier: ViewModifier {
         #endif
     }
 }
-#endif
 
 #if !os(tvOS)
 /// "Mix Mode" with a checkmark — the Now Playing record's menu and the mini-player's context
