@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-16T20:40:08Z",
+  "updated_at": "2026-12-16T20:40:14Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -77727,12 +77727,43 @@
         "WESTSIDE BOOGIE"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: WESTSIDE BOOGIE is a Black American rapper from Compton.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:13Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Boogie_(rapper)",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Anthony Dixson, Compton rapper (Wikipedia: Boogie (rapper)), More Black Superheroes 2022",
+        "note": "Category on his own Wikipedia page",
+        "checked_at": "2026-12-16T20:40:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:40:14Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: WESTSIDE BOOGIE is a Black American rapper from Compton.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "WESTSIDE BOOGIE",
+          "variants": [
+            "WESTSIDE BOOGIE"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: WESTSIDE BOOGIE is a Black American rapper from Compton.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-16T20:40:14Z"
+        }
+      ]
     },
     "westside strutters": {
       "artist": "Westside Strutters",
@@ -108631,13 +108662,44 @@
       "variants": [
         "TWENTY88"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Big_Sean",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Big Sean and Jhene Aiko duo, 2016 EP",
+        "note": "Lead Big Sean category on his own Wikipedia page",
+        "checked_at": "2026-12-16T20:40:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:40:14Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "TWENTY88",
+          "variants": [
+            "TWENTY88"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:40:14Z"
+        }
+      ]
     },
     "poncho sanchez and mongo santamaria": {
       "artist": "Poncho Sanchez & Mongo Santamaria",
@@ -117501,13 +117563,44 @@
       "variants": [
         "Sir Froderick & Knxwledge"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Knxwledge",
+          "quote": "African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Knxwledge (Glen Boothe, NJ producer); Sir Froderick not documented",
+        "note": "Lead Knxwledge in Wikipedia category African-American record producers",
+        "checked_at": "2026-12-16T20:40:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:40:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sir Froderick & Knxwledge",
+          "variants": [
+            "Sir Froderick & Knxwledge"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:40:14Z"
+        }
+      ]
     },
     "jeremiah jae": {
       "artist": "Jeremiah Jae",
@@ -123751,13 +123844,44 @@
       "variants": [
         "The Sugarhill Gang"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Sugarhill_Gang",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "New Jersey hip-hop group",
+        "note": "Wikipedia category on group's own page",
+        "checked_at": "2026-12-16T20:40:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:40:14Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Sugarhill Gang",
+          "variants": [
+            "The Sugarhill Gang"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:40:14Z"
+        }
+      ]
     },
     "the furious five and the sugarhill gang": {
       "artist": "The Furious Five & The Sugarhill Gang",
@@ -140465,13 +140589,44 @@
       "variants": [
         "Simple Minds"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Jim_Kerr",
+          "quote": "Scottish people of Irish descent"
+        },
+        "researched": "Scottish band Simple Minds, frontman Jim Kerr",
+        "note": "Frontman Jim Kerr in category Scottish people of Irish descent (category evidence)",
+        "checked_at": "2026-12-16T20:40:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:40:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Simple Minds",
+          "variants": [
+            "Simple Minds"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:40:14Z"
+        }
+      ]
     },
     "darkoo and one acen": {
       "artist": "Darkoo & One Acen",
@@ -169816,13 +169971,44 @@
       "variants": [
         "SAHXL"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://www.famousbirthdays.com/people/sahxl.html",
+          "quote": "He is of Indo-Fijian Australian heritage."
+        },
+        "researched": "Sydney R&B artist SAHXL, NEVERMIND 2024",
+        "note": "Indo-Fijian Australian heritage",
+        "checked_at": "2026-12-16T20:40:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:40:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "SAHXL",
+          "variants": [
+            "SAHXL"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:40:14Z"
+        }
+      ]
     },
     "galantis and neon trees": {
       "artist": "Galantis & Neon Trees",
@@ -171773,13 +171959,44 @@
       "variants": [
         "Rico Nasty & Kenny Beats"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Rico_Nasty",
+          "quote": "Her mother is Puerto Rican and her father is African-American."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rico Nasty (Maryland rapper) and producer Kenny Beats, Anger Management 2019",
+        "note": "Lead Rico Nasty has African-American father",
+        "checked_at": "2026-12-16T20:40:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:40:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rico Nasty & Kenny Beats",
+          "variants": [
+            "Rico Nasty & Kenny Beats"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:40:14Z"
+        }
+      ]
     },
     "karpov not kasparov": {
       "artist": "Karpov Not Kasparov",
@@ -172134,13 +172351,44 @@
       "variants": [
         "Paul McCartney & Linda McCartney"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Paul_McCartney",
+          "quote": "Both of his parents were of Irish descent."
+        },
+        "researched": "Paul and Linda McCartney, Wings/McCartney albums",
+        "note": "Paul of Irish descent; Linda from German-Jewish family (en.wikipedia Linda_McCartney: 'Her mother, Louise Sara Eastman (nee Lindner), was from a German-Jewish family.'; category American people of German-Jewish descent)",
+        "checked_at": "2026-12-16T20:40:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:40:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Paul McCartney & Linda McCartney",
+          "variants": [
+            "Paul McCartney & Linda McCartney"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:40:14Z"
+        }
+      ]
     },
     "soundhack": {
       "artist": "Soundhack",
