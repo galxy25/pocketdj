@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-16T01:36:26Z",
+  "updated_at": "2026-12-16T02:37:45Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -84455,13 +84455,44 @@
       "variants": [
         "Ta-ku"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Ta-ku",
+          "quote": "He is half-Filipino, half-Māori."
+        },
+        "researched": "Regan Mathews, Perth producer",
+        "note": "Wikipedia: half-Filipino, half-Maori",
+        "checked_at": "2026-12-16T02:37:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T02:37:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ta-ku",
+          "variants": [
+            "Ta-ku"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T02:37:45Z"
+        }
+      ]
     },
     "meduza and goodboys": {
       "artist": "MEDUZA & Goodboys",
@@ -94087,13 +94118,44 @@
       "variants": [
         "The.wav"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://neonmusic.co.uk/?p=9228",
+          "quote": "made up of four artists with Indonesian, Native American, Trinidadian, Afro-Cuban, Tanzanian, and Italian backgrounds"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The.wav collective (UK/NY/LA), Make More Love era",
+        "note": "Neon Music: collective with Afro-Cuban and Tanzanian members",
+        "checked_at": "2026-12-16T02:37:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T02:37:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The.wav",
+          "variants": [
+            "The.wav"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T02:37:45Z"
+        }
+      ]
     },
     "8tm": {
       "artist": "8tm",
@@ -239107,13 +239169,44 @@
       "variants": [
         "THE ANXIETY, WILLOW & Tyler Cole"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Willow_Smith",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Duo of Willow Smith and Tyler Cole",
+        "note": "Willow Smith (lead) Wikipedia category African-American women singer-songwriters",
+        "checked_at": "2026-12-16T02:37:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T02:37:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "THE ANXIETY, WILLOW & Tyler Cole",
+          "variants": [
+            "THE ANXIETY, WILLOW & Tyler Cole"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T02:37:45Z"
+        }
+      ]
     },
     "ari lennox and foggieraw": {
       "artist": "Ari Lennox & Foggieraw",
