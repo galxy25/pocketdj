@@ -84,6 +84,27 @@ final class HoldToSeekController {
         self.now = now
     }
 
+    /// The tick loop. Owned by the controller (not a view `.task`), so a re-render of the button,
+    /// the indicator or the ButtonStyle can never cancel it mid-hold. It ends itself when the
+    /// press ends (`isEngaged` false) or is cancelled.
+    @ObservationIgnored private var loop: Task<Void, Never>?
+
+    /// Start (or restart) the tick loop for the current press. `onStarted` fires once when seeking
+    /// begins (the haptic); `seek` is the existing playhead seek path.
+    func startLoop(access: NPSeekAccess, onStarted: @escaping @MainActor () -> Void) {
+        loop?.cancel()
+        let interval = Duration.milliseconds(Int(Self.stepInterval * 1000))
+        loop = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: interval)
+                guard let self, !Task.isCancelled, self.isEngaged else { return }
+                let result = self.tick(position: access.position(), duration: access.duration())
+                if result.started { onStarted() }
+                if let target = result.seekTo { access.seek(target) }
+            }
+        }
+    }
+
     /// True while a press is down or seeking: the view runs its tick loop.
     var isEngaged: Bool { phase == .pressed || phase == .seeking }
 
@@ -233,3 +254,4 @@ final class HoldToSeekController {
             : String(format: "%d:%02d", m, s)
     }
 }
+

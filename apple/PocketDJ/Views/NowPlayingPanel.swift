@@ -1090,20 +1090,13 @@ struct NPSkipNextButton<Label: View>: View {
                 .opacity(flash ? 0.35 : 1)
                 .onTapGesture(count: 2) { flashPress(); sequencer.skipNext(fast: true) }   // fast 5 s sweep
                 .onTapGesture(count: 1) { flashPress(); sequencer.skipNext() }             // Skip fade
-                // Hold = fast-forward. A long press is recognised first (3 s); the drag's end is the lift.
-                .simultaneousGesture(
-                    LongPressGesture(minimumDuration: HoldToSeekController.holdThreshold)
-                        .sequenced(before: DragGesture(minimumDistance: 0))
-                        .onChanged { value in
-                            if case .first(true) = value { hold.holdRecognized() }
-                        }
-                        .onEnded { _ in hold.release() })
-                .holdSeekTicks(hold, access: seekAccess, pressed: hold.isEngaged)
+                .holdSeekInput(hold, access: seekAccess)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { sequencer.skipNext() }
                 .accessibilityHint("Double-tap for a fast five second sweep")
                 .help(help ?? "Next track (mixed) · double-click for a fast sweep")
                 .accessibilityIdentifier(identifier)
+                .holdSeekTicks(hold, access: seekAccess)
         } else {
             plain
         }
@@ -1121,9 +1114,10 @@ struct NPSkipNextButton<Label: View>: View {
 
     private var plain: some View {
         Button { if hold.consumeActivation() { sequencer.skipNext() } } label: { label() }
-            .buttonStyle(HoldSeekButtonStyle(hold: hold, access: seekAccess))
+            .holdSeekButtonStyle(hold, access: seekAccess)
             .help(help ?? "Next track")
             .accessibilityIdentifier(identifier)
+            .holdSeekTicks(hold, access: seekAccess)
     }
 }
 
@@ -1139,9 +1133,10 @@ struct NPSkipPreviousButton<Label: View>: View {
 
     var body: some View {
         Button { if hold.consumeActivation() { sequencer.skipPrevious() } } label: { label() }
-            .buttonStyle(HoldSeekButtonStyle(hold: hold, access: seekAccess))
+            .holdSeekButtonStyle(hold, access: seekAccess)
             .help("Previous track · hold to rewind")
             .accessibilityIdentifier(identifier)
+            .holdSeekTicks(hold, access: seekAccess)
     }
 
     private var seekAccess: NPSeekAccess {
@@ -1191,9 +1186,86 @@ struct NPSeekAccess {
     }
 }
 
-/// The Button style for ⏮ / ⏭: a plain look, with the press and lift reported to the controller.
-/// Shared by tvOS too (no tvOS-incompatible API here); only the haptic is iOS-only.
-/// The Button action (tap / VoiceOver / keyboard) asks `consumeActivation()` before skipping.
+private extension View {
+    func holdSeekTicks(_ hold: HoldToSeekController, access: NPSeekAccess) -> some View {
+        modifier(HoldSeekTicks(hold: hold, access: access))
+    }
+}
+
+#if os(iOS)
+/// The press input on iOS. Inside the Now Playing List, UIKit/SwiftUI drop the control's own
+/// press tracking early (the Button's `isPressed` flips false ~0.3 s into a still press, a
+/// SwiftUI long-press gesture is dropped at ~1 s) although the finger is still down. So the hold is
+/// driven by a passive window-level recognizer that never recognises and never cancels touches:
+/// it sees the real touch down and the real lift, whatever SwiftUI's gesture system does.
+private struct HoldTouchWatcher: UIViewRepresentable {
+    let hold: HoldToSeekController
+    let access: NPSeekAccess
+
+    final class Host: UIView {
+        var hold: HoldToSeekController?
+        var access: NPSeekAccess?
+        private var recognizer: WatchRecognizer?
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if let old = recognizer { old.view?.removeGestureRecognizer(old) }
+            recognizer = nil
+            guard let window else { return }
+            let r = WatchRecognizer()
+            r.host = self
+            r.cancelsTouchesInView = false
+            r.delaysTouchesBegan = false
+            r.delaysTouchesEnded = false
+            window.addGestureRecognizer(r)
+            recognizer = r
+        }
+        func down() {
+            guard let hold, let access else { return }
+            hold.press()
+            hold.startLoop(access: access) { HoldSeekTicks.startHaptic() }
+        }
+        func up() { hold?.release() }
+    }
+
+    final class WatchRecognizer: UIGestureRecognizer {
+        weak var host: Host?
+        private var tracking: UITouch?
+        /// A finger may drift this far outside the control and still be "holding" it.
+        private let slop: CGFloat = 60
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard let host else { return }
+            for touch in touches where host.bounds.contains(touch.location(in: host)) {
+                if tracking == nil { host.down() }
+                tracking = touch      // a re-delivered touch replaces the old one without a new press
+                return
+            }
+        }
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard let host, let t = tracking, touches.contains(t) else { return }
+            if !host.bounds.insetBy(dx: -slop, dy: -slop).contains(t.location(in: host)) { finish() }
+        }
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+            if let t = tracking, touches.contains(t) { finish() }
+        }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+            if let t = tracking, touches.contains(t) { finish() }
+        }
+        override func reset() { if tracking != nil { finish() } }
+        private func finish() { tracking = nil; host?.up() }
+    }
+
+    func makeUIView(context: Context) -> Host {
+        let v = Host()
+        v.isUserInteractionEnabled = false
+        return v
+    }
+    func updateUIView(_ v: Host, context: Context) { v.hold = hold; v.access = access }
+}
+#endif
+
+/// The macOS / tvOS press input: the Button style reports press and lift (a mouse click-and-hold
+/// keeps `isPressed` true; there is no List-row touch handling to drop it).
 private struct HoldSeekButtonStyle: ButtonStyle {
     let hold: HoldToSeekController
     let access: NPSeekAccess
@@ -1201,15 +1273,34 @@ private struct HoldSeekButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .onChange(of: configuration.isPressed) { _, pressed in
-                if pressed { hold.press() } else { hold.release() }
+                if pressed {
+                    hold.press()
+                    hold.startLoop(access: access) { HoldSeekTicks.startHaptic() }
+                } else {
+                    hold.release()
+                }
             }
-            .holdSeekTicks(hold, access: access, pressed: configuration.isPressed)
     }
 }
 
 private extension View {
-    func holdSeekTicks(_ hold: HoldToSeekController, access: NPSeekAccess, pressed: Bool) -> some View {
-        modifier(HoldSeekTicks(hold: hold, access: access, pressed: pressed))
+    /// Platform press input for ⏮ / ⏭ (iOS: the touch watcher; elsewhere the Button style does it).
+    @ViewBuilder
+    func holdSeekButtonStyle(_ hold: HoldToSeekController, access: NPSeekAccess) -> some View {
+        #if os(iOS)
+        buttonStyle(.plain).holdSeekInput(hold, access: access)
+        #else
+        buttonStyle(HoldSeekButtonStyle(hold: hold, access: access))
+        #endif
+    }
+
+    @ViewBuilder
+    func holdSeekInput(_ hold: HoldToSeekController, access: NPSeekAccess) -> some View {
+        #if os(iOS)
+        background(HoldTouchWatcher(hold: hold, access: access))
+        #else
+        self
+        #endif
     }
 }
 
@@ -1219,21 +1310,10 @@ private extension View {
 private struct HoldSeekTicks: ViewModifier {
     let hold: HoldToSeekController
     let access: NPSeekAccess
-    let pressed: Bool
     @State private var lingering = false
 
     func body(content: Content) -> some View {
         content
-            .task(id: pressed) {
-                let interval = Duration.milliseconds(Int(HoldToSeekController.stepInterval * 1000))
-                while !Task.isCancelled, pressed || hold.isEngaged {
-                    try? await Task.sleep(for: interval)
-                    guard !Task.isCancelled else { break }
-                    let result = hold.tick(position: access.position(), duration: access.duration())
-                    if result.started { Self.startHaptic() }
-                    if let target = result.seekTo { access.seek(target) }
-                }
-            }
             .onChange(of: access.songKey) { _, _ in hold.cancel() }
             .onChange(of: hold.lastSeekEnd) { _, end in if end != nil { lingering = true } }
             .task(id: lingering) {
@@ -1262,7 +1342,7 @@ private struct HoldSeekTicks: ViewModifier {
             }
     }
 
-    private static func startHaptic() {
+    fileprivate static func startHaptic() {
         #if os(iOS)
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         #endif
