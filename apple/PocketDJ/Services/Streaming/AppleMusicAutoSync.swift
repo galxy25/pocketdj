@@ -39,6 +39,8 @@ enum AppleMusicAutoSync {
                             musicSync: MusicSyncClient,
                             writeBack: PlaylistWriteBack?,
                             playlistSync: PlaylistAppleMusicSync?) async {
+        AMSyncDiag.attempt(op: "auto-sync", ownerGate: settings.appleMusicPrivateSync ? "private" : "public")
+        defer { AMSyncDiag.emit("done op=auto-sync") }
         // Backend half.
         if settings.appleMusicPrivateSync {
             if musicSync.hasServer, settings.hasAppleMusic {

@@ -536,6 +536,7 @@ final class PlaylistAppleMusicSync {
                               changes: changes, errors: errors, summary: summary))
         } catch {
             failStep(error.localizedDescription)
+            AMSyncDiag.failed(op: "playlist-sync", error: error)
             errors.append(error.localizedDescription)
             lastResult = error.localizedDescription
             appendAudit(.init(dateMs: Date().timeIntervalSince1970 * 1000,
@@ -772,6 +773,7 @@ final class PlaylistAppleMusicSync {
                               changes: changes, errors: errors, summary: summary))
         } catch {
             failStep(error.localizedDescription)
+            AMSyncDiag.failed(op: "playlist-sync", error: error)
             errors.append(error.localizedDescription)
             lastResult = error.localizedDescription
             currentRunCompleted = true

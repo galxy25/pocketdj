@@ -399,6 +399,7 @@ struct PocketDJApp: App {
     /// Durable outbound queue for "added a song to an Apple Music source playlist" — the
     /// write-back half of source-playlist adds (see PlaylistWriteBack).
     @State private var playlistWriteBack: PlaylistWriteBack
+    @State private var amSyncRetry = AMSyncRetryTrigger()
     /// WS2 bidirectional PocketDJ ↔ Apple Music playlist sync. APP-SCOPED on purpose: a per-panel
     /// `@State` instance would (a) let a re-entered Settings panel start a second concurrent sync
     /// (per-instance `isSyncing`) and (b) fork the persisted audit trail across stale in-memory
@@ -2625,11 +2626,18 @@ struct PocketDJApp: App {
                         // Cross-device/-app freshness for ♥ (a love added in the Music app
                         // shows up here) — same launch/foreground cadence as cloudSync, and
                         // likewise never blocking: fire-and-forget, guarded inside.
-                        syncFavoritesIfReady()
                         // Drain any Apple Music playlist write-back queued in a previous
                         // session (or backed off after a failure) — the queue has no internal
-                        // timer, so launch/foreground is what re-arms it.
-                        playlistWriteBack.runSoon()
+                        // timer, so launch/foreground is what re-arms it. Both drains go through
+                        // the retry trigger so a foreground (or an authorization change, e.g. the
+                        // privacy notice was just accepted in Music) is logged on the [amsync]
+                        // lane and clears a stale privacy banner first.
+                        amSyncRetry.runFavorites = { syncFavoritesIfReady() }
+                        amSyncRetry.runWriteBack = { playlistWriteBack.runSoon() }
+                        amSyncRetry.pendingFavorites = { favorites.pendingPushes.count }
+                        amSyncRetry.queuedWriteBack = { playlistWriteBack.pendingCount }
+                        amSyncRetry.authorizationStatus = { AMSyncDiag.authorizationText() }
+                        amSyncRetry.foregrounded()
                         // A widget transport tap that fired while the app was fully quit dropped a
                         // command in the App Group — apply it now that playback stores are live.
                         widgetSync.drainPendingCommand(now: Date().timeIntervalSince1970)
