@@ -397,6 +397,12 @@ final class NowPlayingDSP {
 
     // Handover / alignment seams (tests listen to real samples — see `captureForTesting`).
     func mainNodePlayingForTesting() -> Bool { player.isPlaying }
+    /// The main voice's PLAYER clock is past its start (it really renders — `isPlaying` alone is
+    /// true for a node parked on a `play(at:)` that never arrives).
+    func mainVoiceRenderingForTesting() -> Bool {
+        guard player.isPlaying, let nt = player.lastRenderTime, let pt = player.playerTime(forNodeTime: nt) else { return false }
+        return pt.sampleTime > 0
+    }
     func stemNodesPlayingForTesting() -> Bool { stemNodes.values.contains { $0.isPlaying } }
     func stemFadeInFlightForTesting() -> Bool { stemFade != nil }
     func stemFetchPendingForTesting() -> Bool { stemFetchTask != nil }
@@ -2302,7 +2308,12 @@ final class NowPlayingDSP {
         let voices: [AVAudioPlayerNode] = stemMode ? stemVoices() : [player]
         guard !voices.isEmpty else { isPlaying = false; pausedAt = min(max(0, pos), duration); return }
         // The voices sit upstream of the time-stretch: their timeline runs at the deck's rate.
-        let start = StemSync.startTogether(voices, clocks: [inputMixer], lead: StemSync.startLead, rate: effectiveRate)
+        // The full song's voice is re-connected at every track's file format (`engage`): its own
+        // render clock can still be the PREVIOUS format's timeline in this turn — a start on it
+        // lay minutes in the future (the silent DJ incoming). It starts off the `inputMixer`'s
+        // clock (a host time when the rates differ — a lone voice has nothing to flam against).
+        let start = StemSync.startTogether(voices, clocks: [inputMixer], lead: StemSync.startLead, rate: effectiveRate,
+                                           ownClocks: stemMode)
         playAnchor = (start.hostTime, pos)
         // No `playStartHost` rebase: `currentTime` now rides the node render clock (rate-scaled,
         // drift-free). `pausedAt` seeds the pre-render fallback at the segment's start position.
@@ -3545,7 +3556,7 @@ final class NowPlayingDSP {
         let anomalies = DSPProbe.anomalies(r, expected: probeExpectation())
         let summary = DSPProbe.summary(r)
         for v in probeThrottle.decide(summary: "\(r.songId ?? "-") \(summary)", anomalies: anomalies, event: event) {
-            let ctx = "song=\(r.songId ?? "-") playing=\(isPlaying) dj=\(djPhase.rawValue) tail=\(tail != nil) stems=\(_stemMode) lock=\(effectRampInFlight)"
+            let ctx = "song=\(r.songId ?? "-") playing=\(isPlaying) rendering=\(livePlayhead() != nil) dj=\(djPhase.rawValue) tail=\(tail != nil) stems=\(_stemMode) lock=\(effectRampInFlight)"
             switch v {
             case .state:
                 DiagLog.shared.log("dsp", "[\(reason)] \(ctx) \(summary)")

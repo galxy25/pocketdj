@@ -48,8 +48,8 @@ enum StemSync {
     /// timeline's speed against the wall clock: voices upstream of a time-stretch render at the
     /// stretch's rate. nil when no clock has rendered yet (an engine that just started).
     static func sampleStart(clocks: [AVAudioNode?], lead: Double, rate: Double = 1) -> Start? {
-        guard let rt = clocks.lazy.compactMap({ $0?.lastRenderTime })
-                .first(where: { $0.isSampleTimeValid && $0.isHostTimeValid && $0.sampleRate > 0 }) else { return nil }
+        guard let rt = clocks.lazy.compactMap({ $0.flatMap(trustedRenderTime) })
+                .first(where: { $0.isHostTimeValid }) else { return nil }
         // `lead` from NOW (the last render cycle may be a little behind the wall clock).
         let sinceRender = AVAudioTime.seconds(forHostTime: mach_absolute_time()) - AVAudioTime.seconds(forHostTime: rt.hostTime)
         let ahead = max(0, sinceRender) + lead
@@ -71,11 +71,14 @@ enum StemSync {
     /// old behaviour). An engine that has only just started has no render time yet: wait up to
     /// `renderWait` seconds (a render cycle is ~10 ms) for one rather than start out of step.
     /// The caller must ensure the engine is RUNNING (`play(at:)` on a dead engine traps).
+    /// `ownClocks` false: never read the nodes' OWN render clocks — only `clocks` (a voice that
+    /// is re-connected at a new format every track, whose own clock may be the old format's —
+    /// see `trustedRenderTime`).
     @discardableResult
     static func startTogether(_ nodes: [AVAudioPlayerNode], clocks: [AVAudioNode?] = [], lead: Double = startLead,
-                              rate: Double = 1, renderWait: Double = 0.1) -> Start {
+                              rate: Double = 1, renderWait: Double = 0.1, ownClocks: Bool = true) -> Start {
         guard !nodes.isEmpty else { return hostStart(lead: lead) }
-        let all: [AVAudioNode?] = nodes.map { $0 as AVAudioNode? } + clocks
+        let all: [AVAudioNode?] = (ownClocks ? nodes.map { $0 as AVAudioNode? } : []) + clocks
         var start = sampleStart(clocks: all, lead: lead, rate: rate)
         if start == nil, renderWait > 0 {
             let deadline = Date().addingTimeInterval(renderWait)
@@ -97,13 +100,33 @@ enum StemSync {
     /// counts mean the same frames)? A node that hasn't rendered yet is judged by its format.
     static func sharesTimeline(_ node: AVAudioNode, _ t: AVAudioTime) -> Bool {
         guard t.isSampleTimeValid else { return false }
-        if let nt = node.lastRenderTime, nt.isSampleTimeValid { return nt.sampleRate == t.sampleRate }
+        if let nt = node.lastRenderTime, nt.isSampleTimeValid {
+            // A render time at another rate than the node's format is a re-connect still in
+            // flight (`trustedRenderTime`): its timeline is about to be replaced — never start on it.
+            return nt.sampleRate == t.sampleRate && trustedRenderTime(node) != nil
+        }
         return node.outputFormat(forBus: 0).sampleRate == t.sampleRate
+    }
+
+    /// `node`'s last render time — ONLY when it is on the timeline the node will render on next.
+    ///
+    /// THE STALE-CLOCK TRAP (the silent DJ incoming, field 2026-12-15): `engine.connect` on a
+    /// RUNNING graph lands on the render thread later. Re-connect a player at a new file format
+    /// (a 48 kHz rip → a 44.1 kHz one) and start it in the same turn, and its `lastRenderTime`
+    /// is still the OLD format's timeline — a sample count that, read on the new timeline once
+    /// the re-connect lands, lies engine-uptime × (1 − new/old rate) in the future. `play(at:)`
+    /// on it waited minutes (after half an hour of playback) while `isPlaying` read true. The
+    /// tell is the rate: until the re-connect lands, the render time's rate isn't the node's
+    /// output-format rate. Such a clock is skipped (another clock or a host-time start is used).
+    static func trustedRenderTime(_ node: AVAudioNode) -> AVAudioTime? {
+        guard let rt = node.lastRenderTime, rt.isSampleTimeValid, rt.sampleRate > 0 else { return nil }
+        guard rt.sampleRate == node.outputFormat(forBus: 0).sampleRate else { return nil }
+        return rt
     }
 
     /// Does `node` render on the clock `t` is expressed in (it has rendered, at the same rate)?
     static func onClock(_ node: AVAudioNode, _ t: AVAudioTime) -> Bool {
-        guard t.isSampleTimeValid, let nt = node.lastRenderTime, nt.isSampleTimeValid else { return false }
+        guard t.isSampleTimeValid, let nt = trustedRenderTime(node) else { return false }
         return nt.sampleRate == t.sampleRate
     }
 
