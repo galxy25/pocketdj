@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-15T23:35:32Z",
+  "updated_at": "2026-12-16T00:35:56Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -25538,12 +25538,43 @@
         "Fatima Al Qadiri"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Fatima Al Qadiri is a Kuwaiti composer of Arab background.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:20:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Fatima_Al_Qadiri",
+          "quote": "Kuwaiti people of Iranian descent"
+        },
+        "researched": "Matched by name and album context; no namesake confirmed",
+        "note": "Kuwaiti of Iranian descent (born Dakar to a diplomat father)",
+        "checked_at": "2026-12-16T00:35:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T00:35:55Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Fatima Al Qadiri is a Kuwaiti composer of Arab background.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Fatima Al Qadiri",
+          "variants": [
+            "Fatima Al Qadiri"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Fatima Al Qadiri is a Kuwaiti composer of Arab background.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-16T00:35:56Z"
+        }
+      ]
     },
     "fatoumata diawara and lauryn hill": {
       "artist": "Fatoumata Diawara & Lauryn Hill",
@@ -27531,13 +27562,44 @@
       "variants": [
         "Gangsta Pat"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: I don't reliably recognise Gangsta Pat well enough to judge the artist's background. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: I'm not sure of Gangsta Pat's background. (in Levi's playlist(s) G-Riding))",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:24Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Gangsta_Pat",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and album context; no namesake confirmed",
+        "note": "Memphis rapper Patrick Alexander Hall; Wikipedia category African-American rappers",
+        "checked_at": "2026-12-16T00:35:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T00:35:56Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: I don't reliably recognise Gangsta Pat well enough to judge the artist's background. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: I'm not sure of Gangsta Pat's background. (in Levi's playlist(s) G-Riding))",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Gangsta Pat",
+          "variants": [
+            "Gangsta Pat"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I don't reliably recognise Gangsta Pat well enough to judge the artist's background. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: I'm not sure of Gangsta Pat's background. (in Levi's playlist(s) G-Riding))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:24Z",
+          "verified": false,
+          "replaced_at": "2026-12-16T00:35:56Z"
+        }
+      ]
     },
     "gareth donkin": {
       "artist": "Gareth Donkin",
@@ -103159,13 +103221,44 @@
       "variants": [
         "Fat Freddy's Drop"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Fat_Freddy%27s_Drop",
+          "quote": "Tamaira, Gordon and Kerr are Māori, and the remaining members are descended from European immigrants"
+        },
+        "researched": "Matched by name and album context; no namesake confirmed",
+        "note": "Lead vocalist Dallas Tamaira is Maori; other members Samoan or European descent",
+        "checked_at": "2026-12-16T00:35:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T00:35:55Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Fat Freddy's Drop",
+          "variants": [
+            "Fat Freddy's Drop"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T00:35:56Z"
+        }
+      ]
     },
     "dry and heavy": {
       "artist": "Dry & Heavy",
@@ -117308,13 +117401,44 @@
       "variants": [
         "Freddie Gibbs & The Worlds Freshest"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Freddie_Gibbs",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Freddie Gibbs of Gary, Indiana; The Tonite Show 2014 mixtape",
+        "note": "Freddie Gibbs (Gary, Indiana) is the lead; Wikipedia category African-American rappers",
+        "checked_at": "2026-12-16T00:35:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T00:35:56Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Freddie Gibbs & The Worlds Freshest",
+          "variants": [
+            "Freddie Gibbs & The Worlds Freshest"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T00:35:56Z"
+        }
+      ]
     },
     "sutro heights": {
       "artist": "Sutro Heights",
@@ -128722,13 +128846,44 @@
       "variants": [
         "Esperanza Spalding & Leo Genovese"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Esperanza_Spalding",
+          "quote": "to an African American father and a mother of Welsh, Native American, and Hispanic descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Esperanza Spalding (bassist/vocalist, Portland OR; album Esperanza 2008); co-billed Leo Genovese not needed under any-lead rule",
+        "note": "Wikipedia: African American father; lead Spalding qualifies (any-lead rule).",
+        "checked_at": "2026-12-16T00:35:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T00:35:55Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Esperanza Spalding & Leo Genovese",
+          "variants": [
+            "Esperanza Spalding & Leo Genovese"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T00:35:56Z"
+        }
+      ]
     },
     "esperanza spalding": {
       "artist": "Esperanza Spalding",
@@ -162148,13 +162303,44 @@
       "variants": [
         "Gryffin"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Gryffin",
+          "quote": "American musicians of Japanese descent"
+        },
+        "researched": "Matched by name and album context; no namesake confirmed",
+        "note": "Producer Dan Griffith is categorised as an American musician of Japanese descent",
+        "checked_at": "2026-12-16T00:35:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T00:35:56Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Gryffin",
+          "variants": [
+            "Gryffin"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T00:35:56Z"
+        }
+      ]
     },
     "tcts and nono": {
       "artist": "TCTS & Nonô",
