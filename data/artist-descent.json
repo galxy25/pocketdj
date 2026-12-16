@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-16T01:36:19Z",
+  "updated_at": "2026-12-16T01:36:26Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -62713,12 +62713,43 @@
         "Savannah Ré"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Savannah Ré is a Black American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Savannah_R%C3%A9",
+          "quote": "21st-century Black Canadian women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Savannah Re, Scarborough Canadian R&B singer (Opia 2020)",
+        "note": "Wikipedia category on her page.",
+        "checked_at": "2026-12-16T01:36:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T01:36:25Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Savannah Ré is a Black American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Savannah Ré",
+          "variants": [
+            "Savannah Ré"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Savannah Ré is a Black American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-16T01:36:26Z"
+        }
+      ]
     },
     "saving jane": {
       "artist": "Saving Jane",
@@ -62900,12 +62931,43 @@
         "Scandal"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Scandal is a Japanese pop-rock band.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Patty_Smyth",
+          "quote": "American people of Irish descent"
+        },
+        "researched": "Scandal (American band) featuring Patty Smyth, Warrior 1984; frontperson Patty Smyth",
+        "note": "Sole frontperson Patty Smyth carries Irish-descent category.",
+        "checked_at": "2026-12-16T01:36:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T01:36:25Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Scandal is a Japanese pop-rock band.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Scandal",
+          "variants": [
+            "Scandal"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Scandal is a Japanese pop-rock band.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-16T01:36:26Z"
+        }
+      ]
     },
     "schoolly d": {
       "artist": "Schoolly D",
@@ -122635,13 +122697,47 @@
       "variants": [
         "Sango & Xavier Omär"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.okayplayer.com/music/xavier-omar-if-you-feel-interview.html",
+          "quote": "Oh, black people can do this too? Our voices sound great on this too?"
+        },
+        "self_id": {
+          "url": "https://www.okayplayer.com/music/xavier-omar-if-you-feel-interview.html",
+          "quote": "Oh, black people can do this too? Our voices sound great on this too?"
+        },
+        "negative": null,
+        "researched": "Sango (Seattle producer) and Xavier Omar (R&B vocalist, Hours Spent Loving You); lead vocalist is Xavier Omar",
+        "note": "Lead vocalist Xavier Omar speaks of black people as 'our voices' in Okayplayer interview; interviewer references his Black church upbringing.",
+        "checked_at": "2026-12-16T01:36:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T01:36:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Sango & Xavier Omär",
+          "variants": [
+            "Sango & Xavier Omär"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T01:36:26Z"
+        }
+      ]
     },
     "shyne": {
       "artist": "Shyne Featuring Barrington Levy",
@@ -131236,13 +131332,44 @@
       "variants": [
         "Ryan Hemsworth"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://www.highsnobiety.com/p/ryan-hemsworth-interview/",
+          "quote": "He's cognizant of the fact that he's a white producer working with artists that are a part of specific cultures"
+        },
+        "researched": "Ryan Hemsworth, Halifax Canadian producer (Guilt Trips 2013)",
+        "note": "Highsnobiety describes him as a white producer.",
+        "checked_at": "2026-12-16T01:36:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T01:36:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ryan Hemsworth",
+          "variants": [
+            "Ryan Hemsworth"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T01:36:26Z"
+        }
+      ]
     },
     "philip grass": {
       "artist": "Philip Grass",
@@ -138796,13 +138923,44 @@
       "variants": [
         "Selena y Los Dinos"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Selena",
+          "quote": "one of the most celebrated Mexican-American entertainers"
+        },
+        "researched": "Selena y Los Dinos, Tejano band fronted by Selena Quintanilla",
+        "note": "Sole vocalist Selena is Mexican-American; band otherwise instrumentalists.",
+        "checked_at": "2026-12-16T01:36:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T01:36:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Selena y Los Dinos",
+          "variants": [
+            "Selena y Los Dinos"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T01:36:26Z"
+        }
+      ]
     },
     "a b quintanilla iii suzette quintanilla ricky vela and pete astudillo": {
       "artist": "A.B. Quintanilla III, Suzette Quintanilla, Ricky Vela & Pete Astudillo",
@@ -150836,13 +150994,44 @@
       "variants": [
         "Slim Thug & Propain"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Slim_Thug",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Houston rappers, Double Cup 2025",
+        "note": "Slim Thug Wikipedia category (any-lead); Propain no page",
+        "checked_at": "2026-12-16T01:36:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T01:36:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Slim Thug & Propain",
+          "variants": [
+            "Slim Thug & Propain"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T01:36:26Z"
+        }
+      ]
     },
     "slim thug propain and z ro": {
       "artist": "Slim Thug, Propain & Z-Ro",
@@ -180787,13 +180976,44 @@
       "variants": [
         "Skooly"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Skooly",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kazarion Fowler, Atlanta rapper, Westside Legend 2024",
+        "note": "Wikipedia category only",
+        "checked_at": "2026-12-16T01:36:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T01:36:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Skooly",
+          "variants": [
+            "Skooly"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T01:36:26Z"
+        }
+      ]
     },
     "mustard and travis scott": {
       "artist": "Mustard & Travis Scott",
