@@ -48,7 +48,9 @@ indirect enum DiagValue: Codable, Equatable, Sendable {
     var intValue: Int? {
         switch self {
         case .int(let i): return i
-        case .double(let d): return d.isFinite ? Int(d) : nil
+        // Int(exactly:) — a huge finite double (1e300) must yield nil, never trap (a trapping
+        // request would crash-loop the app until it expired).
+        case .double(let d): return d.isFinite ? Int(exactly: d.rounded()) : nil
         case .string(let s): return Int(s)
         default: return nil
         }

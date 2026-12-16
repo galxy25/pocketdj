@@ -72,16 +72,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
                      fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
         guard userInfo["pdjDiag"] != nil else { completionHandler(.noData); return }
         nonisolated(unsafe) let info = userInfo
+        // Finish well inside the system's ~30 s budget even if the network hangs: the work and a
+        // 25 s deadline RACE, and whichever lands first calls the handler exactly once. (A task
+        // group would wait for the loser — an in-flight PUT ignores cancellation — and overshoot.)
+        let once = PushCompletionOnce(completionHandler)
         Task { @MainActor in
-            // Finish well inside the system's ~30 s budget even if the network hangs.
-            let answered = await withTaskGroup(of: Bool?.self) { group -> Bool in
-                group.addTask { @MainActor in await DiagRemoteDebug.shared.handlePush(info) }
-                group.addTask { try? await Task.sleep(nanoseconds: 25_000_000_000); return nil }
-                let first = await group.next() ?? nil
-                group.cancelAll()
-                return first ?? false
-            }
-            completionHandler(answered ? .newData : .noData)
+            let answered = await DiagRemoteDebug.shared.handlePush(info)
+            once.finish(answered ? .newData : .noData)
+        }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 25_000_000_000)
+            once.finish(.noData)
         }
     }
 
@@ -185,6 +186,18 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         request.requiresExternalPower = false
         request.earliestBeginDate = Date(timeIntervalSinceNow: 6 * 3600)
         try? BGTaskScheduler.shared.submit(request)
+    }
+}
+
+/// Calls a background-fetch completion handler at most once (the push work and its deadline race).
+@MainActor
+final class PushCompletionOnce {
+    private var handler: ((UIBackgroundFetchResult) -> Void)?
+    nonisolated init(_ handler: @escaping (UIBackgroundFetchResult) -> Void) { self.handler = handler }
+    func finish(_ result: UIBackgroundFetchResult) {
+        guard let h = handler else { return }
+        handler = nil
+        h(result)
     }
 }
 

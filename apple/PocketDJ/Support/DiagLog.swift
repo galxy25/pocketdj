@@ -236,7 +236,7 @@ final class DiagLog {
         let prev = runMarker.loadPrevious()
         previousRun = prev
         previousRunVerdict = DiagRunMarker.assess(prev)
-        runMarker.begin(logKey: keyBase + ".log", build: build)
+        runMarker.begin(logKey: keyBase + ".log", build: build, phase: DiagRunMarkerStore.launchPhase())
         log("launch", "build=\(build) platform=\(platform) device=\(deviceId)")
         log("lastrun", prev.map { $0.summaryLine(verdict: previousRunVerdict) } ?? "none (first run with a run marker)")
         // Which backend (blue/green AWS account) this launch resolved to, and from where

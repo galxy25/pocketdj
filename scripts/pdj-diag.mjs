@@ -101,10 +101,15 @@ function parseOpts(argv) {
 }
 
 function argsFor(type, o) {
+  // Clamped to the app's own ranges (the app clamps too) — never send NaN or huge numbers.
+  const clampInt = (v, lo, hi, dflt) => {
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) ? Math.min(Math.max(n, lo), hi) : dflt;
+  };
   const a = {};
-  if (type === 'history' && o.n) a.n = Number(o.n);
-  if (type === 'verbose') { a.lane = o.lane ? String(o.lane) : '*'; a.minutes = Number(o.minutes ?? 15); }
-  if (type === 'deadair' && o.days) a.days = Number(o.days);
+  if (type === 'history' && o.n) a.n = clampInt(o.n, 1, 500, 50);
+  if (type === 'verbose') { a.lane = o.lane ? String(o.lane) : '*'; a.minutes = clampInt(o.minutes ?? 15, 1, 180, 15); }
+  if (type === 'deadair' && o.days) a.days = clampInt(o.days, 1, 60, 7);
   return a;
 }
 

@@ -401,6 +401,38 @@ final class DiagRemoteRequestsTests: XCTestCase {
         XCTAssertEqual(log.setVerbose(lane: "*", minutes: 9999, now: t0), t0.addingTimeInterval(180 * 60), "clamped")
     }
 
+    // MARK: Review fixes (S1/S2/S4)
+
+    func testHugeNumericArgsYieldNilInsteadOfTrapping() {
+        XCTAssertNil(DiagValue.double(1e300).intValue)
+        XCTAssertNil(DiagValue.double(-1e300).intValue)
+        XCTAssertNil(DiagValue.double(.infinity).intValue)
+        XCTAssertNil(DiagValue.double(.nan).intValue)
+        XCTAssertEqual(DiagValue.double(40.4).intValue, 40)
+        // End to end: a signed request with an absurd `n` parses and its arg reads as nil.
+        let s = signed(type: "history", args: ["n": .double(1e300)])
+        guard case .success(let r) = DiagRequestAuth.validate(s, secret: Self.secret, device: Self.device, nowMs: now)
+        else { return XCTFail() }
+        XCTAssertNil(r.intArg("n"))
+    }
+
+    func testBackgroundLaunchThatEndsIdleIsClean() {
+        let d = defaults()
+        let store = DiagRunMarkerStore(defaults: d)
+        store.begin(logKey: "k", build: "1", phase: .background)   // silent-push / BGTask launch
+        store.noteEvent("[diagreq] silent push received")
+        store.flushPending()
+        XCTAssertEqual(DiagRunMarker.assess(DiagRunMarkerStore(defaults: d).loadPrevious()), .clean("background-idle"))
+    }
+
+    func testSuspectedKillDoesNotConsumeTheGlobalWindow() {
+        var l = DiagIncidentRateLimiter(globalInterval: 300, perTypeInterval: 1800)
+        let t0 = Date(timeIntervalSince1970: 2_000_000)
+        XCTAssertTrue(l.admit(.suspectedKill, now: t0))
+        XCTAssertTrue(l.admit(.deadAir, now: t0.addingTimeInterval(5)), "a real incident right after relaunch still ships")
+        XCTAssertFalse(l.admit(.suspectedKill, now: t0.addingTimeInterval(10)), "still once per type")
+    }
+
     // MARK: Dead-air tally
 
     func testDeadAirTallyFoldsGapsAbandonsAndSupervisorTotal() {

@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(UIKit)
+import UIKit
+#endif
 
 // POST-INCIDENT CAPTURE (Levi, 2026-12-15): when the app sees trouble it uploads a redacted
 // state snapshot + recent history as `diag/<…>/incident-<stamp>-<type>.json` WITHOUT waiting for
@@ -135,10 +138,15 @@ struct DiagIncidentRateLimiter {
     }
 
     /// True (and records it) when a bundle of `type` may be sent now.
+    /// Outside the global window both ways: the launch-time suspected-kill bundle must not
+    /// swallow a real playback incident in the first 5 minutes after relaunch.
+    static let exemptFromGlobal: Set<IncidentType> = [.suspectedKill]
+
     mutating func admit(_ type: IncidentType, now: Date) -> Bool {
-        if let a = lastAny, now.timeIntervalSince(a) < globalInterval { return false }
+        let exempt = Self.exemptFromGlobal.contains(type)
+        if !exempt, let a = lastAny, now.timeIntervalSince(a) < globalInterval { return false }
         if let t = lastByType[type], now.timeIntervalSince(t) < perTypeInterval { return false }
-        lastAny = now
+        if !exempt { lastAny = now }
         lastByType[type] = now
         return true
     }
@@ -213,9 +221,22 @@ final class DiagRunMarkerStore {
         defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(DiagRunMarker.self, from: $0) }
     }
 
-    func begin(logKey: String, build: String, now: Date = Date()) {
+    /// The phase a run STARTS in. A launch straight into the background (silent push, BGTask,
+    /// CarPlay, background URLSession relaunch) must not begin as `.active`, or a quiet
+    /// suspension→reclaim of that background run reads as a suspected kill next launch.
+    /// A normal tap-launch is `.inactive` at this point and becomes `.active` via scenePhase.
+    static func launchPhase() -> DiagRunMarker.Phase {
+        #if canImport(UIKit) && !os(watchOS)
+        guard NSClassFromString("XCTestCase") == nil else { return .active }
+        return UIApplication.shared.applicationState == .background ? .background : .active
+        #else
+        return .active
+        #endif
+    }
+
+    func begin(logKey: String, build: String, phase: DiagRunMarker.Phase = .active, now: Date = Date()) {
         current = DiagRunMarker(logKey: logKey, build: build, startedAt: now.timeIntervalSince1970,
-                                phase: .active, playing: false, lastEvent: nil, lastEventAt: nil,
+                                phase: phase, playing: false, lastEvent: nil, lastEventAt: nil,
                                 updatedAt: now.timeIntervalSince1970)
         write(now: now)
     }
