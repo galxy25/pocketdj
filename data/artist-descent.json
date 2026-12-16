@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-16T20:50:40Z",
+  "updated_at": "2026-12-16T20:50:46Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -15977,13 +15977,44 @@
       "variants": [
         "Cookiee Kawaii"
       ],
-      "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Cookiee Kawaii is a Japanese artist.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:13Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Cookiee_Kawaii",
+          "quote": "21st-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Vanice Palmer, Irvington NJ Jersey club artist (Vibe 2019)",
+        "note": "Own Wikipedia page carries African-American women singers category.",
+        "checked_at": "2026-12-16T20:50:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:45Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Cookiee Kawaii is a Japanese artist.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cookiee Kawaii",
+          "variants": [
+            "Cookiee Kawaii"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Cookiee Kawaii is a Japanese artist.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-16T20:50:46Z"
+        }
+      ]
     },
     "cool r": {
       "artist": "Cool'r",
@@ -81177,13 +81208,47 @@
       "variants": [
         "Christian Scott aTunde Adjuah"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Christian_Scott_aTunde_Adjuah",
+          "quote": "Adjuah has said that he considers \"Mardi Gras Indian\" a pejorative term and prefers \"Afro New Orleanian or Black Indian.\""
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/Christian_Scott_aTunde_Adjuah",
+          "quote": "Adjuah has said that he considers \"Mardi Gras Indian\" a pejorative term and prefers \"Afro New Orleanian or Black Indian.\""
+        },
+        "negative": null,
+        "researched": "New Orleans trumpeter Christian Scott aTunde Adjuah (Ruler Rebel 2017)",
+        "note": "Own words identify as Afro New Orleanian / Black Indian; Black Indian chief lineage.",
+        "checked_at": "2026-12-16T20:50:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Christian Scott aTunde Adjuah",
+          "variants": [
+            "Christian Scott aTunde Adjuah"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:46Z"
+        }
+      ]
     },
     "k le maestro and riian raquel": {
       "artist": "K, Le Maestro & Riian Raquel",
@@ -145125,13 +145190,44 @@
       "variants": [
         "Bino Rideaux & Nipsey Hussle"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Nipsey_Hussle",
+          "quote": "a Black-American, and Dawit Asghedom, an Eritrean who came to Los Angeles in the 1970s."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Duo credit; Nipsey Hussle (Los Angeles rapper), album No Pressure 2017 (Bino Rideaux guest/co-credit)",
+        "note": "Nipsey Hussle, a credited lead, has a Black American mother and Eritrean father (any-lead rule).",
+        "checked_at": "2026-12-16T20:50:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bino Rideaux & Nipsey Hussle",
+          "variants": [
+            "Bino Rideaux & Nipsey Hussle"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:46Z"
+        }
+      ]
     },
     "fkj and o": {
       "artist": "FKJ & ((( O )))",
@@ -154983,13 +155079,44 @@
       "variants": [
         "Boldy James & The Alchemist"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Boldy_James",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Boldy James (Detroit rapper, Super Tecmo Bo 2021) with producer The Alchemist",
+        "note": "Boldy James's own Wikipedia page carries African-American rapper category (any-lead rule).",
+        "checked_at": "2026-12-16T20:50:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Boldy James & The Alchemist",
+          "variants": [
+            "Boldy James & The Alchemist"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:46Z"
+        }
+      ]
     },
     "boldy james the alchemist and icecoldbishop": {
       "artist": "Boldy James, The Alchemist & ICECOLDBISHOP",
@@ -204295,13 +204422,44 @@
       "variants": [
         "Dua Saleh"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dua_Saleh",
+          "quote": "Saleh was born in Kassala , Sudan, to a family with Tunjur heritage, who are originally from Chad / Darfur"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dua Saleh, Sudanese-American artist from Minneapolis",
+        "note": "Born in Sudan to Tunjur (Darfur/Chad) family; African heritage documented",
+        "checked_at": "2026-12-16T20:50:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dua Saleh",
+          "variants": [
+            "Dua Saleh"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:46Z"
+        }
+      ]
     },
     "dua saleh and sid sriram": {
       "artist": "Dua Saleh & Sid Sriram",
@@ -207253,13 +207411,44 @@
       "variants": [
         "Curren$y & Trauma Tone"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Curren$y",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Curren$y (Shante Franklin, New Orleans) with Trauma Tone, Highway 600 2023",
+        "note": "Curren$y's Wikipedia page carries African-American male rappers category (any-lead rule).",
+        "checked_at": "2026-12-16T20:50:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Curren$y & Trauma Tone",
+          "variants": [
+            "Curren$y & Trauma Tone"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:46Z"
+        }
+      ]
     },
     "currensy trauma tone and don toliver": {
       "artist": "Curren$y, Trauma Tone & Don Toliver",
@@ -219596,13 +219785,47 @@
       "variants": [
         "Dyna Edyne"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://emceenetwork.com/2017/10/06/miami-artist-dyna-edyne-talks-recognition-from-trina-being-on-balconytv-and-her-new-single-f-l-y/",
+          "quote": "I am from South FL and also of Haitian descent."
+        },
+        "self_id": {
+          "url": "https://emceenetwork.com/2017/10/06/miami-artist-dyna-edyne-talks-recognition-from-trina-being-on-balconytv-and-her-new-single-f-l-y/",
+          "quote": "I am from South FL and also of Haitian descent."
+        },
+        "negative": null,
+        "researched": "Dyna Edyne, Miami R&B singer (TreeWoman)",
+        "note": "Own words: Haitian descent (Haiti predominantly Black)",
+        "checked_at": "2026-12-16T20:50:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Dyna Edyne",
+          "variants": [
+            "Dyna Edyne"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:46Z"
+        }
+      ]
     },
     "erick sermon method man and redman": {
       "artist": "Erick Sermon, Method Man & Redman",
@@ -224695,13 +224918,44 @@
       "variants": [
         "Curren$y, Wiz Khalifa & Harry Fraud"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Curren%24y",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Curren$y (New Orleans rapper) with Wiz Khalifa and producer Harry Fraud; Roofless Records For Drop Tops",
+        "note": "Curren$y Wikipedia category African-American rappers (category evidence); any-lead rule",
+        "checked_at": "2026-12-16T20:50:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Curren$y, Wiz Khalifa & Harry Fraud",
+          "variants": [
+            "Curren$y, Wiz Khalifa & Harry Fraud"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:46Z"
+        }
+      ]
     },
     "big k r i t and walter s williams": {
       "artist": "Big K.R.I.T. & Walter S. Williams",
@@ -228199,13 +228453,44 @@
       "variants": [
         "Cakes da Killa"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Cakes_da_Killa",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rashard Bradshaw, Teaneck NJ rapper",
+        "note": "Own Wikipedia page carries African-American rappers category.",
+        "checked_at": "2026-12-16T20:50:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cakes da Killa",
+          "variants": [
+            "Cakes da Killa"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:46Z"
+        }
+      ]
     },
     "chaka khan and lenny kravitz": {
       "artist": "Chaka Khan & Lenny Kravitz",
