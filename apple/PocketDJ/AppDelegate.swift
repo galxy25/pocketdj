@@ -57,7 +57,33 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     /// Best-effort: an orderly termination (rare on iOS — most exits are suspend/jetsam, and no
     /// hook runs on a crash) files an in-flight take instead of leaving a crash orphan.
     func applicationWillTerminate(_ application: UIApplication) {
-        MainActor.assumeIsolated { RecordingExitBridge.shared.finalize?() }
+        MainActor.assumeIsolated {
+            RecordingExitBridge.shared.finalize?()
+            DiagRemoteDebug.shared.terminating()   // run marker: a clean end, not a kill
+        }
+    }
+
+    // MARK: Silent push (remote debug — docs/design/remote-diag-requests.md)
+
+    /// A content-available push carrying `pdjDiag` wakes the app for ~30 s: answer the signed
+    /// request (or poll the inbox) and upload, then complete. Anything else: no data.
+    func application(_ application: UIApplication,
+                     didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+                     fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        guard userInfo["pdjDiag"] != nil else { completionHandler(.noData); return }
+        nonisolated(unsafe) let info = userInfo
+        // Finish well inside the system's ~30 s budget even if the network hangs: the work and a
+        // 25 s deadline RACE, and whichever lands first calls the handler exactly once. (A task
+        // group would wait for the loser — an in-flight PUT ignores cancellation — and overshoot.)
+        let once = PushCompletionOnce(completionHandler)
+        Task { @MainActor in
+            let answered = await DiagRemoteDebug.shared.handlePush(info)
+            once.finish(answered ? .newData : .noData)
+        }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 25_000_000_000)
+            once.finish(.noData)
+        }
     }
 
     // MARK: APNs device token (Music with Friends pushes)
@@ -163,6 +189,18 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
+/// Calls a background-fetch completion handler at most once (the push work and its deadline race).
+@MainActor
+final class PushCompletionOnce {
+    private var handler: ((UIBackgroundFetchResult) -> Void)?
+    nonisolated init(_ handler: @escaping (UIBackgroundFetchResult) -> Void) { self.handler = handler }
+    func finish(_ result: UIBackgroundFetchResult) {
+        guard let h = handler else { return }
+        handler = nil
+        h(result)
+    }
+}
+
 /// A tiny main-actor bridge so the storage-prune BGTask (which has no store references)
 /// can run the daily soft-cap prune. The app sets `prune` at launch to
 /// `{ storage.pruneIfDue() }`. Mirrors `RipReconcileBridge`.
@@ -192,8 +230,18 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     /// Cmd-Q mid-recording: file the take's metadata + kick off finalize BEFORE the process goes
     /// down. Cheap and reliable on macOS (unlike iOS, quits here are orderly by default).
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        MainActor.assumeIsolated { RecordingExitBridge.shared.finalize?() }
+        MainActor.assumeIsolated {
+            RecordingExitBridge.shared.finalize?()
+            DiagRemoteDebug.shared.terminating()   // run marker: a clean end, not a kill
+        }
         return .terminateNow
+    }
+
+    /// Remote-debug push (macOS is not suspended, so no completion budget to honour).
+    func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
+        guard userInfo["pdjDiag"] != nil else { return }
+        nonisolated(unsafe) let info = Dictionary(uniqueKeysWithValues: userInfo.map { (AnyHashable($0.key), $0.value) })
+        Task { @MainActor in _ = await DiagRemoteDebug.shared.handlePush(info) }
     }
 
     // MARK: APNs device token (Music with Friends pushes)
