@@ -46,8 +46,18 @@ enum StemSync {
     /// A start `lead` seconds from now as a SAMPLE time on the render timeline of `clocks` (the
     /// first one with a valid render time), plus that moment's host time. `rate` is the
     /// timeline's speed against the wall clock: voices upstream of a time-stretch render at the
-    /// stretch's rate. nil when no clock has rendered yet (an engine that just started).
+    /// stretch's rate. nil when no clock has rendered yet (an engine that just started) — logged
+    /// (throttled): every caller then falls back to a host-time start.
     static func sampleStart(clocks: [AVAudioNode?], lead: Double, rate: Double = 1) -> Start? {
+        guard let s = renderStart(clocks: clocks, lead: lead, rate: rate) else {
+            StemSyncDiag.note("sampleStart", "sampleStart nil (no render clock among \(clocks.compactMap { $0 }.count)) — host-time fallback")
+            return nil
+        }
+        return s
+    }
+
+    /// `sampleStart` without the diag line (`startTogether`'s render wait polls it).
+    private static func renderStart(clocks: [AVAudioNode?], lead: Double, rate: Double) -> Start? {
         guard let rt = clocks.lazy.compactMap({ $0?.lastRenderTime })
                 .first(where: { $0.isSampleTimeValid && $0.isHostTimeValid && $0.sampleRate > 0 }) else { return nil }
         // `lead` from NOW (the last render cycle may be a little behind the wall clock).
@@ -65,28 +75,42 @@ enum StemSync {
     }
 
     /// Start every node in `nodes` on ONE sample frame `lead` seconds out. The clock is the
-    /// group's own render timeline: `clocks` first (e.g. the mixer the group feeds, when it runs
-    /// at the group's rate), then the nodes themselves. A node whose output rate differs from the
-    /// clock's can't share its sample timeline, so such a group falls back to one host time (the
-    /// old behaviour). An engine that has only just started has no render time yet: wait up to
-    /// `renderWait` seconds (a render cycle is ~10 ms) for one rather than start out of step.
+    /// group's own render timeline: the nodes themselves first, then `clocks` (e.g. the mixer the
+    /// group feeds). A node whose output rate differs from the clock's can't share its sample
+    /// timeline, so such a group falls back to one host time (the old behaviour). An engine that
+    /// has only just started has no render time yet: wait up to `renderWait` seconds (a render
+    /// cycle is ~10 ms) for one rather than start out of step.
     /// The caller must ensure the engine is RUNNING (`play(at:)` on a dead engine traps).
+    ///
+    /// `sampleAccurate` false — a LONE voice re-connected at its file's format right before this
+    /// start (THE STALE-CLOCK TRAP, the silent DJ incoming, field 2026-12-15): `engine.connect` on
+    /// a RUNNING graph lands on the render thread later, so after ANY re-connect at a new rate the
+    /// node's `lastRenderTime` is still its OLD format's timeline in this turn. A `play(at:)`
+    /// sample time read off it (or off a mixer, compared against that stale clock) lies, on the
+    /// new timeline, engine-uptime × (1 − new/old rate) in the future — minutes of silence after
+    /// half an hour of playback, `isPlaying` true. Such a voice starts at the `clocks`' HOST time
+    /// (never a sample time, never its own clock); alone, it has no sibling to flam against. A
+    /// node's rate label is no tell: it stays on its FIRST format's rate after a re-connect
+    /// lands, so rejecting on it would strand every re-formatted node (measured).
     @discardableResult
     static func startTogether(_ nodes: [AVAudioPlayerNode], clocks: [AVAudioNode?] = [], lead: Double = startLead,
-                              rate: Double = 1, renderWait: Double = 0.1) -> Start {
+                              rate: Double = 1, renderWait: Double = 0.1, sampleAccurate: Bool = true) -> Start {
         guard !nodes.isEmpty else { return hostStart(lead: lead) }
-        let all: [AVAudioNode?] = nodes.map { $0 as AVAudioNode? } + clocks
-        var start = sampleStart(clocks: all, lead: lead, rate: rate)
+        let all: [AVAudioNode?] = (sampleAccurate ? nodes.map { $0 as AVAudioNode? } : []) + clocks
+        var start = renderStart(clocks: all, lead: lead, rate: rate)
         if start == nil, renderWait > 0 {
             let deadline = Date().addingTimeInterval(renderWait)
             while start == nil, Date() < deadline {
                 usleep(1_000)
-                start = sampleStart(clocks: all, lead: lead, rate: rate)
+                start = renderStart(clocks: all, lead: lead, rate: rate)
             }
         }
-        if let s = start, nodes.allSatisfy({ sharesTimeline($0, s.when) }) {
+        if sampleAccurate, let s = start, nodes.allSatisfy({ sharesTimeline($0, s.when) }) {
             for n in nodes { n.play(at: s.when) }
             return s
+        }
+        if start == nil {
+            StemSyncDiag.note("startTogether", "startTogether no render clock after \(Int(renderWait * 1000))ms — host-time start nodes=\(nodes.count)")
         }
         let s = start.map { (AVAudioTime(hostTime: $0.hostTime), $0.hostTime) } ?? hostStart(lead: lead)
         for n in nodes { n.play(at: s.0) }
@@ -297,5 +321,24 @@ enum StemSync {
             guard !Task.isCancelled, alive() else { return }
             done()
         }
+    }
+}
+
+/// Throttled field diagnostics for `StemSync`'s host-time fallbacks (one line per reason per
+/// `interval`): they are callable from any thread, and a polling caller (`startTogether`'s
+/// render wait) must not flood the diag log.
+enum StemSyncDiag {
+    static let interval: Double = 30
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var last: [String: Double] = [:]
+
+    static func note(_ reason: String, _ message: String) {
+        let now = ProcessInfo.processInfo.systemUptime
+        lock.lock()
+        let due = (last[reason].map { now - $0 >= interval }) ?? true
+        if due { last[reason] = now }
+        lock.unlock()
+        guard due else { return }
+        Task { @MainActor in DiagLog.shared.log("stemsync", message) }
     }
 }

@@ -677,6 +677,7 @@
 		C8F8A4341CB69A8F2EC4AFDA /* DiagCredentialStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57A31B839BE249720C1B536C /* DiagCredentialStoreTests.swift */; };
 		C9421D4FAF228DDFBE72F67F /* SessionFoldersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BA1B9BA1FAD98E98FFA18C9 /* SessionFoldersTests.swift */; };
 		C99EB6C598ADEA4337AEE523 /* ForYouRefreshSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = F565A9615F9D6F6E967FBA2F /* ForYouRefreshSchedule.swift */; };
+		C9C90805DF91FDB326F59E61 /* DJStemLockSilentIncomingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B8C87CE713BB85737845552 /* DJStemLockSilentIncomingTests.swift */; };
 		C9FD78D2C85DC64A9F2FD62B /* BlackOnlyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B38A521BDE2A0A9D549578AA /* BlackOnlyTests.swift */; };
 		CAB6DA225A5A39B39BD024B5 /* MasterFXTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C6AD5780B96F5F8DD1561EF /* MasterFXTests.swift */; };
 		CAC8739DB5659609226E21DE /* DemuxModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 716673B40CDC4A04D4485070 /* DemuxModels.swift */; };
@@ -1370,6 +1371,7 @@
 		7AB628EAB1BCC1ED1DE65019 /* SiriIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriIntents.swift; sourceTree = "<group>"; };
 		7AF10775482BFBAD8C24B311 /* DJSkipUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DJSkipUITests.swift; sourceTree = "<group>"; };
 		7AF2006A818A5AAD956500B5 /* CollectionMixDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionMixDownloader.swift; sourceTree = "<group>"; };
+		7B8C87CE713BB85737845552 /* DJStemLockSilentIncomingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DJStemLockSilentIncomingTests.swift; sourceTree = "<group>"; };
 		7B9881CA00372DA2EDEAA888 /* PocketDJ-CarPlay.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "PocketDJ-CarPlay.entitlements"; sourceTree = "<group>"; };
 		7C09700F30D2D513305F8F3E /* FXLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FXLock.swift; sourceTree = "<group>"; };
 		7C814FEF25275F5A6AE683C1 /* Config.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Config.swift; sourceTree = "<group>"; };
@@ -1995,6 +1997,7 @@
 				80BBD7B6AE2FDC4748D9EB44 /* DiscoverStoreTests.swift */,
 				BD023825580A44E6757942D1 /* DJModeTests.swift */,
 				5814B8574E4706AD6E967E1B /* DJSetPlannerTests.swift */,
+				7B8C87CE713BB85737845552 /* DJStemLockSilentIncomingTests.swift */,
 				E38C4DAAA5AE1961FDEF3AD6 /* DrumPatternDetectorTests.swift */,
 				3AC40303DA2031FCC0BC0639 /* DSPProbeTests.swift */,
 				34AC0175EB6BDE4AF72724A8 /* EditSchemaTests.swift */,
@@ -3380,6 +3383,7 @@
 				9AEF31B8C7E8AEC3F66292F3 /* CuePlumbingTests.swift in Sources */,
 				C3CE6356C406367B0D22CBA7 /* DJModeTests.swift in Sources */,
 				B7FFC8E3309DE18A6764DC88 /* DJSetPlannerTests.swift in Sources */,
+				C9C90805DF91FDB326F59E61 /* DJStemLockSilentIncomingTests.swift in Sources */,
 				B1CBE9782A2FA1B870BE765C /* DSPProbeTests.swift in Sources */,
 				1DD67C383944BFB6DF0B5E5D /* DeadAirMeterTests.swift in Sources */,
 				8FEFB402C3584B9D9D373446 /* DebugSessionStoreTests.swift in Sources */,
