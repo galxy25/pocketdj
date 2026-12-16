@@ -669,17 +669,25 @@ and never rewired; the voice is silent unless a scratch is armed.
   by construction) and `InstrumentEngine`'s click (one node anchored to a host-time beat grid,
   not a group). A group whose nodes run at different sample rates can't share a sample timeline
   and falls back to one host time.
-- **A re-connected node's own clock is not trusted until the re-connect lands** (the silent DJ
+- **The Now Playing full-song voice starts on a HOST time, never a sample time** (the silent DJ
   incoming, field 2026-12-15). `engine.connect` on a running graph lands on the render thread
   later, so a player re-connected at a new file format (48 kHz rip → 44.1 kHz rip) still reports
   the OLD format's `lastRenderTime` in that turn. A `play(at:)` sample time read off it lies
   engine-uptime × (1 − new/old rate) in the future once the new timeline takes over: minutes of
-  silence after half an hour of playback, with `isPlaying` true and the card running.
-  `StemSync.trustedRenderTime` rejects a render time whose rate isn't the node's output-format
-  rate (`sampleStart`, `sharesTimeline`, `onClock` all go through it), and `NowPlayingDSP`'s lone
-  full-song voice (re-connected every track) starts off the `inputMixer`'s clock only
-  (`startTogether(..., ownClocks: false)`). No graph topology changed.
-  Test: `DJStemLockSilentIncomingTests`.
+  silence after half an hour of playback, with `isPlaying` true and the card running. The hazard
+  is ANY re-connect of the main voice at a new rate on a running graph, full-mix or stem-locked
+  outgoing alike (it is a race against the next render cycle; a stem-locked outgoing is what
+  made it show in the field). `NowPlayingDSP`'s lone full-song voice, re-connected every track,
+  therefore starts at the `inputMixer`'s host time (`StemSync.startTogether(...,
+  sampleAccurate: false)` — a lone voice has nothing to flam against). Stem groups keep their
+  one-frame sample-time start. A node's `lastRenderTime` rate label is NOT a usable "re-connect
+  in flight" tell: it stays on the node's first format after the re-connect lands (measured), so
+  rejecting on it put every re-formatted group on a host time (a 1–2 frame flam —
+  `testReformattedGroupStillStartsOnOneFrame`). `StemSync.sampleStart` returning nil and a
+  `startTogether` with no render clock each log a throttled `[stemsync]` diag line (host-time
+  fallbacks, visible in the field). No graph topology changed. Tests:
+  `DJStemLockSilentIncomingTests`. Not covered: the Mix tab's single-file deck start
+  (`MixEngine`) re-connects on load the same way and still starts sample-accurately.
 - **Stem streams are not range-windowed.** Stems stream whole (≈4 × 8 MB for a 4-minute song)
   alongside the deck's own stream. They run at low task priority and are cancelled once unwanted,
   but on a slow link a WANTED set still shares the pipe with the on-air full mix, whose runway can

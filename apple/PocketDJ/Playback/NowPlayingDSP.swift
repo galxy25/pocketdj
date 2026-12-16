@@ -362,6 +362,14 @@ final class NowPlayingDSP {
         min(max(_rate * djRateMul, MixEngine.rateRange.lowerBound), MixEngine.rateRange.upperBound)
     }
 
+    /// The clock node really renders (its player time is past its start) — `livePlayhead`'s
+    /// test WITHOUT its `playAnchor` write: a diagnostic read must not move the playhead state.
+    private var clockRendering: Bool {
+        guard let node = clockNode, clockSR > 0, let nodeTime = node.lastRenderTime,
+              let pt = node.playerTime(forNodeTime: nodeTime) else { return false }
+        return pt.sampleTime >= 0
+    }
+
     /// The live render-clock playhead (song-relative seconds), or nil when the clock node isn't
     /// rendering yet (just scheduled / inside the +60 ms start lead / no audio device). `sampleTime` is
     /// in the node's own sample rate and resets to 0 each `scheduleSegment`, so add back
@@ -2308,12 +2316,14 @@ final class NowPlayingDSP {
         let voices: [AVAudioPlayerNode] = stemMode ? stemVoices() : [player]
         guard !voices.isEmpty else { isPlaying = false; pausedAt = min(max(0, pos), duration); return }
         // The voices sit upstream of the time-stretch: their timeline runs at the deck's rate.
-        // The full song's voice is re-connected at every track's file format (`engage`): its own
-        // render clock can still be the PREVIOUS format's timeline in this turn — a start on it
-        // lay minutes in the future (the silent DJ incoming). It starts off the `inputMixer`'s
-        // clock (a host time when the rates differ — a lone voice has nothing to flam against).
+        // The full song's voice is re-connected at every track's file format (`engage`): after
+        // ANY re-connect at a new rate on the running graph its own render clock can still be the
+        // PREVIOUS format's timeline in this turn — a start on it lay minutes in the future (the
+        // silent DJ incoming; a stem-locked outgoing is what made it show in the field). It
+        // starts at the `inputMixer`'s HOST time (`sampleAccurate: false` — a lone voice has
+        // nothing to flam against).
         let start = StemSync.startTogether(voices, clocks: [inputMixer], lead: StemSync.startLead, rate: effectiveRate,
-                                           ownClocks: stemMode)
+                                           sampleAccurate: stemMode)
         playAnchor = (start.hostTime, pos)
         // No `playStartHost` rebase: `currentTime` now rides the node render clock (rate-scaled,
         // drift-free). `pausedAt` seeds the pre-render fallback at the segment's start position.
@@ -3556,7 +3566,7 @@ final class NowPlayingDSP {
         let anomalies = DSPProbe.anomalies(r, expected: probeExpectation())
         let summary = DSPProbe.summary(r)
         for v in probeThrottle.decide(summary: "\(r.songId ?? "-") \(summary)", anomalies: anomalies, event: event) {
-            let ctx = "song=\(r.songId ?? "-") playing=\(isPlaying) rendering=\(livePlayhead() != nil) dj=\(djPhase.rawValue) tail=\(tail != nil) stems=\(_stemMode) lock=\(effectRampInFlight)"
+            let ctx = "song=\(r.songId ?? "-") playing=\(isPlaying) rendering=\(clockRendering) dj=\(djPhase.rawValue) tail=\(tail != nil) stems=\(_stemMode) lock=\(effectRampInFlight)"
             switch v {
             case .state:
                 DiagLog.shared.log("dsp", "[\(reason)] \(ctx) \(summary)")
