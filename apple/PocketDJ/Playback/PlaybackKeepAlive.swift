@@ -138,15 +138,3 @@ extension PlaybackKeepAlive {
         #endif
     }
 }
-
-/// Incident hook — the remote-diag branch (feat/remote-diag-requests) builds the real reporter.
-/// Until it lands this logs `[incident]` and forwards to `sink` (which that branch can wire).
-@MainActor
-enum IncidentReporter {
-    static var sink: ((String, [String: String]) -> Void)?
-    static func report(type: String, context: [String: String]) {
-        let ctx = context.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")
-        DiagLog.shared.log("incident", "type=\(type) \(ctx)")
-        sink?(type, context)
-    }
-}

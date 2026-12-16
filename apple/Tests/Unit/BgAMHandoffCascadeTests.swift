@@ -377,7 +377,7 @@ final class BgAMHandoffCascadeTests: XCTestCase {
         var incidents: [String] = []
         var t = Date(timeIntervalSince1970: 0)
         let w = PlaybackWatchdog(probe: { probe }, perform: { actions.append($0) }, keepAlive: { keep.append($0) })
-        w.now = { t }; w.log = { _ in }; w.report = { type, _ in incidents.append(type) }
+        w.now = { t }; w.log = { _ in }; w.report = { type, _ in incidents.append(type.rawValue) }
         w.beat()
         t = t.addingTimeInterval(PlaybackWatchdog.Core.silentStuckSeconds)
         w.beat()

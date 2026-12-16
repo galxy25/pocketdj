@@ -63,8 +63,8 @@ final class PlaybackWatchdog {
             var lines: [String] = []
             /// Hold the keep-alive (silent while the set should play).
             var keepAlive = false
-            /// An incident to report (type, context).
-            var incident: String?
+            /// An incident to report.
+            var incident: IncidentType?
         }
 
         mutating func step(_ p: Probe, now: Date) -> Step {
@@ -119,7 +119,7 @@ final class PlaybackWatchdog {
                 if !exhaustedReported {
                     exhaustedReported = true
                     s.lines.append("exhausted heals=\(heals.count)/\(Int(Self.budgetWindowSeconds))s song=\(p.songId ?? "-") silent=\(Int(silent))s — holding with keep-alive")
-                    s.incident = "watchdog-exhausted"
+                    s.incident = .watchdogExhausted
                 }
                 return s
             }
@@ -130,7 +130,7 @@ final class PlaybackWatchdog {
             // One incident per silence (later heals of the same silence only log).
             if !tripReportedThisSilence {
                 tripReportedThisSilence = true
-                s.incident = "watchdog-trip"
+                s.incident = .watchdogTrip
             }
             return s
         }
@@ -143,7 +143,7 @@ final class PlaybackWatchdog {
     var onBeat: () -> Void = {}
     var now: () -> Date = Date.init
     var log: (String) -> Void = { DiagLog.shared.log("watchdog", $0) }
-    var report: (String, [String: String]) -> Void = { IncidentReporter.report(type: $0, context: $1) }
+    var report: (IncidentType, [String: String]) -> Void = { IncidentReporter.report(type: $0, context: $1) }
     private(set) var core = Core()
     private(set) var actionsTaken: [Action] = []
     private var ticker: Task<Void, Never>?
@@ -219,8 +219,10 @@ final class PlaybackWatchdog {
         for l in s.lines { log(l) }
         keepAlive(s.keepAlive)
         if let inc = s.incident {
-            report(inc, ["song": p.songId ?? "-", "lane": p.lane, "startPending": p.startPending ? "1" : "0",
-                         "rendering": p.rendering ? "1" : "0", "atMs": "\(p.positionMs)"])
+            // Context keys are the incident allowlist (DiagIncidents): others would be dropped.
+            report(inc, ["songId": p.songId ?? "-", "lane": p.lane,
+                         "status": "startPending=\(p.startPending ? 1 : 0) rendering=\(p.rendering ? 1 : 0) slow=\(p.slowSource ? 1 : 0)",
+                         "detail": "atMs=\(p.positionMs)"])
         }
         if let a = s.action {
             actionsTaken.append(a)

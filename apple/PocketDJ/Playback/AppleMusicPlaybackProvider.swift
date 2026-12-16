@@ -733,9 +733,10 @@ extension AppleMusicPlaybackProvider {
                 if wedged {
                     failureStreak.noteReset(now: Date())
                     DiagLog.shared.log("playback", "am wedge reset streak=\(failureStreak.count + 1) song=\(song.id) err=\(Self.errorChain(error)) → stop+clear queue, re-arm session, prepare, retry")
-                    IncidentReporter.report(type: "am-play-wedge",
-                                            context: ["streak": "\(failureStreak.count + 1)", "song": song.id,
-                                                      "err": Self.errorChain(error)])
+                    IncidentReporter.report(type: .amPlayWedge,
+                                            context: ["songId": song.id, "error": Self.errorChain(error),
+                                                      "backend": "appleMusic",
+                                                      "detail": "streak=\(failureStreak.count + 1)"])
                     musicKitPlayer.release()
                     onWedgeReset?()
                     try await Task.sleep(nanoseconds: 600_000_000)
