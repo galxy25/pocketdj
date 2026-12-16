@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-16T20:50:57Z",
+  "updated_at": "2026-12-16T21:41:13Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -84099,13 +84099,47 @@
       "variants": [
         "Phoelix"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://djbooth.net/features/2017-07-31-phoelix-interview",
+          "quote": "I think a common issue is being black in suburbs."
+        },
+        "self_id": {
+          "url": "https://djbooth.net/features/2017-07-31-phoelix-interview",
+          "quote": "I think a common issue is being black in suburbs."
+        },
+        "negative": null,
+        "researched": "Phoelix, Chicago-area producer/rapper, GSPL 2017",
+        "note": "own words in DJBooth interview",
+        "checked_at": "2026-12-16T21:41:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T21:41:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Phoelix",
+          "variants": [
+            "Phoelix"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T21:41:13Z"
+        }
+      ]
     },
     "clean bandit kandaka moore nikki cislyn": {
       "artist": "Clean Bandit, Kandaka Moore, Nikki Cislyn",
@@ -129076,13 +129110,44 @@
       "variants": [
         "Pat Travers"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://loudersound.com/features/pat-travers-career-interview",
+          "quote": "had a Southern Irish father who was in the RAF, and an English mother who was a nurse"
+        },
+        "researched": "Canadian rock guitarist Pat Travers, Toronto",
+        "note": "parents Irish and English",
+        "checked_at": "2026-12-16T21:41:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T21:41:12Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pat Travers",
+          "variants": [
+            "Pat Travers"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T21:41:13Z"
+        }
+      ]
     },
     "ghost town djs": {
       "artist": "Ghost Town DJs",
@@ -129809,13 +129874,44 @@
       "variants": [
         "Sa-Ra Creative Partners"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sa-Ra",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sa-Ra, Los Angeles trio (Shafiq Husayn, Taz Arnold, Om'Mas Keith)",
+        "note": "Wikipedia category on group page",
+        "checked_at": "2026-12-16T21:41:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T21:41:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sa-Ra Creative Partners",
+          "variants": [
+            "Sa-Ra Creative Partners"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T21:41:13Z"
+        }
+      ]
     },
     "sa ra creative partners and rozzi daime": {
       "artist": "Sa-Ra Creative Partners & Rozzi Daime",
@@ -144657,13 +144753,44 @@
       "variants": [
         "Slom"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Slom_(musician)",
+          "quote": "is a South Korean-American music producer"
+        },
+        "researched": "Slom (Kim Min-woo), Palo Alto, Standard Friends",
+        "note": "Korean-American producer",
+        "checked_at": "2026-12-16T21:41:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T21:41:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Slom",
+          "variants": [
+            "Slom"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T21:41:13Z"
+        }
+      ]
     },
     "latanya alberto": {
       "artist": "Latanya Alberto",
