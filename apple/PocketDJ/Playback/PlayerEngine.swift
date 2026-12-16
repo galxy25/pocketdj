@@ -1059,6 +1059,12 @@ final class PlayerEngine {
         #endif
     }
 
+    /// Apple Music's wedge rebuild (`AppleMusicPlaybackProvider.onWedgeReset`): re-arm the app's
+    /// session before MusicKit is asked to play again (mixable from the background, see above).
+    func rearmSessionForAppleMusicReset() {
+        configureAudioSession(by: "am.wedge-reset")
+    }
+
     /// First audio under a mixable hand-off session: promote it back to exclusive so this app
     /// owns the lock-screen card + remote commands again. A refusal leaves it mixable (audio
     /// keeps playing); the next foreground activation goes exclusive.
@@ -1109,8 +1115,15 @@ final class PlayerEngine {
             MainActor.assumeIsolated {
                 guard let self,
                       let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
-                      let reason = AVAudioSession.RouteChangeReason(rawValue: raw),
-                      reason == .oldDeviceUnavailable else { return }
+                      let reason = AVAudioSession.RouteChangeReason(rawValue: raw) else { return }
+                guard reason == .oldDeviceUnavailable else {
+                    // Any other change may be the dropped speaker coming back (resume on reconnect).
+                    self.onRouteChanged?(Self.ports(AVAudioSession.sharedInstance().currentRoute.outputs))
+                    return
+                }
+                let prev = note.userInfo?[AVAudioSessionRouteChangePreviousRouteKey] as? AVAudioSessionRouteDescription
+                // BEFORE handleRouteLoss flips the intent: the owner reads "was the set playing".
+                self.onRouteLost?(Self.ports(prev?.outputs ?? []))
                 self.handleRouteLoss()
             }
         }
@@ -1166,6 +1179,22 @@ final class PlayerEngine {
         wasPlayingAtInterruption = false
         return action
     }
+
+    /// An output went away (`oldDeviceUnavailable`): the outputs of the route BEFORE the change.
+    /// Fired before `handleRouteLoss` (the sequencer's resume-on-reconnect, `[route]`).
+    @ObservationIgnored var onRouteLost: (([AudioRoutePort]) -> Void)?
+    /// Any other route change: the CURRENT outputs (the dropped speaker may be back).
+    @ObservationIgnored var onRouteChanged: (([AudioRoutePort]) -> Void)?
+
+    #if canImport(UIKit) && !os(macOS)
+    static func ports(_ outs: [AVAudioSessionPortDescription]) -> [AudioRoutePort] {
+        outs.map { AudioRoutePort(uid: $0.uid, name: $0.portName, type: $0.portType.rawValue) }
+    }
+    /// The session's current outputs (the periodic reconnect check).
+    static var currentOutputs: [AudioRoutePort] { ports(AVAudioSession.sharedInstance().currentRoute.outputs) }
+    #else
+    static var currentOutputs: [AudioRoutePort] { [] }
+    #endif
 
     /// Headphones / CarPlay / BT went away and AVPlayer paused itself: a listener pause.
     func handleRouteLoss() {

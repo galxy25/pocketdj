@@ -207,6 +207,69 @@ final class AppleMusicPlaybackProvider: TrackPlaybackProvider {
     /// Keys whose prefetch is in flight (a re-prefetch of the same rows must not double-fetch).
     @ObservationIgnored var prefetchInFlight: Set<String> = []
 
+    // MARK: Play-failure memory (background hand-off cascade, drive 2026-12-16 01:48)
+
+    /// When MusicKit last REFUSED a `play()` (nil = never, or a play succeeded since). Field
+    /// 2026-12-16 (ios-3712BFDE, build 1797152535): every `play()` that night failed with
+    /// MPMusicPlayerControllerErrorDomain 6 — foreground (01:30:13, 01:58:58) and background alike,
+    /// each within a second, on a prefetched catalog Song. The stall hop still counted every OTHER
+    /// prefetched Apple Music row as "instant", so it hopped from one failing stream to the next
+    /// (each hop cancelling the rip capture the failed row had fallen back to) until the background
+    /// budget ran out and iOS suspended the app in silence.
+    @ObservationIgnored private(set) var lastPlayFailureAt: Date?
+    /// How long a refused `play()` keeps prefetched rows from counting as instant starts.
+    nonisolated(unsafe) static var playFailureMemorySeconds: Double = 120
+
+    /// Did MusicKit refuse a play within `playFailureMemorySeconds`? While true, a prefetched Apple
+    /// Music row is NOT an instant start (it would most likely fail the same way).
+    func isFailingRecently(now: Date = Date()) -> Bool {
+        guard let t = lastPlayFailureAt else { return false }
+        return now.timeIntervalSince(t) < Self.playFailureMemorySeconds
+    }
+
+    /// The whole error chain, `domain#code` links joined by `<`: MusicKit's localized text ("The
+    /// operation couldn't be completed") hides the underlying cause the drive logs need.
+    nonisolated static func errorChain(_ error: Error) -> String {
+        var parts: [String] = []
+        var e: NSError? = error as NSError
+        while let cur = e, parts.count < 4 {
+            parts.append("\(cur.domain)#\(cur.code)")
+            e = cur.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        return parts.joined(separator: "<")
+    }
+
+    /// Consecutive refused plays → rebuild the MusicKit player (see the WEDGE branch in `tryPlay`).
+    /// Pure, so the policy is unit-tested; the MusicKit calls themselves can't run headless.
+    struct FailureStreak: Equatable {
+        /// Refusals in a row (a play that starts resets it).
+        private(set) var count = 0
+        private(set) var lastResetAt: Date?
+        /// Rebuild once this many plays IN A ROW have been refused (this one included).
+        nonisolated(unsafe) static var resetAfter = 2
+        /// At most one rebuild per this many seconds: it can't loop.
+        nonisolated(unsafe) static var resetCooldownSeconds: Double = 60
+
+        mutating func noteFailure() { count += 1 }
+        mutating func noteSuccess() { count = 0 }
+        mutating func noteReset(now: Date) { lastResetAt = now }
+        /// Should the CURRENT failing attempt rebuild the player before its retry?
+        func shouldReset(afterThisFailure: Bool, now: Date) -> Bool {
+            let streak = count + (afterThisFailure ? 1 : 0)
+            guard streak >= Self.resetAfter else { return false }
+            if let t = lastResetAt, now.timeIntervalSince(t) < Self.resetCooldownSeconds { return false }
+            return true
+        }
+    }
+    @ObservationIgnored var failureStreak = FailureStreak()
+    /// The wedge rebuild re-arms the app's audio session (wired to `PlayerEngine`).
+    @ObservationIgnored var onWedgeReset: (() -> Void)?
+
+    #if DEBUG
+    /// Tests: stamp (or clear) a refused MusicKit play.
+    func setPlayFailureForTests(at: Date?) { lastPlayFailureAt = at }
+    #endif
+
     /// Is a fresh pre-resolve held for `song` (its start needs no catalog round trip)?
     func isPrefetched(_ song: IndexSong, now: Date = Date()) -> Bool {
         prefetchCache.value(for: Self.prefetchKey(song), now: now) != nil
@@ -661,11 +724,31 @@ extension AppleMusicPlaybackProvider {
                 // the audio. One short retry keeps the stream on Apple Music instead of
                 // dropping to the rip fallback; a superseded ticket stands down instead.
                 guard ticket == tryPlayGeneration else { return false }
-                try await Task.sleep(nanoseconds: 250_000_000)
+                // WEDGE: MusicKit has refused the previous play(s) too — the player is stuck, not
+                // this song (2026-12-16: 18 straight error-6 refusals; force-quitting the music
+                // player cleared it). Rebuild before the retry: stop + empty the queue, re-arm our
+                // audio session, then prepare the queue afresh instead of a bare re-play.
+                let wedged = !(error is CancellationError)
+                    && failureStreak.shouldReset(afterThisFailure: true, now: Date())
+                if wedged {
+                    failureStreak.noteReset(now: Date())
+                    DiagLog.shared.log("playback", "am wedge reset streak=\(failureStreak.count + 1) song=\(song.id) err=\(Self.errorChain(error)) → stop+clear queue, re-arm session, prepare, retry")
+                    IncidentReporter.report(type: "am-play-wedge",
+                                            context: ["streak": "\(failureStreak.count + 1)", "song": song.id,
+                                                      "err": Self.errorChain(error)])
+                    musicKitPlayer.release()
+                    onWedgeReset?()
+                    try await Task.sleep(nanoseconds: 600_000_000)
+                } else {
+                    try await Task.sleep(nanoseconds: 250_000_000)
+                }
                 guard ticket == tryPlayGeneration else { return false }
                 player.queue = [catalogSong]
+                if wedged { try await player.prepareToPlay() }
                 try await player.play()
+                if wedged { DiagLog.shared.log("playback", "am wedge reset ok song=\(song.id)") }
             }
+            failureStreak.noteSuccess()
             // A stale tryPlay must not claim the win AFTER play() either: its play() can
             // succeed just before a newer call's queue-swap, and claiming nowPlaying/monitor
             // here resurrected the OLDER skip target over the newer one (Go Gina, 2026-08-20).
@@ -687,6 +770,7 @@ extension AppleMusicPlaybackProvider {
             //    sticks — a write before the queue item is ready would be ignored.
             if let atMs, atMs > 0 { seek(to: Double(atMs) / 1000) }
             isPlaying = true
+            lastPlayFailureAt = nil   // MusicKit plays again: prefetched rows are instant again
             startPositionClock(from: atMs.map { Double($0) / 1000 } ?? 0)
             monitorMaxPlaybackTime = atMs.map { Double($0) / 1000 } ?? 0
             lastPollPlaybackTime = monitorMaxPlaybackTime
@@ -707,6 +791,11 @@ extension AppleMusicPlaybackProvider {
             // let the rip server fall back. The coordinator surfaces no error for this
             // (the fallback will), matching "first attempt is Apple Music; else rip".
             NPLog.trace("AM tryPlay FAILED title=\(song.name): \(error.localizedDescription)")
+            if !(error is CancellationError), ticket == tryPlayGeneration {
+                lastPlayFailureAt = Date()
+                if queued { failureStreak.noteFailure() }
+                DiagLog.shared.log("playback", "am play-failed song=\(song.id) err=\(Self.errorChain(error)) queued=\(queued ? 1 : 0)")
+            }
             prefetchCache.remove(Self.prefetchKey(song))   // never replay a bad pre-resolve
             // Our queue swap landed but play() failed: MusicKit holds a song nobody plays. Release
             // it (unless a newer tryPlay owns the queue now) so a remote ▶ can't resume it.
