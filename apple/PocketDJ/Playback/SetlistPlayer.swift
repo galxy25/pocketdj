@@ -414,6 +414,8 @@ final class SetlistPlayer {
         self.rips = rips
         self.burns = burns
         self.coordinator = coordinator
+        // The short START-path presign timeout is only safe when a ready row can take over.
+        rips.startPresignMayBeShort = { [weak self] in self?.readyRowAvailable() ?? false }
         // Arm the now-playing observation ONCE; it self-re-arms on every change (see
         // `adoptNowPlayingIfJumped`). Single arm avoids stacking observers across play() calls.
         observeNowPlaying()
@@ -574,6 +576,35 @@ final class SetlistPlayer {
     static var startStallRekickSeconds: Double = 8
     /// …and escalate (hop to an on-device row, else advance through the cascade breaker) here.
     static var startStallEscalateSeconds: Double = 20
+    /// FAST FALLBACK (field log 2026-12-16 06:46, ios-3712BFDE: a silent first start sat 20 s on a
+    /// hung presign while 10 safety-buffer rows were ready): a start with no first audio after
+    /// this long hands off to a READY row (safety buffer / on-device) — the stalled row is deferred
+    /// right behind it and keeps resolving. A set / pocket / resume start uses this…
+    static var startFastFallbackSeconds: Double = 2.5
+    /// …an explicit TAP on one specific row may wait longer (C1), then plays the buffer + a note.
+    static var startTapFallbackSeconds: Double = 5
+    /// An Apple Music start is normally 1-3 s (MusicKit accepts `play()` first, audio follows):
+    /// a user start on an AM row waits this long before a hand-off — unless AM is refusing plays.
+    static var startAppleMusicFallbackSeconds: Double = 5
+
+    /// How long a USER start waits before handing off to a ready row; nil ⇒ no early hand-off
+    /// (the legacy 6 s resolve stall / 8 s re-kick / 20 s escalation own it). Pure.
+    ///  • a live rip capture / queued rip legitimately takes a while: nil (unless AM is failing —
+    ///    then the row's AM fallback is that capture and waiting only extends the silence);
+    ///  • an Apple Music row waits at least `startAppleMusicFallbackSeconds`, unless AM is failing;
+    ///  • otherwise the set (2.5 s) / tap (5 s) times.
+    static func userStartFallbackSeconds(tap: Bool, appleMusicRow: Bool, appleMusicFailing: Bool,
+                                                     ripInFlight: Bool) -> Double? {
+        if ripInFlight, !appleMusicFailing { return nil }
+        let base = tap ? startTapFallbackSeconds : startFastFallbackSeconds
+        if appleMusicRow, !appleMusicFailing { return max(base, startAppleMusicFallbackSeconds) }
+        return base
+    }
+
+    /// The next start is the listener's tap on ONE specific row (set by `jumpTo*` / `playNow(_:)` / a one-song `play`).
+    @ObservationIgnored private var tapStartPending = false
+    /// …and the start in flight is one (read when its stall watchdog arms).
+    @ObservationIgnored private var startIsSpecificTap = false
     /// A remote ▶ refused before the restore ran is honoured by a restore this soon after it.
     static var pendingRemotePlayMaxAge: TimeInterval = 15
 
@@ -772,6 +803,14 @@ final class SetlistPlayer {
         }
     }
 
+    /// Is any safety-buffer / on-device row in hop reach (a fast fallback has somewhere to go)?
+    private func readyRowAvailable() -> Bool {
+        let end = min(queue.count, index + 1 + Self.hopLookahead)
+        guard index + 1 < end else { return false }
+        if (index + 1..<end).contains(where: { mayStartRow($0) && rowOnDevice(queue[$0]) }) { return true }
+        return nearestReadySafetyRow(excluding: stallEpisodeAbandoned.union(index < queue.count ? [queue[index].uid] : [])) != nil
+    }
+
     /// The nearest upcoming row (past the hop lookahead too) that is in the safety seed AND
     /// playable from the device right now, and may start. nil when the buffer has nothing ready.
     private func nearestReadySafetyRow(excluding abandoned: Set<UUID>) -> Int? {
@@ -852,14 +891,58 @@ final class SetlistPlayer {
     /// Cancelled by first audio, a skip (new generation), a pause, and stop.
     private func armStartStall(gen: Int, songId: String) {
         startStallTask?.cancel()
+        let tap = startIsSpecificTap
+        let rowId = index < queue.count ? queue[index] : nil
+        // A live HLS capture has no bytes to measure and a growing-file start whose bytes ARE
+        // arriving is just slow: neither hands off early (legacy re-kick 8 s / escalate 20 s). A
+        // growing file with NO bytes growing is stalled (the 2026-12-16 06:46 case) and may.
+        let startBytes = rowId.flatMap { bufferStream?(playedResolveId($0))?.bytesReceived }
+        let growingLane = mixEngaged && growingUid != nil
+        let liveLane = player.isLive || waitingForLive
+        let am = rowId.map { rowInstantStart($0) == .appleMusic } ?? false
+        let fastDecision = Self.userStartFallbackSeconds(
+            tap: tap, appleMusicRow: am, appleMusicFailing: coordinator.appleMusic.isFailingRecently(),
+            ripInFlight: liveLane)
+        let fastAt = fastDecision ?? .infinity
         let rekickAt = Self.startStallRekickSeconds
         let escalateAt = max(rekickAt, Self.startStallEscalateSeconds)
         startStallTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(max(0.01, rekickAt) * 1_000_000_000))
+            var elapsed = 0.0
+            func sleep(until t: Double) async {
+                let d = max(0.01, t - elapsed)
+                try? await Task.sleep(nanoseconds: UInt64(d * 1_000_000_000))
+                elapsed = max(elapsed, t)
+            }
+            // FAST FALLBACK first (only when it precedes the re-kick): a ready row plays NOW.
+            if fastAt < rekickAt {
+                await sleep(until: fastAt)
+                guard !Task.isCancelled, let self, self.startStallStillOwed(gen) else { return }
+                if growingLane, let startBytes, let it = self.index < self.queue.count ? self.queue[self.index] : nil,
+                   let now = self.bufferStream?(self.playedResolveId(it))?.bytesReceived, now > startBytes {
+                    // bytes are arriving: slow, not stalled — the legacy watchdog owns it
+                    await sleep(until: rekickAt)
+                    guard !Task.isCancelled, self.startStallStillOwed(gen) else { return }
+                    self.logStartStall(songId, waited: rekickAt)
+                    self.player.rekick(by: "player.startStall")
+                    await sleep(until: escalateAt)
+                    guard !Task.isCancelled, self.startStallStillOwed(gen) else { return }
+                    self.logStartStall(songId, waited: escalateAt)
+                    self.startStallTask = nil
+                    self.escalateStalledStart(reason: "start-stall \(Int(escalateAt))s")
+                    return
+                }
+                let title = self.index < self.queue.count ? self.queue[self.index].title : ""
+                self.logStartStall(songId, waited: fastAt)
+                if self.hopToOnDeviceRow(reason: "start-fast-fallback \(String(format: "%.1f", fastAt))s", readyOnly: true) {
+                    if tap { self.postBlackOnlyNotice("Couldn't reach \(title); playing from your seed") }
+                    return
+                }
+            }
+            await sleep(until: rekickAt)
             guard !Task.isCancelled, let self, self.startStallStillOwed(gen) else { return }
             self.logStartStall(songId, waited: rekickAt)
             self.player.rekick(by: "player.startStall")
-            try? await Task.sleep(nanoseconds: UInt64(max(0.01, escalateAt - rekickAt) * 1_000_000_000))
+            await sleep(until: escalateAt)
             guard !Task.isCancelled, self.startStallStillOwed(gen) else { return }
             self.logStartStall(songId, waited: escalateAt)
             self.startStallTask = nil
@@ -1104,6 +1187,8 @@ final class SetlistPlayer {
             return
         }
         if let ms = startAtMs, ms > 0 { cueNextStart(songId: queue[index].id, atMs: ms) }
+        tapStartPending = items.count == 1   // a set of ONE is a tap on that specific song
+        player.noteListenerIntent(true)   // a user Play: the silence until first audio is OUR dead air
         startPlayCurrent()
         // Smart play: the run starts instantly on the shuffled order; the plan lands on the tail.
         if shuffleMode == .smart { scheduleSmartReplan(reason: "play", debounce: 0) }
@@ -2099,6 +2184,8 @@ final class SetlistPlayer {
         index = pos
         noteTransition(.user)
         persistSession(positionMs: 0)
+        tapStartPending = true
+        player.noteListenerIntent(true)
         startPlayCurrent()
     }
 
@@ -2128,6 +2215,8 @@ final class SetlistPlayer {
         index = at
         noteTransition(.user)
         persistSession(positionMs: 0)
+        tapStartPending = true             // "Play Now" on one row is a specific-row tap
+        player.noteListenerIntent(true)
         // `fresh: true` (the default) is LOAD-BEARING here, not incidental: the index moved to a
         // different track, and `fresh` is what tears down an F4 Now Playing mix engagement. Passing
         // false left the DSP rendering the INTERRUPTED track while the AVPlayer started this one —
@@ -2159,6 +2248,8 @@ final class SetlistPlayer {
         index = pos
         noteTransition(.user)
         persistSession(positionMs: 0)
+        tapStartPending = true
+        player.noteListenerIntent(true)
         startPlayCurrent()
     }
 
@@ -5589,7 +5680,21 @@ final class SetlistPlayer {
     /// timeouts still bound it).
     private func armResolveStall(gen: Int) {
         resolveStallTask?.cancel()
-        let wait = Self.resolveStallSeconds
+        // A user start (set / tap) with a READY row in reach hands off at the fast-fallback time,
+        // not the 6 s a background advance gets.
+        var userWait: Double?
+        if lastTransitionCause == .user, readyRowAvailable(), index < queue.count {
+            let it = queue[index]
+            // `coordinator.play` returns at MusicKit ACCEPTANCE (audio is confirmed later via
+            // `onFirstAudio`), so an AM row's resolve is quick while its audio still takes 1-3 s.
+            let am = rowInstantStart(it) == .appleMusic || coordinator.activeBackend == .appleMusic
+            let ripInFlight = rips.jobs[it.resolveId].map { $0.phase != .ready && $0.phase != .error } ?? false
+            userWait = Self.userStartFallbackSeconds(tap: startIsSpecificTap, appleMusicRow: am,
+                                                     appleMusicFailing: coordinator.appleMusic.isFailingRecently(),
+                                                     ripInFlight: ripInFlight)
+        }
+        let wait: Double = min(Self.resolveStallSeconds, userWait ?? Self.resolveStallSeconds)
+        let fastWait = wait < Self.resolveStallSeconds
         let armedAt = Date()
         resolveStallTask = Task { [weak self] in
             // EARLY FIRE: Apple Music refused THIS row's play while we wait, and the row is not
@@ -5614,7 +5719,10 @@ final class SetlistPlayer {
             // (no cancel, no restart from zero) and plays the moment it lands. The request
             // timeouts / the AM never-started verdict / the cascade breaker still bound it.
             let label = waited < wait ? String(format: "am refused, rip not ready %.1fs", waited) : "resolve stalled \(Int(wait))s"
-            if !self.hopToOnDeviceRow(reason: label) {
+            let tapTitle = self.startIsSpecificTap && self.index < self.queue.count ? self.queue[self.index].title : nil
+            if self.hopToOnDeviceRow(reason: label, readyOnly: fastWait) {
+                if let tapTitle { self.postBlackOnlyNotice("Couldn't reach \(tapTitle); playing from your seed") }
+            } else {
                 DiagLog.shared.log("playback", "\(label) song=\(self.queue[self.index].id) — no on-device/instant row to hop to (abandoned=\(self.stallEpisodeAbandoned.count)); keep buffering")
             }
         }
@@ -5674,7 +5782,7 @@ final class SetlistPlayer {
     /// is never a hop target again within that episode. Several distinct hops per episode are
     /// fine; with no eligible row left the caller leaves the current row buffering.
     @discardableResult
-    private func hopToOnDeviceRow(reason: String) -> Bool {
+    private func hopToOnDeviceRow(reason: String, readyOnly: Bool = false) -> Bool {
         guard index < queue.count else { return false }
         // The listener paused (or a call / a held Bluetooth drop owns the silence): a hop would
         // START a new row over that pause. The stalled row stays put; ▶ resumes it.
@@ -5702,7 +5810,7 @@ final class SetlistPlayer {
             DiagLog.shared.log("safetybuf", "used song=\(queue[s].id) for=\(stalled.id) reason=\(reason) used=\(safetyBufferUsed)")
         }
         else if let d = nearbyOnDevice { j = d; kind = "on-device" }
-        else if let c = eligible.first(where: {
+        else if !readyOnly, let c = eligible.first(where: {
             Self.hopEligible(onDevice: false, instant: rowInstantStart(queue[$0]),
                              mayStart: true, appleMusicFailing: amFailing,
                              hopsThisEpisode: stallEpisodeAbandoned.count).eligible
@@ -5835,6 +5943,7 @@ final class SetlistPlayer {
         // what kind of row the newer skip landed on (see the SUPERSEDE GUARD at the await).
         playGeneration &+= 1
         let playGen = playGeneration
+        startIsSpecificTap = tapStartPending; tapStartPending = false
         // …and at the COORDINATOR too: the local-file branches below never call
         // `coordinator.play`, so without this an older row's resolve still in flight (the row the
         // stall hop just deferred) has nothing newer to be superseded by and can land its audio
@@ -6054,7 +6163,18 @@ final class SetlistPlayer {
             // second row (the canceller may not have bumped the generation yet when we resume).
             guard !Task.isCancelled, playGen == playGeneration else { return }   // superseded
             // Dead source (no server / rip error) → no end event will fire; advance now.
-            if coordinator.lastErrorMessage != nil { advanceToNext(); return }
+            if coordinator.lastErrorMessage != nil {
+                // A TAPPED row that cannot be reached (presign timed out / server down): the ready
+                // buffer plays now with the note — not whatever row happens to be next.
+                if startIsSpecificTap, index < queue.count {
+                    let title = queue[index].title
+                    if hopToOnDeviceRow(reason: "tap-unreachable", readyOnly: true) {
+                        postBlackOnlyNotice("Couldn't reach \(title); playing from your seed")
+                        return
+                    }
+                }
+                advanceToNext(); return
+            }
             // Apple Music STREAM: MusicKit owns the audio. On iOS/CarPlay it writes NOTHING to
             // the system card and swallows the next button (its queue is one song), so we hand the
             // card + remote transport to PlayerEngine on MusicKit's behalf (title/artist/artwork +
@@ -6286,6 +6406,7 @@ final class SetlistPlayer {
         // kill immediately after ▶ resuming where the user actually was, not at 0:00.
         persistSession(positionMs: at)
         // fresh: false — restore() already armed the current row's repeat counter.
+        player.noteListenerIntent(true)   // ▶ on a held session: start silence counts as dead air
         startPlayCurrent(fresh: false, resumeAtMs: at)
     }
 
@@ -6303,6 +6424,7 @@ final class SetlistPlayer {
         if redirectedToRemote(.localStart) { return true }
         DiagLog.shared.log("playback", "start current by=\(caller) song=\(queue[index].id) pending=\(isStartPending ? 1 : 0)")
         noteUserTransport()
+        player.noteListenerIntent(true)
         startPlayCurrent(fresh: false)
         return true
     }
@@ -6697,6 +6819,9 @@ extension SetlistPlayer {
         pausedOnTransitionSeq = playing ? nil : transitionSeq
         // ⏸ during a stalled resolve: the stall hop must not fire later and start a new row.
         if !playing { resolveStallTask?.cancel(); resolveStallTask = nil }
+        // A start now sets listener intent up front, so a ⏸ while nothing sounds yet (the engine
+        // has no item to pause) must clear it — the dead-air meter abandons on that, not on us.
+        if !playing { player.noteListenerIntent(false) }
     }
 
     /// A local transport a Remote-session CONTROLLER (Backseat remote) refuses and forwards to
