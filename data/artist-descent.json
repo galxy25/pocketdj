@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-16T00:36:03Z",
+  "updated_at": "2026-12-16T01:36:19Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -80033,13 +80033,45 @@
         "QUIN",
         "QUIÑ"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/QUIN_(singer)",
+          "quote": "United States of Puerto Rican and Mexican descent."
+        },
+        "researched": "Quiñ (Bianca Leonor Quiñones), LA singer, Galactica/DREAMGIRL; Wikipedia",
+        "note": "Wikipedia: Puerto Rican and Mexican descent; no source describes her as Black.",
+        "checked_at": "2026-12-16T01:36:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T01:36:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "QUIN",
+          "variants": [
+            "QUIN",
+            "QUIÑ"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T01:36:19Z"
+        }
+      ]
     },
     "annabel jones and nebbra": {
       "artist": "Annabel Jones & Nebbra",
@@ -125198,13 +125230,44 @@
       "variants": [
         "R+R=NOW, Robert Glasper & Terrace Martin"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Christian_Scott_aTunde_Adjuah",
+          "quote": "prefers \"Afro New Orleanian or Black Indian.\""
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "R+R=NOW supergroup, Collagically Speaking (2018); leads Glasper, Terrace Martin, Christian Scott aTunde Adjuah",
+        "note": "Co-lead Christian Scott aTunde Adjuah is described as preferring Afro New Orleanian or Black Indian; Glasper and Martin also in African-American categories on Wikipedia.",
+        "checked_at": "2026-12-16T01:36:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T01:36:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "R+R=NOW, Robert Glasper & Terrace Martin",
+          "variants": [
+            "R+R=NOW, Robert Glasper & Terrace Martin"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T01:36:19Z"
+        }
+      ]
     },
     "r r now": {
       "artist": "R+R=NOW",
@@ -144450,13 +144513,44 @@
       "variants": [
         "Omeretta the Great"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Omeretta_the_Great",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Atlanta rapper Amaria Williams, Black Magic mixtape 2016",
+        "note": "Wikipedia category on her own page",
+        "checked_at": "2026-12-16T01:36:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T01:36:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Omeretta the Great",
+          "variants": [
+            "Omeretta the Great"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T01:36:19Z"
+        }
+      ]
     },
     "prince bopp": {
       "artist": "Prince Bopp",
@@ -153191,13 +153285,44 @@
       "variants": [
         "Nate Dogg"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Nate_Dogg",
+          "quote": "African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nathaniel Hale, Long Beach; G-Funk/Murder Was the Case",
+        "note": "Wikipedia category on his own page",
+        "checked_at": "2026-12-16T01:36:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T01:36:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nate Dogg",
+          "variants": [
+            "Nate Dogg"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T01:36:19Z"
+        }
+      ]
     },
     "nancy fletcher 2pac and nate dogg": {
       "artist": "Nancy Fletcher, 2Pac & Nate Dogg",
@@ -154075,13 +154200,44 @@
       "variants": [
         "Neil Young"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Neil_Young",
+          "quote": "Although Canadian, Young's mother had American and French ancestry."
+        },
+        "researched": "Canadian rock singer, Harvest (1972)",
+        "note": "Mother of American and French ancestry; Wikipedia category Canadian people of American descent",
+        "checked_at": "2026-12-16T01:36:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T01:36:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Neil Young",
+          "variants": [
+            "Neil Young"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T01:36:19Z"
+        }
+      ]
     },
     "nas asap rocky and dj premier": {
       "artist": "Nas, A$AP Rocky & DJ Premier",
@@ -192963,13 +193119,44 @@
       "variants": [
         "Musiq Soulchild & Hit-Boy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Musiq_Soulchild",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Philadelphia singer Musiq Soulchild and producer Hit-Boy",
+        "note": "Both leads carry African-American categories on Wikipedia",
+        "checked_at": "2026-12-16T01:36:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T01:36:16Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Musiq Soulchild & Hit-Boy",
+          "variants": [
+            "Musiq Soulchild & Hit-Boy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T01:36:19Z"
+        }
+      ]
     },
     "marlene ribeiro": {
       "artist": "Marlene Ribeiro",
@@ -194465,13 +194652,44 @@
       "variants": [
         "Monaleo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Monaleo",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Houston rapper Monaleo, Throwing Bows (2024)",
+        "note": "Wikipedia category on her own page",
+        "checked_at": "2026-12-16T01:36:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T01:36:16Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Monaleo",
+          "variants": [
+            "Monaleo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T01:36:19Z"
+        }
+      ]
     },
     "mickey guyton": {
       "artist": "Mickey Guyton",
@@ -208122,13 +208340,44 @@
       "variants": [
         "Reggie Becton"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://defpen.com/reggie-becton-sadboy-vol-1-essay",
+          "quote": "through the lens of a young Black man chasing love and prosperity."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Reggie Becton, PG County R&B singer, The Last Great American Summer (2025)",
+        "note": "Def Pen essay on his Sadboy Vol. 1 describes him as a young Black man.",
+        "checked_at": "2026-12-16T01:36:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T01:36:18Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Reggie Becton",
+          "variants": [
+            "Reggie Becton"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T01:36:19Z"
+        }
+      ]
     },
     "peezy and french montana": {
       "artist": "Peezy & French Montana",
