@@ -5598,7 +5598,12 @@ final class MixEngine {
             mainVoiceGain[deck] = 0
             player.volume = 0
             // On the stems' render clock (same rate) the full mix starts on their exact frame.
-            player.play(at: onClock(player, start.when) ? start.when : AVAudioTime(hostTime: start.hostTime))
+            // The sample time is safe only when the player's CONNECTED rate (its output format —
+            // live after a re-connect) agrees with the clock's. The rate label `onClock` reads is
+            // sticky (stays on the node's first format), so alone it would let a stale clock
+            // through after a 44.1 → 48 kHz re-connect (the stale-clock trap).
+            let sameRate = player.outputFormat(forBus: 0).sampleRate == start.when.sampleRate
+            player.play(at: sameRate && onClock(player, start.when) ? start.when : AVAudioTime(hostTime: start.hostTime))
             commitStemMode(deck, false)
             runStemFade(deck, toStems: false, atHostTime: start.hostTime)
         } else {

@@ -402,6 +402,38 @@ final class MixStemsHandoverTests: XCTestCase {
         XCTAssertTrue(ok)
     }
 
+    /// STALE-CLOCK TRAP on the stems → full-mix handover: a deck that first ran a 44.1 kHz file
+    /// (the player's rate label stays 44.1) is re-connected for a 48 kHz main. `onClock` alone
+    /// (the sticky label) would start the main voice on the stems' 44.1 kHz SAMPLE time; the
+    /// connected rate must agree too, else a host time. Stems on, then off — no dead air.
+    func testCutToFullMixAfter48kReconnectHasNoGap() async throws {
+        let rig = try rig(burned: ["c44", "c48"], lengths: ["c44": 12, "c48": 12], streaming: false)
+        let e = rig.engine
+        try burnStems(rig, "c48")
+        try MixBurnFixture.writeSineWAV(to: rig.burnDir.appendingPathComponent("burn-c48.wav"), seconds: 12, sr: 48_000)
+        e.load(songId: "c44", title: "T", artist: "A", bpm: 120, camelot: "8A", key: nil, albumId: nil, on: .a)
+        await playAndSettle(e)
+        try? await Task.sleep(nanoseconds: 6_000_000_000)          // engine uptime on the 44.1 kHz timeline
+        e.load(songId: "c48", title: "T", artist: "A", bpm: 120, camelot: "8A", key: nil, albumId: nil, on: .a)
+        await playAndSettle(e)                                       // 48 kHz main, re-connected this turn
+        e.setStemMode(true, on: .a)
+        await wait { e.stemActive(.a) && !e.stemFadeInFlightForTesting(.a) }
+        XCTAssertTrue(e.stemActive(.a), "precondition: stems carry the deck")
+        let cap = e.captureForTesting(.a)
+        cap.start()
+        await capture(cap, atLeast: 0.2)
+        e.setStemMode(false, on: .a)                                 // cutToFullMix
+        await wait { !e.stemFadeInFlightForTesting(.a) && e.stemHandover(.a) == nil }
+        await capture(cap, atLeast: 0.5)
+        let y = cap.stop()
+        let gap = longestSilence(y)
+        // 25 ms: a host-time start may land a few samples off under the crossfade; a stale
+        // sample time lands the main voice seconds late.
+        XCTAssertLessThan(gap, 1_103, "\(gap) samples of dead air across the stems → 48 kHz full mix")
+        XCTAssertFalse(e.stemActive(.a))
+        XCTAssertTrue(e.playerNodeIsPlayingForTesting(.a))
+    }
+
     /// A NEW TRACK while stems are being fetched: the fetch's late completion is stale — it
     /// must not put the new track into stem mode, even when the new track's stems are on disk.
     /// (Before: the Mix button's burn task called `setStemMode(true)` on whatever the deck held.)

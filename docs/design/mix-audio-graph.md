@@ -699,7 +699,11 @@ and never rewired; the voice is silent unless a scratch is armed.
   time.) Test: `MixEngineTests.testScheduledStartAfterRateReconnectSoundsPromptly` (96 kHz deck →
   44.1 kHz file, audio within 0.5 s; silent before). The stems → full-mix handover's incoming
   main voice still uses the stems' sample time when its label matches the clock — a deliberate
-  exception (it must land on the outgoing stems' exact frame under the 60 ms cross).
+  exception (it must land on the outgoing stems' exact frame under the 60 ms cross), and it is
+  safe only when the connected rate and the clock's label agree: `cutToFullMix` requires
+  `player.outputFormat(forBus: 0).sampleRate == start.when.sampleRate` as well as `onClock` (the
+  label is sticky), else it starts the main voice on the host time. Test:
+  `MixEngineTests.testCutToFullMixAfter48kReconnectHasNoGap`.
 - **Stem streams are not range-windowed.** Stems stream whole (≈4 × 8 MB for a 4-minute song)
   alongside the deck's own stream. They run at low task priority and are cancelled once unwanted,
   but on a slow link a WANTED set still shares the pipe with the on-air full mix, whose runway can
