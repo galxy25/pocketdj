@@ -293,7 +293,7 @@ final class MixStreamLoader {
                 // START path: a short timeout (a hung server must free the start to hand off to a
                 // ready row); the retry runs here in the background after a backoff.
                 var url = try? await rips.presignedURL(for: songId, ttlSeconds: 21_600,
-                                                       timeout: RipsStore.presignStartTimeoutSeconds)
+                                                       timeout: rips.startPresignTimeout())
                 if url == nil, !rips.isAuthRejected {
                     try? await Task.sleep(nanoseconds: 1_500_000_000)
                     url = try? await rips.presignedURL(for: songId, ttlSeconds: 21_600)

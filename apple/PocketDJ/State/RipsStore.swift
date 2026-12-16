@@ -610,6 +610,14 @@ final class RipsStore {
     /// frees the start to hand off to a ready row. Retries run in the background, never here.
     nonisolated(unsafe) static var presignStartTimeoutSeconds: TimeInterval = 3.5
 
+    /// Wired by the sequencer: is a ready row (safety buffer / on-device) in reach to take over a
+    /// slow start? Only then is the short start-path timeout used; with none, slow cellular keeps
+    /// the full 12 s so the row still plays instead of failing.
+    @ObservationIgnored var startPresignMayBeShort: () -> Bool = { false }
+    func startPresignTimeout() -> TimeInterval {
+        startPresignMayBeShort() ? Self.presignStartTimeoutSeconds : Self.presignDefaultTimeoutSeconds
+    }
+
     /// Coarse class of the presign host (never the URL): tells a network fault (tailscale /
     /// lan unreachable) from a server one (a public host answering badly) in field logs.
     nonisolated static func hostClass(of serverUrl: String) -> String {
@@ -750,7 +758,7 @@ final class RipsStore {
                 return pre
             }
             // allowLive == the interactive ▶ path: short timeout, the caller falls through fast.
-            return try await presignedURL(for: songId, timeout: allowLive ? Self.presignStartTimeoutSeconds : Self.presignDefaultTimeoutSeconds)
+            return try await presignedURL(for: songId, timeout: allowLive ? startPresignTimeout() : Self.presignDefaultTimeoutSeconds)
         }
         // Spec §8: the play/download choke point that POSTs `/rip` — a studio id here
         // (a stale collection row, an old caller) must fail loudly, not live-search rip.

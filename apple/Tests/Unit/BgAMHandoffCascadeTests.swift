@@ -648,6 +648,144 @@ final class BgAMHandoffCascadeTests: XCTestCase {
         XCTAssertEqual(RipsStore.hostClass(of: "https://rips.example.com"), "public")
         XCTAssertEqual(RipsStore.hostClass(of: ""), "none")
     }
+
+    // MARK: 9 — review follow-ups (AM false hops, pauses/calls, slow presign, live rips)
+
+    /// Poll until `seconds` of wall clock have passed since `t0` (a time condition, not a sleep).
+    private func waitUntilElapsed(_ seconds: Double, since t0: Date) async {
+        while Date().timeIntervalSince(t0) < seconds { try? await Task.sleep(nanoseconds: 20_000_000) }
+    }
+
+    /// An Apple Music row (prefetched, MusicKit healthy) whose audio takes ~3 s is NOT hopped at 2.5 s.
+    func testAppleMusicStartThatTakesThreeSecondsDoesNotHopThenHopsAtFive() async {
+        let saved = (SetlistPlayer.resolveStallSeconds, RipsStore.presignStartTimeoutSeconds)
+        defer { (SetlistPlayer.resolveStallSeconds, RipsStore.presignStartTimeoutSeconds) = saved }
+        SetlistPlayer.resolveStallSeconds = 6
+        RipsStore.presignStartTimeoutSeconds = 30
+        let r = makeRig()
+        await burn(r, ["b1", "b2"])
+        manifest(r.rips, ["amhang", "b1", "b2"])
+        CascadeStub.hangPresign = ["amhang"]
+        r.seq.startsInstantlyOverrideForTesting = { $0 == "amhang" ? true : nil }   // an AM row
+        let t0 = Date()
+        r.seq.play([item("amhang"), item("b1"), item("b2")])
+        await waitUntil("resolve stall armed") { r.seq.resolveStallArmedForTesting }
+        await waitUntilElapsed(3.4, since: t0)
+        XCTAssertEqual(r.seq.currentSongId, "amhang", "no hop at the 2.5 s set fallback for an AM row")
+        let waited = await gap("AM row hands off at ~5 s", timeout: 8) { r.seq.currentSongId != "amhang" }
+        XCTAssertGreaterThan(waited + 3.4, 4.5)
+        XCTAssertEqual(r.seq.currentSongId, "b1")
+        r.seq.stop()
+    }
+
+    func testPauseDuringTheFastWindowNeverHops() async {
+        let saved = (SetlistPlayer.resolveStallSeconds, RipsStore.presignStartTimeoutSeconds)
+        defer { (SetlistPlayer.resolveStallSeconds, RipsStore.presignStartTimeoutSeconds) = saved }
+        SetlistPlayer.resolveStallSeconds = 6
+        RipsStore.presignStartTimeoutSeconds = 30
+        let r = makeRig()
+        await burn(r, ["b1"])
+        manifest(r.rips, ["hang", "b1"])
+        CascadeStub.hangPresign = ["hang"]
+        let t0 = Date()
+        r.seq.play([item("hang"), item("b1")])
+        await waitUntil("start in flight") { r.seq.isStartPending }
+        r.seq.noteListenerPlayIntent(false)                          // ⏸ inside the window
+        await waitUntilElapsed(SetlistPlayer.startFastFallbackSeconds + 1.0, since: t0)
+        XCTAssertEqual(r.seq.queue.map(\.id), ["hang", "b1"], "a paused start is never hopped")
+        XCTAssertEqual(r.seq.currentSongId, "hang")
+        r.seq.stop()
+    }
+
+    func testACallDuringTheFastWindowNeverHops() async {
+        let saved = (SetlistPlayer.resolveStallSeconds, RipsStore.presignStartTimeoutSeconds)
+        defer { (SetlistPlayer.resolveStallSeconds, RipsStore.presignStartTimeoutSeconds) = saved }
+        SetlistPlayer.resolveStallSeconds = 6
+        RipsStore.presignStartTimeoutSeconds = 30
+        let r = makeRig()
+        await burn(r, ["b1"])
+        manifest(r.rips, ["hang", "b1"])
+        CascadeStub.hangPresign = ["hang"]
+        let t0 = Date()
+        r.seq.play([item("hang"), item("b1")])
+        await waitUntil("start in flight") { r.seq.isStartPending }
+        r.player.noteAppleMusicPlayRequested(at: Date().addingTimeInterval(-90))
+        impersonateAM(r, playing: true)
+        r.player.handleInterruption(began: true, shouldResume: nil)  // the phone rings
+        XCTAssertTrue(r.player.interruptionHoldsAudio)
+        await waitUntilElapsed(SetlistPlayer.startFastFallbackSeconds + 1.0, since: t0)
+        XCTAssertEqual(r.seq.queue.map(\.id), ["hang", "b1"], "no hop over a call")
+        r.seq.stop()
+    }
+
+    /// No ready row ⇒ the full 12 s presign timeout: a 4 s presign still PLAYS (no skip).
+    func testSlowFourSecondPresignWithNoReadyRowStillPlays() async {
+        let saved = RipsStore.presignStartTimeoutSeconds
+        defer { RipsStore.presignStartTimeoutSeconds = saved }
+        RipsStore.presignStartTimeoutSeconds = 3.5
+        let r = makeRig()
+        manifest(r.rips, ["slow"])
+        CascadeStub.delayPresign = ["slow": 4]
+        r.seq.play([item("slow")])
+        await waitUntil("the slow row plays", timeout: 9) { r.rips.nowPlaying?.songId == "slow" }
+        XCTAssertEqual(r.seq.currentSongId, "slow")
+        XCTAssertNil(r.coord.lastErrorMessage)
+        r.seq.stop()
+    }
+
+    /// A tapped row whose presign FAILS (short timeout, ready buffer in reach) plays the buffer with the note.
+    func testTapOnAnUnreachableRowPlaysTheBufferWithANoteOnFailure() async {
+        let saved = (SetlistPlayer.resolveStallSeconds, RipsStore.presignStartTimeoutSeconds, SetlistPlayer.startTapFallbackSeconds)
+        defer { (SetlistPlayer.resolveStallSeconds, RipsStore.presignStartTimeoutSeconds, SetlistPlayer.startTapFallbackSeconds) = saved }
+        SetlistPlayer.resolveStallSeconds = 30
+        SetlistPlayer.startTapFallbackSeconds = 30                   // the failure, not the timer, ends the wait
+        RipsStore.presignStartTimeoutSeconds = 1.0
+        let r = makeRig()
+        await burn(r, ["b0", "b1"])
+        manifest(r.rips, ["hang", "b0", "b1"])
+        CascadeStub.hangPresign = ["hang"]
+        r.seq.play([item("b0"), item("hang"), item("b1")])
+        await waitUntil("b0 plays") { r.rips.nowPlaying?.songId == "b0" }
+        r.player.onFirstAudio?()
+        await settleLoad()
+        r.seq.jumpToUpcoming(uid: r.seq.queue[1].uid)
+        await waitUntil("the buffer plays after the failure", timeout: 6) { r.seq.currentSongId == "b1" }
+        XCTAssertEqual(r.seq.playbackNotice, "Couldn't reach hang; playing from your seed")
+        XCTAssertEqual(r.seq.queue.map(\.id), ["b0", "b1", "hang"], "the unreachable row waits right behind the buffer row")
+        r.seq.stop()
+    }
+
+    /// Live rip captures / queued rips and healthy-AM rows never take the early path (pure decision).
+    func testUserStartFallbackDecisionTable() {
+        typealias S = SetlistPlayer
+        XCTAssertEqual(S.userStartFallbackSeconds(tap: false, appleMusicRow: false, appleMusicFailing: false, ripInFlight: false), S.startFastFallbackSeconds)
+        XCTAssertEqual(S.userStartFallbackSeconds(tap: true, appleMusicRow: false, appleMusicFailing: false, ripInFlight: false), S.startTapFallbackSeconds)
+        XCTAssertEqual(S.userStartFallbackSeconds(tap: false, appleMusicRow: true, appleMusicFailing: false, ripInFlight: false), S.startAppleMusicFallbackSeconds)
+        XCTAssertEqual(S.userStartFallbackSeconds(tap: false, appleMusicRow: true, appleMusicFailing: true, ripInFlight: false), S.startFastFallbackSeconds,
+                       "AM refusing plays keeps the fast path")
+        XCTAssertNil(S.userStartFallbackSeconds(tap: false, appleMusicRow: false, appleMusicFailing: false, ripInFlight: true),
+                     "a live rip capture does not hop early")
+        XCTAssertEqual(S.userStartFallbackSeconds(tap: false, appleMusicRow: false, appleMusicFailing: true, ripInFlight: true), S.startFastFallbackSeconds)
+    }
+
+    /// A queued rip (job in flight) with a ready row in reach does not hop at 2.5 s.
+    func testLiveRipWaitDoesNotHopEarly() async {
+        let saved = (SetlistPlayer.resolveStallSeconds, RipsStore.presignStartTimeoutSeconds)
+        defer { (SetlistPlayer.resolveStallSeconds, RipsStore.presignStartTimeoutSeconds) = saved }
+        SetlistPlayer.resolveStallSeconds = 6
+        RipsStore.presignStartTimeoutSeconds = 30
+        let r = makeRig()
+        await burn(r, ["b1"])
+        manifest(r.rips, ["live1", "b1"])
+        CascadeStub.hangPresign = ["live1"]
+        r.rips.setJobForTesting("live1", phase: .ripping)
+        let t0 = Date()
+        r.seq.play([item("live1"), item("b1")])
+        await waitUntil("start in flight") { r.seq.isStartPending }
+        await waitUntilElapsed(3.4, since: t0)
+        XCTAssertEqual(r.seq.currentSongId, "live1", "a rip in flight is not hopped at 2.5 s")
+        r.seq.stop()
+    }
 }
 
 // MARK: - Fakes
@@ -664,12 +802,14 @@ private final class FakeRenderer: PlaybackKeepAlive.Renderer {
 /// queued (a fresh capture minutes away); everything else is a downloadable "mp3".
 private final class CascadeStub: URLProtocol {
     nonisolated(unsafe) static var hangPresign: Set<String> = []
+    /// Presign answers (200) after this many seconds.
+    nonisolated(unsafe) static var delayPresign: [String: TimeInterval] = [:]
     nonisolated(unsafe) static var ripJobsQueuedForever = false
     private static let lock = NSLock()
 
     static func reset() {
         lock.lock(); defer { lock.unlock() }
-        hangPresign = []; ripJobsQueuedForever = false
+        hangPresign = []; delayPresign = [:]; ripJobsQueuedForever = false
     }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -691,6 +831,12 @@ private final class CascadeStub: URLProtocol {
                 .queryItems?.first(where: { $0.name == "songId" })?.value ?? "song"
             Self.lock.lock(); let hang = Self.hangPresign.contains(song); Self.lock.unlock()
             if hang { return }
+            Self.lock.lock(); let delay = Self.delayPresign[song]; Self.lock.unlock()
+            if let delay {
+                let body = Data(#"{"url":"https://s3.test/rips/\#(song).mp3?X-Amz-Signature=x"}"#.utf8)
+                DispatchQueue.global().asyncAfter(deadline: .now() + delay) { [weak self] in self?.respond(200, body, json: true) }
+                return
+            }
             respond(200, Data(#"{"url":"https://s3.test/rips/\#(song).mp3?X-Amz-Signature=x"}"#.utf8), json: true)
             return
         }
