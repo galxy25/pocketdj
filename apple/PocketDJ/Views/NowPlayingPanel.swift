@@ -1088,8 +1088,8 @@ struct NPSkipNextButton<Label: View>: View {
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
                 .opacity(flash ? 0.35 : 1)
-                .onTapGesture(count: 2) { flashPress(); sequencer.skipNext(fast: true) }   // fast 5 s sweep
-                .onTapGesture(count: 1) { flashPress(); sequencer.skipNext() }             // Skip fade
+                .onTapGesture(count: 2) { guard hold.consumeActivation() else { return }; flashPress(); sequencer.skipNext(fast: true) }   // fast 5 s sweep
+                .onTapGesture(count: 1) { guard hold.consumeActivation() else { return }; flashPress(); sequencer.skipNext() }             // Skip fade
                 .holdSeekInput(hold, access: seekAccess)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { sequencer.skipNext() }
@@ -1192,6 +1192,7 @@ private extension View {
     }
 }
 
+
 #if os(iOS)
 /// The press input on iOS. Inside the Now Playing List, UIKit/SwiftUI drop the control's own
 /// press tracking early (the Button's `isPressed` flips false ~0.3 s into a still press, a
@@ -1225,34 +1226,89 @@ private struct HoldTouchWatcher: UIViewRepresentable {
             hold.startLoop(access: access) { HoldSeekTicks.startHaptic() }
         }
         func up() { hold?.release() }
+
+        /// True only when this control is what the finger is actually on: the touch lands inside our
+        /// frame, we are visible, and the view the touch hit lives in OUR hosting view (not the hidden
+        /// mini bar's, a sheet's, or an overlay's that merely shares the frame).
+        func owns(_ touch: UITouch) -> Bool {
+            guard window != nil, bounds.contains(touch.location(in: self)), !isEffectivelyHidden,
+                  let hit = touch.view else { return false }
+            return hit.isDescendant(of: hostingRoot)
+        }
+        private var isEffectivelyHidden: Bool {
+            var v: UIView? = self
+            while let c = v { if c.isHidden || c.alpha < 0.01 { return true }; v = c.superview }
+            return false
+        }
+        /// The nearest SwiftUI hosting view above us (the list row / panel that owns this control).
+        private var hostingRoot: UIView {
+            var v: UIView? = superview
+            while let c = v {
+                if String(describing: type(of: c)).contains("HostingView") { return c }
+                v = c.superview
+            }
+            return window ?? self
+        }
     }
 
     final class WatchRecognizer: UIGestureRecognizer {
         weak var host: Host?
         private var tracking: UITouch?
+        private var trackingPoint: CGPoint = .zero
+        private var pendingFinish: DispatchWorkItem?
         /// A finger may drift this far outside the control and still be "holding" it.
         private let slop: CGFloat = 60
+        /// A re-delivered touch (the system restarts the touch ~1 s in) lands this close to the old one.
+        private let redeliverRadius: CGFloat = 30
 
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
             guard let host else { return }
-            for touch in touches where host.bounds.contains(touch.location(in: host)) {
-                if tracking == nil { host.down() }
-                tracking = touch      // a re-delivered touch replaces the old one without a new press
+            // A tracked touch that ended without telling us must not block the next press.
+            if let old = tracking, pendingFinish == nil, old.phase == .ended || old.phase == .cancelled { finish() }
+            if tracking != nil {
+                // Extra fingers are ignored. The system re-delivers a still press as a NEW touch ~1 s in
+                // (the old one is cancelled): adopt a new touch that lands where the old one was.
+                for touch in touches {
+                    let p = touch.location(in: nil)
+                    if hypot(p.x - trackingPoint.x, p.y - trackingPoint.y) < redeliverRadius {
+                        pendingFinish?.cancel()
+                        pendingFinish = nil
+                        tracking = touch
+                        trackingPoint = p
+                        return
+                    }
+                }
+                return
+            }
+            for touch in touches where host.owns(touch) {
+                tracking = touch
+                trackingPoint = touch.location(in: nil)
+                host.down()
                 return
             }
         }
         override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
             guard let host, let t = tracking, touches.contains(t) else { return }
+            trackingPoint = t.location(in: nil)
             if !host.bounds.insetBy(dx: -slop, dy: -slop).contains(t.location(in: host)) { finish() }
         }
         override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
             if let t = tracking, touches.contains(t) { finish() }
         }
+        /// A cancelled touch ends the hold after a short grace, unless the system re-delivers the same
+        /// press as a new touch in the meantime (it does, ~1 s into a still press).
         override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
-            if let t = tracking, touches.contains(t) { finish() }
+            guard let t = tracking, touches.contains(t) else { return }
+            let work = DispatchWorkItem { [weak self] in self?.finish() }
+            pendingFinish = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
         }
-        override func reset() { if tracking != nil { finish() } }
-        private func finish() { tracking = nil; host?.up() }
+        private func finish() {
+            pendingFinish?.cancel()
+            pendingFinish = nil
+            tracking = nil
+            host?.up()
+        }
     }
 
     func makeUIView(context: Context) -> Host {
