@@ -48,8 +48,9 @@ targets:
       properties:
         # `audio` keeps playback alive; `fetch`+`processing` let the BGAppRefreshTask /
         # BGProcessingTask run (rip-reconcile + burn-drain). iOS-only keys — macOS ignores
-        # them harmlessly.
-        UIBackgroundModes: [audio, fetch, processing]
+        # them harmlessly. `remote-notification`: the remote-debug silent push (TestFlight/DEBUG
+        # only — App Store builds never register for it; docs/design/remote-diag-requests.md).
+        UIBackgroundModes: [audio, fetch, processing, remote-notification]
         # Every BGTask id submitted must be declared here or register/submit throws.
         BGTaskSchedulerPermittedIdentifiers:
           - com.levi.pocketdj.burn-drain

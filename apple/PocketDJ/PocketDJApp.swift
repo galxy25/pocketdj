@@ -592,6 +592,9 @@ struct PocketDJApp: App {
         // Remote telemetry persists across launches too — the store is the truth, the logger
         // mirrors it (`DiagLog.telemetryEnabled`; the TestFlight/DEBUG gate applies inside).
         DiagLog.shared.telemetryEnabled = settings.remoteTelemetryEnabled
+        // Remote debug (docs/design/remote-diag-requests.md): tap every diag line for incident
+        // detection + the run marker; requests/push/incidents go live in `attach` below.
+        DiagRemoteDebug.shared.install()
         // Remote endpoint config (docs/design/remote-endpoints.md): the active backend already
         // resolved synchronously (cached last-good → compiled-in); this fetches the latest doc in
         // the background (never blocks launch) and logs an `[endpoints]` diag line.
@@ -1438,6 +1441,11 @@ struct PocketDJApp: App {
         let playbackSupervisor = PlaybackSupervisor(setlist: setlistPlayer, player: player, coordinator: coordinator)
         playbackSupervisor.start()
         _playbackSupervisor = State(initialValue: playbackSupervisor)
+        // Remote debug: read-only snapshot sources for state/history/storage/dead-air requests
+        // and incident bundles. Inert unless TestFlight/DEBUG + diag key + Remote telemetry.
+        DiagRemoteDebug.shared.attach(.live(
+            setlist: setlistPlayer, player: player, coordinator: coordinator, dsp: nowPlayingDSP,
+            session: playbackSession, history: playHistory, burns: burns, supervisor: playbackSupervisor))
 
         // ── Apple Music playlist write-back ────────────────────────────────────
         // Adding a song to a SOURCE (Apple Music) playlist writes locally and queues the
@@ -2548,6 +2556,8 @@ struct PocketDJApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {
                     case .active:
+                        // Remote debug: run-marker phase + an inbox poll on every foreground.
+                        DiagRemoteDebug.shared.scenePhaseChanged(.active)
                         streaming.onScenePhaseActive()
                         // Pocket Wheel motion settle — one CoreMotion history query per
                         // foreground, write-once stamps (inert unless opted in + permitted).
@@ -2614,7 +2624,10 @@ struct PocketDJApp: App {
                         DeadAirMeter.shared.flush()   // persist + summary line before suspension
                         streaming.onScenePhaseBackground()
                         // Diag/telemetry tail: the debounce window would otherwise die with the
-                        // suspension (same doctrine as every flush below).
+                        // suspension (same doctrine as every flush below). The flush now runs
+                        // inside a background-task window; the run marker records the phase +
+                        // whether playback is live (the next launch's clean/suspected-kill verdict).
+                        DiagRemoteDebug.shared.scenePhaseChanged(.background)
                         DiagLog.shared.flushOnBackground()
                         mixSessions.flush()    // persist the latest session state before suspension
                         studio.flush()         // studio document too — same suspension-race doctrine
