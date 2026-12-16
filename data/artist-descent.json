@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-16T21:41:13Z",
+  "updated_at": "2026-12-16T21:41:23Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -100189,13 +100189,44 @@
       "variants": [
         "agajon"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://wordplaymagazine.com/blog-1/2022/5/31/agajon-jay-prince-higher-official-video-10-questions",
+          "quote": "German-Afghan producer agajon"
+        },
+        "researched": "agajon, Hamburg producer, 7 Days (Kabul Fire) 2019",
+        "note": "Described as German-Afghan.",
+        "checked_at": "2026-12-16T21:41:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T21:41:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "agajon",
+          "variants": [
+            "agajon"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T21:41:23Z"
+        }
+      ]
     },
     "swoosh god": {
       "artist": "Swoosh God",
@@ -130713,13 +130744,44 @@
       "variants": [
         "Action Bronson & The Alchemist"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Action_Bronson",
+          "quote": "to an Albanian Muslim father and an American Jewish mother"
+        },
+        "researched": "Action Bronson (Ariyan Arslani) and The Alchemist (Alan Maman), Lamb Over Rice 2019",
+        "note": "Bronson: Albanian father, Jewish mother. Alchemist (en.wikipedia The_Alchemist_(musician)): category \"American people of Romanian-Jewish descent\" and Israeli father.",
+        "checked_at": "2026-12-16T21:41:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T21:41:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Action Bronson & The Alchemist",
+          "variants": [
+            "Action Bronson & The Alchemist"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T21:41:23Z"
+        }
+      ]
     },
     "03 greedo and kenny beats": {
       "artist": "03 Greedo & Kenny Beats",
@@ -183163,13 +183225,44 @@
       "variants": [
         "The Original Soul Stirrers"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.blackpast.org/african-american-history/the-soul-stirrers-1926-1990/",
+          "quote": "African American Groups & Organizations , African American History"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Original Soul Stirrers (1983 Malaco, J.J. Farley), offshoot of the Soul Stirrers gospel group",
+        "note": "BlackPast files the Soul Stirrers under African American Groups; Farley is a listed member. Category text only.",
+        "checked_at": "2026-12-16T21:41:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T21:41:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Original Soul Stirrers",
+          "variants": [
+            "The Original Soul Stirrers"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T21:41:23Z"
+        }
+      ]
     },
     "omoide and sujazz": {
       "artist": "omoidé & Sujazz",
@@ -206812,13 +206905,47 @@
       "variants": [
         "TYGAPAW"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.interviewmagazine.com/music/tygapaw-and-juliana-huxtable-want-to-see-you-at-the-club-this-summer",
+          "quote": "because I’m not African-American, I’m Jamaican"
+        },
+        "self_id": {
+          "url": "https://www.interviewmagazine.com/music/tygapaw-and-juliana-huxtable-want-to-see-you-at-the-club-this-summer",
+          "quote": "because I’m not African-American, I’m Jamaican"
+        },
+        "negative": null,
+        "researched": "TYGAPAW (Dion McKenzie), Jamaican-born Brooklyn techno producer; album matches",
+        "note": "Own words: Jamaican; interviewer calls Jamaicans Black; no source says white.",
+        "checked_at": "2026-12-16T21:41:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T21:41:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "TYGAPAW",
+          "variants": [
+            "TYGAPAW"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T21:41:23Z"
+        }
+      ]
     },
     "kyle dion duckwrth and umi": {
       "artist": "Kyle Dion, DUCKWRTH & UMI",
