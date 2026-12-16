@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-16T20:40:00Z",
+  "updated_at": "2026-12-16T20:40:08Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -43598,13 +43598,44 @@
       "variants": [
         "Lex Amor"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Lex Amor is a Latin/Miami-style rap artist; identity not known.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:21Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.musicmusingsandsuch.com/musicmusingsandsuch/2021/10/30/feature-spotlight-lex-amor",
+          "quote": "first generation [British-Nigerian], working class"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lex Amor (Alexis Adimora), North London rapper, Government Tropicana 2020",
+        "note": "Her own interview words: British-Nigerian, and describes her style as Young, Black, London.",
+        "checked_at": "2026-12-16T20:40:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:40:08Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Lex Amor is a Latin/Miami-style rap artist; identity not known.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lex Amor",
+          "variants": [
+            "Lex Amor"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lex Amor is a Latin/Miami-style rap artist; identity not known.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:21Z",
+          "verified": false,
+          "replaced_at": "2026-12-16T20:40:08Z"
+        }
+      ]
     },
     "liam bailey": {
       "artist": "Liam Bailey",
@@ -48135,12 +48166,43 @@
         "Masego & Medasin"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Masego is a Botswana-born Black musician.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:13Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Masego_(musician)",
+          "quote": "was born June 8, 1993, to a Jamaican father and an African-American mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Masego (Micah Davis) and Medasin, The Pink Polo EP 2015",
+        "note": "Lead Masego is Jamaican and African-American per Wikipedia (any-lead rule).",
+        "checked_at": "2026-12-16T20:40:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:40:08Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Masego is a Botswana-born Black musician.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Masego & Medasin",
+          "variants": [
+            "Masego & Medasin"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Masego is a Botswana-born Black musician.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-16T20:40:08Z"
+        }
+      ]
     },
     "mass choir": {
       "artist": "Mass Choir",
@@ -154780,13 +154842,44 @@
       "variants": [
         "Khruangbin & Leon Bridges"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Leon_Bridges",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Khruangbin (Houston trio) with Leon Bridges (Texas Sun/Moon EPs)",
+        "note": "Co-lead Leon Bridges categorized African-American",
+        "checked_at": "2026-12-16T20:40:06Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:40:06Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Khruangbin & Leon Bridges",
+          "variants": [
+            "Khruangbin & Leon Bridges"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:40:08Z"
+        }
+      ]
     },
     "general plough": {
       "artist": "General Plough",
@@ -239884,13 +239977,44 @@
       "variants": [
         "Lura"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lura_(singer)",
+          "quote": "is a Portuguese singer and musician, of Cape Verdean descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lura, Portuguese-Cape Verdean singer (Di Korpu Ku Alma, 2004)",
+        "note": "Wikipedia states Cape Verdean descent",
+        "checked_at": "2026-12-16T20:40:06Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:40:06Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lura",
+          "variants": [
+            "Lura"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-16T20:40:08Z"
+        }
+      ]
     },
     "pongo": {
       "artist": "Pongo",
@@ -240092,13 +240216,44 @@
       "variants": [
         "Busta Rhymes & J Dilla"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/J_Dilla",
+          "quote": "African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Busta Rhymes (Brooklyn rapper) and J Dilla (Detroit producer); Dillagence II",
+        "note": "J Dilla's Wikipedia category; Busta Rhymes also categorized as American rappers of Jamaican descent",
+        "checked_at": "2026-12-16T20:40:06Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:40:06Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Busta Rhymes & J Dilla",
+          "variants": [
+            "Busta Rhymes & J Dilla"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-16T20:40:08Z"
+        }
+      ]
     },
     "busta rhymes j dilla and coast contra": {
       "artist": "Busta Rhymes, J Dilla & Coast Contra",
