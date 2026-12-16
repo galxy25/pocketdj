@@ -821,6 +821,10 @@ struct AppleMusicSettingsView: View {
                         if let error = job.lastError {
                             Text(error).font(.caption).foregroundStyle(Theme.danger)
                         }
+                        if job.gaveUp {
+                            Text("Gave up after \(job.totalTries) tries — tap Retry to try again.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                     .accessibilityIdentifier("writeback-failed-job")
                 }

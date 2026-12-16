@@ -637,9 +637,9 @@ final class WebAPIPlaylistWriteBackTransport: PlaylistWriteBackTransport {
 
     // MARK: Write
 
-    func containsSong(appleMusicId: String, inPlaylistId playlistId: String) async -> Bool? {
+    func playlistMembership(playlistId: String) async -> PlaylistMembership? {
         guard let ids = try? await trackCatalogIds(playlistId: playlistId) else { return nil }
-        return ids.contains(appleMusicId)
+        return PlaylistMembership(ids: ids, complete: true)
     }
 
     func addSong(appleMusicId: String, toPlaylistId playlistId: String) async throws {

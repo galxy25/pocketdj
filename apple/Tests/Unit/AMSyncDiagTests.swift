@@ -170,7 +170,13 @@ final class AMSyncDiagTests: XCTestCase {
         private(set) var writes: [String] = []
         /// Scripted membership answer for the verify-then-settle path (nil = cannot tell).
         var present: Bool?
-        func containsSong(appleMusicId: String, inPlaylistId playlistId: String) async -> Bool? { present }
+        var catalogIdsInPlaylist: Set<String> = ["111", "222", "333"]
+        private(set) var membershipCalls = 0
+        func playlistMembership(playlistId: String) async -> PlaylistMembership? {
+            membershipCalls += 1
+            guard let present else { return nil }
+            return PlaylistMembership(ids: present ? catalogIdsInPlaylist : [], complete: true)
+        }
         func resolvePlaylistId(name: String, expectedAppleMusicIds: [String]) async throws -> String? { "p.1" }
         func addSong(appleMusicId: String, toPlaylistId playlistId: String) async throws {
             if let failure { throw failure }
@@ -237,24 +243,128 @@ final class AMSyncDiagTests: XCTestCase {
 
     /// `.failed` is never a dead end: after the cool-down a drain re-queues it, and once the
     /// song verifies as present (or the add works) it is delivered.
-    func testFailedJobsAutoRetryAndEventuallyDeliver() async throws {
-        let saved = PlaylistWriteBack.failedAutoRetryMs
-        PlaylistWriteBack.failedAutoRetryMs = 0
-        defer { PlaylistWriteBack.failedAutoRetryMs = saved }
+    private func seededQueue(_ t: FakeTransport, jobs: [PlaylistWriteBack.Job]) throws -> PlaylistWriteBack {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-amsync-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        try JSONEncoder().encode(["schemaVersion": AnyEncodable(1), "jobs": AnyEncodable(jobs)]).write(to: url)
+        return PlaylistWriteBack(fileURL: url, transport: t)
+    }
+
+    private func failedJob(_ id: String, song: String = "s1", autoRetries: Int? = nil, noAutoRetry: Bool? = nil,
+                           settledAgoMs: Double) -> PlaylistWriteBack.Job {
+        PlaylistWriteBack.Job(id: id, indexPlaylistId: "pl", playlistName: "P", songId: song, appleMusicId: "111",
+                              queuedAtMs: 1, attempts: PlaylistWriteBack.maxAttempts, lastError: "An unknown error occurred",
+                              state: .failed, settledAtMs: Date().timeIntervalSince1970 * 1000 - settledAgoMs,
+                              autoRetries: autoRetries, noAutoRetry: noAutoRetry)
+    }
+
+    func testBackoffScheduleDoesNotRetryBeforeItsStep() async throws {
+        let min = 60_000.0
+        XCTAssertEqual(PlaylistWriteBack.autoRetryBackoffMs, [10 * min, 60 * min, 360 * min, 1_440 * min, 1_440 * min])
+        let t = FakeTransport()
+        // 5 min after failing: below the 10 min first step -> untouched.
+        let q = try seededQueue(t, jobs: [failedJob("a", settledAgoMs: 5 * min),
+                                          // 2nd step needs 1 h: 30 min is too early.
+                                          failedJob("b", song: "s2", autoRetries: 1, settledAgoMs: 30 * min)])
+        await q.run()
+        XCTAssertEqual(q.jobs.map(\.state), [.failed, .failed])
+        XCTAssertTrue(t.writes.isEmpty)
+    }
+
+    func testAutoRetryDeliversOnceItsStepElapsesAndCountsTheStep() async throws {
+        let min = 60_000.0
+        let t = FakeTransport()
+        t.failure = Boom()
+        let q = try seededQueue(t, jobs: [failedJob("a", settledAgoMs: 11 * min)])
+        await q.run()
+        XCTAssertEqual(q.jobs.first?.autoRetries, 1)
+        XCTAssertEqual(q.jobs.first?.state, .failed, "one more failed round returns to .failed")
+        XCTAssertTrue(capture.lines.contains { $0.contains("kind=stuck") && $0.contains("step=1 of=5") })
+
+        // Fresh queue where the add now works.
+        let t2 = FakeTransport()
+        let q2 = try seededQueue(t2, jobs: [failedJob("a", settledAgoMs: 11 * min)])
+        await q2.run()
+        XCTAssertEqual(q2.jobs.first?.state, .delivered)
+    }
+
+    func testCapAtFiveThenStaysFailedUntilManualRetry() async throws {
+        let min = 60_000.0
+        let t = FakeTransport()
+        t.failure = Boom()
+        let q = try seededQueue(t, jobs: [failedJob("a", autoRetries: 5, settledAgoMs: 10_000 * min)])
+        XCTAssertTrue(q.jobs[0].gaveUp)
+        await q.run()
+        XCTAssertEqual(q.jobs.first?.state, .failed, "no auto-requeue past the cap")
+        XCTAssertEqual(q.jobs.first?.autoRetries, 5)
+        XCTAssertEqual(q.jobs.first?.totalTries, PlaylistWriteBack.maxAttempts + 5)
+        q.retry("a")
+        XCTAssertEqual(q.jobs.first?.state, .queued)
+        XCTAssertNil(q.jobs.first?.autoRetries)
+    }
+
+    func testPlaylistGoneAndNotInCatalogAreNeverAutoRequeued() async throws {
+        let min = 60_000.0
+        let t = FakeTransport()
+        let q = try seededQueue(t, jobs: [failedJob("a", noAutoRetry: true, settledAgoMs: 10_000 * min)])
+        await q.run()
+        XCTAssertEqual(q.jobs.first?.state, .failed)
+        XCTAssertTrue(t.writes.isEmpty)
+
+        // And a live failure of that class sets the flag.
+        let t2 = FakeTransport()
+        t2.failure = PlaylistWriteBackError.songNotFound("111")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-amsync-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        let q2 = PlaylistWriteBack(fileURL: url, transport: t2)
+        q2.enqueue(indexPlaylistId: "pl", playlistName: "P", songId: "s1", appleMusicId: "111")
+        await q2.run()
+        XCTAssertEqual(q2.jobs.first?.noAutoRetry, true)
+    }
+
+    func testOldQueueFilesWithoutNewFieldsStillDecode() throws {
         let t = FakeTransport()
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-amsync-\(UUID().uuidString).json")
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
-        // A queue document persisted with a `.failed` job (as left by a previous session).
-        let job = PlaylistWriteBack.Job(id: "j1", indexPlaylistId: "pl", playlistName: "P", songId: "s1",
-                                        appleMusicId: "111", queuedAtMs: 1, attempts: PlaylistWriteBack.maxAttempts,
-                                        lastError: "An unknown error occurred", state: .failed, settledAtMs: 2)
-        let doc = try JSONEncoder().encode(["schemaVersion": AnyEncodable(1), "jobs": AnyEncodable([job])])
-        try doc.write(to: url)
+        let json = #"{"schemaVersion":1,"jobs":[{"id":"x","indexPlaylistId":"pl","playlistName":"P","songId":"s","appleMusicId":"1","queuedAtMs":1,"attempts":4,"state":"failed"}]}"#
+        try Data(json.utf8).write(to: url)
         let q = PlaylistWriteBack(fileURL: url, transport: t)
-        XCTAssertEqual(q.jobs.first?.state, .failed)
-        q.runSoon()
-        await waitFor("auto-retried and delivered") { q.jobs.first?.state == .delivered }
-        XCTAssertEqual(t.writes, ["111"])
+        XCTAssertEqual(q.jobs.count, 1)
+        XCTAssertNil(q.jobs.first?.autoRetries)
+    }
+
+    /// Several jobs into the same playlist cost ONE membership read per drain.
+    func testMembershipIsReadOncePerPlaylistPerDrain() async {
+        let t = FakeTransport()
+        t.failure = NSError(domain: "MPErrorDomain", code: 0, userInfo: nil)
+        t.present = true
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-amsync-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        let q = PlaylistWriteBack(fileURL: url, transport: t)
+        for (i, id) in ["111", "222", "333"].enumerated() {
+            q.enqueue(indexPlaylistId: "pl", playlistName: "P", songId: "s\(i)", appleMusicId: id)
+        }
+        await q.run()
+        XCTAssertEqual(q.jobs.filter { $0.state == .delivered }.count, 3)
+        XCTAssertEqual(t.membershipCalls, 1)
+        // A new drain re-reads (cache is per drain).
+        q.enqueue(indexPlaylistId: "pl", playlistName: "P", songId: "s9", appleMusicId: "111x")
+        await q.run()
+        XCTAssertEqual(t.membershipCalls, 2)
+    }
+
+    func testPartialMembershipReadIsNeverAbsence() async {
+        // present=false => empty-but-complete list: song stays queued (not delivered).
+        let t = FakeTransport()
+        t.failure = Boom()
+        t.present = false
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-amsync-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        let q = PlaylistWriteBack(fileURL: url, transport: t)
+        q.enqueue(indexPlaylistId: "pl", playlistName: "P", songId: "s1", appleMusicId: "111")
+        await q.run()
+        XCTAssertEqual(q.jobs.first?.state, .queued)
+        XCTAssertEqual(PlaylistMembership(ids: [], complete: false).complete, false)
     }
 
     private struct AnyEncodable: Encodable {

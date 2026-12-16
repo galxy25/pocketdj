@@ -260,9 +260,10 @@ enum AMSyncDiag {
     /// caller can react (raise the privacy notice, hold the queue).
     @discardableResult
     static func failed(op: String, error: Error, status: Int? = nil, song: String? = nil,
-                       queue: Int? = nil, attempts: Int? = nil, willRetry: Bool? = nil) -> AMSyncClassification {
+                       queue: Int? = nil, attempts: Int? = nil, willRetry: Bool? = nil,
+                       incident: Bool = true) -> AMSyncClassification {
         let c = classify(error, status: status)
-        report(op: op, c: c, song: song, queue: queue, attempts: attempts, willRetry: willRetry)
+        report(op: op, c: c, song: song, queue: queue, attempts: attempts, willRetry: willRetry, incident: incident)
         return c
     }
 
@@ -276,12 +277,12 @@ enum AMSyncDiag {
     }
 
     private static func report(op: String, c: AMSyncClassification, song: String?, queue: Int?,
-                               attempts: Int?, willRetry: Bool?, bodyHint: String? = nil) {
-        let n = noteFailure()
+                               attempts: Int?, willRetry: Bool?, bodyHint: String? = nil, incident: Bool = true) {
+        let n = incident ? noteFailure() : 0
         if c.kind == .privacyAcknowledgement {
             Task { @MainActor in AMSyncNotice.shared.raise() }
         }
-        var parts = ["fail op=\(op)", "kind=\(c.kind.rawValue)", "streak=\(n)"]
+        var parts = ["\(incident ? "fail" : "failq") op=\(op)", "kind=\(c.kind.rawValue)", "streak=\(n)"]
         if let s = c.status { parts.append("status=\(s)") }
         if let song { parts.append("song=\(song)") }
         if let q = queue { parts.append("queue=\(q)") }

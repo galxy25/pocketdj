@@ -109,12 +109,22 @@ final class PlaylistWriteBack {
         /// so a guess is visible rather than silent — the failure mode this whole change is
         /// about is a wrong-or-missing playlist join that nobody could see.
         var resolutionNote: String?
+        /// How many AUTOMATIC re-queues a `.failed` job has had (backoff 10 min -> 1 h -> 6 h -> 24 h,
+        /// capped at `maxAutoRetries`). Optional + additive: an older queue file decodes as nil.
+        var autoRetries: Int?
+        /// The failure is not retryable by waiting (playlist gone / not found, song not in catalog):
+        /// never auto-requeued, only a manual Retry revives it.
+        var noAutoRetry: Bool?
+
+        /// Automatic retries exhausted: shown as "gave up after N tries" until a manual Retry.
+        var gaveUp: Bool { state == .failed && (autoRetries ?? 0) >= PlaylistWriteBack.maxAutoRetries }
+        var totalTries: Int { PlaylistWriteBack.maxAttempts + (autoRetries ?? 0) }
 
         enum CodingKeys: String, CodingKey {
             case id, indexPlaylistId, playlistName, songId, appleMusicId,
                  title, artist, album, durationMs,
                  queuedAtMs, attempts, lastError, state, nextAttemptAtMs, settledAtMs,
-                 musicKitPlaylistId, resolutionNote
+                 musicKitPlaylistId, resolutionNote, autoRetries, noAutoRetry
         }
 
         init(id: String, indexPlaylistId: String, playlistName: String, songId: String,
@@ -122,7 +132,9 @@ final class PlaylistWriteBack {
              album: String? = nil, durationMs: Int? = nil,
              queuedAtMs: Double, attempts: Int = 0, lastError: String? = nil,
              state: JobState = .queued, nextAttemptAtMs: Double? = nil, settledAtMs: Double? = nil,
-             musicKitPlaylistId: String? = nil, resolutionNote: String? = nil) {
+             musicKitPlaylistId: String? = nil, resolutionNote: String? = nil,
+             autoRetries: Int? = nil, noAutoRetry: Bool? = nil) {
+            self.autoRetries = autoRetries; self.noAutoRetry = noAutoRetry
             self.id = id; self.indexPlaylistId = indexPlaylistId; self.playlistName = playlistName
             self.songId = songId; self.appleMusicId = appleMusicId
             self.title = title; self.artist = artist; self.album = album; self.durationMs = durationMs
@@ -155,6 +167,8 @@ final class PlaylistWriteBack {
             settledAtMs = try? c.decode(Double.self, forKey: .settledAtMs)
             musicKitPlaylistId = try? c.decode(String.self, forKey: .musicKitPlaylistId)
             resolutionNote = try? c.decode(String.self, forKey: .resolutionNote)
+            autoRetries = try? c.decode(Int.self, forKey: .autoRetries)
+            noAutoRetry = try? c.decode(Bool.self, forKey: .noAutoRetry)
         }
     }
 
@@ -439,6 +453,7 @@ final class PlaylistWriteBack {
             return
         }
         blockedByPrivacy = false
+        membershipCache = [:]; membershipUnavailable = []
         requeueStaleFailed()
 
         let nowMs = Self.nowMs
@@ -533,6 +548,7 @@ final class PlaylistWriteBack {
                 $0.nextAttemptAtMs = nil
                 $0.settledAtMs = Self.nowMs
             }
+            membershipCache[resolvedPlaylistIds[job.indexPlaylistId] ?? ""] = nil   // stale after a write
             DiagLog.shared.log("writeback", "delivered jobId=\(jobId) title=\(job.title)")
             AMSyncDiag.ok(op: "playlist-add", detail: "song=\(job.songId) queue=\(pending.count)")
             return true
@@ -547,7 +563,7 @@ final class PlaylistWriteBack {
             if !AMSyncDiag.isPrivacyAcknowledgement(error),
                let target = resolvedPlaylistIds[job.indexPlaylistId],
                let catalog = resolvedCatalogId(jobId),
-               await transport.containsSong(appleMusicId: catalog, inPlaylistId: target) == true {
+               await membership(of: target, transport: transport)?.ids.contains(catalog) == true {
                 AMSyncDiag.emit("verified-present op=playlist-add song=\(job.songId) after-error=\(AMSyncDiag.chainText(error).prefix(300)) -> delivered")
                 update(jobId) {
                     $0.attempts += 1
@@ -573,8 +589,16 @@ final class PlaylistWriteBack {
             let attempts = job.attempts + 1
             let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             let terminal = attempts >= Self.maxAttempts
+            let unretryable: Bool = {
+                guard let e = error as? PlaylistWriteBackError else { return false }
+                switch e {
+                case .playlistGone, .playlistNotFound, .songNotFound: return true
+                default: return false
+                }
+            }()
             update(jobId) {
                 $0.attempts = attempts
+                if unretryable { $0.noAutoRetry = true }
                 $0.lastError = message
                 if terminal {
                     $0.state = .failed
@@ -591,8 +615,15 @@ final class PlaylistWriteBack {
             DiagLog.shared.log("writeback",
                 "attempt failed jobId=\(jobId) title=\(job.title) attempts=\(attempts) terminal=\(terminal) error=\(message)")
             lastError = message
+            // Rounds of an AUTO-retried job are logged quietly (no incident): the single incident
+            // for the job is the `stuck` line emitted once per backoff step in `requeueStaleFailed`.
+            let quiet = (job.autoRetries ?? 0) > 0
             AMSyncDiag.failed(op: "playlist-add", error: error, song: job.songId,
-                              queue: pending.count, attempts: attempts, willRetry: !terminal)
+                              queue: pending.count, attempts: attempts, willRetry: !terminal,
+                              incident: !quiet)
+            if terminal, (job.autoRetries ?? 0) >= Self.maxAutoRetries {
+                AMSyncDiag.emit("gave-up op=playlist-add song=\(job.songId) tries=\(job.totalTries) noAutoRetry=\(unretryable)")
+            }
             return false
         }
     }
@@ -666,6 +697,7 @@ final class PlaylistWriteBack {
             guard $0.state == .failed else { return }
             $0.state = .queued; $0.attempts = 0; $0.lastError = nil
             $0.nextAttemptAtMs = nil; $0.settledAtMs = nil
+            $0.autoRetries = nil; $0.noAutoRetry = nil
         }
         save()
     }
@@ -728,21 +760,45 @@ final class PlaylistWriteBack {
         jobs.first(where: { $0.id == jobId }).flatMap { $0.appleMusicId.isEmpty ? nil : $0.appleMusicId }
     }
 
-    /// `.failed` jobs are NEVER dropped and never wait for a manual tap: after this cool-down a
-    /// foreground drain gives each one another round (one attempt, then back to `.failed` with a
-    /// fresh clock if it still throws - verify-then-settle runs first every time).
-    nonisolated(unsafe) static var failedAutoRetryMs: Double = 10 * 60 * 1000
+    /// `.failed` jobs are not dropped: a foreground drain re-queues each after an exponential
+    /// cool-down (10 min -> 1 h -> 6 h -> 24 h -> 24 h), at most `maxAutoRetries` times, then the job
+    /// stays `.failed` ("gave up") until a manual Retry. Jobs flagged `noAutoRetry` (playlist gone /
+    /// not found, song not in catalog) are never re-queued. Each requeue is ONE attempt, with
+    /// verify-then-settle first.
+    nonisolated(unsafe) static var autoRetryBackoffMs: [Double] = [10, 60, 360, 1_440, 1_440].map { $0 * 60_000 }
+    nonisolated static var maxAutoRetries: Int { autoRetryBackoffMs.count }
 
     private func requeueStaleFailed() {
         let now = Self.nowMs
-        for j in jobs where j.state == .failed && now - (j.settledAtMs ?? 0) >= Self.failedAutoRetryMs {
-            AMSyncDiag.emit("auto-retry op=playlist-add song=\(j.songId) attempts=\(j.attempts)")
+        for j in jobs where j.state == .failed && j.noAutoRetry != true {
+            let n = j.autoRetries ?? 0
+            guard n < Self.maxAutoRetries, now - (j.settledAtMs ?? 0) >= Self.autoRetryBackoffMs[n] else { continue }
+            // One incident per job per backoff step (the classifier maps kind=stuck).
+            AMSyncDiag.emit("fail op=playlist-add-auto-retry kind=stuck streak=0 song=\(j.songId) step=\(n + 1) of=\(Self.maxAutoRetries) lastError=\((j.lastError ?? "").prefix(120))")
             update(j.id) {
                 $0.state = .queued
+                $0.autoRetries = n + 1
                 $0.attempts = max(0, Self.maxAttempts - 1)
                 $0.nextAttemptAtMs = nil
             }
         }
+    }
+
+    /// Per-drain membership cache: ONE read per playlist per `run()` however many jobs target it.
+    private var membershipCache: [String: PlaylistMembership] = [:]
+    private var membershipUnavailable: Set<String> = []
+    private(set) var membershipReads = 0
+
+    private func membership(of playlistId: String, transport: any PlaylistWriteBackTransport) async -> PlaylistMembership? {
+        if let c = membershipCache[playlistId] { return c }
+        if membershipUnavailable.contains(playlistId) { return nil }
+        membershipReads += 1
+        guard let m = await transport.playlistMembership(playlistId: playlistId) else {
+            membershipUnavailable.insert(playlistId)
+            return nil
+        }
+        membershipCache[playlistId] = m
+        return m
     }
 
     private static func backoffMs(_ attempts: Int) -> Double {
@@ -962,6 +1018,14 @@ enum PlaylistReconcileResult: Equatable {
     case unsupported      // platform without MusicKit library editing (macOS/Catalyst)
 }
 
+/// Catalog ids found in a live library playlist. `complete == false` means the read stopped
+/// early (a page failed): ids that ARE present are still proof, but absence proves nothing, so
+/// callers must treat "not found in a partial read" as UNKNOWN.
+struct PlaylistMembership: Equatable, Sendable {
+    var ids: Set<String>
+    var complete: Bool
+}
+
 protocol PlaylistWriteBackTransport: AnyObject {
     /// Can this platform write to library playlists AT ALL? PERMANENT, not a runtime
     /// condition — false on macOS / Catalyst, where `MusicLibrary.add(_:to:)` is
@@ -983,7 +1047,7 @@ protocol PlaylistWriteBackTransport: AnyObject {
     /// caller can drop its cached mapping and re-resolve once; throws anything else for retry.
     func addSong(appleMusicId: String, toPlaylistId playlistId: String) async throws
     /// Membership read used to verify a failed add (see the extension default).
-    func containsSong(appleMusicId: String, inPlaylistId playlistId: String) async -> Bool?
+    func playlistMembership(playlistId: String) async -> PlaylistMembership?
     /// Resolve a song with NO known catalog id to one ON-DEVICE (our indexer missed it, but the
     /// user's own Apple Music catalog can match it). Returns the catalog store id on a confident
     /// match, or nil when Apple Music has none — the queue reads nil as `.unresolvable`. THROWS
@@ -1005,7 +1069,7 @@ extension PlaylistWriteBackTransport {
     /// VERIFY before a job is marked failed: `MusicLibrary.add` (and the iOS 27 beta) can throw
     /// "An unknown error occurred" AFTER the song landed, which must settle as delivered, never
     /// as a failure that a retry would turn into a duplicate.
-    func containsSong(appleMusicId: String, inPlaylistId playlistId: String) async -> Bool? { nil }
+    func playlistMembership(playlistId: String) async -> PlaylistMembership? { nil }
     var lastResolutionNote: String? { nil }
     func resolveCatalogId(for song: WriteBackSong) async throws -> String? { nil }
     func reconcile(playlistId: String, orderedAppleMusicIds: [String]) async throws -> PlaylistReconcileResult { .unsupported }
@@ -1134,13 +1198,23 @@ final class MusicKitPlaylistWriteBackTransport: PlaylistWriteBackTransport {
 
     // MARK: Write
 
-    func containsSong(appleMusicId: String, inPlaylistId playlistId: String) async -> Bool? {
+    func playlistMembership(playlistId: String) async -> PlaylistMembership? {
         var listReq = MusicLibraryRequest<MusicKit.Playlist>()
         listReq.filter(matching: \.id, equalTo: MusicItemID(playlistId))
         listReq.limit = 1
         guard let playlist = try? await listReq.response().items.first,
-              let tracks = (try? await playlist.with([.tracks]))?.tracks else { return nil }
-        return tracks.contains(where: { Self.catalogIds(of: $0).contains(appleMusicId) })
+              var batch = (try? await playlist.with([.tracks]))?.tracks else { return nil }
+        // PAGE THROUGH THE WHOLE PLAYLIST: `tracks` is only the first batch, and a long playlist
+        // would otherwise report a present song as absent.
+        var ids = Set<String>()
+        var pages = 0
+        while true {
+            for t in batch { ids.formUnion(Self.catalogIds(of: t)) }
+            pages += 1
+            guard batch.hasNextBatch, pages < 200 else { return PlaylistMembership(ids: ids, complete: !batch.hasNextBatch) }
+            guard let next = try? await batch.nextBatch() else { return PlaylistMembership(ids: ids, complete: false) }
+            batch = next
+        }
     }
 
     func addSong(appleMusicId: String, toPlaylistId playlistId: String) async throws {

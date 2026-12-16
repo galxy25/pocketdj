@@ -116,7 +116,7 @@ enum DiagIncidentClassifier {
             if message.hasPrefix("fail ") {
                 let kind = field("kind", in: message) ?? ""
                 let streak = intField("streak", in: message) ?? 1
-                if kind == "privacy-ack" || streak >= amSyncStreak {
+                if kind == "privacy-ack" || kind == "stuck" || streak >= amSyncStreak {
                     return Hit(type: .amSyncFailed, context: ["detail": field("op", in: message) ?? "",
                                                               "status": field("status", in: message) ?? "",
                                                               "error": kind, "reason": "streak=\(streak)"])
