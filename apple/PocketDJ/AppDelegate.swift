@@ -57,7 +57,32 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     /// Best-effort: an orderly termination (rare on iOS — most exits are suspend/jetsam, and no
     /// hook runs on a crash) files an in-flight take instead of leaving a crash orphan.
     func applicationWillTerminate(_ application: UIApplication) {
-        MainActor.assumeIsolated { RecordingExitBridge.shared.finalize?() }
+        MainActor.assumeIsolated {
+            RecordingExitBridge.shared.finalize?()
+            DiagRemoteDebug.shared.terminating()   // run marker: a clean end, not a kill
+        }
+    }
+
+    // MARK: Silent push (remote debug — docs/design/remote-diag-requests.md)
+
+    /// A content-available push carrying `pdjDiag` wakes the app for ~30 s: answer the signed
+    /// request (or poll the inbox) and upload, then complete. Anything else: no data.
+    func application(_ application: UIApplication,
+                     didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+                     fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        guard userInfo["pdjDiag"] != nil else { completionHandler(.noData); return }
+        nonisolated(unsafe) let info = userInfo
+        Task { @MainActor in
+            // Finish well inside the system's ~30 s budget even if the network hangs.
+            let answered = await withTaskGroup(of: Bool?.self) { group -> Bool in
+                group.addTask { @MainActor in await DiagRemoteDebug.shared.handlePush(info) }
+                group.addTask { try? await Task.sleep(nanoseconds: 25_000_000_000); return nil }
+                let first = await group.next() ?? nil
+                group.cancelAll()
+                return first ?? false
+            }
+            completionHandler(answered ? .newData : .noData)
+        }
     }
 
     // MARK: APNs device token (Music with Friends pushes)
@@ -192,8 +217,18 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     /// Cmd-Q mid-recording: file the take's metadata + kick off finalize BEFORE the process goes
     /// down. Cheap and reliable on macOS (unlike iOS, quits here are orderly by default).
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        MainActor.assumeIsolated { RecordingExitBridge.shared.finalize?() }
+        MainActor.assumeIsolated {
+            RecordingExitBridge.shared.finalize?()
+            DiagRemoteDebug.shared.terminating()   // run marker: a clean end, not a kill
+        }
         return .terminateNow
+    }
+
+    /// Remote-debug push (macOS is not suspended, so no completion budget to honour).
+    func application(_ application: NSApplication, didReceiveRemoteNotification userInfo: [String: Any]) {
+        guard userInfo["pdjDiag"] != nil else { return }
+        nonisolated(unsafe) let info = Dictionary(uniqueKeysWithValues: userInfo.map { (AnyHashable($0.key), $0.value) })
+        Task { @MainActor in _ = await DiagRemoteDebug.shared.handlePush(info) }
     }
 
     // MARK: APNs device token (Music with Friends pushes)

@@ -138,6 +138,30 @@ final class DiagLog {
     @ObservationIgnored private let keyBase: String
     private var objectKey: String { part == 1 ? keyBase + ".log" : keyBase + "-p\(part).log" }
     @ObservationIgnored private let enabled: Bool
+    /// `<platform>-<device8>` — this install's folder under `diag/` and `diag-req/`.
+    @ObservationIgnored let deviceFolder: String
+    /// TestFlight/DEBUG channel gate (false on App Store builds and in test hosts).
+    var channelEnabled: Bool { enabled }
+    /// The live diag-writer identity (nil ⇒ keyless). Read by the remote-debug channel, which
+    /// signs its GETs with the same key and MACs requests with its secret. Never logged.
+    var currentCredentials: DiagCredentialStore.Credentials? { credentials }
+    /// The object key the current part uploads to.
+    var currentObjectKey: String { objectKey }
+
+    /// Every appended line, `(category, message)` — the remote-debug channel's single tap
+    /// (incident classification, run-marker last event, error-triggered polls). Must be cheap
+    /// and must not call `log` re-entrantly for the same category.
+    @ObservationIgnored var lineTap: ((String, String) -> Void)?
+    /// Last `recentLimit` lines across part rotation (the `history` request + incident bundles).
+    @ObservationIgnored private var recent: [String] = []
+    static let recentLimit = 600
+    /// Lane → verbose-until. Raised by a `verbose` request; widens `telemetry(_:_:)` and enables
+    /// `verbose(_:_:)` lines for that lane (or every lane with `*`).
+    @ObservationIgnored private var verboseUntil: [String: Date] = [:]
+    /// Previous run's marker + verdict (read once at launch, BEFORE this run's marker begins).
+    @ObservationIgnored private(set) var previousRun: DiagRunMarker?
+    @ObservationIgnored private(set) var previousRunVerdict: DiagRunMarker.Verdict = .firstRun
+    @ObservationIgnored let runMarker: DiagRunMarkerStore
 
     /// Rich-telemetry mode. Pushed by SettingsStore (launch + toggle) — a stored setting, not
     /// read here, because this singleton can materialize before SettingsStore exists. The
@@ -146,6 +170,7 @@ final class DiagLog {
         didSet {
             guard enabled, telemetryEnabled != oldValue else { return }
             log("telemetry", telemetryEnabled ? "mode ON" : "mode OFF")
+            DiagRemoteDebug.shared.telemetryChanged()
         }
     }
 
@@ -173,6 +198,7 @@ final class DiagLog {
         self.store = store
         self.defaults = defaults
         self.uploader = uploader
+        self.runMarker = DiagRunMarkerStore(defaults: defaults)
         let creds = enabled ? store.load() : nil
         credentials = creds
         uploadStatus = UploadStatus(
@@ -201,9 +227,18 @@ final class DiagLog {
             .replacingOccurrences(of: ":", with: "-")
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
         keyBase = "diag/\(platform)-\(deviceId)/\(stamp)-b\(build)"
+        deviceFolder = "\(platform)-\(deviceId)"
 
         guard enabled else { return }
+        // Did the previous run end cleanly? Read BEFORE this run's marker overwrites it, and
+        // put the verdict in the first lines of this log (Levi 12-15: a log that ends
+        // mid-incident must say so at the top of the next one).
+        let prev = runMarker.loadPrevious()
+        previousRun = prev
+        previousRunVerdict = DiagRunMarker.assess(prev)
+        runMarker.begin(logKey: keyBase + ".log", build: build)
         log("launch", "build=\(build) platform=\(platform) device=\(deviceId)")
+        log("lastrun", prev.map { $0.summaryLine(verdict: previousRunVerdict) } ?? "none (first run with a run marker)")
         // Which backend (blue/green AWS account) this launch resolved to, and from where
         // (cached last-good / compiled-in; the async fetch logs its own result line).
         log("endpoints", "launch \(Config.endpoints.summary)")
@@ -241,7 +276,12 @@ final class DiagLog {
     /// log presence/length/codes, not values (titles ride ONLY the `telemetry` lane).
     func log(_ category: String, _ message: String) {
         guard enabled, totalLines < Self.sessionLineLimit else { return }
-        let ts = Self.iso.string(from: Date())
+        let now = Date()
+        let ts = Self.iso.string(from: now)
+        recent.append("\(ts) [\(category)] \(message)")
+        if recent.count > Self.recentLimit { recent.removeFirst(recent.count - Self.recentLimit) }
+        runMarker.noteEvent("[\(category)] \(message)", now: now)
+        lineTap?(category, message)
         guard credentials != nil else {
             // Keyless: keep a bounded buffer so a key adopted later this session (credsync
             // pull, Settings entry) still ships the launch lines. Never flush.
@@ -272,7 +312,7 @@ final class DiagLog {
         } else if flushTask == nil {
             // Telemetry mode shortens the debounce so the bucket trails a live drive by
             // seconds, not a quarter minute.
-            let delay: UInt64 = telemetryEnabled ? 3_000_000_000 : 15_000_000_000
+            let delay: UInt64 = telemetryEnabled || !verboseUntil.isEmpty ? 3_000_000_000 : 15_000_000_000
             flushTask = Task { [weak self] in
                 try? await Task.sleep(nanoseconds: delay)
                 await MainActor.run { self?.flushNow() }
@@ -283,16 +323,86 @@ final class DiagLog {
     /// Rich-telemetry line — user actions and screen presentations. No-op unless the owner's
     /// "Remote telemetry" debug toggle is on (see the header's privacy contract).
     func telemetry(_ category: String, _ message: String) {
-        guard telemetryEnabled else { return }
+        guard telemetryEnabled || isVerbose(category) else { return }
         log(category, message)
     }
 
+    /// Detail line for a lane — emitted only while a `verbose` remote request has raised it.
+    func verbose(_ lane: String, _ message: String) {
+        guard isVerbose(lane) else { return }
+        log(lane, message)
+    }
+
+    func isVerbose(_ lane: String, now: Date = Date()) -> Bool {
+        guard !verboseUntil.isEmpty else { return false }
+        if let u = verboseUntil[lane], u > now { return true }
+        if let u = verboseUntil["*"], u > now { return true }
+        return false
+    }
+
+    /// Raise `lane` (or `*`) for `minutes` (clamped 1…180). Returns the expiry.
+    @discardableResult
+    func setVerbose(lane: String, minutes: Int, now: Date = Date()) -> Date {
+        let until = now.addingTimeInterval(TimeInterval(min(max(minutes, 1), 180) * 60))
+        verboseUntil = verboseUntil.filter { $0.value > now }
+        verboseUntil[lane] = until
+        log("diag", "verbose lane=\(lane) until=\(Self.iso.string(from: until))")
+        return until
+    }
+
+    /// Active verbose lanes → ISO expiry.
+    func activeVerboseLanes(now: Date = Date()) -> [String: String] {
+        verboseUntil.filter { $0.value > now }.mapValues { Self.iso.string(from: $0) }
+    }
+
+    /// The last `limit` lines (optionally only these categories), oldest first.
+    func recentLines(limit: Int, categories: Set<String>? = nil) -> [String] {
+        guard let categories else { return Array(recent.suffix(limit)) }
+        let tags = categories.map { "[\($0)]" }
+        return Array(recent.filter { line in tags.contains { line.contains($0) } }.suffix(limit))
+    }
+
     /// Scene-phase hook: backgrounding would strand up to a debounce-window of tail lines
-    /// (there is no termination callback worth trusting) — push them out now. Fire-and-forget
-    /// like every other flush; iOS grants comfortably enough runway for one small PUT.
+    /// (there is no termination callback worth trusting) — push them out now, INSIDE a
+    /// background-task window so the PUT completes before suspension (2026-12-15: a log ended
+    /// mid-incident because the fire-and-forget flush died with the suspension).
     func flushOnBackground() {
+        flushInBackgroundWindow(reason: "background")
+    }
+
+    /// Flush and keep the process alive (UIKit background task) until the uploads land.
+    func flushInBackgroundWindow(reason: String) {
         guard enabled, credentials != nil else { return }
+        runMarker.flushPending()
         flushNow()
+        DiagBackgroundWindow.run(name: "pdj-diag-\(reason)") { [weak self] in
+            await self?.waitForUploads()
+        }
+    }
+
+    /// Flush now and wait for every queued PUT (requests, silent pushes). Returns the number
+    /// of lines in the current part.
+    func flushAndWait() async -> Int {
+        guard enabled, credentials != nil else { return 0 }
+        let n = lines.count
+        runMarker.flushPending()
+        flushNow()
+        await waitForUploads()
+        return n
+    }
+
+    /// One-off object PUT under `diag/` with the writer key (responses, incident bundles, the
+    /// APNs token doc) — distinct keys, so no need to ride the log's serial chain.
+    func putObject(key: String, body: Data) async -> UploadOutcome {
+        guard enabled, let creds = credentials else { return .transport("no diag key") }
+        let uploader = self.uploader
+        return await Task.detached(priority: .utility) { await uploader(key, body, creds) }.value
+    }
+
+    /// Orderly exit (macOS ⌘Q / iOS willTerminate): the run ended cleanly.
+    func markTerminated() {
+        guard enabled else { return }
+        runMarker.set(phase: .terminated)
     }
 
     /// Test seam: wait until every queued upload has completed.
@@ -421,6 +531,12 @@ final class DiagLog {
             let ns = error as NSError
             return .transport("\(ns.domain) \(ns.code)")
         }
+    }
+
+    /// The live S3 client for the remote-debug channel (GET on the request inbox, PUT for
+    /// responses/incidents), on the same key and live bucket host as the log uploads.
+    nonisolated static func liveStore(_ credentials: DiagCredentialStore.Credentials) -> DiagS3Client {
+        DiagS3Client(credentials: credentials, host: { await MainActor.run { DiagLog.bucketHost } })
     }
 }
 

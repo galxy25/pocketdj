@@ -63,5 +63,8 @@ final class PushRegistrationService {
         let hex = data.map { String(format: "%02x", $0) }.joined()
         deviceTokenHex = hex
         onToken?(hex)
+        // Remote debug: publish the token so `scripts/pdj-diag.mjs push` can wake this install
+        // (no-op unless TestFlight/DEBUG + diag key + Remote telemetry).
+        DiagRemoteDebug.shared.apnsToken(hex)
     }
 }

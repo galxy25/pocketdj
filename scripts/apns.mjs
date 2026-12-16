@@ -80,7 +80,7 @@ function providerToken() {
 /// Send one alert push. Resolves {ok:true} | {gone:true} (410/BadDeviceToken — the
 /// caller clears the stored token) | {ok:false, ...} on any other failure. One
 /// short-lived HTTP/2 connection per send — fine at party volume.
-export async function send(deviceToken, payload, { collapseId, pushType = 'alert' } = {}) {
+export async function send(deviceToken, payload, { collapseId, pushType = 'alert', priority } = {}) {
   if (!enabled()) return { ok: false, disabled: true };
   let jwt;
   try { jwt = providerToken(); } catch (e) { return { ok: false, error: `jwt: ${e.message}` }; }
@@ -96,6 +96,8 @@ export async function send(deviceToken, payload, { collapseId, pushType = 'alert
       'apns-push-type': pushType,
     };
     if (collapseId) headers['apns-collapse-id'] = collapseId;
+    // Background (content-available) pushes MUST be priority 5 — APNs rejects 10 for them.
+    if (priority) headers['apns-priority'] = String(priority);
     const req = client.request(headers);
     let status = 0;
     let body = '';
