@@ -23,6 +23,11 @@ final class PlaybackWatchdog {
         var songId: String?
         var lane = "idle"
         var positionMs = 0
+        /// A LEGITIMATELY slow source is still coming (a live stream-through-rip waiting for its
+        /// first segment, a growing-file start): keep the app alive, never heal over it.
+        var slowSource = false
+        /// The sequencer's listener-action counter (▶/⏸/skip): a change clears a stand-down.
+        var listenerSeq = 0
     }
 
     enum Action: Equatable { case hop, restart }
@@ -39,9 +44,19 @@ final class PlaybackWatchdog {
         static var maxHeals = 4
         static var budgetWindowSeconds: Double = 600
 
+        /// Longest the watchdog keeps the keep-alive held over ONE silence before standing down
+        /// (the keep-alive's own `.watchdog` cap — re-holding on the next beat used to defeat it).
+        static var holdCapSeconds: Double { PlaybackKeepAlive.maxHoldSeconds[.watchdog] ?? 600 }
+
         private(set) var silentSince: Date?
         private(set) var heals: [Date] = []
         private(set) var exhaustedReported = false
+        /// Silent past `holdCapSeconds`: no keep-alive, no heals until rendering resumes, the
+        /// listener acts, or the song changes (latched — the next beat must not re-hold).
+        private(set) var standingDown = false
+        private var tripReportedThisSilence = false
+        private var lastSong: String?
+        private var lastListenerSeq: Int?
 
         struct Step: Equatable {
             var action: Action?
@@ -53,25 +68,48 @@ final class PlaybackWatchdog {
         }
 
         mutating func step(_ p: Probe, now: Date) -> Step {
+            var s = Step()
+            // Stand-down clears on a new song or a listener action (checked every beat).
+            let songChanged = lastSong != nil && p.songId != lastSong
+            let listenerActed = lastListenerSeq != nil && p.listenerSeq != lastListenerSeq
+            lastSong = p.songId; lastListenerSeq = p.listenerSeq
+            if songChanged || listenerActed {
+                if standingDown {
+                    s.lines.append("resume watch (\(songChanged ? "new song" : "listener acted")) song=\(p.songId ?? "-")")
+                }
+                standingDown = false
+                silentSince = nil
+                tripReportedThisSilence = false
+            }
             guard p.shouldPlay, !p.routeHold else {
                 silentSince = nil
-                return Step()
+                tripReportedThisSilence = false
+                return s
             }
             if p.rendering {
-                var s = Step()
                 if let t = silentSince {
                     s.lines.append("ok after=\(Int(now.timeIntervalSince(t).rounded()))s lane=\(p.lane) song=\(p.songId ?? "-")")
                 }
                 silentSince = nil
                 exhaustedReported = false
+                standingDown = false
+                tripReportedThisSilence = false
                 return s
             }
-            var s = Step(keepAlive: true)
+            if standingDown { return s }
             if silentSince == nil {
                 silentSince = now
-                s.lines.append("silent lane=\(p.lane) song=\(p.songId ?? "-") startPending=\(p.startPending ? 1 : 0) rendering=0 playing=1")
+                s.lines.append("silent lane=\(p.lane) song=\(p.songId ?? "-") startPending=\(p.startPending ? 1 : 0) slow=\(p.slowSource ? 1 : 0) rendering=0 playing=1")
             }
             let silent = now.timeIntervalSince(silentSince!)
+            if silent >= Self.holdCapSeconds {
+                standingDown = true
+                s.lines.append("stand down song=\(p.songId ?? "-") silent=\(Int(silent))s — keep-alive released until audio / the listener / a new song")
+                return s
+            }
+            s.keepAlive = true
+            // A slow source that is still legitimately coming is held, never healed.
+            if p.slowSource { return s }
             let threshold = p.startPending ? Self.startStuckSeconds : Self.silentStuckSeconds
             guard silent >= threshold else { return s }
             heals = heals.filter { now.timeIntervalSince($0) < Self.budgetWindowSeconds }
@@ -89,7 +127,11 @@ final class PlaybackWatchdog {
             let a: Action = p.startPending ? .hop : .restart
             s.action = a
             s.lines.append("trip action=\(a) lane=\(p.lane) song=\(p.songId ?? "-") silent=\(Int(silent))s atMs=\(p.positionMs) heal=\(heals.count)/\(Self.maxHeals)")
-            s.incident = "watchdog-trip"
+            // One incident per silence (later heals of the same silence only log).
+            if !tripReportedThisSilence {
+                tripReportedThisSilence = true
+                s.incident = "watchdog-trip"
+            }
             return s
         }
     }
@@ -123,10 +165,12 @@ final class PlaybackWatchdog {
             p.startPending = setlist.isStartInFlight
             p.routeHold = setlist.isHoldingForRoute
             p.positionMs = setlist.songPositionMs
+            p.listenerSeq = setlist.listenerActionSeq
+            p.slowSource = setlist.isWaitingOnSlowSource
             let owner = NowPlayingArbiter.shared.owner
             let amLane = coordinator.activeBackend == .appleMusic && !setlist.mixEngaged
             p.shouldPlay = setlist.isRunning && !setlist.isHeldForResume && !setlist.pausedByCascade
-                && player.listenerIntentPlaying && !player.pausedByListener && !player.interruptionOpen
+                && player.listenerIntentPlaying && !player.pausedByListener && !player.interruptionHoldsAudio
                 && !(amLane && coordinator.appleMusic.pauseIsIntentional)
                 && (owner == nil || owner === player)
                 && setlist.mixSessionActive?() != true

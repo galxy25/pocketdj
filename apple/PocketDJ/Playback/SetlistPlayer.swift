@@ -472,7 +472,11 @@ final class SetlistPlayer {
         // P1-7 — the start window (runway + start watchdog) closes on the FIRST real audio of
         // either lane: the AVPlayer rendering, or MusicKit reporting `.playing`.
         player.onFirstAudio = { [weak self] in self?.handleFirstAudio(source: "player") }
-        coordinator.appleMusic.onFirstAudio = { [weak self] in self?.handleFirstAudio(source: "appleMusic") }
+        coordinator.appleMusic.onFirstAudio = { [weak self] in
+            self?.handleFirstAudio(source: "appleMusic")
+            // A keep-alive / hand-off left our session mixable: take the exclusive one back.
+            self?.player.promoteSessionAfterHandoff(by: "am.firstAudio")
+        }
         // P0-4 — the engine's interruption `.ended` reads (never writes) the provider's
         // "the listener paused this stream" flag; the provider's `.interrupted` auto-resume
         // stands down while our session has an open interruption (a call).
@@ -589,7 +593,13 @@ final class SetlistPlayer {
             if let k = _keepAlive { return k }
             let k = PlaybackKeepAlive(renderer: SilentAudioRenderer(),
                                       isBackground: { PlaybackKeepAlive.appIsInBackground },
-                                      prepareSession: { [weak p = self.player] why in p?.prearmHandoffSession(reason: why) })
+                                      prepareSession: { [weak self] why in
+                                          // Apple Music owns the audio: its EXCLUSIVE session (lock-screen
+                                          // card, remote commands) is never demoted to mixable for silence.
+                                          guard let self, self.coordinator.activeBackend != .appleMusic || self.mixEngaged
+                                          else { return }
+                                          self.player.prearmHandoffSession(reason: why)
+                                      })
             _keepAlive = k
             return k
         }
@@ -605,6 +615,34 @@ final class SetlistPlayer {
     @ObservationIgnored var currentOutputs: () -> [AudioRoutePort] = { PlayerEngine.currentOutputs }
     /// Is a Bluetooth/CarPlay drop being held for reconnect?
     var isHoldingForRoute: Bool { routeReconnect.pending != nil }
+    /// Bumped on every listener ▶/⏸/transport (the watchdog's stand-down clears on a change).
+    @ObservationIgnored private(set) var listenerActionSeq = 0
+
+    /// The silence is someone's choice or a hold, not a failure: a listener ⏸ (on the engine, or
+    /// the last ▶/⏸ intent was ⏸ with nothing starting since), a call / Siri, a held Bluetooth
+    /// drop, a hold-for-resume, or a cascade halt. Nothing may start a new row by itself then.
+    var listenerStoppedSound: Bool {
+        isHeldForResume || pausedByCascade || routeReconnect.pending != nil
+            || player.pausedByListener || player.interruptionHoldsAudio
+            || pausedOnTransitionSeq == transitionSeq
+    }
+    /// `transitionSeq` when the listener last pressed ⏸ (nil after ▶). A ⏸ while nothing sounds
+    /// yet (a stalled resolve) never reaches the engine's `pausedByListener` — the engine has no
+    /// item — so this is the pause's only trace. Any later row change (a skip, a jump) moves
+    /// `transitionSeq` on, so a stale ⏸ never blocks a set the listener has since moved.
+    @ObservationIgnored private var pausedOnTransitionSeq: Int?
+    /// A legitimately slow source is still coming — a live stream-through-rip waiting on its
+    /// first segment, or a growing-file start the DSP holds for its first audio. The watchdog
+    /// keeps the app alive over these but never heals (restarting would only delay them).
+    var isWaitingOnSlowSource: Bool {
+        if waitingForLive { return true }
+        if mixEngaged, growingUid != nil, let dsp, dsp.awaitingFirstAudio { return true }
+        return false
+    }
+    /// An auto-advance may re-assert "the listener wants sound" (see `advanceToNext(.auto)`).
+    private var mayAssumeListenerWantsSound: Bool {
+        routeReconnect.pending == nil && !player.pausedByListener && !player.interruptionHoldsAudio
+    }
 
     /// A Bluetooth / CarPlay output dropped. Fired BEFORE the engine records the system pause.
     func handleRouteLost(previousOutputs: [AudioRoutePort], now: Date = Date()) {
@@ -630,6 +668,15 @@ final class SetlistPlayer {
 
     /// The route changed: if the dropped output is back (in the window, the listener didn't act), resume.
     func handleRouteChanged(currentOutputs outs: [AudioRoutePort], now: Date = Date()) {
+        // A phone call / Siri owns the audio: never resume over it. The drop stays pending (it
+        // still expires with the window); the interruption's own end decides what plays.
+        if player.interruptionHoldsAudio, routeReconnect.pending != nil {
+            if routeReconnect.expireIfStale(now: now) != nil {
+                keepAlive.release(.routeHold, why: "expired")
+                DiagLog.shared.log("route", "forget — window passed during an interruption")
+            }
+            return
+        }
         switch routeReconnect.evaluate(currentOutputs: outs, now: now, enabled: resumeOnSpeakerReconnect()) {
         case .none:
             return
@@ -666,11 +713,13 @@ final class SetlistPlayer {
     /// SEAM (wired at app init to PlayStats / Favorites / the library): the listener's affinity
     /// for a song (`MusicSeedSelector.affinity`). nil ⇒ 0 for every row (session order wins).
     @ObservationIgnored var seedAffinity: ((String) -> Double)?
-    /// SEAM: may the buffer download now (production: Wi-Fi first — cellular only while nothing
-    /// at all is ready). Arguments: how many picks are already on the device.
-    @ObservationIgnored var safetyBufferFetchAllowed: (Int) -> Bool = { _ in true }
+    /// SEAM: how many songs the buffer may download NOW (production: Wi-Fi ⇒ all of them;
+    /// cellular ⇒ at most 2, and only while nothing at all is ready; offline ⇒ 0). Argument: how
+    /// many picks are already on the device.
+    @ObservationIgnored var safetyBufferFetchLimit: (Int) -> Int = { _ in .max }
     /// SEAM: download these (ripped) rows to the device. Production (PocketDJApp):
-    /// `BurnStore.burn(automatic:)`, which PINS them (absence of a hold = never pruned). nil ⇒
+    /// `BurnStore.bufferForSafety`, which keeps them as TEMPORARY HOLDS (the buffer TTL) — never
+    /// pins, so the buffer can't grow the library by a song per song played. nil ⇒
     /// plan + log only (unit-test rigs: no background downloads skewing their request counts).
     @ObservationIgnored var safetyBufferFetch: (([(id: String, title: String, artist: String)]) async -> Void)?
     @ObservationIgnored private var safetyFetchTask: Task<Void, Never>?
@@ -704,12 +753,12 @@ final class SetlistPlayer {
         safetySeed = plan.seed
         let now = Date()
         safetyFetchAttempted = safetyFetchAttempted.filter { now.timeIntervalSince($0.value) < 600 }
-        let want = plan.toFetch.filter { safetyFetchAttempted[$0] == nil }
+        let limit = max(0, safetyBufferFetchLimit(plan.ready.count))
+        let want = Array(plan.toFetch.filter { safetyFetchAttempted[$0] == nil }.prefix(limit))
         DiagLog.shared.log("safetybuf", String(format: "plan reason=%@ size=%d minutes=%.1f ready=%d readyMin=%.1f fetch=%d used=%d",
                                                reason, plan.seed.songIds.count, plan.minutes, plan.ready.count,
                                                plan.readyMinutes, want.count, safetyBufferUsed))
-        guard !want.isEmpty, safetyFetchTask == nil, let fetch = safetyBufferFetch,
-              safetyBufferFetchAllowed(plan.ready.count) else { return }
+        guard !want.isEmpty, safetyFetchTask == nil, let fetch = safetyBufferFetch else { return }
         let rows: [(id: String, title: String, artist: String)] = want.compactMap { id in
             queue.first(where: { $0.id == id }).map { (id: $0.resolveId, title: $0.title, artist: $0.artist) }
         }
@@ -785,6 +834,7 @@ final class SetlistPlayer {
     /// Tests: is this sequencer's start runway held right now?
     var startRunwayHeldForTesting: Bool { startWindow != nil }
     var startStallArmedForTesting: Bool { startStallTask != nil }
+    var resolveStallArmedForTesting: Bool { resolveStallTask != nil }
     #endif
 
     private func logTrackStart(_ it: Item, backend: String, resumeAtMs: Int?) {
@@ -859,6 +909,11 @@ final class SetlistPlayer {
     /// one right behind it), else advance — through the cascade breaker (`.auto`).
     func escalateStalledStart(reason: String) {
         guard isRunning, index < queue.count, !isHeldForResume, !pausedByCascade else { return }
+        // Never move the set over a listener ⏸ / a call / a held Bluetooth drop.
+        guard !listenerStoppedSound else {
+            DiagLog.shared.log("playback", "\(reason) song=\(queue[index].id) — no escalation: listener paused / interruption / route hold")
+            return
+        }
         if hopToOnDeviceRow(reason: reason) { return }
         DiagLog.shared.log("playback", "advance: \(reason) song=\(queue[index].id) — no on-device row to hop to")
         advanceToNext(.auto)
@@ -891,6 +946,13 @@ final class SetlistPlayer {
         let amDead = coordinator.appleMusic.isFailingRecently() && rowInstantStart(cur) != .rip && !rowOnDevice(cur)
         if action == .hop || amDead {
             if hopToOnDeviceRow(reason: "watchdog \(action)") { return }
+            // A stuck START with nothing ready to hop to: its resolve (often a rip capture that
+            // takes minutes) keeps going — restarting it from scratch would only throw that work
+            // away. Hold; the watchdog keeps the keep-alive up.
+            if action == .hop {
+                DiagLog.shared.log("watchdog", "hold song=\(cur.id) — no ready row to hop to; the start keeps resolving")
+                return
+            }
         }
         let at = sessionPositionMs()
         DiagLog.shared.log("watchdog", "restart in place song=\(cur.id) atMs=\(at)")
@@ -5350,7 +5412,8 @@ final class SetlistPlayer {
             // dsp-lock → next transition read as "listener paused": the supervisor stood down and
             // the dead-air meter dropped the silence unrecorded (drive 2026-12-16 01:48:42
             // "[deadair] abandoned cause=advance from=dsp-lock reason=paused").
-            player.noteListenerIntent(true)
+            // Never over a real stop: a held Bluetooth drop, a listener ⏸, or a call/Siri.
+            if mayAssumeListenerWantsSound { player.noteListenerIntent(true) }
         }
         // The auto-advance = the "completed a track" ML signal (vs the explicit-skip lines above).
         DiagLog.shared.log("playback", "advance from=\(queue.indices.contains(index) ? queue[index].id : "?") index=\(index)/\(queue.count)")
@@ -5578,6 +5641,12 @@ final class SetlistPlayer {
     @discardableResult
     private func hopToOnDeviceRow(reason: String) -> Bool {
         guard index < queue.count else { return false }
+        // The listener paused (or a call / a held Bluetooth drop owns the silence): a hop would
+        // START a new row over that pause. The stalled row stays put; ▶ resumes it.
+        guard !listenerStoppedSound else {
+            DiagLog.shared.log("playback", "\(reason) song=\(queue[index].id) — no hop: listener paused / interruption / route hold")
+            return false
+        }
         let stalled = queue[index]
         let end = min(queue.count, index + 1 + Self.hopLookahead)
         guard index + 1 < end else { return false }
@@ -5588,13 +5657,16 @@ final class SetlistPlayer {
         let amFailing = coordinator.appleMusic.isFailingRecently()
         let kind: String
         let j: Int
-        if let s = nearestReadySafetyRow(excluding: abandoned) {
-            // The standing safety buffer: songs the listener loves, already on the device.
+        let nearbyOnDevice = eligible.first(where: { rowOnDevice(queue[$0]) })
+        // The standing safety buffer (songs the listener loves, already on the device) reorders
+        // the set only when it must: Apple Music is refusing plays, or nothing nearby is on the
+        // device. A slow resolve on a healthy Apple Music keeps the nearest-row hop.
+        if amFailing || nearbyOnDevice == nil, let s = nearestReadySafetyRow(excluding: abandoned) {
             j = s; kind = "safety-buffer"
             safetyBufferUsed += 1
             DiagLog.shared.log("safetybuf", "used song=\(queue[s].id) for=\(stalled.id) reason=\(reason) used=\(safetyBufferUsed)")
         }
-        else if let d = eligible.first(where: { rowOnDevice(queue[$0]) }) { j = d; kind = "on-device" }
+        else if let d = nearbyOnDevice { j = d; kind = "on-device" }
         else if let c = eligible.first(where: {
             Self.hopEligible(onDevice: false, instant: rowInstantStart(queue[$0]),
                              mayStart: true, appleMusicFailing: amFailing,
@@ -5610,7 +5682,7 @@ final class SetlistPlayer {
         }
         stallEpisodeAbandoned.insert(stalled.uid)
         stallHopCount &+= 1
-        player.noteListenerIntent(true)   // a hop is the set continuing on its own
+        player.noteListenerIntent(true)   // a hop is the set continuing on its own (not paused: guarded above)
         // [.., stalled, x, y, row, ..] → [.., row, stalled, x, y, ..]: the hop target plays NOW
         // and the stalled row is the very next one (instant by then if its download landed).
         // The stalled row's in-flight resolve is cancelled + superseded by the restart below and
@@ -5885,8 +5957,9 @@ final class SetlistPlayer {
             // that is neither on the device nor ripped would only fail Apple Music again and then
             // wait on a fresh rip capture (minutes, never inside the 6 s stall). Play an
             // already-playable row NOW (the safety buffer first) and defer this one behind it.
-            if coordinator.appleMusic.isFailingRecently(), rowInstantStart(it) != .rip,
-               hopToOnDeviceRow(reason: "am-outage pre-hop") {
+            // Auto starts only: a row the listener TAPPED plays (or fails) as asked.
+            if lastTransitionCause != .user, coordinator.appleMusic.isFailingRecently(),
+               rowInstantStart(it) != .rip, hopToOnDeviceRow(reason: "am-outage pre-hop") {
                 return
             }
             // SILENCE THE OUTGOING TRACK FIRST. Resolving a cloud row is an async round-trip
@@ -5963,6 +6036,9 @@ final class SetlistPlayer {
                     DeadAirMeter.shared.firstAudio()
                     endStallEpisode(reason: "firstAudio.appleMusic")
                     endStartWindow(reason: "firstAudio.appleMusic")
+                    // A keep-alive / hand-off left the session mixable: Apple Music renders now —
+                    // take the exclusive session (card + remote commands) back.
+                    player.promoteSessionAfterHandoff(by: "am.firstAudio")
                 }
                 logTrackStart(it, backend: "appleMusic", resumeAtMs: resumeAtMs)
                 return
@@ -6567,7 +6643,11 @@ extension SetlistPlayer {
         guard remoteApplyDepth == 0 else { return }
         noteListenerActedForRoute()
         userPlayIntentSeq &+= 1
+        listenerActionSeq &+= 1
         lastUserPlayIntent = playing
+        pausedOnTransitionSeq = playing ? nil : transitionSeq
+        // ⏸ during a stalled resolve: the stall hop must not fire later and start a new row.
+        if !playing { resolveStallTask?.cancel(); resolveStallTask = nil }
     }
 
     /// A local transport a Remote-session CONTROLLER (Backseat remote) refuses and forwards to
@@ -6672,6 +6752,7 @@ extension SetlistPlayer {
     /// The listener acted: whatever happened before is not a cascade any more.
     func noteUserTransport() {
         noteListenerActedForRoute()
+        listenerActionSeq &+= 1
         cascade.reset()
         endStallEpisode(reason: "user")
         pausedByCascade = false

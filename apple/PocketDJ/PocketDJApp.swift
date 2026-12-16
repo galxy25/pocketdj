@@ -1447,7 +1447,8 @@ struct PocketDJApp: App {
         // Resume when speaker reconnects (Settings ▸ Playback, default ON).
         setlistPlayer.resumeOnSpeakerReconnect = { [weak settings] in settings?.resumeOnSpeakerReconnect ?? true }
         // Standing safety buffer: rank by the listener's own plays / favorites / library, download
-        // the ripped picks (Wi-Fi first; cellular only while nothing at all is ready) — `burn` pins.
+        // the ripped picks as TEMPORARY holds (buffer TTL — never pinned). Wi-Fi: the whole plan;
+        // cellular: at most 2 songs, and only while nothing at all is ready; offline: none.
         setlistPlayer.seedAffinity = { [weak playStats, weak favorites, weak coordinator] id in
             MusicSeedSelector.affinity(playCount: playStats?.playCount(id) ?? 0,
                                        lastPlayedAtMs: playStats?.lastPlayedAt(id),
@@ -1456,16 +1457,16 @@ struct PocketDJApp: App {
                                        nowMs: Date().timeIntervalSince1970 * 1000)
         }
         let safetyNetwork = StemLockNetworkMonitor()
-        setlistPlayer.safetyBufferFetchAllowed = { ready in
+        setlistPlayer.safetyBufferFetchLimit = { ready in
             switch safetyNetwork.current {
-            case .unmetered: return true
-            case .expensive, .constrained: return ready == 0
-            default: return false
+            case .unmetered: return .max
+            case .expensive, .constrained: return ready == 0 ? 2 : 0
+            default: return 0
             }
         }
         setlistPlayer.safetyBufferFetch = { [weak burns] rows in
             guard let burns else { return }
-            _ = await burns.burn(rows, automatic: true)
+            _ = await burns.bufferForSafety(rows)
         }
 
         // ── Apple Music playlist write-back ────────────────────────────────────

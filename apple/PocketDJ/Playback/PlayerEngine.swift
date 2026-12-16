@@ -546,6 +546,14 @@ final class PlayerEngine {
     @ObservationIgnored private(set) var listenerIntentPlaying = false
     /// An audio-session interruption (call, Siri, another app) began and has not ended.
     @ObservationIgnored private(set) var interruptionOpen = false
+    /// The open interruption began while we were impersonating Apple Music (`externalActive`).
+    @ObservationIgnored private(set) var interruptionBeganExternal = false
+    /// An open interruption that really holds the audio (a call, Siri, another app) — NOT the one
+    /// MusicKit's own start raises on our session and never ends (field ios-3712BFDE: "AM play …"
+    /// then "interruption began … external=1" in the same second, open for the whole AM row and
+    /// every failing AM start after it). The sequencer's own "never start over a call" guards read
+    /// THIS: reading `interruptionOpen` there froze every hop while Apple Music refused plays.
+    var interruptionHoldsAudio: Bool { interruptionOpen && !interruptionBeganExternal }
     /// The SYSTEM silenced audio that was sounding — an interruption that began while playing
     /// (and has not resumed), one that ended without `shouldResume`, a route loss (headphones /
     /// CarPlay / Bluetooth gone) — and nothing has started audio since (`play` / `load` /
@@ -1065,6 +1073,10 @@ final class PlayerEngine {
         configureAudioSession(by: "am.wedge-reset")
     }
 
+    /// Another lane (Apple Music) reached first audio while our session was left mixable (a
+    /// keep-alive or hand-off prearm): promote back to exclusive. No-op when already exclusive.
+    func promoteSessionAfterHandoff(by caller: String) { promoteSessionIfMixable(by: caller) }
+
     /// First audio under a mixable hand-off session: promote it back to exclusive so this app
     /// owns the lock-screen card + remote commands again. A refusal leaves it mixable (audio
     /// keeps playing); the next foreground activation goes exclusive.
@@ -1139,6 +1151,7 @@ final class PlayerEngine {
         if began {
             wasPlayingAtInterruption = externalActive ? (externalIsPlaying?() ?? false) : player.rate > 0
             interruptionOpen = true
+            interruptionBeganExternal = externalActive
             if wasPlayingAtInterruption { systemPauseHeld = true }
             DiagLog.shared.log("session", "interruption began engine=player wasPlaying=\(wasPlayingAtInterruption ? 1 : 0) "
                                + "external=\(externalActive ? 1 : 0) owner=\(owner)")

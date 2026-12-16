@@ -130,6 +130,26 @@ final class BgAMHandoffCascadeTests: XCTestCase {
         r.seq.stop()
     }
 
+    /// Review S3: ⏸ during a stalled resolve — the stall hop / escalation must never start a new
+    /// row over the pause.
+    func testListenerPauseDuringAStalledResolveBlocksTheHop() async {
+        SetlistPlayer.resolveStallSeconds = 30
+        let r = makeRig()
+        manifest(r.rips, ["hang", "c2"])                            // c2: ripped — a valid hop target
+        CascadeStub.hangPresign = ["hang"]
+        r.seq.play([item("hang"), item("c2")])
+        await waitUntil("the resolve stall is armed") { r.seq.resolveStallArmedForTesting }
+        r.seq.noteListenerPlayIntent(false)                          // lock-screen ⏸
+        XCTAssertFalse(r.seq.resolveStallArmedForTesting, "⏸ cancels the pending stall hop")
+        r.seq.escalateStalledStart(reason: "test escalate")          // start watchdog / supervisor L3
+        XCTAssertEqual(r.seq.queue.map(\.id), ["hang", "c2"], "no reorder, no hop")
+        XCTAssertEqual(r.seq.currentSongId, "hang")
+        r.seq.noteListenerPlayIntent(true)                           // ▶ — hops are allowed again
+        r.seq.escalateStalledStart(reason: "test escalate")
+        XCTAssertEqual(r.seq.currentSongId, "c2", "after ▶ the stalled row hops as before")
+        r.seq.stop()
+    }
+
     func testHopEligibilityPolicy() {
         typealias S = SetlistPlayer
         XCTAssertFalse(S.hopEligible(onDevice: true, instant: .rip, mayStart: false, appleMusicFailing: false).eligible,
@@ -223,6 +243,25 @@ final class BgAMHandoffCascadeTests: XCTestCase {
         r.seq.stop()
     }
 
+    /// Review S1: a speaker that comes back during a phone call / Siri never resumes over it.
+    func testReconnectDuringAnInterruptionDoesNotResume() async {
+        SetlistPlayer.resolveStallSeconds = 30
+        let r = makeRig()
+        manifest(r.rips, ["hang"])
+        CascadeStub.hangPresign = ["hang"]
+        r.seq.play([item("hang")])
+        await waitUntil("start in flight") { r.seq.isStartPending }
+        r.seq.handleRouteLost(previousOutputs: [speaker])
+        r.player.handleInterruption(began: true, shouldResume: nil)  // a call rings
+        r.seq.handleRouteChanged(currentOutputs: [speaker])
+        XCTAssertTrue(r.seq.isHeldForResume, "no resume while the call owns the audio")
+        XCTAssertFalse(r.seq.isStartInFlight)
+        XCTAssertTrue(r.seq.isHoldingForRoute, "the drop stays pending (it still expires with the window)")
+        r.seq.watchdogHousekeeping()                                 // the periodic check is gated too
+        XCTAssertTrue(r.seq.isHeldForResume)
+        r.seq.stop()
+    }
+
     func testReconnectPolicyWindowSettingAndPortTypes() {
         var p = RouteReconnectPolicy()
         let t0 = Date(timeIntervalSince1970: 0)
@@ -275,6 +314,48 @@ final class BgAMHandoffCascadeTests: XCTestCase {
         let ok = c.step(p, now: t.addingTimeInterval(1))
         XCTAssertFalse(ok.keepAlive)
         XCTAssertTrue(ok.lines.contains { $0.hasPrefix("ok after=") })
+    }
+
+    /// Review R1: past the keep-alive cap the watchdog STANDS DOWN (the next beat used to re-hold
+    /// and defeat the cap) until audio, a listener action, or a new song.
+    func testWatchdogStandsDownAfterTheHoldCapUntilAudioListenerOrNewSong() {
+        var c = PlaybackWatchdog.Core()
+        let t0 = Date(timeIntervalSince1970: 0)
+        let cap = PlaybackWatchdog.Core.holdCapSeconds
+        var p = PlaybackWatchdog.Probe(shouldPlay: true, rendering: false, startPending: false, songId: "s", lane: "local")
+        XCTAssertTrue(c.step(p, now: t0).keepAlive)
+        let down = c.step(p, now: t0.addingTimeInterval(cap))
+        XCTAssertFalse(down.keepAlive, "the cap releases the keep-alive")
+        XCTAssertTrue(down.lines.contains { $0.hasPrefix("stand down") })
+        for i in 1...10 {
+            let s = c.step(p, now: t0.addingTimeInterval(cap + Double(i) * 5))
+            XCTAssertFalse(s.keepAlive, "latched: the next beat must not re-hold")
+            XCTAssertNil(s.action)
+            XCTAssertNil(s.incident)
+        }
+        p.listenerSeq += 1                                           // the listener acted
+        XCTAssertTrue(c.step(p, now: t0.addingTimeInterval(cap + 100)).keepAlive, "a listener action re-arms")
+        _ = c.step(p, now: t0.addingTimeInterval(2 * cap + 100))
+        XCTAssertTrue(c.standingDown)
+        p.songId = "next"                                            // a new song re-arms
+        XCTAssertTrue(c.step(p, now: t0.addingTimeInterval(2 * cap + 105)).keepAlive)
+        _ = c.step(p, now: t0.addingTimeInterval(3 * cap + 110))
+        XCTAssertTrue(c.standingDown)
+        p.rendering = true                                           // audio re-arms
+        _ = c.step(p, now: t0.addingTimeInterval(3 * cap + 115))
+        XCTAssertFalse(c.standingDown)
+    }
+
+    /// Review R4: a legitimately slow source (live rip / growing file) is kept alive, never healed.
+    func testWatchdogNeverHealsASlowSource() {
+        var c = PlaybackWatchdog.Core()
+        let t0 = Date(timeIntervalSince1970: 0)
+        let p = PlaybackWatchdog.Probe(shouldPlay: true, rendering: false, startPending: true, songId: "live", slowSource: true)
+        for i in 0..<60 {
+            let s = c.step(p, now: t0.addingTimeInterval(Double(i) * 5))
+            XCTAssertNil(s.action); XCTAssertNil(s.incident)
+            XCTAssertTrue(s.keepAlive)
+        }
     }
 
     func testWatchdogNeverActsOnAPauseOrARouteHold() {
