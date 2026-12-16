@@ -545,6 +545,109 @@ final class BgAMHandoffCascadeTests: XCTestCase {
         XCTAssertEqual(cold, 0)
         XCTAssertGreaterThan(loved, 8)
     }
+
+    // MARK: 8 — start fast fallback (field log 2026-12-16 06:46, build 1797396176)
+
+    private var meterLines: [String] = []
+    private func captureMeter() {
+        meterLines = []
+        let m = DeadAirMeter.shared
+        m.transitionAbandoned(reason: "test-reset")
+        let old = m.log
+        m.log = { [weak self] in self?.meterLines.append($0) }
+        addTeardownBlock { m.transitionAbandoned(reason: "test-teardown"); m.log = old }
+    }
+
+    /// The field log: a user start, presign hangs, ten ready rows. Audio from a ready row within
+    /// ~3 s (not 20), and the gap is RECORDED (≈ the real silence), never abandoned as "paused".
+    func testReplayHungPresignOnUserStartHandsToReadyRowInUnderThreeSecondsAndMetersTheGap() async {
+        let saved = (SetlistPlayer.resolveStallSeconds, RipsStore.presignStartTimeoutSeconds)
+        defer { (SetlistPlayer.resolveStallSeconds, RipsStore.presignStartTimeoutSeconds) = saved }
+        SetlistPlayer.resolveStallSeconds = 6
+        RipsStore.presignStartTimeoutSeconds = 30                    // the hang outlives the fallback
+        captureMeter()
+        let r = makeRig()
+        await burn(r, ["b1", "b2", "b3"])
+        manifest(r.rips, ["hang", "b1", "b2", "b3"])
+        CascadeStub.hangPresign = ["hang"]
+        let sup = PlaybackSupervisor(setlist: r.seq, player: r.player, coordinator: r.coord)
+        sup.log = { _ in }
+        let t0 = Date()
+        r.seq.play([item("hang"), item("b1"), item("b2"), item("b3")])
+        await waitUntil("start in flight") { r.seq.isStartPending }
+        XCTAssertTrue(r.player.listenerIntentPlaying, "a user Play sets listener intent before the start")
+        XCTAssertFalse(r.player.interruptionOpen); XCTAssertFalse(r.player.pausedByListener)
+        sup.tick()                                                   // the 1 Hz beat right after Play
+        XCTAssertNotNil(DeadAirMeter.shared.open, "a user start's silence is open dead air, not abandoned")
+        XCTAssertFalse(meterLines.contains { $0.contains("abandoned") }, "\(meterLines)")
+        await waitUntil("a ready row is playing", timeout: 5) { r.seq.currentSongId == "b1" }
+        let elapsed = Date().timeIntervalSince(t0)
+        XCTAssertLessThanOrEqual(elapsed, 3.6, "(2.5 s fallback + simulator audio-session activation) handed off at the fast fallback, not the 20 s watchdog")
+        XCTAssertEqual(r.seq.queue.map(\.id), ["b1", "hang", "b2", "b3"], "the stalled row waits right behind")
+        r.player.onFirstAudio?()
+        guard let gapLine = meterLines.first(where: { $0.hasPrefix("gap=") }) else {
+            return XCTFail("no gap recorded: \(meterLines)")
+        }
+        let gap = Double(gapLine.dropFirst(4).prefix { $0 != "s" }) ?? -1
+        XCTAssertEqual(gap, elapsed, accuracy: 0.8, "recorded ≈ the real gap")
+        XCTAssertTrue(gapLine.contains("cause=start"), gapLine)
+        XCTAssertFalse(meterLines.contains { $0.contains("abandoned") }, "\(meterLines)")
+        r.seq.stop()
+    }
+
+    /// C1: a TAP on one specific row waits ~5 s, then the buffer plays and a brief note shows.
+    func testTapOnASpecificRowWaitsAboutFiveSecondsThenPlaysTheBufferWithANote() async {
+        let saved = (SetlistPlayer.resolveStallSeconds, RipsStore.presignStartTimeoutSeconds)
+        defer { (SetlistPlayer.resolveStallSeconds, RipsStore.presignStartTimeoutSeconds) = saved }
+        SetlistPlayer.resolveStallSeconds = 6
+        RipsStore.presignStartTimeoutSeconds = 30
+        let r = makeRig()
+        await burn(r, ["b0", "b1", "b2"])
+        manifest(r.rips, ["hang", "b0", "b1", "b2"])
+        CascadeStub.hangPresign = ["hang"]
+        r.seq.play([item("b0"), item("hang"), item("b1"), item("b2")])
+        await waitUntil("b0 plays") { r.rips.nowPlaying?.songId == "b0" }
+        r.player.onFirstAudio?()
+        await settleLoad()
+        let hangUid = r.seq.queue[1].uid
+        r.seq.jumpToUpcoming(uid: hangUid)                           // the listener TAPS that row
+        XCTAssertEqual(r.seq.currentSongId, "hang")
+        let waited = await gap("the buffer plays", timeout: 8) { r.seq.currentSongId != "hang" }
+        XCTAssertGreaterThanOrEqual(waited, 4.5, "a tap is given ~5 s, not the 2.5 s set fallback")
+        XCTAssertLessThanOrEqual(waited, 6.0)
+        XCTAssertEqual(r.seq.currentSongId, "b1")
+        XCTAssertEqual(r.seq.playbackNotice, "Couldn't reach hang; playing from your seed")
+        r.seq.stop()
+    }
+
+    /// A real listener pause during a silent start still abandons (that silence is theirs).
+    func testRealListenerPauseDuringASilentStartStillAbandonsTheMeter() async {
+        captureMeter()
+        SetlistPlayer.resolveStallSeconds = 30
+        let r = makeRig()
+        manifest(r.rips, ["hang"])
+        CascadeStub.hangPresign = ["hang"]
+        let sup = PlaybackSupervisor(setlist: r.seq, player: r.player, coordinator: r.coord)
+        sup.log = { _ in }
+        r.seq.play([item("hang")])
+        await waitUntil("start in flight") { r.seq.isStartPending }
+        sup.tick()
+        XCTAssertNotNil(DeadAirMeter.shared.open)
+        r.seq.noteListenerPlayIntent(false)                          // ⏸
+        sup.tick()
+        XCTAssertNil(DeadAirMeter.shared.open)
+        XCTAssertTrue(meterLines.contains { $0.contains("abandoned cause=start") && $0.contains("reason=paused") }, "\(meterLines)")
+        r.seq.stop()
+    }
+
+    func testPresignHostClassNeverLeaksTheURL() {
+        XCTAssertEqual(RipsStore.hostClass(of: "https://imac.tail1234.ts.net:8443"), "tailscale")
+        XCTAssertEqual(RipsStore.hostClass(of: "http://100.101.2.3:8787"), "tailscale-ip")
+        XCTAssertEqual(RipsStore.hostClass(of: "http://192.168.1.5:8787"), "lan-ip")
+        XCTAssertEqual(RipsStore.hostClass(of: "https://abc.execute-api.us-west-2.amazonaws.com"), "aws")
+        XCTAssertEqual(RipsStore.hostClass(of: "https://rips.example.com"), "public")
+        XCTAssertEqual(RipsStore.hostClass(of: ""), "none")
+    }
 }
 
 // MARK: - Fakes
