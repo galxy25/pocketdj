@@ -55,10 +55,15 @@ final class MixDeckCapture: @unchecked Sendable {
     private let lock = NSLock()
     private var armed = false
     private var samples: [Float] = []
+    /// Per tap buffer: (captured-sample offset, render-timeline sample time, arrival host time) —
+    /// lets a failing dead-air assertion say whether a gap sat in the signal or in the render
+    /// clock / tap delivery (a starved host).
+    private(set) var arrivals: [(offset: Int, renderSample: Int64, host: UInt64)] = []
 
     func start() {
         lock.lock(); defer { lock.unlock() }
         samples.removeAll(keepingCapacity: true)
+        arrivals.removeAll(keepingCapacity: true)
         armed = true
     }
     /// Stop capturing; returns everything captured since `start`.
@@ -69,9 +74,16 @@ final class MixDeckCapture: @unchecked Sendable {
     }
     var count: Int { lock.lock(); defer { lock.unlock() }; return samples.count }
 
-    func append(_ buffer: AVAudioPCMBuffer) {
+    /// A copy of the per-buffer arrival log (see `arrivals`).
+    func arrivalLog() -> [(offset: Int, renderSample: Int64, host: UInt64)] {
+        lock.lock(); defer { lock.unlock() }
+        return arrivals
+    }
+
+    func append(_ buffer: AVAudioPCMBuffer, when: AVAudioTime? = nil) {
         lock.lock(); defer { lock.unlock() }
         guard armed, let ch = buffer.floatChannelData?[0] else { return }
+        arrivals.append((samples.count, when?.isSampleTimeValid == true ? when!.sampleTime : -1, mach_absolute_time()))
         samples.append(contentsOf: UnsafeBufferPointer(start: ch, count: Int(buffer.frameLength)))
     }
 }
@@ -1351,8 +1363,8 @@ final class MixEngine {
             let env = d == .a ? envA : envB
             let capture = d == .a ? captureA : captureB
             if let im = inputMixers[d] {
-                im.installTap(onBus: 0, bufferSize: 1024, format: im.outputFormat(forBus: 0)) { buffer, _ in
-                    capture.append(buffer)
+                im.installTap(onBus: 0, bufferSize: 1024, format: im.outputFormat(forBus: 0)) { buffer, when in
+                    capture.append(buffer, when: when)
                     let (_, r) = Self.vuMeter(buffer)
                     let drive = Float(FXParams.envelopeCurve(rms: r))
                     let dt = Double(buffer.frameLength) / buffer.format.sampleRate
@@ -3189,7 +3201,11 @@ final class MixEngine {
         } else {
             rescheduleFile(deck, fromSeconds: fromSec)
             guard fileScheduled[deck] == true, let player = players[deck] else { return fallback() }
-            StemSync.startTogether([player], clocks: [inputMixers[deck]], lead: lead, rate: rate)
+            // A LONE voice starts on the mixer's HOST time, never a sample time: the player was
+            // re-connected at this file's rate on load, and on a running graph its own
+            // `lastRenderTime` is stale that turn — a sample time read off it lands seconds late
+            // (silent). Nothing to flam against (docs/design/mix-audio-graph.md, stale-clock trap).
+            StemSync.startTogether([player], clocks: [inputMixers[deck]], lead: lead, rate: rate, sampleAccurate: false)
         }
         // The ~10 Hz playhead accumulator advances from NOW; back it off by the wait so it reads
         // `fromSec` exactly when the first frame sounds.

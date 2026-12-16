@@ -384,7 +384,7 @@ final class MixStemsHandoverTests: XCTestCase {
         await capture(cap, atLeast: 0.2)
         let y = cap.stop()
         let gap = longestSilence(y)
-        XCTAssertLessThan(gap, 88, "\(gap) samples (\(gap * 1000 / 44_100) ms) of dead air through the toggling")
+        XCTAssertLessThan(gap, 88, "\(gap) samples (\(gap * 1000 / 44_100) ms) of dead air through the toggling\(gap >= 88 ? gapDiagnostic(y, cap.arrivalLog()) : "")")
         XCTAssertTrue(e.stemModeOn(.a))
         XCTAssertTrue(e.stemActive(.a), "the last tap asked for stems")
         XCTAssertNil(e.stemHandover(.a))
@@ -477,6 +477,34 @@ final class MixStemsHandoverTests: XCTestCase {
         let buf = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: AVAudioFrameCount(f.length)))
         try f.read(into: buf)
         return Array(UnsafeBufferPointer(start: buf.floatChannelData![0], count: Int(buf.frameLength)))
+    }
+
+    /// Failure-only: WHERE the longest silence sat and what the render timeline / tap delivery did
+    /// there. A gap whose neighbouring tap buffers arrived far apart in wall time (or whose render
+    /// sample time jumped) is a starved host / disk-read lag, not a toggle-path gap; a gap with
+    /// steady delivery around it is the signal itself going silent.
+    private func gapDiagnostic(_ y: [Float], _ log: [(offset: Int, renderSample: Int64, host: UInt64)],
+                               threshold: Float = 1e-4) -> String {
+        var best = 0, run = 0, bestEnd = 0
+        for (i, v) in y.enumerated() {
+            if abs(v) < threshold { run += 1; if run > best { best = run; bestEnd = i } } else { run = 0 }
+        }
+        let start = bestEnd - best + 1
+        var lines = ["gap at captured sample \(start)…\(bestEnd) (\(Double(start) / 44_100) s into capture)"]
+        var maxWallMs = 0.0, maxJump: Int64 = 0
+        for k in 1..<max(1, log.count) {
+            let wall = (AVAudioTime.seconds(forHostTime: log[k].host) - AVAudioTime.seconds(forHostTime: log[k - 1].host)) * 1000
+            maxWallMs = max(maxWallMs, wall)
+            if log[k].renderSample >= 0, log[k - 1].renderSample >= 0 {
+                maxJump = max(maxJump, log[k].renderSample - log[k - 1].renderSample - Int64(log[k].offset - log[k - 1].offset))
+            }
+        }
+        lines.append("tap delivery: longest wall gap between buffers \(Int(maxWallMs)) ms (nominal ~23); largest render-timeline jump beyond delivered samples \(maxJump)")
+        for k in 1..<max(1, log.count) where log[k].offset > start - 2048 && log[k - 1].offset < bestEnd + 2048 {
+            let wall = (AVAudioTime.seconds(forHostTime: log[k].host) - AVAudioTime.seconds(forHostTime: log[k - 1].host)) * 1000
+            lines.append("  buf@\(log[k].offset) render=\(log[k].renderSample) wall+\(Int(wall))ms")
+        }
+        return "\n" + lines.joined(separator: "\n")
     }
 
     /// The longest run of consecutive near-zero samples — dead air at SAMPLE resolution.

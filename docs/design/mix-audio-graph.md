@@ -691,9 +691,15 @@ and never rewired; the voice is silent unless a scratch is armed.
   (`beginDJReturn`). A lone voice has nothing to flam against. Stem groups keep their one-frame
   sample-time start. `StemSync.sampleStart` returning nil and a `startTogether` with no render
   clock each log a throttled `[stemsync]` diag line (host-time fallbacks, visible in the field).
-  No graph topology changed. Tests: `DJStemLockSilentIncomingTests`. Not covered: the Mix tab's
-  single-file deck start (`MixEngine`) re-connects on load the same way and still starts
-  sample-accurately.
+  No graph topology changed. Tests: `DJStemLockSilentIncomingTests`.
+  The Mix tab's single-file deck start (`MixEngine.play(_:fromMs:atHostTime:)`, the scheduled
+  start) follows the same rule: the deck's player is re-connected at each file's rate on load, so
+  its lone voice starts with `sampleAccurate: false` on the `inputMixer`'s host time; the deck's
+  stem group keeps its one-frame sample-time start. (Plain `play()` is already a start-now with no
+  time.) Test: `MixEngineTests.testScheduledStartAfterRateReconnectSoundsPromptly` (96 kHz deck →
+  44.1 kHz file, audio within 0.5 s; silent before). The stems → full-mix handover's incoming
+  main voice still uses the stems' sample time when its label matches the clock — a deliberate
+  exception (it must land on the outgoing stems' exact frame under the 60 ms cross).
 - **Stem streams are not range-windowed.** Stems stream whole (≈4 × 8 MB for a 4-minute song)
   alongside the deck's own stream. They run at low task priority and are cancelled once unwanted,
   but on a slow link a WANTED set still shares the pipe with the on-air full mix, whose runway can
