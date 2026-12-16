@@ -786,10 +786,9 @@ struct NowPlayingDeckCluster: View {
 
     private var transport: some View {
         HStack(spacing: 28) {
-            Button { sequencer.skipPrevious() } label: {
+            NPSkipPreviousButton(sequencer: sequencer, identifier: "np-previous") {
                 Image(systemName: "backward.fill").font(.title3)
             }
-            .accessibilityIdentifier("np-previous")
             Button { togglePlayPause() } label: {
                 Image(systemName: isPlayingNow ? "pause.circle.fill" : "play.circle.fill")
                     .font(.system(size: 34))
@@ -1013,10 +1012,9 @@ struct NowPlayingMiniBar: View {
             .accessibilityValue(draftCount == 0 ? "Empty" : "\(draftCount) queued")
             // Same id as the panel/idle entries: exactly ONE of the three exists at a time.
             .accessibilityIdentifier("np-builder-open")
-            Button { sequencer.skipPrevious() } label: {
+            NPSkipPreviousButton(sequencer: sequencer, identifier: "np-mini-previous") {
                 Image(systemName: "backward.fill").font(.footnote)
             }
-            .accessibilityIdentifier("np-mini-previous")
             Button {
                 NowPlayingPanel.togglePlayPause(sequencer: sequencer, coordinator: coordinator,
                                                 player: player)
@@ -1075,6 +1073,10 @@ struct NPSkipNextButton<Label: View>: View {
     /// `DragGesture(minimumDistance: 0)` swallowed both taps (⏭ did nothing with DJ Mode on —
     /// the 1.0.5 release blocker; `DJSkipUITests`).
     @State private var flash = false
+    /// Hold = fast-forward (HoldToSeekController). A tap still skips; see `tapShouldSkip`.
+    @State private var hold = HoldToSeekController(direction: .forward)
+    @Environment(PlayerEngine.self) private var player
+    @Environment(PlaybackCoordinator.self) private var coordinator
 
     var body: some View {
         #if os(tvOS)
@@ -1086,8 +1088,15 @@ struct NPSkipNextButton<Label: View>: View {
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
                 .opacity(flash ? 0.35 : 1)
-                .onTapGesture(count: 2) { flashPress(); sequencer.skipNext(fast: true) }   // fast 5 s sweep
-                .onTapGesture(count: 1) { flashPress(); sequencer.skipNext() }             // Skip fade
+                .onTapGesture(count: 2) {
+                    flashPress()
+                    if hold.tapShouldSkip() { sequencer.skipNext(fast: true) }   // fast 5 s sweep
+                }
+                .onTapGesture(count: 1) {
+                    flashPress()
+                    if hold.tapShouldSkip() { sequencer.skipNext() }             // Skip fade
+                }
+                .holdToSeek(hold, access: seekAccess)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { sequencer.skipNext() }
                 .accessibilityHint("Double-tap for a fast five second sweep")
@@ -1104,12 +1113,140 @@ struct NPSkipNextButton<Label: View>: View {
         withAnimation(.easeOut(duration: 0.25)) { flash = false }
     }
 
+    private var seekAccess: NPSeekAccess {
+        NPSeekAccess.live(sequencer: sequencer, player: player, coordinator: coordinator)
+    }
+
     private var plain: some View {
-        Button { sequencer.skipNext() } label: { label() }
+        Button { if hold.tapShouldSkip() { sequencer.skipNext() } } label: { label() }
             .help(help ?? "Next track")
+            .holdToSeek(hold, access: seekAccess)
             .accessibilityIdentifier(identifier)
     }
 }
+
+/// ⏮ on the Now Playing transports (deck and mini-player). A tap is the previous track exactly as
+/// before; a press held past `HoldToSeekController.holdThreshold` rewinds instead (and never skips).
+struct NPSkipPreviousButton<Label: View>: View {
+    let sequencer: SetlistPlayer
+    let identifier: String
+    @ViewBuilder let label: () -> Label
+    @State private var hold = HoldToSeekController(direction: .backward)
+    @Environment(PlayerEngine.self) private var player
+    @Environment(PlaybackCoordinator.self) private var coordinator
+
+    var body: some View {
+        Button { if hold.tapShouldSkip() { sequencer.skipPrevious() } } label: { label() }
+            .help("Previous track · hold to rewind")
+            .holdToSeek(hold, access: NPSeekAccess.live(sequencer: sequencer, player: player,
+                                                        coordinator: coordinator))
+            .accessibilityIdentifier(identifier)
+    }
+}
+
+/// How the Now Playing transport reads and moves the playhead. Mirrors the record's
+/// `playProgress()`: Apple Music reads `coordinator.appleMusic`, everything else the shared
+/// `PlayerEngine`, and the seek goes through the SAME call the scrubbers use
+/// (`coordinator.seekAppleMusic(to:)` / `player.seek(to:)`). Mix and DSP run through the engine's
+/// external seek, so `player.seek(to:)` covers them too. No new playback logic lives here.
+struct NPSeekAccess {
+    let position: () -> Double
+    let duration: () -> Double?
+    let seek: (Double) -> Void
+
+    @MainActor
+    static func live(sequencer: SetlistPlayer, player: PlayerEngine,
+                     coordinator: PlaybackCoordinator) -> NPSeekAccess {
+        NPSeekAccess(
+            position: {
+                coordinator.activeBackend == .appleMusic
+                    ? coordinator.appleMusic.positionSeconds : player.currentTime
+            },
+            duration: {
+                let am = coordinator.activeBackend == .appleMusic
+                let item = sequencer.isRunning && sequencer.index < sequencer.queue.count
+                    ? sequencer.queue[sequencer.index] : nil
+                let length = max(item?.lengthMs.map { Double($0) / 1000 } ?? 0,
+                                 player.duration,
+                                 am ? coordinator.appleMusic.durationSeconds : 0)
+                return length > 0 ? length : nil
+            },
+            seek: { seconds in
+                if coordinator.activeBackend == .appleMusic {
+                    coordinator.seekAppleMusic(to: seconds)
+                } else {
+                    player.seek(to: seconds)
+                }
+            })
+    }
+}
+
+extension View {
+    /// Press-and-hold seeking on a ⏮ / ⏭ control. Tap behaviour is untouched; the owner's
+    /// tap action asks `hold.tapShouldSkip()` before skipping.
+    func holdToSeek(_ hold: HoldToSeekController, access: NPSeekAccess) -> some View {
+        #if os(tvOS)
+        self
+        #else
+        modifier(HoldToSeekModifier(hold: hold, access: access))
+        #endif
+    }
+}
+
+#if !os(tvOS)
+/// Drives a `HoldToSeekController`: the press/release gesture, the 0.25 s seek ticks, the start
+/// haptic, the live "⏩ 1:23" indicator, and the VoiceOver 15 s seek action.
+private struct HoldToSeekModifier: ViewModifier {
+    let hold: HoldToSeekController
+    let access: NPSeekAccess
+
+    func body(content: Content) -> some View {
+        content
+            .onLongPressGesture(minimumDuration: HoldToSeekController.holdThreshold,
+                                maximumDistance: 30,
+                                perform: {},
+                                onPressingChanged: { down in
+                                    if down { hold.press() } else { hold.release() }
+                                })
+            // Runs only while a press or a seek is in progress; cancelled on release.
+            .task(id: hold.phase != .idle) {
+                guard hold.phase != .idle else { return }
+                let interval = Duration.milliseconds(Int(HoldToSeekController.stepInterval * 1000))
+                while hold.phase != .idle, !Task.isCancelled {
+                    try? await Task.sleep(for: interval)
+                    guard hold.phase != .idle, !Task.isCancelled else { break }
+                    let result = hold.tick(position: access.position(), duration: access.duration())
+                    if result.started { Self.startHaptic() }
+                    if let target = result.seekTo { access.seek(target) }
+                }
+            }
+            .overlay(alignment: .top) {
+                if hold.phase == .seeking {
+                    Text("\(hold.direction == .forward ? "⏩" : "⏪") \(HoldToSeekController.format(hold.target))")
+                        .font(.caption.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(Theme.fg)
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(Capsule().fill(Theme.bgRaised))
+                        .fixedSize()
+                        .offset(y: -30)
+                        .allowsHitTesting(false)
+                        .accessibilityIdentifier("np-seek-indicator")
+                }
+            }
+            .accessibilityAction(named: Text(hold.direction == .forward
+                                             ? "Fast forward 15 seconds" : "Rewind 15 seconds")) {
+                access.seek(HoldToSeekController.accessibilityTarget(
+                    from: access.position(), direction: hold.direction, duration: access.duration()))
+            }
+    }
+
+    private static func startHaptic() {
+        #if os(iOS)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        #endif
+    }
+}
+#endif
 
 #if !os(tvOS)
 /// "Mix Mode" with a checkmark — the Now Playing record's menu and the mini-player's context
