@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-16T02:37:51Z",
+  "updated_at": "2026-12-16T03:18:11Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -33633,12 +33633,43 @@
         "Jay Som"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Jay Som is the project of Melina Duterte, a Filipino-American musician.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Jay_Som",
+          "quote": "to Filipino immigrant parents"
+        },
+        "researched": "Jay Som = Melina Duterte, Anak Ko (2019).",
+        "note": "Wikipedia: born to Filipino immigrant parents; category American musicians of Filipino descent. Solo artist.",
+        "checked_at": "2026-12-16T03:18:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T03:18:11Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Jay Som is the project of Melina Duterte, a Filipino-American musician.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jay Som",
+          "variants": [
+            "Jay Som"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Jay Som is the project of Melina Duterte, a Filipino-American musician.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-16T03:18:11Z"
+        }
+      ]
     },
     "jay wile": {
       "artist": "Jay Wile",
