@@ -604,12 +604,42 @@ final class RipsStore {
     /// Per-request timeout for one `/jobs/<id>` status poll (seconds).
     static var jobPollTimeoutSeconds: Double = 10
 
+    /// Presign timeout for background / download callers (seconds).
+    nonisolated static let presignDefaultTimeoutSeconds: TimeInterval = 12
+    /// Presign timeout on the START path (a listener waiting on sound): short, so a hung server
+    /// frees the start to hand off to a ready row. Retries run in the background, never here.
+    nonisolated(unsafe) static var presignStartTimeoutSeconds: TimeInterval = 3.5
+
+    /// Wired by the sequencer: is a ready row (safety buffer / on-device) in reach to take over a
+    /// slow start? Only then is the short start-path timeout used; with none, slow cellular keeps
+    /// the full 12 s so the row still plays instead of failing.
+    @ObservationIgnored var startPresignMayBeShort: () -> Bool = { false }
+    func startPresignTimeout() -> TimeInterval {
+        startPresignMayBeShort() ? Self.presignStartTimeoutSeconds : Self.presignDefaultTimeoutSeconds
+    }
+
+    /// Coarse class of the presign host (never the URL): tells a network fault (tailscale /
+    /// lan unreachable) from a server one (a public host answering badly) in field logs.
+    nonisolated static func hostClass(of serverUrl: String) -> String {
+        guard let host = URL(string: serverUrl)?.host?.lowercased(), !host.isEmpty else { return "none" }
+        if host.hasSuffix(".ts.net") { return "tailscale" }
+        if host.hasSuffix(".local") || host == "localhost" { return "local" }
+        let parts = host.split(separator: ".").compactMap { Int($0) }
+        if parts.count == 4 {
+            if parts[0] == 100, (64...127).contains(parts[1]) { return "tailscale-ip" }
+            if parts[0] == 10 || (parts[0] == 192 && parts[1] == 168) || (parts[0] == 172 && (16...31).contains(parts[1])) { return "lan-ip" }
+            return "public-ip"
+        }
+        return host.hasSuffix(".amazonaws.com") || host.hasSuffix(".cloudfront.net") ? "aws" : "public"
+    }
+
     /// MUST-1: the rips bucket is private — a playable URL for an already-cached song
     /// now costs one round trip to `GET /rips/presign` (bearer-gated) instead of being
     /// built locally from `ripsBase` + the manifest key. `ttlSeconds` nil = server
     /// default (1h, fine for interactive playback); BurnStore's background download
     /// queue passes a longer one since a queued item can sit a while before its turn.
-    func presignedURL(for songId: String, ttlSeconds: Int? = nil) async throws -> URL {
+    func presignedURL(for songId: String, ttlSeconds: Int? = nil,
+                      timeout: TimeInterval = RipsStore.presignDefaultTimeoutSeconds) async throws -> URL {
         guard hasServer else { throw RipError.noServer }
         var comps = URLComponents(string: "\(serverUrl)/rips/presign")!
         var items = [URLQueryItem(name: "songId", value: songId)]
@@ -617,7 +647,7 @@ final class RipsStore {
         comps.queryItems = items
         guard let requestUrl = comps.url else { throw RipError.noServer }
         var request = URLRequest(url: requestUrl)
-        request.timeoutInterval = 12
+        request.timeoutInterval = timeout
         // Capture the token the request is SENT with: the rejection must be charged to it, not
         // to whatever the token is when the response returns (a re-typed / credsync-healed
         // token mid-flight would otherwise be marked rejected by the old token's 401).
@@ -633,7 +663,7 @@ final class RipsStore {
         let data: Data, response: URLResponse
         do { (data, response) = try await session.data(for: request) }
         catch {
-            DiagLog.shared.telemetry("ripreq", "presign FAIL song=\(songId) elapsedMs=\(Int(-t0.timeIntervalSinceNow * 1000)) err=\((error as NSError).domain)#\((error as NSError).code)")
+            DiagLog.shared.telemetry("ripreq", "presign FAIL song=\(songId) elapsedMs=\(Int(-t0.timeIntervalSinceNow * 1000)) timeoutS=\(Int(timeout)) host=\(Self.hostClass(of: serverUrl)) err=\((error as NSError).domain)#\((error as NSError).code)")
             throw error
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? -1
@@ -727,7 +757,8 @@ final class RipsStore {
                 NPLog.trace("ensureURL \(songId): prefetched presign (no round trip)")
                 return pre
             }
-            return try await presignedURL(for: songId)
+            // allowLive == the interactive ▶ path: short timeout, the caller falls through fast.
+            return try await presignedURL(for: songId, timeout: allowLive ? startPresignTimeout() : Self.presignDefaultTimeoutSeconds)
         }
         // Spec §8: the play/download choke point that POSTs `/rip` — a studio id here
         // (a stale collection row, an old caller) must fail loudly, not live-search rip.

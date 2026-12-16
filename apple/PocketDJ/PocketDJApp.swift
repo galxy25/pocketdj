@@ -1442,7 +1442,9 @@ struct PocketDJApp: App {
             }))
         // "Keep playing" supervisor — the setlist lane only this ship (Mix gets its own detector).
         let playbackSupervisor = PlaybackSupervisor(setlist: setlistPlayer, player: player, coordinator: coordinator)
-        playbackSupervisor.start()
+        // (Not under XCTest: the host app's idle supervisor would abandon the shared dead-air
+        // meter every second under tests that drive their own sequencer.)
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil { playbackSupervisor.start() }
         _playbackSupervisor = State(initialValue: playbackSupervisor)
         // Heartbeat watchdog (5 s): should-play-but-silent → keep-alive + rate-limited self-heal.
         let playbackWatchdog = PlaybackWatchdog(setlist: setlistPlayer, player: player, coordinator: coordinator)
