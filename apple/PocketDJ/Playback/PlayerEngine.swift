@@ -2,6 +2,9 @@ import Foundation
 import Observation
 import AVFoundation
 import MediaPlayer
+#if os(iOS) && !targetEnvironment(macCatalyst)
+import CallKit
+#endif
 #if canImport(UIKit)
 import UIKit
 #elseif canImport(AppKit)
@@ -546,6 +549,47 @@ final class PlayerEngine {
     @ObservationIgnored private(set) var listenerIntentPlaying = false
     /// An audio-session interruption (call, Siri, another app) began and has not ended.
     @ObservationIgnored private(set) var interruptionOpen = false
+    /// The open interruption began while we were impersonating Apple Music (`externalActive`).
+    @ObservationIgnored private(set) var interruptionBeganExternal = false
+    /// When the open interruption began.
+    @ObservationIgnored private(set) var interruptionBeganAt: Date?
+    /// The last MusicKit `play()` request (`AppleMusicPlaybackProvider.onPlayRequested`).
+    @ObservationIgnored private(set) var amPlayStartedAt: Date?
+    /// How close to a MusicKit play request a silent external interruption must begin to count
+    /// as MusicKit's own phantom.
+    static var phantomInterruptionWindowSeconds: Double = 4
+    /// SEAM: is a phone / VoIP call active right now? Production (iOS): `CXCallObserver` — no
+    /// entitlement. Tests replace it.
+    static var callActiveProbe: () -> Bool = { ActiveCallMonitor.shared.callActive }
+
+    /// Latched verdict for the OPEN interruption (see `interruptionIsMusicKitPhantom`). Decided
+    /// once and kept for its lifetime, so a later MusicKit play (an AM → AM hop) can't flip it.
+    @ObservationIgnored private var interruptionPhantomLatched = false
+
+    func noteAppleMusicPlayRequested(at t: Date = Date()) {
+        amPlayStartedAt = t
+        // The phantom can land just BEFORE the play request is stamped: latch it then too.
+        if interruptionOpen, !interruptionPhantomLatched, interruptionBeganExternal, !wasPlayingAtInterruption,
+           let began = interruptionBeganAt, abs(t.timeIntervalSince(began)) <= Self.phantomInterruptionWindowSeconds {
+            interruptionPhantomLatched = true
+        }
+    }
+
+    /// The open interruption is MusicKit's own START-TIME phantom (field ios-3712BFDE: "AM play …"
+    /// then "interruption began … external=1" in the same second, never ended, open for the whole
+    /// AM row and every failing AM start after it): it began while impersonating Apple Music,
+    /// nothing was sounding, and within `phantomInterruptionWindowSeconds` of a MusicKit play request.
+    var interruptionIsMusicKitPhantom: Bool { interruptionOpen && interruptionPhantomLatched }
+
+    /// Something really holds the audio: an active call (always), or an open interruption that is
+    /// not MusicKit's phantom (a call, Siri, another app). The sequencer's "never start over a
+    /// call" guards read THIS — raw `interruptionOpen` froze every hop while Apple Music refused
+    /// plays; ignoring every external interruption let a real call during an AM song be healed
+    /// over through the mixable keep-alive session.
+    var interruptionHoldsAudio: Bool {
+        if Self.callActiveProbe() { return true }
+        return interruptionOpen && !interruptionIsMusicKitPhantom
+    }
     /// The SYSTEM silenced audio that was sounding — an interruption that began while playing
     /// (and has not resumed), one that ended without `shouldResume`, a route loss (headphones /
     /// CarPlay / Bluetooth gone) — and nothing has started audio since (`play` / `load` /
@@ -1059,6 +1103,16 @@ final class PlayerEngine {
         #endif
     }
 
+    /// Apple Music's wedge rebuild (`AppleMusicPlaybackProvider.onWedgeReset`): re-arm the app's
+    /// session before MusicKit is asked to play again (mixable from the background, see above).
+    func rearmSessionForAppleMusicReset() {
+        configureAudioSession(by: "am.wedge-reset")
+    }
+
+    /// Another lane (Apple Music) reached first audio while our session was left mixable (a
+    /// keep-alive or hand-off prearm): promote back to exclusive. No-op when already exclusive.
+    func promoteSessionAfterHandoff(by caller: String) { promoteSessionIfMixable(by: caller) }
+
     /// First audio under a mixable hand-off session: promote it back to exclusive so this app
     /// owns the lock-screen card + remote commands again. A refusal leaves it mixable (audio
     /// keeps playing); the next foreground activation goes exclusive.
@@ -1109,8 +1163,15 @@ final class PlayerEngine {
             MainActor.assumeIsolated {
                 guard let self,
                       let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
-                      let reason = AVAudioSession.RouteChangeReason(rawValue: raw),
-                      reason == .oldDeviceUnavailable else { return }
+                      let reason = AVAudioSession.RouteChangeReason(rawValue: raw) else { return }
+                guard reason == .oldDeviceUnavailable else {
+                    // Any other change may be the dropped speaker coming back (resume on reconnect).
+                    self.onRouteChanged?(Self.ports(AVAudioSession.sharedInstance().currentRoute.outputs))
+                    return
+                }
+                let prev = note.userInfo?[AVAudioSessionRouteChangePreviousRouteKey] as? AVAudioSessionRouteDescription
+                // BEFORE handleRouteLoss flips the intent: the owner reads "was the set playing".
+                self.onRouteLost?(Self.ports(prev?.outputs ?? []))
                 self.handleRouteLoss()
             }
         }
@@ -1126,6 +1187,11 @@ final class PlayerEngine {
         if began {
             wasPlayingAtInterruption = externalActive ? (externalIsPlaying?() ?? false) : player.rate > 0
             interruptionOpen = true
+            interruptionBeganExternal = externalActive
+            let began = Date()
+            interruptionBeganAt = began
+            interruptionPhantomLatched = externalActive && !wasPlayingAtInterruption
+                && amPlayStartedAt.map { abs(began.timeIntervalSince($0)) <= Self.phantomInterruptionWindowSeconds } == true
             if wasPlayingAtInterruption { systemPauseHeld = true }
             DiagLog.shared.log("session", "interruption began engine=player wasPlaying=\(wasPlayingAtInterruption ? 1 : 0) "
                                + "external=\(externalActive ? 1 : 0) owner=\(owner)")
@@ -1166,6 +1232,22 @@ final class PlayerEngine {
         wasPlayingAtInterruption = false
         return action
     }
+
+    /// An output went away (`oldDeviceUnavailable`): the outputs of the route BEFORE the change.
+    /// Fired before `handleRouteLoss` (the sequencer's resume-on-reconnect, `[route]`).
+    @ObservationIgnored var onRouteLost: (([AudioRoutePort]) -> Void)?
+    /// Any other route change: the CURRENT outputs (the dropped speaker may be back).
+    @ObservationIgnored var onRouteChanged: (([AudioRoutePort]) -> Void)?
+
+    #if canImport(UIKit) && !os(macOS)
+    static func ports(_ outs: [AVAudioSessionPortDescription]) -> [AudioRoutePort] {
+        outs.map { AudioRoutePort(uid: $0.uid, name: $0.portName, type: $0.portType.rawValue) }
+    }
+    /// The session's current outputs (the periodic reconnect check).
+    static var currentOutputs: [AudioRoutePort] { ports(AVAudioSession.sharedInstance().currentRoute.outputs) }
+    #else
+    static var currentOutputs: [AudioRoutePort] { [] }
+    #endif
 
     /// Headphones / CarPlay / BT went away and AVPlayer paused itself: a listener pause.
     func handleRouteLoss() {
@@ -1493,4 +1575,17 @@ final class PlayerEngine {
         }
         NowPlayingArbiter.shared.resign(self)                           // release so the Mix can reclaim
     }
+}
+
+/// Active-call detection for `PlayerEngine.interruptionHoldsAudio`. `CXCallObserver` needs no
+/// entitlement; it is retained so `calls` stays current. Always false off iOS.
+@MainActor
+final class ActiveCallMonitor {
+    static let shared = ActiveCallMonitor()
+    #if os(iOS) && !targetEnvironment(macCatalyst)
+    private let observer = CXCallObserver()
+    var callActive: Bool { observer.calls.contains { !$0.hasEnded } }
+    #else
+    var callActive: Bool { false }
+    #endif
 }

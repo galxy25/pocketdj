@@ -265,6 +265,10 @@ final class SettingsStore {
     /// spacing it keeps (1…6 default 4, 0…4 default 2). `lastShuffleMode` is the sticky mode the
     /// boolean shuffle surfaces (lock screen, widget, Siri) turn on ("shuffle" | "smart").
     var smartShuffleRecs: Bool
+    /// Settings ▸ Playback ▸ "Resume when speaker reconnects" (default ON): a Bluetooth / CarPlay
+    /// output that drops mid-set resumes the set at the same song + position when it returns
+    /// within 30 minutes, unless the listener paused / played / skipped in between.
+    var resumeOnSpeakerReconnect: Bool
     var smartShuffleRecEvery: Int
     var smartShuffleArtistSpacing: Int
     var smartShuffleAlbumSpacing: Int
@@ -692,6 +696,7 @@ final class SettingsStore {
         self.djTempoWaves = data.djTempoWaves ?? true
         self.djPockets = data.djPockets ?? true
         self.mixVolumeGlide = data.mixVolumeGlide ?? false
+        self.resumeOnSpeakerReconnect = data.resumeOnSpeakerReconnect ?? true
         self.smartShuffleRecs = data.smartShuffleRecs ?? true
         self.smartShuffleRecEvery = min(10, max(3, data.smartShuffleRecEvery ?? 5))
         self.smartShuffleArtistSpacing = min(6, max(1, data.smartShuffleArtistSpacing ?? 4))
@@ -952,6 +957,7 @@ final class SettingsStore {
             djTempoWaves: djTempoWaves,
             djPockets: djPockets,
             mixVolumeGlide: mixVolumeGlide,
+            resumeOnSpeakerReconnect: resumeOnSpeakerReconnect,
             smartShuffleRecs: smartShuffleRecs,
             smartShuffleRecEvery: smartShuffleRecEvery,
             smartShuffleArtistSpacing: smartShuffleArtistSpacing,
@@ -1022,6 +1028,7 @@ final class SettingsStore {
         djTempoWaves = d.djTempoWaves ?? true
         djPockets = d.djPockets ?? true
         mixVolumeGlide = d.mixVolumeGlide ?? false
+        resumeOnSpeakerReconnect = d.resumeOnSpeakerReconnect ?? true
         smartShuffleRecs = d.smartShuffleRecs ?? true
         smartShuffleRecEvery = d.smartShuffleRecEvery ?? 5
         smartShuffleArtistSpacing = d.smartShuffleArtistSpacing ?? 4
@@ -1267,6 +1274,8 @@ struct SettingsData: Codable {
     var djPockets: Bool? = nil
     /// Optional so older blobs still decode (coalesced to false — opt-in).
     var mixVolumeGlide: Bool? = nil
+    /// Optional so older blobs decode (nil ⇒ ON): resume when the dropped speaker reconnects.
+    var resumeOnSpeakerReconnect: Bool? = nil
     /// Smart Shuffle (all optional so older blobs decode: recs ON, every 5, spacing 4 / 2, sticky "shuffle").
     var smartShuffleRecs: Bool? = nil
     var smartShuffleRecEvery: Int? = nil
