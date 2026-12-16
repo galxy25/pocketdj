@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-16T20:50:46Z",
+  "updated_at": "2026-12-16T20:50:52Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -113933,13 +113933,44 @@
       "variants": [
         "JuJu Rogers & Bluestaeb"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://popmatters.com/juju-rogers-interview-2645475465.html",
+          "quote": "Born to an African-American father and a German mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Berlin MC JuJu Rogers and producer Bluestaeb, LIT/Lost In Translation 2016",
+        "note": "JuJu Rogers born to an African-American father (any-lead rule)",
+        "checked_at": "2026-12-16T20:50:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "JuJu Rogers & Bluestaeb",
+          "variants": [
+            "JuJu Rogers & Bluestaeb"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:52Z"
+        }
+      ]
     },
     "juju rogers bluestaeb and regis molina": {
       "artist": "JuJu Rogers, Bluestaeb & Regis Molina",
@@ -138042,13 +138073,47 @@
       "variants": [
         "Grupo Niche"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.billboard.com/lists/afro-colombian-artists-black-history-month",
+          "quote": "Varela is one of many Afro-Colombians"
+        },
+        "self_id": {
+          "url": "https://www.elpais.com.co/cali/perfil-de-jairo-varela-intimidades-de-un-musico-innato-que-transformo-la-salsa-en-colombia.html",
+          "quote": "pero nosotros los negros le hemos metido un poco de cosas raras"
+        },
+        "negative": null,
+        "researched": "Colombian salsa band founded by Jairo Varela",
+        "note": "Founder/lead Varela described as Afro-Colombian; he says 'nosotros los negros'",
+        "checked_at": "2026-12-16T20:50:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Grupo Niche",
+          "variants": [
+            "Grupo Niche"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:52Z"
+        }
+      ]
     },
     "the latin brothers": {
       "artist": "The Latin Brothers",
@@ -176234,13 +176299,47 @@
       "variants": [
         "Gaidaa"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://hypebae.com/2020/8/gaidaa-overture-ep-album-debut-release-emerging-musician-netherlands-sudan-interview",
+          "quote": "as a Sudanese woman and as a Black, African Muslim woman"
+        },
+        "self_id": {
+          "url": "https://hypebae.com/2020/8/gaidaa-overture-ep-album-debut-release-emerging-musician-netherlands-sudan-interview",
+          "quote": "as a Sudanese woman and as a Black, African Muslim woman"
+        },
+        "negative": null,
+        "researched": "Sudanese-Dutch singer Gaidaa, Overture EP 2020",
+        "note": "Her own words: Black, African Muslim woman",
+        "checked_at": "2026-12-16T20:50:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Gaidaa",
+          "variants": [
+            "Gaidaa"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:52Z"
+        }
+      ]
     },
     "noha sare": {
       "artist": "Noha Saré",
