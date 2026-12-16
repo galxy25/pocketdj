@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-16T02:37:45Z",
+  "updated_at": "2026-12-16T02:37:51Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -104486,13 +104486,44 @@
       "variants": [
         "Curren$y, Freddie Gibbs & The Alchemist"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Freddie_Gibbs",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Trio album Fetti (2018); Freddie Gibbs and Curren$y both Black American rappers",
+        "note": "Any-lead rule; Gibbs Wikipedia category (also Curren$y page)",
+        "checked_at": "2026-12-16T02:37:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T02:37:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Curren$y, Freddie Gibbs & The Alchemist",
+          "variants": [
+            "Curren$y, Freddie Gibbs & The Alchemist"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T02:37:51Z"
+        }
+      ]
     },
     "tennyson": {
       "artist": "Tennyson",
@@ -137803,13 +137834,44 @@
       "variants": [
         "7 Days of Funk"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Snoop_Dogg",
+          "quote": "20th-century African-American businesspeople"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Duo of Snoop Dogg (as Snoopzilla) and Dam-Funk, 2013 Stones Throw album 7 Days of Funk",
+        "note": "Snoop Dogg is a lead of the duo; Wikipedia category only",
+        "checked_at": "2026-12-16T02:37:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T02:37:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "7 Days of Funk",
+          "variants": [
+            "7 Days of Funk"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T02:37:51Z"
+        }
+      ]
     },
     "viola wills": {
       "artist": "Viola Wills",
@@ -146560,13 +146622,44 @@
       "variants": [
         "Wynne"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://www.wweek.com/music/2019/10/22/after-years-as-portlands-viral-rapper-wynne-is-putting-out-her-first-full-length-project/",
+          "quote": "comes from an awareness of the culture she's entering as a white rapper."
+        },
+        "researched": "Sina Wynne Holwerda, Portland rapper, If I May 2019",
+        "note": "Described as a white rapper",
+        "checked_at": "2026-12-16T02:37:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T02:37:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Wynne",
+          "variants": [
+            "Wynne"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T02:37:51Z"
+        }
+      ]
     },
     "wynne and jid": {
       "artist": "Wynne & JID",
@@ -156544,13 +156637,44 @@
       "variants": [
         "Alex Isley & Jack Dine"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Alex_Isley",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Alex Isley (daughter of Ernie Isley) and producer Jack Dine, Marigold 2022",
+        "note": "Alex Isley is lead vocalist; Wikipedia category only",
+        "checked_at": "2026-12-16T02:37:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T02:37:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Alex Isley & Jack Dine",
+          "variants": [
+            "Alex Isley & Jack Dine"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T02:37:51Z"
+        }
+      ]
     },
     "kiana lede": {
       "artist": "Kiana Ledé",
@@ -237524,13 +237648,44 @@
       "variants": [
         "Dinner Party"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kamasi_Washington",
+          "quote": "African-American jazz musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Terrace Martin, Robert Glasper, Kamasi Washington, 9th Wonder supergroup",
+        "note": "Kamasi Washington is a member/lead; Wikipedia category only (Terrace Martin page also has African-American categories)",
+        "checked_at": "2026-12-16T02:37:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T02:37:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dinner Party",
+          "variants": [
+            "Dinner Party"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T02:37:51Z"
+        }
+      ]
     },
     "juls projexx and boj": {
       "artist": "Juls, Projexx & Boj",
@@ -238787,13 +238942,44 @@
       "variants": [
         "Dead Prez & DJ Green Lantern"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dead_Prez",
+          "quote": "African-American musical duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dead Prez (stic.man and M-1), Pulse of the People mixtape 2009",
+        "note": "Dead Prez is lead duo; Wikipedia category only",
+        "checked_at": "2026-12-16T02:37:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T02:37:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dead Prez & DJ Green Lantern",
+          "variants": [
+            "Dead Prez & DJ Green Lantern"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T02:37:51Z"
+        }
+      ]
     },
     "dead prez and el meswy": {
       "artist": "Dead Prez & El Meswy",
