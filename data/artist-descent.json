@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-16T00:35:56Z",
+  "updated_at": "2026-12-16T00:36:03Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -107167,13 +107167,44 @@
       "variants": [
         "Jon Vinyl"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jon_Vinyl",
+          "quote": "21st-century Black Canadian male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (Storm - Single, Life - Single)",
+        "note": "Wikipedia category on his page; Canadian R&B singer Jonathan Hamilton, Heartbreak Hill 2023",
+        "checked_at": "2026-12-16T00:36:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T00:36:02Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jon Vinyl",
+          "variants": [
+            "Jon Vinyl"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T00:36:03Z"
+        }
+      ]
     },
     "anders": {
       "artist": "anders",
@@ -128542,13 +128573,44 @@
       "variants": [
         "Heart"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Nancy_Wilson_(rock_musician)",
+          "quote": "Wilson is of French Canadian and Scottish descent."
+        },
+        "researched": "Heart (Seattle rock band; Dreamboat Annie 1975), leads Ann and Nancy Wilson",
+        "note": "Nancy Wilson body quote; Ann Wilson page category 'American people of French descent' (category only); both leads documented non-Black",
+        "checked_at": "2026-12-16T00:36:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T00:36:00Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Heart",
+          "variants": [
+            "Heart"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T00:36:03Z"
+        }
+      ]
     },
     "tampa red": {
       "artist": "Tampa Red",
@@ -141461,13 +141523,44 @@
       "variants": [
         "Josef Leimberg"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.popmatters.com/josef-leimberg-interview-jazz-trumpeter",
+          "quote": "with whom he shares roots in the Black arts community of Leimert Park"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (Everything, Pt. 1 (DJ Mix), astral progressions)",
+        "note": "PopMatters 2022 interview places him in LA Black arts community; interviewer's wording",
+        "checked_at": "2026-12-16T00:36:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T00:36:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Josef Leimberg",
+          "variants": [
+            "Josef Leimberg"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T00:36:03Z"
+        }
+      ]
     },
     "doc daneeka": {
       "artist": "Doc Daneeka",
@@ -149552,13 +149645,44 @@
       "variants": [
         "Hello Psychaleppo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://www.albustanseeds.org/news/from-beirut-to-west-philadelphia-bass-dropper-hello-psychaleppo-tells-story-of-syrian-loss-through-music",
+          "quote": "self-described “Arab bass dropper” Samer Saim Eldahr"
+        },
+        "researched": "Samer Saem Eldahr (Zimo), Syrian electronic producer from Aleppo; Toyour 2017",
+        "note": "Self-described Arab Syrian from Aleppo; solo artist",
+        "checked_at": "2026-12-16T00:36:01Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T00:36:01Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Hello Psychaleppo",
+          "variants": [
+            "Hello Psychaleppo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T00:36:03Z"
+        }
+      ]
     },
     "vladimir kurumilian": {
       "artist": "Vladimir Kurumilian",
@@ -179943,13 +180067,44 @@
       "variants": [
         "Larry June & Harry Fraud"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Larry_June",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (Keep Going)",
+        "note": "Larry June (lead) category African-American rappers; any-lead rule",
+        "checked_at": "2026-12-16T00:36:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T00:36:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Larry June & Harry Fraud",
+          "variants": [
+            "Larry June & Harry Fraud"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T00:36:03Z"
+        }
+      ]
     },
     "hubert daviz": {
       "artist": "Hubert Daviz",
@@ -194149,13 +194304,44 @@
       "variants": [
         "Kat Von D"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Kat_Von_D",
+          "quote": "are respectively of German, Italian, Spanish, and Indigenous descent"
+        },
+        "researched": "Matched by name and collection context (My Side of the Mountain)",
+        "note": "Wikipedia: parents of German, Italian, Spanish, Indigenous descent",
+        "checked_at": "2026-12-16T00:36:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T00:36:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kat Von D",
+          "variants": [
+            "Kat Von D"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T00:36:03Z"
+        }
+      ]
     },
     "kat von d and ferras": {
       "artist": "Kat Von D & Ferras",
@@ -226808,13 +226994,47 @@
       "variants": [
         "Ibibio Sound Machine"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://codamusic.me/artists/ibibio-sound-machine",
+          "quote": "she is a first-generation U.K. citizen of Nigerian descent."
+        },
+        "self_id": {
+          "url": "https://uk.news.yahoo.com/ibibio-sound-machine-interview-apos-100450562.html",
+          "quote": "the language is from the south-eastern part of Nigeria – and the culture and heritage."
+        },
+        "negative": null,
+        "researched": "London afro-funk band fronted by Eno Williams; Chopping Mountain 2026",
+        "note": "Frontwoman Eno Williams of Nigerian descent, her own words on Ibibio heritage",
+        "checked_at": "2026-12-16T00:36:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T00:36:02Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Ibibio Sound Machine",
+          "variants": [
+            "Ibibio Sound Machine"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T00:36:03Z"
+        }
+      ]
     },
     "kiefer and rae khalil": {
       "artist": "Kiefer & Rae Khalil",
