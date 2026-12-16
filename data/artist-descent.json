@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-16T20:50:52Z",
+  "updated_at": "2026-12-16T20:50:57Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -38654,12 +38654,43 @@
         "Kari Faux"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Bad Bitch Radio, G-Riding, Trenches; claude-haiku-5-5: Kari Faux is a Black American rapper.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:13Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kari_Faux",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kari Faux (Kari Rose Johnson), Little Rock rapper; Lowkey Superstar 2020",
+        "note": "Wikipedia category on own page.",
+        "checked_at": "2026-12-16T20:50:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:56Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Bad Bitch Radio, G-Riding, Trenches; claude-haiku-5-5: Kari Faux is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kari Faux",
+          "variants": [
+            "Kari Faux"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Bad Bitch Radio, G-Riding, Trenches; claude-haiku-5-5: Kari Faux is a Black American rapper.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-16T20:50:57Z"
+        }
+      ]
     },
     "karma": {
       "artist": "Karma",
@@ -42913,12 +42944,43 @@
         "Lee \"Scratch\" Perry & Mouse On Mars"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q315417: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q315417)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:26Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lee_%22Scratch%22_Perry",
+          "quote": "Jamaican people of Yoruba descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lee Scratch Perry, Jamaican reggae; collaborating with German duo Mouse On Mars",
+        "note": "Any-lead rule: Perry category on Wikipedia.",
+        "checked_at": "2026-12-16T20:50:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:56Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q315417: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q315417)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lee \"Scratch\" Perry & Mouse On Mars",
+          "variants": [
+            "Lee \"Scratch\" Perry & Mouse On Mars"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q315417: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q315417)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-16T20:50:57Z"
+        }
+      ]
     },
     "leessang": {
       "artist": "Leessang",
@@ -139889,13 +139951,44 @@
       "variants": [
         "Maggie Lindemann"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Maggie_Lindemann",
+          "quote": "into a German-Scottish family"
+        },
+        "researched": "Maggie Lindemann, Dallas pop/alt singer (PARANOIA)",
+        "note": "Wikipedia: German-Scottish family; solo artist",
+        "checked_at": "2026-12-16T20:50:57Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:57Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Maggie Lindemann",
+          "variants": [
+            "Maggie Lindemann"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:57Z"
+        }
+      ]
     },
     "mick jenkins": {
       "artist": "Mick Jenkins",
@@ -140233,13 +140326,44 @@
       "variants": [
         "June Marieezy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/June_Marieezy",
+          "quote": "American musicians of Filipino descent"
+        },
+        "researched": "Filipino-American singer-songwriter June Marieezy (((( O ))), Wikipedia",
+        "note": "Wikipedia category: Filipino descent; documented non-Black ancestry.",
+        "checked_at": "2026-12-16T20:50:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:56Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "June Marieezy",
+          "variants": [
+            "June Marieezy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:57Z"
+        }
+      ]
     },
     "n a s a": {
       "artist": "N.A.S.A.",
@@ -155949,13 +156073,44 @@
       "variants": [
         "Layton Greene"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Layton_Greene",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Layton Greene, East St. Louis R&B singer, Roll In Peace",
+        "note": "Wikipedia category on own page.",
+        "checked_at": "2026-12-16T20:50:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:56Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Layton Greene",
+          "variants": [
+            "Layton Greene"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:57Z"
+        }
+      ]
     },
     "major nine": {
       "artist": "Major Nine",
@@ -191292,13 +191447,44 @@
       "variants": [
         "Lee \"Scratch\" Perry & The Upsetters"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lee_%22Scratch%22_Perry",
+          "quote": "Jamaican people of Yoruba descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lee Scratch Perry & The Upsetters, 1970s reggae",
+        "note": "Perry is the lead; Wikipedia category.",
+        "checked_at": "2026-12-16T20:50:57Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:57Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lee \"Scratch\" Perry & The Upsetters",
+          "variants": [
+            "Lee \"Scratch\" Perry & The Upsetters"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:57Z"
+        }
+      ]
     },
     "the full experience and lee scratch perry": {
       "artist": "The Full Experience & Lee \"Scratch\" Perry",
@@ -198456,13 +198642,44 @@
       "variants": [
         "Larry June & The Alchemist"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Larry_June",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Larry June (SF rapper) with producer The Alchemist",
+        "note": "Any-lead rule: Larry June category on his Wikipedia page.",
+        "checked_at": "2026-12-16T20:50:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:56Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Larry June & The Alchemist",
+          "variants": [
+            "Larry June & The Alchemist"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:57Z"
+        }
+      ]
     },
     "larry june the alchemist and action bronson": {
       "artist": "Larry June, The Alchemist & Action Bronson",
