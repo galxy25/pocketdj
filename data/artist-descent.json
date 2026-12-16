@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-16T21:52:06Z",
+  "updated_at": "2026-12-16T21:52:10Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -101261,13 +101261,44 @@
       "variants": [
         "Channel Tres"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.dummymag.com/features/compton-is-in-the-house-channel-tres-makes-house-music-born-from-his-west-c",
+          "quote": "Tres has dedicated himself to moving beyond what people expect of a young black artist in Compton"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sheldon Young of Compton; Black Moses EP 2019 matches",
+        "note": "Dummy Mag describes him as a young black artist from Compton",
+        "checked_at": "2026-12-16T21:52:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T21:52:10Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Channel Tres",
+          "variants": [
+            "Channel Tres"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T21:52:10Z"
+        }
+      ]
     },
     "1ony": {
       "artist": "1ony",
@@ -220453,13 +220484,44 @@
       "variants": [
         "NICKI NICOLE"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Nicki_Nicole",
+          "quote": "Argentine people of Italian descent"
+        },
+        "researched": "Nicki Nicole, Argentine rapper (Parte de Mí)",
+        "note": "Wikipedia category Argentine people of Italian descent",
+        "checked_at": "2026-12-16T21:52:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T21:52:10Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "NICKI NICOLE",
+          "variants": [
+            "NICKI NICOLE"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T21:52:10Z"
+        }
+      ]
     },
     "nicki nicole and mora": {
       "artist": "NICKI NICOLE & Mora",
