@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-16T20:40:14Z",
+  "updated_at": "2026-12-16T20:50:40Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -885,12 +885,43 @@
         "Aalon"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Aalon is a Black American R&B singer.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:13Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jason_Aalon_Butler",
+          "quote": "Growing up with an African-American father and Scottish mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Aalon, 1977 Arista soul group, lead Aalon Butler (father of Jason Aalon Butler)",
+        "note": "Wikipedia on son Jason Aalon Butler: he is the son of Aalon, lead singer, and had an African-American father.",
+        "checked_at": "2026-12-16T20:50:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:36Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Aalon is a Black American R&B singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Aalon",
+          "variants": [
+            "Aalon"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Aalon is a Black American R&B singer.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-16T20:50:40Z"
+        }
+      ]
     },
     "aaron may": {
       "artist": "Aaron May",
@@ -2464,12 +2495,43 @@
         "Alfa Mist & Emmavie"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Alfa Mist is a British musician of African heritage.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:13Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://codamusic.me/artists/alfa-mist",
+          "quote": "whose Ugandan heritage informs his work"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Alfa Mist (London) & singer Emmavie, Epoch 2014/2020",
+        "note": "Co-billed lead Alfa Mist is of Ugandan heritage; any-lead rule.",
+        "checked_at": "2026-12-16T20:50:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:38Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Alfa Mist is a British musician of African heritage.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Alfa Mist & Emmavie",
+          "variants": [
+            "Alfa Mist & Emmavie"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Alfa Mist is a British musician of African heritage.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-16T20:50:40Z"
+        }
+      ]
     },
     "alfonzo blackwell": {
       "artist": "Alfonzo Blackwell",
@@ -92167,13 +92229,44 @@
       "variants": [
         "Alaclair Ensemble"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://panm360.com/en/?p=5283",
+          "quote": "knows how to make the most of his African ancestry and his keb-rap culture"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Quebec hip-hop collective; member KNLO (Akena Okoko) is a rapper",
+        "note": "PAN M 360 on KNLO (Akena Lohamba Okoko), rapper in the all-rapper collective: African ancestry.",
+        "checked_at": "2026-12-16T20:50:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Alaclair Ensemble",
+          "variants": [
+            "Alaclair Ensemble"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:40Z"
+        }
+      ]
     },
     "matiu": {
       "artist": "Matiu",
@@ -107584,13 +107677,44 @@
       "variants": [
         "anders"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Anders_%28singer%29",
+          "quote": "to parents of Chinese-Vietnamese descent"
+        },
+        "researched": "Anders Ly, Mississauga/Toronto R&B singer, Twos EP 2018",
+        "note": "Wikipedia: parents of Chinese-Vietnamese descent.",
+        "checked_at": "2026-12-16T20:50:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "anders",
+          "variants": [
+            "anders"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:40Z"
+        }
+      ]
     },
     "jgrrey": {
       "artist": "JGRREY",
@@ -145702,13 +145826,44 @@
       "variants": [
         "abrahamblue"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://thelineofbestfit.com/new-music/discovery/abrahamblue-cant-keep-up",
+          "quote": "Born to Syrian-Palastinian parents"
+        },
+        "researched": "Antwerp-based artist abraham blue, debut EP Tracks I Made Last Summer 2020",
+        "note": "Line of Best Fit: born to Syrian-Palestinian parents (quote retains source typo); solo artist.",
+        "checked_at": "2026-12-16T20:50:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "abrahamblue",
+          "variants": [
+            "abrahamblue"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:40Z"
+        }
+      ]
     },
     "yussef dayes charlie stacey and rocco palladino": {
       "artist": "Yussef Dayes, Charlie Stacey & Rocco Palladino",
@@ -190633,13 +190788,44 @@
       "variants": [
         "Zaia"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.grimygoods.com/2020/06/12/zaia-new-ep-review-very-alone/",
+          "quote": "Contemporary artist Zaia understands that existing in this world, especially as a young black man"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Atlanta rapper-singer Isaiah Eastman; VERY ALONE 2020 matched",
+        "note": "Grimy Goods review of VERY ALONE describes him as a young black man.",
+        "checked_at": "2026-12-16T20:50:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Zaia",
+          "variants": [
+            "Zaia"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:40Z"
+        }
+      ]
     },
     "karol g and romeo santos": {
       "artist": "KAROL G & Romeo Santos",
@@ -222383,13 +222569,47 @@
       "variants": [
         "Bartees Strange"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.rollingstone.com/music/music-features/bartees-strange-live-forever-interview-1071470/",
+          "quote": "As one of the few black kids in an oppressively white suburb, he often felt like he had a target on his back."
+        },
+        "self_id": {
+          "url": "https://www.pbs.org/newshour/amp/show/bartees-strange-pushes-the-boundaries-of-indie-rock",
+          "quote": "the contributions of Black people are oftentimes forgotten"
+        },
+        "negative": null,
+        "researched": "Bartees Strange (Bartees Cox Jr.), Magic Boy 2017",
+        "note": "Rolling Stone describes him as one of few black kids in his suburb; PBS interview where he speaks on Black contributions.",
+        "checked_at": "2026-12-16T20:50:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-16T20:50:39Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Bartees Strange",
+          "variants": [
+            "Bartees Strange"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-16T20:50:40Z"
+        }
+      ]
     },
     "bartees strange and project diem": {
       "artist": "Bartees Strange & Project Diem",
