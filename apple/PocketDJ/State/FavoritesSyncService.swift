@@ -91,6 +91,7 @@ final class FavoritesSyncService {
 
         if isOwner == nil { isOwner = await ownerCheck() }
 
+        let gate = Self.gateText(isOwner: isOwner, optIn: userOptIn())
         do {
             if isTwoWayEnabled {
                 // Owner grant OR the user's own opt-in — either way the push/pull writes only
@@ -99,11 +100,12 @@ final class FavoritesSyncService {
                 try await pull()
                 lastSyncedAtMs = Date().timeIntervalSince1970 * 1000
             } else {
+                AMSyncDiag.emit("skip op=favorites-sync reason=two-way-off owner=\(gate)")
                 await applySeedIfNeeded()
             }
             lastError = nil
         } catch {
-            lastError = String(describing: error)
+            lastError = Self.userMessage(for: error)
         }
     }
 
@@ -112,16 +114,47 @@ final class FavoritesSyncService {
     /// with no Apple Music identity (vinyl / My Digital / Studio), or when the account
     /// isn't currently writable — the entry simply stays pending.
     func pushNow(_ entry: FavoritesStore.Entry) async {
-        guard enabled(), isTwoWayEnabled, entry.appleMusicId != nil else { return }
-        do { try await push(only: entry) } catch { lastError = String(describing: error) }
+        guard enabled() else {
+            AMSyncDiag.emit("skip op=favorites-push song=\(entry.songId) reason=apple-music-disabled")
+            return
+        }
+        guard isTwoWayEnabled else {
+            AMSyncDiag.emit("skip op=favorites-push song=\(entry.songId) reason=two-way-off owner=\(Self.gateText(isOwner: isOwner, optIn: userOptIn()))")
+            return
+        }
+        guard entry.appleMusicId != nil else {
+            AMSyncDiag.emit("skip op=favorites-push song=\(entry.songId) reason=no-catalog-id")
+            return
+        }
+        do { try await push(only: entry) } catch { lastError = Self.userMessage(for: error) }
+    }
+
+    /// `owner` | `opt-in` | `off` — the gate state a log line reports.
+    nonisolated static func gateText(isOwner: Bool?, optIn: Bool) -> String {
+        if isOwner == true { return "owner" }
+        if optIn { return "opt-in" }
+        return isOwner == nil ? "unresolved" : "off"
+    }
+
+    /// The text for Settings ▸ Last error: the friendly privacy-notice message when that is what
+    /// Apple Music said, else the raw error.
+    nonisolated static func userMessage(for error: Error) -> String {
+        AMSyncDiag.isPrivacyAcknowledgement(error) ? AMSyncNotice.message : String(describing: error)
     }
 
     // MARK: - Outbound
 
     private func push(only single: FavoritesStore.Entry? = nil) async throws {
-        guard let transport, transport.canSync else { return }
+        guard let transport, transport.canSync else {
+            AMSyncDiag.emit("blocked op=favorites-push reason=transport-cannot-sync pending=\(favorites.pendingPushes.count) owner=\(Self.gateText(isOwner: isOwner, optIn: userOptIn()))")
+            Task { AMSyncDiag.emit("state " + (await AMSyncDiag.stateProvider())) }
+            return
+        }
         let pending = single.map { [$0] } ?? favorites.pendingPushes
         guard !pending.isEmpty else { return }
+        let gate = Self.gateText(isOwner: isOwner, optIn: userOptIn())
+        AMSyncDiag.attempt(op: "favorites-push", song: single?.songId, catalogIdPresent: single.map { $0.appleMusicId != nil },
+                           ownerGate: gate, count: pending.count, queue: pending.count)
 
         // ★ the newly-favorited in batched calls (the endpoint takes many ids and has no
         // per-id error), then the per-song reversible rating.
@@ -129,7 +162,11 @@ final class FavoritesSyncService {
         for starReq in AppleMusicFavorites.starRequests(appleMusicIds: starIds) {
             // Best-effort: the ★ is cosmetic next to the rating, and it is the half we can
             // never undo — a failure here must not block or un-mark the rating write.
-            _ = try? await transport.send(starReq)
+            do { _ = try await transport.send(starReq) } catch {
+                // Not fatal to the rating write, but a privacy-notice refusal here means the
+                // rating below will be refused too — log + remember, then let it fail properly.
+                AMSyncDiag.emit("star-failed op=favorites-add ids=\(AMSyncDiag.idCount(starReq)) err=\(AMSyncDiag.classify(error).summary)")
+            }
         }
 
         for entry in pending {
@@ -138,7 +175,10 @@ final class FavoritesSyncService {
                 ? AppleMusicFavorites.loveRequest(appleMusicId: amId)
                 : AppleMusicFavorites.unloveRequest(appleMusicId: amId)
             // A failed write leaves the entry pending (no markPushed) so the next pass retries.
-            _ = try await transport.send(req)
+            do { _ = try await transport.send(req) } catch {
+                AMSyncDiag.emit("kept-pending op=\(entry.favorited ? "rating-love" : "rating-remove") song=\(entry.songId) pending=\(pending.count) retry=yes")
+                throw error
+            }
             // Mark clean against the timestamp of the state we ACTUALLY sent, not the wall
             // clock on completion. If the user re-toggled while this request was in flight,
             // their newer edit has a later `atMs` and must stay pending — a fresh clock
@@ -158,6 +198,7 @@ final class FavoritesSyncService {
         guard !pairs.isEmpty else { return }
 
         let now = Date().timeIntervalSince1970 * 1000
+        AMSyncDiag.attempt(op: "ratings-pull", ownerGate: Self.gateText(isOwner: isOwner, optIn: userOptIn()), count: pairs.count)
         var loved = Set<String>()
         for batch in AppleMusicFavorites.batches(pairs.map(\.appleMusicId)) {
             guard let req = AppleMusicFavorites.ratingsRequest(appleMusicIds: batch) else { continue }
@@ -169,11 +210,13 @@ final class FavoritesSyncService {
             // masquerade as an empty result and tombstone the user's entire library.
             let data = try await transport.send(req)
             guard let batchLoved = AppleMusicFavorites.lovedIds(fromRatingsPayload: data) else {
+                AMSyncDiag.emit("fail op=ratings-pull kind=other reason=unreadable-body bytes=\(data.count) streak=\(AMSyncDiag.noteFailure())")
                 throw StreamingError.notConfigured
             }
             loved.formUnion(batchLoved)
         }
 
+        AMSyncDiag.ok(op: "ratings-pull", detail: "loved=\(loved.count) catalog=\(pairs.count)")
         // Coalesced: the reconcile touches up to every catalog song, and an un-batched
         // `applyRemote` rewrites the entire favorites document each time — n atomic writes
         // and O(n²) encoding, synchronously on the main actor. One write at the end instead.

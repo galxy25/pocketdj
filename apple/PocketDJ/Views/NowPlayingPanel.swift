@@ -786,10 +786,9 @@ struct NowPlayingDeckCluster: View {
 
     private var transport: some View {
         HStack(spacing: 28) {
-            Button { sequencer.skipPrevious() } label: {
+            NPSkipPreviousButton(sequencer: sequencer, identifier: "np-previous") {
                 Image(systemName: "backward.fill").font(.title3)
             }
-            .accessibilityIdentifier("np-previous")
             Button { togglePlayPause() } label: {
                 Image(systemName: isPlayingNow ? "pause.circle.fill" : "play.circle.fill")
                     .font(.system(size: 34))
@@ -1013,10 +1012,9 @@ struct NowPlayingMiniBar: View {
             .accessibilityValue(draftCount == 0 ? "Empty" : "\(draftCount) queued")
             // Same id as the panel/idle entries: exactly ONE of the three exists at a time.
             .accessibilityIdentifier("np-builder-open")
-            Button { sequencer.skipPrevious() } label: {
+            NPSkipPreviousButton(sequencer: sequencer, identifier: "np-mini-previous") {
                 Image(systemName: "backward.fill").font(.footnote)
             }
-            .accessibilityIdentifier("np-mini-previous")
             Button {
                 NowPlayingPanel.togglePlayPause(sequencer: sequencer, coordinator: coordinator,
                                                 player: player)
@@ -1075,6 +1073,10 @@ struct NPSkipNextButton<Label: View>: View {
     /// `DragGesture(minimumDistance: 0)` swallowed both taps (⏭ did nothing with DJ Mode on —
     /// the 1.0.5 release blocker; `DJSkipUITests`).
     @State private var flash = false
+    /// Hold = fast-forward (HoldToSeekController). The taps are untouched.
+    @State private var hold = HoldToSeekController(direction: .forward)
+    @Environment(PlayerEngine.self) private var player
+    @Environment(PlaybackCoordinator.self) private var coordinator
 
     var body: some View {
         #if os(tvOS)
@@ -1086,13 +1088,15 @@ struct NPSkipNextButton<Label: View>: View {
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
                 .opacity(flash ? 0.35 : 1)
-                .onTapGesture(count: 2) { flashPress(); sequencer.skipNext(fast: true) }   // fast 5 s sweep
-                .onTapGesture(count: 1) { flashPress(); sequencer.skipNext() }             // Skip fade
+                .onTapGesture(count: 2) { guard hold.consumeActivation() else { return }; flashPress(); sequencer.skipNext(fast: true) }   // fast 5 s sweep
+                .onTapGesture(count: 1) { guard hold.consumeActivation() else { return }; flashPress(); sequencer.skipNext() }             // Skip fade
+                .holdSeekInput(hold, access: seekAccess)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { sequencer.skipNext() }
                 .accessibilityHint("Double-tap for a fast five second sweep")
                 .help(help ?? "Next track (mixed) · double-click for a fast sweep")
                 .accessibilityIdentifier(identifier)
+                .holdSeekTicks(hold, access: seekAccess)
         } else {
             plain
         }
@@ -1104,10 +1108,300 @@ struct NPSkipNextButton<Label: View>: View {
         withAnimation(.easeOut(duration: 0.25)) { flash = false }
     }
 
+    private var seekAccess: NPSeekAccess {
+        NPSeekAccess.live(sequencer: sequencer, player: player, coordinator: coordinator)
+    }
+
     private var plain: some View {
-        Button { sequencer.skipNext() } label: { label() }
+        Button { if hold.consumeActivation() { sequencer.skipNext() } } label: { label() }
+            .holdSeekButtonStyle(hold, access: seekAccess)
             .help(help ?? "Next track")
             .accessibilityIdentifier(identifier)
+            .holdSeekTicks(hold, access: seekAccess)
+    }
+}
+
+/// ⏮ on the Now Playing transports (deck and mini-player). A tap is the previous track exactly as
+/// before; a press held past `HoldToSeekController.holdThreshold` rewinds instead (and never skips).
+struct NPSkipPreviousButton<Label: View>: View {
+    let sequencer: SetlistPlayer
+    let identifier: String
+    @ViewBuilder let label: () -> Label
+    @State private var hold = HoldToSeekController(direction: .backward)
+    @Environment(PlayerEngine.self) private var player
+    @Environment(PlaybackCoordinator.self) private var coordinator
+
+    var body: some View {
+        Button { if hold.consumeActivation() { sequencer.skipPrevious() } } label: { label() }
+            .holdSeekButtonStyle(hold, access: seekAccess)
+            .help("Previous track · hold to rewind")
+            .accessibilityIdentifier(identifier)
+            .holdSeekTicks(hold, access: seekAccess)
+    }
+
+    private var seekAccess: NPSeekAccess {
+        NPSeekAccess.live(sequencer: sequencer, player: player, coordinator: coordinator)
+    }
+}
+
+/// How the Now Playing transport reads and moves the playhead. Position mirrors `playProgress()`
+/// (Apple Music reads `coordinator.appleMusic`, everything else the shared `PlayerEngine`). The seek
+/// goes through the SAME call the scrubbers use (`coordinator.seekAppleMusic(to:)` /
+/// `player.seek(to:)`); Mix and DSP run through the engine's external seek. Duration comes from the
+/// ACTIVE backend only, so a stale `player.duration` never bounds an Apple Music seek.
+struct NPSeekAccess {
+    let position: () -> Double
+    let duration: () -> Double?
+    let seek: (Double) -> Void
+    /// Identifies the current queue entry, so a song change cancels a hold in progress.
+    let songKey: String?
+
+    @MainActor
+    static func live(sequencer: SetlistPlayer, player: PlayerEngine,
+                     coordinator: PlaybackCoordinator) -> NPSeekAccess {
+        let item = sequencer.isRunning && sequencer.index < sequencer.queue.count
+            ? sequencer.queue[sequencer.index] : nil
+        let am = coordinator.activeBackend == .appleMusic
+        return NPSeekAccess(
+            position: {
+                am ? coordinator.appleMusic.positionSeconds : player.currentTime
+            },
+            duration: {
+                let length: Double
+                if am {
+                    length = item?.lengthMs.map { Double($0) / 1000 } ?? coordinator.appleMusic.durationSeconds
+                } else {
+                    length = player.duration > 0 ? player.duration : (item?.lengthMs.map { Double($0) / 1000 } ?? 0)
+                }
+                return length > 0 ? length : nil
+            },
+            seek: { seconds in
+                if am {
+                    coordinator.seekAppleMusic(to: seconds)
+                } else {
+                    player.seek(to: seconds)
+                }
+            },
+            songKey: item.map { "\(sequencer.index)|\($0.id)" })
+    }
+}
+
+private extension View {
+    func holdSeekTicks(_ hold: HoldToSeekController, access: NPSeekAccess) -> some View {
+        modifier(HoldSeekTicks(hold: hold, access: access))
+    }
+}
+
+
+#if os(iOS)
+/// The press input on iOS. Inside the Now Playing List, UIKit/SwiftUI drop the control's own
+/// press tracking early (the Button's `isPressed` flips false ~0.3 s into a still press, a
+/// SwiftUI long-press gesture is dropped at ~1 s) although the finger is still down. So the hold is
+/// driven by a passive window-level recognizer that never recognises and never cancels touches:
+/// it sees the real touch down and the real lift, whatever SwiftUI's gesture system does.
+private struct HoldTouchWatcher: UIViewRepresentable {
+    let hold: HoldToSeekController
+    let access: NPSeekAccess
+
+    final class Host: UIView {
+        var hold: HoldToSeekController?
+        var access: NPSeekAccess?
+        private var recognizer: WatchRecognizer?
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if let old = recognizer { old.view?.removeGestureRecognizer(old) }
+            recognizer = nil
+            guard let window else { return }
+            let r = WatchRecognizer()
+            r.host = self
+            r.cancelsTouchesInView = false
+            r.delaysTouchesBegan = false
+            r.delaysTouchesEnded = false
+            window.addGestureRecognizer(r)
+            recognizer = r
+        }
+        func down() {
+            guard let hold, let access else { return }
+            hold.press()
+            hold.startLoop(access: access) { HoldSeekTicks.startHaptic() }
+        }
+        func up() { hold?.release() }
+
+        /// True only when this control is what the finger is actually on: the touch lands inside our
+        /// frame, we are visible, and the view the touch hit lives in OUR hosting view (not the hidden
+        /// mini bar's, a sheet's, or an overlay's that merely shares the frame).
+        func owns(_ touch: UITouch) -> Bool {
+            guard window != nil, bounds.contains(touch.location(in: self)), !isEffectivelyHidden,
+                  let hit = touch.view else { return false }
+            return hit.isDescendant(of: hostingRoot)
+        }
+        private var isEffectivelyHidden: Bool {
+            var v: UIView? = self
+            while let c = v { if c.isHidden || c.alpha < 0.01 { return true }; v = c.superview }
+            return false
+        }
+        /// The nearest SwiftUI hosting view above us (the list row / panel that owns this control).
+        private var hostingRoot: UIView {
+            var v: UIView? = superview
+            while let c = v {
+                if String(describing: type(of: c)).contains("HostingView") { return c }
+                v = c.superview
+            }
+            return window ?? self
+        }
+    }
+
+    final class WatchRecognizer: UIGestureRecognizer {
+        weak var host: Host?
+        private var tracking: UITouch?
+        private var trackingPoint: CGPoint = .zero
+        private var pendingFinish: DispatchWorkItem?
+        /// A finger may drift this far outside the control and still be "holding" it.
+        private let slop: CGFloat = 60
+        /// A re-delivered touch (the system restarts the touch ~1 s in) lands this close to the old one.
+        private let redeliverRadius: CGFloat = 30
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard let host else { return }
+            // A tracked touch that ended without telling us must not block the next press.
+            if let old = tracking, pendingFinish == nil, old.phase == .ended || old.phase == .cancelled { finish() }
+            if tracking != nil {
+                // Extra fingers are ignored. The system re-delivers a still press as a NEW touch ~1 s in
+                // (the old one is cancelled): adopt a new touch that lands where the old one was.
+                for touch in touches {
+                    let p = touch.location(in: nil)
+                    if hypot(p.x - trackingPoint.x, p.y - trackingPoint.y) < redeliverRadius {
+                        pendingFinish?.cancel()
+                        pendingFinish = nil
+                        tracking = touch
+                        trackingPoint = p
+                        return
+                    }
+                }
+                return
+            }
+            for touch in touches where host.owns(touch) {
+                tracking = touch
+                trackingPoint = touch.location(in: nil)
+                host.down()
+                return
+            }
+        }
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard let host, let t = tracking, touches.contains(t) else { return }
+            trackingPoint = t.location(in: nil)
+            if !host.bounds.insetBy(dx: -slop, dy: -slop).contains(t.location(in: host)) { finish() }
+        }
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+            if let t = tracking, touches.contains(t) { finish() }
+        }
+        /// A cancelled touch ends the hold after a short grace, unless the system re-delivers the same
+        /// press as a new touch in the meantime (it does, ~1 s into a still press).
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+            guard let t = tracking, touches.contains(t) else { return }
+            let work = DispatchWorkItem { [weak self] in self?.finish() }
+            pendingFinish = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
+        }
+        private func finish() {
+            pendingFinish?.cancel()
+            pendingFinish = nil
+            tracking = nil
+            host?.up()
+        }
+    }
+
+    func makeUIView(context: Context) -> Host {
+        let v = Host()
+        v.isUserInteractionEnabled = false
+        return v
+    }
+    func updateUIView(_ v: Host, context: Context) { v.hold = hold; v.access = access }
+}
+#endif
+
+/// The macOS / tvOS press input: the Button style reports press and lift (a mouse click-and-hold
+/// keeps `isPressed` true; there is no List-row touch handling to drop it).
+private struct HoldSeekButtonStyle: ButtonStyle {
+    let hold: HoldToSeekController
+    let access: NPSeekAccess
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .onChange(of: configuration.isPressed) { _, pressed in
+                if pressed {
+                    hold.press()
+                    hold.startLoop(access: access) { HoldSeekTicks.startHaptic() }
+                } else {
+                    hold.release()
+                }
+            }
+    }
+}
+
+private extension View {
+    /// Platform press input for ⏮ / ⏭ (iOS: the touch watcher; elsewhere the Button style does it).
+    @ViewBuilder
+    func holdSeekButtonStyle(_ hold: HoldToSeekController, access: NPSeekAccess) -> some View {
+        #if os(iOS)
+        buttonStyle(.plain).holdSeekInput(hold, access: access)
+        #else
+        buttonStyle(HoldSeekButtonStyle(hold: hold, access: access))
+        #endif
+    }
+
+    @ViewBuilder
+    func holdSeekInput(_ hold: HoldToSeekController, access: NPSeekAccess) -> some View {
+        #if os(iOS)
+        background(HoldTouchWatcher(hold: hold, access: access))
+        #else
+        self
+        #endif
+    }
+}
+
+/// Drives a `HoldToSeekController` while a press is in progress: the 0.25 s tick loop (keyed off
+/// the press), the start haptic, the live "⏩ 1:23" indicator, the lingering indicator after a hold,
+/// the VoiceOver 15 s seek action, and cancellation on song change or disappearance.
+private struct HoldSeekTicks: ViewModifier {
+    let hold: HoldToSeekController
+    let access: NPSeekAccess
+    @State private var lingering = false
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: access.songKey) { _, _ in hold.cancel() }
+            .onChange(of: hold.lastSeekEnd) { _, end in if end != nil { lingering = true } }
+            .task(id: lingering) {
+                guard lingering else { return }
+                try? await Task.sleep(for: .milliseconds(Int(HoldToSeekController.lingerSeconds * 1000)))
+                if !Task.isCancelled { lingering = false }
+            }
+            .overlay(alignment: .top) {
+                if hold.phase == .seeking || lingering {
+                    Text("\(hold.direction == .forward ? "⏩" : "⏪") \(HoldToSeekController.format(hold.target))")
+                        .font(.caption.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(Theme.fg)
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(Capsule().fill(Theme.bgRaised))
+                        .fixedSize()
+                        .offset(y: -30)
+                        .allowsHitTesting(false)
+                        .accessibilityIdentifier("np-seek-indicator")
+                }
+            }
+            .onDisappear { hold.cancel() }
+            .accessibilityAction(named: Text(hold.direction == .forward
+                                             ? "Fast forward 15 seconds" : "Rewind 15 seconds")) {
+                access.seek(HoldToSeekController.accessibilityTarget(
+                    from: access.position(), direction: hold.direction, duration: access.duration()))
+            }
+    }
+
+    fileprivate static func startHaptic() {
+        #if os(iOS)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        #endif
     }
 }
 

@@ -437,6 +437,7 @@ struct AppleMusicSettingsView: View {
 
     private var favoritesSyncSection: some View {
         Section {
+            AMSyncPrivacyBanner()
             // OWNER installs are always-on (the allowlist grant); everyone else gets a real
             // opt-in TOGGLE (parity review: the old read-only gate line made "Sync favorites
             // now" a permanently-enabled no-op for every non-owner).
@@ -819,6 +820,10 @@ struct AppleMusicSettingsView: View {
                             .font(.callout)
                         if let error = job.lastError {
                             Text(error).font(.caption).foregroundStyle(Theme.danger)
+                        }
+                        if job.gaveUp {
+                            Text("Gave up after \(job.totalTries) tries — tap Retry to try again.")
+                                .font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     .accessibilityIdentifier("writeback-failed-job")

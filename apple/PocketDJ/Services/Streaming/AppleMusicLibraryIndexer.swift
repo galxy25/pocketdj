@@ -79,6 +79,18 @@ extension AppleMusicLibraryIndexer {
     /// added AFTER it are returned (playlists are always re-read in full — they're small and
     /// can reorder). nil = full walk.
     static func index(since: Double?) async throws -> Result {
+        AMSyncDiag.attempt(op: "library-pull")
+        do {
+            let r = try await indexUnlogged(since: since)
+            AMSyncDiag.ok(op: "library-pull", detail: "songs=\(r.songs.count) playlists=\(r.playlists.count)")
+            return r
+        } catch {
+            AMSyncDiag.failed(op: "library-pull", error: error)
+            throw error
+        }
+    }
+
+    private static func indexUnlogged(since: Double?) async throws -> Result {
         var request = MusicLibraryRequest<MusicKit.Song>()
         request.sort(by: \.libraryAddedDate, ascending: false)
         let response = try await request.response()
