@@ -367,6 +367,26 @@ final class DiagRemoteRequestsTests: XCTestCase {
         XCTAssertTrue(m(.active, true).summaryLine(verdict: .suspectedKill("x")).contains("SUSPECTED-KILL"))
     }
 
+    /// A kill while idle is logged (`[lastrun]`) but files no incident; a kill while playing, or with a
+    /// track start still pending, files one.
+    func testSuspectedKillFilesIncidentOnlyWhenPlayingOrStarting() {
+        func marker(playing: Bool, last: String) -> DiagRunMarker {
+            DiagRunMarker(logKey: "k", build: "1", startedAt: 0, phase: .active, playing: playing,
+                          lastEvent: last, lastEventAt: 5, updatedAt: 6)
+        }
+        let idleKill = marker(playing: false, last: "[amsync] fail op=ratings-pull kind=network status=-1001")
+        XCTAssertTrue(DiagRunMarker.assess(idleKill).isSuspectedKill, "still logged as a suspected kill")
+        XCTAssertFalse(DiagRunMarker.suspectedKillIsIncident(idleKill), "playing=0 files no incident")
+        XCTAssertFalse(DiagRunMarker.suspectedKillIsIncident(nil))
+        XCTAssertTrue(DiagRunMarker.suspectedKillIsIncident(marker(playing: true, last: "[np] x")),
+                      "playing=1 files one")
+        XCTAssertTrue(DiagRunMarker.suspectedKillIsIncident(
+            marker(playing: false, last: "[playback] track start song=s1 index=3/40 backend=burned resumeAtMs=0")),
+            "killed mid-start files one")
+        XCTAssertFalse(DiagRunMarker.suspectedKillIsIncident(
+            marker(playing: false, last: "[playback] start-ok song=s1 after=1713ms")), "a finished start is not pending")
+    }
+
     func testDiagLogWritesLastRunVerdictInTheFirstLines() async {
         let d = defaults()
         let store = DiagCredentialStore(service: "diag.req.tests", memory: DiagCredentialStore.MemoryBox())

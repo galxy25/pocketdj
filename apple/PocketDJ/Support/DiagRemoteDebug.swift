@@ -335,6 +335,10 @@ final class DiagRemoteDebug {
     private func reportSuspectedKillIfNeeded() {
         guard !suspectedKillReported, case .suspectedKill(let why) = log.previousRunVerdict else { return }
         suspectedKillReported = true
+        guard DiagRunMarker.suspectedKillIsIncident(log.previousRun) else {
+            log.log("incident", "skipped type=suspected-kill reason=not-playing")
+            return
+        }
         reportIncident(type: .suspectedKill,
                        context: ["reason": why, "previousRun": previousRunText],
                        trigger: "launch")

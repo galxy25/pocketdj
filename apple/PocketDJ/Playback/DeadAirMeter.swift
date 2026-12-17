@@ -64,6 +64,10 @@ final class DeadAirMeter {
 
     /// The open transition: when it began, what was playing before, and why it started.
     private(set) var open: (at: Date, from: String, cause: String)?
+    /// Seconds an interruption may hold a pending start open before it is abandoned.
+    static let interruptionCap: TimeInterval = 15
+    /// When the supervisor-reported interruption began (nil when none is active).
+    private(set) var interruptionSince: Date?
     /// The backend the open transition is currently trying (last `trackStarting`).
     private var openTo: String?
     /// The backend that last produced audio — the `from` of the next transition.
@@ -135,7 +139,29 @@ final class DeadAirMeter {
     func transitionAbandoned(reason: String) {
         guard let o = open else { return }
         open = nil; openTo = nil
+        interruptionSince = nil
         log("abandoned cause=\(o.cause) from=\(o.from) reason=\(reason)")
+    }
+
+    /// An interruption (CarPlay connect, a call, a route change) reported by the supervisor each
+    /// beat. A pending start is NOT abandoned the instant the interruption begins: the start stays
+    /// open, so first audio closes it as a normal gap. It is abandoned only when the interruption
+    /// ends with no audio yet, or when `interruptionCap` passes from the later of the interruption's
+    /// start and the transition's start.
+    func interruption(open isOpen: Bool, now: Date = Date()) {
+        guard isOpen else {
+            // Only the edge out of an interruption: a beat with no interruption at all must not
+            // touch a start (that silence belongs to the listener's own Play, not to an interruption).
+            guard interruptionSince != nil else { return }
+            interruptionSince = nil
+            transitionAbandoned(reason: "interruption")
+            return
+        }
+        if interruptionSince == nil { interruptionSince = now }
+        guard let o = open, let since = interruptionSince else { return }
+        if now.timeIntervalSince(Swift.max(since, o.at)) >= Self.interruptionCap {
+            transitionAbandoned(reason: "interruption")
+        }
     }
 
     // MARK: Continuous (PlaybackSupervisor, 1 Hz)
@@ -201,7 +227,7 @@ final class DeadAirMeter {
 
     #if DEBUG
     func resetForTesting() {
-        document = Document(); open = nil; openTo = nil; lastAudibleBackend = nil
+        document = Document(); open = nil; openTo = nil; lastAudibleBackend = nil; interruptionSince = nil
         activeSinceSummary = 0; dirty = false
     }
     #endif

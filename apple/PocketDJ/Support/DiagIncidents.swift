@@ -212,6 +212,15 @@ struct DiagRunMarker: Codable, Equatable {
         }
     }
 
+    /// Whether a suspected kill of this previous run is worth an incident: the listener lost
+    /// something only if the app was playing, or a track start was still pending (its last
+    /// logged line is `track start`, with no `start-ok` after it). A kill while idle is logged
+    /// as `[lastrun] SUSPECTED-KILL` but not filed.
+    static func suspectedKillIsIncident(_ previous: DiagRunMarker?) -> Bool {
+        guard let p = previous else { return false }
+        return p.playing || (p.lastEvent?.hasPrefix("[playback] track start") ?? false)
+    }
+
     /// The `[lastrun]` line written at the top of the next launch's log.
     func summaryLine(verdict: Verdict) -> String {
         let iso = ISO8601DateFormatter()

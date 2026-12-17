@@ -158,4 +158,79 @@ final class DeadAirMeterTests: XCTestCase {
         sup.tick()
         XCTAssertNil(m.open, "a listener pause abandons the open transition")
     }
+
+    // MARK: Interruption during a pending start
+
+    /// The incident classifier sees each `[deadair]` line as the reporter would.
+    private func incidents(_ lines: [String]) -> [DiagIncidentClassifier.Hit] {
+        lines.compactMap { DiagIncidentClassifier.classify(category: "deadair", message: $0) }
+    }
+
+    /// CarPlay connect during a pending start, audio 1.7 s later: a normal gap, no abandon, no incident.
+    func testInterruptionDuringPendingStartThenAudioIsANormalGap() {
+        let m = makeMeter()
+        prime(m, backend: "burned")
+        let start = t0.addingTimeInterval(100)
+        m.transitionBegan(cause: "start", now: start)
+        m.trackStarting(backend: "burned")
+        m.interruption(open: true, now: start)
+        m.interruption(open: true, now: start.addingTimeInterval(1))
+        m.firstAudio(backend: "burned", now: start.addingTimeInterval(1.7))
+        XCTAssertNil(m.open)
+        XCTAssertFalse(lines.contains { $0.hasPrefix("abandoned") }, "\(lines)")
+        XCTAssertTrue(incidents(lines).isEmpty, "\(lines)")
+        let d = m.day(t0)
+        XCTAssertEqual(d.transitions, 2, "prime + the interrupted start")
+        XCTAssertEqual(d.byPair["start:burned→burned"]?.seconds ?? 0, 1.7, accuracy: 0.001)
+    }
+
+    /// Interruption holds the start open until the cap passes with no audio: abandoned, reason=interruption, incident filed.
+    func testInterruptionCapWithNoAudioAbandonsAndFilesIncident() {
+        let m = makeMeter()
+        prime(m, backend: "burned")
+        let start = t0.addingTimeInterval(100)
+        m.transitionBegan(cause: "start", now: start)
+        m.trackStarting(backend: "burned")
+        m.interruption(open: true, now: start)
+        let cap = DeadAirMeter.interruptionCap
+        m.interruption(open: true, now: start.addingTimeInterval(cap - 1))
+        XCTAssertNotNil(m.open, "still inside the cap: the start stays open")
+        m.interruption(open: true, now: start.addingTimeInterval(cap))
+        XCTAssertNil(m.open)
+        XCTAssertTrue(lines.contains("abandoned cause=start from=burned reason=interruption"), "\(lines)")
+        let hits = incidents(lines)
+        XCTAssertEqual(hits.map(\.type), [.deadAirAbandoned])
+        XCTAssertEqual(hits.first?.context["reason"], "interruption")
+        XCTAssertNil(m.day(t0).byPair["start:burned→burned"], "an abandoned start records no gap")
+    }
+
+    /// Interruption ends with no audio yet: abandoned with reason=interruption right away.
+    func testInterruptionEndingWithoutAudioAbandons() {
+        let m = makeMeter()
+        prime(m, backend: "burned")
+        let start = t0.addingTimeInterval(100)
+        m.transitionBegan(cause: "start", now: start)
+        m.interruption(open: true, now: start)
+        m.interruption(open: false, now: start.addingTimeInterval(3))
+        XCTAssertNil(m.open)
+        XCTAssertTrue(lines.contains("abandoned cause=start from=burned reason=interruption"), "\(lines)")
+        XCTAssertEqual(incidents(lines).map(\.type), [.deadAirAbandoned])
+    }
+
+    /// A supervisor beat during a pending start with an interruption open holds the start (no abandon).
+    func testSupervisorInterruptionHoldsPendingStart() {
+        let m = makeMeter()
+        prime(m, backend: "burned")
+        var p = PlaybackSupervisor.Probe()
+        p.lane = .local; p.intentPlaying = true; p.startPending = true; p.interruptionOpen = true
+        var clock = t0
+        let sup = PlaybackSupervisor(probe: { p }, perform: { _ in })
+        sup.now = { clock }
+        sup.log = { _ in }
+        sup.meter = m
+        m.transitionBegan(cause: "advance", now: clock)
+        for _ in 0..<4 { sup.tick(); clock.addTimeInterval(1) }
+        XCTAssertNotNil(m.open, "an interruption alone must not abandon a pending start")
+        XCTAssertFalse(lines.contains { $0.hasPrefix("abandoned") }, "\(lines)")
+    }
 }
