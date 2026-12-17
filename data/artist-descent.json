@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-17T04:24:58Z",
+  "updated_at": "2026-12-17T04:55:23Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -66627,9 +66627,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Portuguese-Canadian pop singer Sofia Camara",
-        "note": "No quotable ancestry line found",
-        "checked_at": "2026-12-17T04:24:52Z",
+        "researched": "Portuguese-Canadian pop singer b.2002 (Was I(t) Worth It?); nationality only, no ancestry line",
+        "note": "Portuguese-Canadian pop singer b.2002 (Was I(t) Worth It?); nationality only, no ancestry line",
+        "checked_at": "2026-12-17T04:55:22Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -66646,6 +66646,34 @@
           "decided_at": "2026-12-12T17:38:16Z",
           "verified": false,
           "replaced_at": "2026-12-17T04:24:52Z"
+        },
+        {
+          "artist": "Sofia Camara",
+          "variants": [
+            "Sofia Camara"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Sofia Camara's Portuguese pop release, but I cannot confirm her background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Sofia Camara's Portuguese pop release, but I cannot confirm her background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Portuguese-Canadian pop singer Sofia Camara",
+            "note": "No quotable ancestry line found",
+            "checked_at": "2026-12-17T04:24:52Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T04:55:23Z"
         }
       ]
     },
@@ -75866,9 +75894,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Matched by album context; no reliable ancestry source found",
-        "note": "No ancestry evidence found.",
-        "checked_at": "2026-12-17T04:24:57Z",
+        "researched": "Lisbon Principe crew (Puto Marcio, Lycox, B.Boy, Danifox); no member ancestry quote found",
+        "note": "Lisbon Principe crew (Puto Marcio, Lycox, B.Boy, Danifox); no member ancestry quote found",
+        "checked_at": "2026-12-17T04:55:22Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -75885,6 +75913,34 @@
           "decided_at": "2026-12-12T17:39:01Z",
           "verified": false,
           "replaced_at": "2026-12-17T04:24:58Z"
+        },
+        {
+          "artist": "Tia Maria Produções",
+          "variants": [
+            "Tia Maria Produções"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Brazilian production company; members' backgrounds unknown to me.; first pass: unknown (claude-haiku-5-5: Tia Maria Produções is a Brazilian production company whose members' backgrounds are not known.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:39:01Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Brazilian production company; members' backgrounds unknown to me.; first pass: unknown (claude-haiku-5-5: Tia Maria Produções is a Brazilian production company whose members' backgrounds are not known.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by album context; no reliable ancestry source found",
+            "note": "No ancestry evidence found.",
+            "checked_at": "2026-12-17T04:24:57Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T04:55:23Z"
         }
       ]
     },
@@ -91056,13 +91112,44 @@
       "variants": [
         "TonicHD"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://music.josplay.com/artist/Tonic%20HD",
+          "quote": "Tonic HD, is a South African DJ, music producer, and audio engineer active in the deep house and Afro-house scene"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tonic HD (Antony Mathebula), South African house DJ; matched by House Afrika Mzansi House compilation, label link unconfirmed",
+        "note": "South African (predominantly Black country) house producer; no source describes him as white/European/Asian; nationality-based, aggregator source",
+        "checked_at": "2026-12-17T04:55:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T04:55:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "TonicHD",
+          "variants": [
+            "TonicHD"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T04:55:23Z"
+        }
+      ]
     },
     "ta ice": {
       "artist": "Ta-Ice",
@@ -182119,13 +182206,44 @@
       "variants": [
         "asumuh"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://admitone.com/artist/asumuh/69a1ce7cffd613fb8d8c5d61",
+          "quote": "Vietnamese-American musician asumuh"
+        },
+        "researched": "asumuh, young indie/R&B artist, ivory EP 2025",
+        "note": "Bio describes Vietnamese-American musician",
+        "checked_at": "2026-12-17T04:55:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T04:55:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "asumuh",
+          "variants": [
+            "asumuh"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T04:55:23Z"
+        }
+      ]
     },
     "asumuh and jyyn": {
       "artist": "asumuh & JYYN",
@@ -227950,13 +228068,44 @@
       "variants": [
         "BigXthaPlug & Ro$ama"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/BigXthaPlug",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "BigXthaPlug (Xavier Landum, Dallas) and Ro$ama, 2026 releases",
+        "note": "BigXthaPlug page carries African-American rappers category (category only)",
+        "checked_at": "2026-12-17T04:55:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T04:55:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "BigXthaPlug & Ro$ama",
+          "variants": [
+            "BigXthaPlug & Ro$ama"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T04:55:23Z"
+        }
+      ]
     },
     "bigxthaplug yung hood snoop dogg rosama and murdagang pb": {
       "artist": "BigXthaPlug, Yung Hood, Snoop Dogg, Ro$ama & MurdaGang PB",
