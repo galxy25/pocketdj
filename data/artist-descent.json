@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-17T02:53:37Z",
+  "updated_at": "2026-12-17T03:43:59Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -7920,10 +7920,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5: South Korean K-pop group, Korean members.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:21:26Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: South Korean K-pop group, Korean members.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "South Korean K-pop group, Stand Up EP 2008",
+        "note": "no ancestry quote found; nationality only",
+        "checked_at": "2026-12-17T03:43:58Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "BIGBANG",
+          "variants": [
+            "BIGBANG"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: South Korean K-pop group, Korean members.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:43:59Z"
+        }
+      ]
     },
     "bigxthaplug": {
       "artist": "BigXthaPlug",
@@ -12963,10 +12992,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Cecily is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:22Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Cecily is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Ambiguous: NZ pop singer vs DC R&B singer Cecily Bumbray; neither matched the EP",
+        "note": "could not identify artist",
+        "checked_at": "2026-12-17T03:43:58Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Cecily",
+          "variants": [
+            "Cecily"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Cecily is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:43:59Z"
+        }
+      ]
     },
     "cehryl": {
       "artist": "cehryl",
@@ -13731,13 +13789,44 @@
       "variants": [
         "Charlie Mingus"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Charlie Mingus is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:22Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Charles_Mingus",
+          "quote": "20th-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Charles Mingus, jazz bassist (Folk Forms)",
+        "note": "Wikipedia category African-American musicians; body also notes grandfather former slave",
+        "checked_at": "2026-12-17T03:43:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:43:58Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Charlie Mingus is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Charlie Mingus",
+          "variants": [
+            "Charlie Mingus"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Charlie Mingus is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:43:59Z"
+        }
+      ]
     },
     "charlie puth": {
       "artist": "Charlie Puth",
@@ -69110,9 +69199,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "New Orleans band fronted by Tarriona 'Tank' Ball",
-        "note": "Searched interviews (NPR, Berklee, Rolling Stone, Wikipedia); no fetchable verbatim ancestry quote found; band widely known as Black New Orleans act.",
-        "checked_at": "2026-12-17T02:53:34Z",
+        "researched": "New Orleans band fronted by Tarriona Ball; matches Friend Goals EP / This Black Girl",
+        "note": "No page with verifiable ancestry quote fetched (Wikipedia has no descent category); genre/song title is not evidence.",
+        "checked_at": "2026-12-17T03:43:57Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -69129,6 +69218,34 @@
           "decided_at": "2026-12-12T17:21:26Z",
           "verified": false,
           "replaced_at": "2026-12-17T02:53:37Z"
+        },
+        {
+          "artist": "Tank and the Bangas",
+          "variants": [
+            "Tank and the Bangas"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: New Orleans group led by Black vocalist Tarriona 'Tank' Ball, with Black members.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: New Orleans group led by Black vocalist Tarriona 'Tank' Ball, with Black members.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "New Orleans band fronted by Tarriona 'Tank' Ball",
+            "note": "Searched interviews (NPR, Berklee, Rolling Stone, Wikipedia); no fetchable verbatim ancestry quote found; band widely known as Black New Orleans act.",
+            "checked_at": "2026-12-17T02:53:34Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T03:43:59Z"
         }
       ]
     },
@@ -80190,9 +80307,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "best-match artist for context albums",
-        "note": "Brighton rock band; one search found no ancestry info",
-        "checked_at": "2026-12-17T02:53:34Z",
+        "researched": "Searched name plus biography terms; no matching profile found for this artist",
+        "note": "No ancestry source found.",
+        "checked_at": "2026-12-17T03:43:57Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -80209,6 +80326,34 @@
           "decided_at": "2026-12-12T17:39:23Z",
           "verified": false,
           "replaced_at": "2026-12-17T02:53:37Z"
+        },
+        {
+          "artist": "YONAKA",
+          "variants": [
+            "YONAKA"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: UK alternative band whose members' backgrounds I cannot confirm.; first pass: unknown (claude-haiku-5-5: UK band whose membership ancestry is not confidently known.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:39:23Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: UK alternative band whose members' backgrounds I cannot confirm.; first pass: unknown (claude-haiku-5-5: UK band whose membership ancestry is not confidently known.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "best-match artist for context albums",
+            "note": "Brighton rock band; one search found no ancestry info",
+            "checked_at": "2026-12-17T02:53:34Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T03:43:59Z"
         }
       ]
     },
@@ -81175,9 +81320,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "best-match artist for context albums",
-        "note": "no duo info found",
-        "checked_at": "2026-12-17T02:53:34Z",
+        "researched": "Searched name plus biography terms; no matching profile found for this artist",
+        "note": "No ancestry source found.",
+        "checked_at": "2026-12-17T03:43:57Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -81194,6 +81339,34 @@
           "decided_at": "2026-12-12T17:39:23Z",
           "verified": false,
           "replaced_at": "2026-12-17T02:53:37Z"
+        },
+        {
+          "artist": "Zilo & Austin Marc",
+          "variants": [
+            "Zilo & Austin Marc"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lead artist Zilo, whose background I cannot confirm. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: Lead artist Zilo's ancestry is not confidently known. (in Levi's playlist(s) We The People))",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:39:23Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Lead artist Zilo, whose background I cannot confirm. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: Lead artist Zilo's ancestry is not confidently known. (in Levi's playlist(s) We The People))",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "best-match artist for context albums",
+            "note": "no duo info found",
+            "checked_at": "2026-12-17T02:53:34Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T03:43:59Z"
         }
       ]
     },
@@ -99482,13 +99655,44 @@
       "variants": [
         "Bas & J. Cole"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/J._Cole",
+          "quote": "His father, James Cole, is an African American veteran, who served in the US Army"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bas (Abbas Hamad) and J. Cole, Dreamville; Milky Way 2018",
+        "note": "J. Cole: father African American per Wikipedia; Bas of Sudanese parents.",
+        "checked_at": "2026-12-17T03:43:57Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:43:57Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bas & J. Cole",
+          "variants": [
+            "Bas & J. Cole"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:43:59Z"
+        }
+      ]
     },
     "children of zeus": {
       "artist": "Children of Zeus",
@@ -165221,13 +165425,44 @@
       "variants": [
         "Baby Rose & BADBADNOTGOOD"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.rollingstone.com/music/music-features/baby-rose-new-album-creed-iii-tour-1234717637/",
+          "quote": "As a Black woman in a nation and industry that often wants to box us in"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Baby Rose (Jasmine Rose Wilson) with Toronto jazz group BADBADNOTGOOD; Slow Burn EP 2024",
+        "note": "Baby Rose is a Black woman per Rolling Stone; Wikipedia category African-American singers.",
+        "checked_at": "2026-12-17T03:43:57Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:43:57Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Baby Rose & BADBADNOTGOOD",
+          "variants": [
+            "Baby Rose & BADBADNOTGOOD"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:43:59Z"
+        }
+      ]
     },
     "future metro boomin and the weeknd": {
       "artist": "Future, Metro Boomin & The Weeknd",
@@ -173600,13 +173835,44 @@
       "variants": [
         "Cal Tjader Quintet"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Cal_Tjader",
+          "quote": "American people of Swedish descent"
+        },
+        "researched": "Vibraphonist Cal Tjader led quintet, Monterey Concerts 1958",
+        "note": "Leader Tjader is of Swedish descent per category; band named for him",
+        "checked_at": "2026-12-17T03:43:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:43:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cal Tjader Quintet",
+          "variants": [
+            "Cal Tjader Quintet"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:43:59Z"
+        }
+      ]
     },
     "rema and aj tracey": {
       "artist": "Rema & AJ Tracey",
@@ -214975,13 +215241,44 @@
       "variants": [
         "chae"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://earmilk.com/2022/03/04/indian-american-artist-chae-releases-intoxicating-rb-track-make-you",
+          "quote": "Indian-American artist chae releases intoxicating R&B track"
+        },
+        "researched": "Chelsea de Silva, LA R&B singer, Letters I'll Never Write EP 2022",
+        "note": "Described as Indian-American (Indian-Portuguese heritage per profile)",
+        "checked_at": "2026-12-17T03:43:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:43:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "chae",
+          "variants": [
+            "chae"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:43:59Z"
+        }
+      ]
     },
     "larry june and cardo": {
       "artist": "Larry June & Cardo",
@@ -218533,13 +218830,44 @@
       "variants": [
         "Big Sean & Hit-Boy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Big_Sean",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Detroit rapper Big Sean and California producer/rapper Hit-Boy; What You Expect EP 2021",
+        "note": "Big Sean categorized African-American; Hit-Boy page also has African-American rapper categories",
+        "checked_at": "2026-12-17T03:43:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:43:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Big Sean & Hit-Boy",
+          "variants": [
+            "Big Sean & Hit-Boy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:43:59Z"
+        }
+      ]
     },
     "trevor jackson": {
       "artist": "Trevor Jackson",
