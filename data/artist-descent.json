@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-17T02:33:13Z",
+  "updated_at": "2026-12-17T02:53:28Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -47802,10 +47802,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Colombian Latin pop artist, Latino rather than Black.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:21:26Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Colombian Latin pop artist, Latino rather than Black.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Maluma, Colombian reggaeton singer (Juan Luis Londono Arias)",
+        "note": "Only nationality found; no ancestry quote, unknown.",
+        "checked_at": "2026-12-17T02:53:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Maluma",
+          "variants": [
+            "Maluma"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Colombian Latin pop artist, Latino rather than Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:28Z"
+        }
+      ]
     },
     "mandy moore": {
       "artist": "Mandy Moore",
@@ -52595,10 +52624,39 @@
       "blackArtist": true,
       "basis": "playlist",
       "evidence": "claude-haiku-5-5 with library context: Na-Kel Smith is a Black Canadian rapper, per my recollection. (in Levi's playlist(s) Trenches); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) Trenches))",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:05Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Na-Kel Smith is a Black Canadian rapper, per my recollection. (in Levi's playlist(s) Trenches); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) Trenches))",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Na-Kel Smith, LA skateboarder/rapper (3000Nakteen), Wikipedia",
+        "note": "Wikipedia categories include African-American skateboarders/rappers; category-only evidence.",
+        "checked_at": "2026-12-17T02:53:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Na-Kel Smith",
+          "variants": [
+            "Na-Kel Smith"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "claude-haiku-5-5 with library context: Na-Kel Smith is a Black Canadian rapper, per my recollection. (in Levi's playlist(s) Trenches); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) Trenches))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:28Z"
+        }
+      ]
     },
     "name": {
       "artist": "Name",
@@ -57597,12 +57655,43 @@
         "Playboi Carti & Travis Scott"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Lead artist Playboi Carti is a Black American rapper from Atlanta.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:26Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Travis_Scott",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Both rappers; MUSIC (2025) by Playboi Carti (Atlanta) and Travis Scott (Houston); any-lead rule",
+        "note": "Category on Travis Scott page; Carti page carries same category",
+        "checked_at": "2026-12-17T02:53:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:53:27Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Lead artist Playboi Carti is a Black American rapper from Atlanta.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Playboi Carti & Travis Scott",
+          "variants": [
+            "Playboi Carti & Travis Scott"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Lead artist Playboi Carti is a Black American rapper from Atlanta.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:28Z"
+        }
+      ]
     },
     "pmd": {
       "artist": "PMD",
@@ -60693,10 +60782,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Riel is an Argentine rock artist singing in Spanish.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:48Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Riel is an Argentine rock artist singing in Spanish.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Buenos Aires rock duo Mora Riel and German Loretti, Principio del Fin",
+        "note": "Argentine duo; no ancestry source found",
+        "checked_at": "2026-12-17T02:53:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Riel",
+          "variants": [
+            "Riel"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Riel is an Argentine rock artist singing in Spanish.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:28Z"
+        }
+      ]
     },
     "rihanna": {
       "artist": "Rihanna",
@@ -65130,10 +65248,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Electronic artist on Soulection, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:16Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Electronic artist on Soulection, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Manchester producer, Soulection White Label, Evil Needle collaborator",
+        "note": "No ancestry source found",
+        "checked_at": "2026-12-17T02:53:28Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Sivey",
+          "variants": [
+            "Sivey"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Electronic artist on Soulection, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:28Z"
+        }
+      ]
     },
     "skeeter davis": {
       "artist": "Skeeter Davis",
@@ -94913,13 +95060,45 @@
         "Salute",
         "salute"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Salute_(musician)",
+          "quote": "Austrian people of Nigerian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Felix Nyajo (Austrian-born, England-based producer), Gold Rush EP 2015 matches",
+        "note": "Wikipedia category Austrian people of Nigerian descent",
+        "checked_at": "2026-12-17T02:53:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:53:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "salute",
+          "variants": [
+            "Salute",
+            "salute"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T02:53:28Z"
+        }
+      ]
     },
     "jack harlow": {
       "artist": "Jack Harlow",
@@ -104044,13 +104223,44 @@
       "variants": [
         "Quality Control & Migos"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Migos",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Migos (Quavo, Offset, Takeoff) on Quality Control compilations",
+        "note": "Migos Wikipedia category African-American musical groups",
+        "checked_at": "2026-12-17T02:53:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:53:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Quality Control & Migos",
+          "variants": [
+            "Quality Control & Migos"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T02:53:28Z"
+        }
+      ]
     },
     "quality control mango foo and offset": {
       "artist": "Quality Control, Mango Foo & Offset",
@@ -180187,13 +180397,44 @@
       "variants": [
         "Ragz Originale"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://i-d.co/?p=7089",
+          "quote": "ancestral home of Uganda"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "UK producer/singer Ragz (Daniel Natoro), Ugandan-born London, Skepta producer; keepsake 2026",
+        "note": "I-D profile: ancestral home of Uganda",
+        "checked_at": "2026-12-17T02:53:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:53:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ragz Originale",
+          "variants": [
+            "Ragz Originale"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T02:53:28Z"
+        }
+      ]
     },
     "full crate and kenyon dixon": {
       "artist": "Full Crate & Kenyon Dixon",
@@ -183459,13 +183700,44 @@
       "variants": [
         "Shabazz Palaces"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ishmael_Butler",
+          "quote": "African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Seattle project of Ishmael Butler (ex-Digable Planets)",
+        "note": "Ishmael Butler category on Wikipedia",
+        "checked_at": "2026-12-17T02:53:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:53:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Shabazz Palaces",
+          "variants": [
+            "Shabazz Palaces"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T02:53:28Z"
+        }
+      ]
     },
     "dani rev and deli girls": {
       "artist": "Dani Rev & Deli Girls",
