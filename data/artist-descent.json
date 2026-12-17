@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-17T19:48:41Z",
+  "updated_at": "2026-12-17T19:48:49Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -13942,12 +13942,43 @@
         "Chance the Rapper & BJ the Chicago Kid"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Chance the Rapper is an African American rapper, and the credit is led by him.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:28Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Chance_the_Rapper",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Chance the Rapper (Chicago; STAR LINE 2025 co-billed with BJ the Chicago Kid)",
+        "note": "Wikipedia category only; lead artist.",
+        "checked_at": "2026-12-17T19:48:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:45Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Chance the Rapper is an African American rapper, and the credit is led by him.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Chance the Rapper & BJ the Chicago Kid",
+          "variants": [
+            "Chance the Rapper & BJ the Chicago Kid"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Chance the Rapper is an African American rapper, and the credit is led by him.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:28Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "chance the rapper lil wayne and smino": {
       "artist": "Chance the Rapper, Lil Wayne & Smino",
@@ -15829,12 +15860,43 @@
         "City Girls & Muni Long"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: City Girls is an American rap duo of Black women, and the credit is led by them.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:28Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/City_Girls",
+          "quote": "African-American girl groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "City Girls (Miami duo); RAW 2023 with Muni Long",
+        "note": "Wikipedia category only; lead group.",
+        "checked_at": "2026-12-17T19:48:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:45Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: City Girls is an American rap duo of Black women, and the credit is led by them.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "City Girls & Muni Long",
+          "variants": [
+            "City Girls & Muni Long"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: City Girls is an American rap duo of Black women, and the credit is led by them.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:28Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "city girls and yo gotti": {
       "artist": "City Girls & Yo Gotti",
@@ -16477,10 +16539,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Lead artist Colby O'Donis is a Black American singer.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:22:40Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Lead artist Colby O'Donis is a Black American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Colby O'Donis (Orlando singer, Lady Gaga collaborator)",
+        "note": "Wikipedia lists Puerto Rican and Italian descent categories; no African ancestry source found; tried Wikipedia and web search.",
+        "checked_at": "2026-12-17T19:48:45Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Colby O'Donis/Lady Gaga",
+          "variants": [
+            "Colby O'Donis/Lady Gaga"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Colby O'Donis is a Black American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:40Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "colman": {
       "artist": "Colman",
@@ -18894,10 +18985,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: DaniLeigh is a Dominican-American singer of African descent.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:22:40Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: DaniLeigh is a Dominican-American singer of African descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "DaniLeigh (Miami singer, Def The Halls 2022)",
+        "note": "Parents from Dominican Republic per Wikipedia; no African heritage source found.",
+        "checked_at": "2026-12-17T19:48:45Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "DaniLeigh & Kendra Jae",
+          "variants": [
+            "DaniLeigh & Kendra Jae"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: DaniLeigh is a Dominican-American singer of African descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:40Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "danitsa": {
       "artist": "Danitsa",
@@ -19854,12 +19974,43 @@
         "Deion Sanders"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Deion Sanders is a Black American former athlete and performer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:40Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Deion_Sanders",
+          "quote": "African-American coaches of American football"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Deion Sanders (NFL player turned coach; rap albums Prime Time 1994, The Encore Remix 2005 per his discography)",
+        "note": "Wikipedia category only.",
+        "checked_at": "2026-12-17T19:48:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:45Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Deion Sanders is a Black American former athlete and performer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Deion Sanders",
+          "variants": [
+            "Deion Sanders"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Deion Sanders is a Black American former athlete and performer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:40Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "dej loaf": {
       "artist": "DeJ Loaf",
@@ -25436,10 +25587,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Lead artist Erika Rose is a Black American rapper and singer.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:22:40Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Lead artist Erika Rose is a Black American rapper and singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Erika Rose (Brooklyn singer, featured on Sa-Ra Hollywood Recordings)",
+        "note": "Lead Erika Rose is a singer with thin bios; no ancestry source found on Wikipedia, Sonicbids, web search.",
+        "checked_at": "2026-12-17T19:48:45Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Erika Rose, Kurupt, Lord Nez & Sa-Ra Creative Partners",
+          "variants": [
+            "Erika Rose, Kurupt, Lord Nez & Sa-Ra Creative Partners"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Erika Rose is a Black American rapper and singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:40Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "ermahnx": {
       "artist": "Ermahnx",
@@ -26727,10 +26907,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: The Fatback Band is a Black American funk group.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:22:40Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: The Fatback Band is a Black American funk group.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Fatback Band (NYC funk band founded by drummer Bill Curtis)",
+        "note": "Only sources found call it Black American music in general; no explicit ancestry statement. Tried Wikipedia, Ace Records, NC Music Hall of Fame.",
+        "checked_at": "2026-12-17T19:48:45Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Fatback Band",
+          "variants": [
+            "Fatback Band"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Fatback Band is a Black American funk group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:40Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "fatima al qadiri": {
       "artist": "Fatima Al Qadiri",
@@ -27411,12 +27620,43 @@
         "Flo Rida/Lady Gaga/Space Cowboy"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Flo Rida is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:40Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Flo_Rida",
+          "quote": "African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Flo Rida (Miami rapper; The Fame bonus track 2008)",
+        "note": "Wikipedia category only; lead artist.",
+        "checked_at": "2026-12-17T19:48:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:45Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Flo Rida is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Flo Rida/Lady Gaga/Space Cowboy",
+          "variants": [
+            "Flo Rida/Lady Gaga/Space Cowboy"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Flo Rida is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:40Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "floetry": {
       "artist": "Floetry",
@@ -27950,12 +28190,43 @@
         "Frankie Lymon & The Teenagers"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q683420: ethnic group African Americans (https://www.wikidata.org/wiki/Q683420)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Frankie_Lymon",
+          "quote": "included three African-American members, Lymon, Jimmy Merchant"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Frankie Lymon & The Teenagers (Harlem doo-wop, 1956)",
+        "note": "Lymon described as African-American member of the group.",
+        "checked_at": "2026-12-17T19:48:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:46Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q683420: ethnic group African Americans (https://www.wikidata.org/wiki/Q683420)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Frankie Lymon & The Teenagers",
+          "variants": [
+            "Frankie Lymon & The Teenagers"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q683420: ethnic group African Americans (https://www.wikidata.org/wiki/Q683420)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "frankie paul": {
       "artist": "Frankie Paul",
@@ -29702,12 +29973,43 @@
         "GloRilla, Gloss Up, Slimeroni & CMG The Label"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: GloRilla is an American rapper from Memphis who is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:50Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/GloRilla",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "GloRilla (Memphis rapper; Gangsta Art 2 2023)",
+        "note": "Wikipedia category only.",
+        "checked_at": "2026-12-17T19:48:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:46Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: GloRilla is an American rapper from Memphis who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "GloRilla, Gloss Up, Slimeroni & CMG The Label",
+          "variants": [
+            "GloRilla, Gloss Up, Slimeroni & CMG The Label"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: GloRilla is an American rapper from Memphis who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "glorilla mike will made it and cmg the label": {
       "artist": "GloRilla, Mike WiLL Made-It & CMG The Label",
@@ -30509,12 +30811,43 @@
         "Guru & Medeski, Martin & Wood"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Guru (Keith Elam) is an American rapper who is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:50Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Guru_%28rapper%29",
+          "quote": "His father, Harry Justin Elam, Sr., a lawyer and a judge who became the first African American judge"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Guru of Gang Starr (Keith Elam; Blue Note Remixed 2007)",
+        "note": "Father first African American judge in Boston Municipal Court.",
+        "checked_at": "2026-12-17T19:48:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:46Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Guru (Keith Elam) is an American rapper who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Guru & Medeski, Martin & Wood",
+          "variants": [
+            "Guru & Medeski, Martin & Wood"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Guru (Keith Elam) is an American rapper who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "gustav gustav and dave kellner": {
       "artist": "Gustav Gustav & Dave Kellner",
@@ -31849,12 +32182,43 @@
         "Hotboii & YNW Melly"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Hotboii is an American rapper from Louisiana who is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:50Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Hotboii",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Hotboii (Florida rapper; Kut Da Fan On 2 2021)",
+        "note": "Wikipedia category only.",
+        "checked_at": "2026-12-17T19:48:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:46Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Hotboii is an American rapper from Louisiana who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Hotboii & YNW Melly",
+          "variants": [
+            "Hotboii & YNW Melly"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Hotboii is an American rapper from Louisiana who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "houston person": {
       "artist": "Houston Person",
@@ -35193,12 +35557,43 @@
         "JAŸ-Z & Mr Hudson"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: JAY-Z is an American rapper who is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:50Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jay-Z",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jay-Z (Shawn Carter; The Blueprint 3 2009 with Mr Hudson)",
+        "note": "Wikipedia category only.",
+        "checked_at": "2026-12-17T19:48:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:46Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: JAY-Z is an American rapper who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "JAŸ-Z & Mr Hudson",
+          "variants": [
+            "JAŸ-Z & Mr Hudson"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: JAY-Z is an American rapper who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "jay z and r kelly": {
       "artist": "Jay-Z & R. Kelly",
@@ -37168,12 +37563,43 @@
         "Joey Bada$$ & Pusha T"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Joey Bada$$ is an American rapper who is Black.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:50Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Joey_Bada%24%24",
+          "quote": "American rappers of Jamaican descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Joey Bada$$ (Brooklyn rapper; The Light Pack 2020 with Pusha T)",
+        "note": "Wikipedia category: Jamaican and Saint Lucian descent, African-American.",
+        "checked_at": "2026-12-17T19:48:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:47Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Joey Bada$$ is an American rapper who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Joey Bada$$ & Pusha T",
+          "variants": [
+            "Joey Bada$$ & Pusha T"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Joey Bada$$ is an American rapper who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "joey purp and thelonious martin": {
       "artist": "Joey Purp & Thelonious Martin",
@@ -39995,12 +40421,43 @@
         "Kanye West, Jay-Z & J-Ivy"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q15935: ethnic group African Americans (https://www.wikidata.org/wiki/Q15935)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:55Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kanye_West",
+          "quote": "His father, Ray West, is a former Black Panther and was one of the first black photojournalists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kanye West (The College Dropout 2004 / MBDTF 2010)",
+        "note": "Father a Black Panther and early Black photojournalist.",
+        "checked_at": "2026-12-17T19:48:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:47Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q15935: ethnic group African Americans (https://www.wikidata.org/wiki/Q15935)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kanye West, Jay-Z & J-Ivy",
+          "variants": [
+            "Kanye West, Jay-Z & J-Ivy"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q15935: ethnic group African Americans (https://www.wikidata.org/wiki/Q15935)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:55Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "kanye west jay z rick ross nicki minaj and bon iver": {
       "artist": "Kanye West, JAŸ-Z, Rick Ross, Nicki Minaj & Bon Iver",
@@ -40021,12 +40478,43 @@
         "Kanye West, Kid Cudi & Raekwon"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q15935: ethnic group African Americans (https://www.wikidata.org/wiki/Q15935)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:55Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kanye_West",
+          "quote": "His father, Ray West, is a former Black Panther and was one of the first black photojournalists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kanye West (The College Dropout 2004 / MBDTF 2010)",
+        "note": "Father a Black Panther and early Black photojournalist.",
+        "checked_at": "2026-12-17T19:48:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:47Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q15935: ethnic group African Americans (https://www.wikidata.org/wiki/Q15935)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kanye West, Kid Cudi & Raekwon",
+          "variants": [
+            "Kanye West, Kid Cudi & Raekwon"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q15935: ethnic group African Americans (https://www.wikidata.org/wiki/Q15935)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:55Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "kapena": {
       "artist": "Kapena",
@@ -40566,12 +41054,46 @@
         "KAYTRAMINÉ, Aminé, KAYTRANADA & Big Sean"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "claude-haiku-5-5 with library context: Lead credit KAYTRAMINÉ is a collaboration led by Kaytranada, a Haitian-Canadian producer, and Aminé, an Ethiopian-Eritrean American rapper. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: KAYTRAMINÉ's background is not something I can confirm, so the lead's identity is uncertain. (in Levi')",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:12Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Amine_%28rapper%29",
+          "quote": "Aminé is the son of an Eritrean father and Ethiopian mother."
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/Amine_%28rapper%29",
+          "quote": "I'm black, and I'm proud my skin is brown and I'm loud"
+        },
+        "negative": null,
+        "researched": "KAYTRAMINE: Amine and Kaytranada (Haitian-Canadian) duo, 2023 album",
+        "note": "Amine Eritrean/Ethiopian parents; Kaytranada Haitian-Canadian; own lyric claims Black identity.",
+        "checked_at": "2026-12-17T19:48:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:47Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Lead credit KAYTRAMINÉ is a collaboration led by Kaytranada, a Haitian-Canadian producer, and Aminé, an Ethiopian-Eritrean American rapper. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: KAYTRAMINÉ's background is not something I can confirm, so the lead's identity is uncertain. (in Levi')",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "KAYTRAMINÉ, Aminé, KAYTRANADA & Big Sean",
+          "variants": [
+            "KAYTRAMINÉ, Aminé, KAYTRANADA & Big Sean"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "claude-haiku-5-5 with library context: Lead credit KAYTRAMINÉ is a collaboration led by Kaytranada, a Haitian-Canadian producer, and Aminé, an Ethiopian-Eritrean American rapper. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: KAYTRAMINÉ's background is not something I can confirm, so the lead's identity is uncertain. (in Levi')",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:12Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "kaytramine amine kaytranada and freddie gibbs": {
       "artist": "KAYTRAMINÉ, Aminé, KAYTRANADA & Freddie Gibbs",
@@ -40579,12 +41101,46 @@
         "KAYTRAMINÉ, Aminé, KAYTRANADA & Freddie Gibbs"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "claude-haiku-5-5 with library context: Lead credit KAYTRAMINÉ is a collaboration led by Kaytranada (Haitian-Canadian) and Aminé (Ethiopian-Eritrean American). (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: KAYTRAMINÉ's background is not something I can confirm, so the lead's identity is uncertain. (in Levi')",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:12Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Amine_%28rapper%29",
+          "quote": "Aminé is the son of an Eritrean father and Ethiopian mother."
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/Amine_%28rapper%29",
+          "quote": "I'm black, and I'm proud my skin is brown and I'm loud"
+        },
+        "negative": null,
+        "researched": "KAYTRAMINE: Amine and Kaytranada (Haitian-Canadian) duo, 2023 album",
+        "note": "Amine Eritrean/Ethiopian parents; Kaytranada Haitian-Canadian; own lyric claims Black identity.",
+        "checked_at": "2026-12-17T19:48:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:48Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Lead credit KAYTRAMINÉ is a collaboration led by Kaytranada (Haitian-Canadian) and Aminé (Ethiopian-Eritrean American). (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: KAYTRAMINÉ's background is not something I can confirm, so the lead's identity is uncertain. (in Levi')",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "KAYTRAMINÉ, Aminé, KAYTRANADA & Freddie Gibbs",
+          "variants": [
+            "KAYTRAMINÉ, Aminé, KAYTRANADA & Freddie Gibbs"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "claude-haiku-5-5 with library context: Lead credit KAYTRAMINÉ is a collaboration led by Kaytranada (Haitian-Canadian) and Aminé (Ethiopian-Eritrean American). (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: KAYTRAMINÉ's background is not something I can confirm, so the lead's identity is uncertain. (in Levi')",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:12Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "kaytramine amine kaytranada and snoop dogg": {
       "artist": "KAYTRAMINÉ, Aminé, KAYTRANADA & Snoop Dogg",
@@ -41968,12 +42524,43 @@
         "Kidd Kenn & Pap Chanel"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Kidd Kenn is a Black American rapper, so the lead artist is Black.; first pass: unknown (claude-haiku-5-5: I am not certain of Kidd Kenn's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:12Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kidd_Kenn",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kidd Kenn (Chicago rapper; Def The Halls 2022)",
+        "note": "Wikipedia category only.",
+        "checked_at": "2026-12-17T19:48:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:48Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Kidd Kenn is a Black American rapper, so the lead artist is Black.; first pass: unknown (claude-haiku-5-5: I am not certain of Kidd Kenn's background.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kidd Kenn & Pap Chanel",
+          "variants": [
+            "Kidd Kenn & Pap Chanel"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Kidd Kenn is a Black American rapper, so the lead artist is Black.; first pass: unknown (claude-haiku-5-5: I am not certain of Kidd Kenn's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:12Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "kiefer": {
       "artist": "Kiefer",
@@ -43314,12 +43901,43 @@
         "Kurupt, DJ Battlecat & JANE HANDCOCK"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Kurupt is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:00Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kurupt",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kurupt (Ricardo Brown; Tales From My Hood 2026)",
+        "note": "Wikipedia category only.",
+        "checked_at": "2026-12-17T19:48:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:48Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Kurupt is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kurupt, DJ Battlecat & JANE HANDCOCK",
+          "variants": [
+            "Kurupt, DJ Battlecat & JANE HANDCOCK"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Kurupt is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "kurupt dj battlecat and snoop dogg": {
       "artist": "Kurupt, DJ Battlecat & Snoop Dogg",
@@ -45130,12 +45748,43 @@
         "Leon Bridges & Lydia Kitto"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Leon Bridges is a Black American singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:00Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Leon_Bridges",
+          "quote": "African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Leon Bridges (Fort Worth soul singer; Happiness Anytime 2026)",
+        "note": "Wikipedia category only.",
+        "checked_at": "2026-12-17T19:48:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:48Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Leon Bridges is a Black American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Leon Bridges & Lydia Kitto",
+          "variants": [
+            "Leon Bridges & Lydia Kitto"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Leon Bridges is a Black American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "leon thomas": {
       "artist": "Leon Thomas",
@@ -46267,12 +46916,43 @@
         "Lil Wayne/Nicki Minaj"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lil Wayne is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:00Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lil_Wayne",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lil Wayne (Dwayne Carter; No Ceilings 2010 mixtape)",
+        "note": "Wikipedia category only.",
+        "checked_at": "2026-12-17T19:48:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:49Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lil Wayne is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lil Wayne/Nicki Minaj",
+          "variants": [
+            "Lil Wayne/Nicki Minaj"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lil Wayne is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "lil yachty": {
       "artist": "Lil Yachty",
@@ -49564,12 +50244,43 @@
         "Mariah Carey & Whitney Houston"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q41076: ethnic group African Americans (https://www.wikidata.org/wiki/Q41076)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:58Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mariah_Carey",
+          "quote": "an aeronautical engineer of both African-American and Afro-Venezuelan lineage"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mariah Carey (Greatest Hits 1998 duet with Whitney Houston)",
+        "note": "Father of African-American and Afro-Venezuelan lineage.",
+        "checked_at": "2026-12-17T19:48:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:49Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q41076: ethnic group African Americans (https://www.wikidata.org/wiki/Q41076)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mariah Carey & Whitney Houston",
+          "variants": [
+            "Mariah Carey & Whitney Houston"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q41076: ethnic group African Americans (https://www.wikidata.org/wiki/Q41076)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:49Z"
+        }
+      ]
     },
     "mariah the scientist": {
       "artist": "Mariah the Scientist",
