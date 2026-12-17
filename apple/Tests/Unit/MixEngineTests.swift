@@ -2059,4 +2059,52 @@ final class MixEngineTests: XCTestCase {
         let reencoded = String(data: try JSONEncoder().encode(back), encoding: .utf8) ?? ""
         XCTAssertTrue(reencoded.contains("effectMacro"), "the future kind must survive re-save")
     }
+
+    // MARK: - Lone-deck start after a sample-rate re-connect (the stale-clock trap)
+
+    /// A deck re-connected at a NEW file rate on a RUNNING engine has a stale `lastRenderTime`
+    /// that turn; a sample-time `play(at:)` read off it lands seconds late (silent). The scheduled
+    /// start of a lone single-file deck must therefore be a HOST time. A 96 kHz rip played a few
+    /// seconds, then a 44.1 kHz one loaded onto the same deck (the error scales with uptime), then
+    /// a scheduled start: audio must reach the deck's tap within 0.5 s.
+    func testScheduledStartAfterRateReconnectSoundsPromptly() async throws {
+        try await assertScheduledStartPrompt(first: 96_000, second: 44_100, warmup: 3)
+    }
+
+    /// The reported shape: a 44.1 kHz deck, then a 48 kHz file onto it.
+    func testScheduledStartAt48kAfter44kSoundsPromptly() async throws {
+        try await assertScheduledStartPrompt(first: 44_100, second: 48_000, warmup: 10)
+    }
+
+    /// A skipped audio test must be LOUD in the log, never a silent pass.
+    private func requireAudioDevice(_ e: MixEngine, _ name: String) throws {
+        guard e.isReady else {
+            NSLog("!!!! SKIPPED (NO AUDIO DEVICE / ENGINE NOT READY): \(name) did NOT run — its coverage is absent on this host")
+            throw XCTSkip("no audio device on this test host — \(name) did not run")
+        }
+    }
+
+    private func assertScheduledStartPrompt(first: Double, second: Double, warmup: Double) async throws {
+        let e = makeEngine()
+        defer { e.teardown() }
+        e.ensureEngine()
+        try requireAudioDevice(e, "testScheduledStart…SoundsPromptly")
+        let f1 = try makeSineWAV(seconds: 8, sr: first), f2 = try makeSineWAV(seconds: 8, sr: second)
+        defer { [f1, f2].forEach { try? FileManager.default.removeItem(at: $0) } }
+        e.loadFile(f1, release: nil, startMs: nil, meta: meta("one", bpm: nil), on: .a)
+        e.play(.a)
+        try await Task.sleep(nanoseconds: UInt64(warmup * 1_000_000_000))   // engine uptime on the old timeline
+        e.pause(.a)
+        e.loadFile(f2, release: nil, startMs: nil, meta: meta("two", bpm: nil), on: .a)   // re-connect, same turn
+        let cap = e.captureForTesting(.a)
+        cap.start()
+        e.play(.a, fromMs: 0, atHostTime: mach_absolute_time() + AVAudioTime.hostTime(forSeconds: 0.1))
+        try await Task.sleep(nanoseconds: 1_200_000_000)
+        let y = cap.stop()
+        // Captured from just before the start: the 0.1 s lead plus a 0.25 s budget (a stale clock
+        // lands ~0.8 s late after the 10 s warmup, so this discriminates).
+        let at = y.firstIndex(where: { abs($0) > 1e-3 })
+        let heard = at.map { $0 <= Int(0.35 * 44_100) } ?? false
+        XCTAssertTrue(heard, "audio within 0.25 s of the scheduled start (\(first) → \(second) Hz); first signal at sample \(String(describing: at))")
+    }
 }
