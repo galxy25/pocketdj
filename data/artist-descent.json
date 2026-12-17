@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-17T03:54:27Z",
+  "updated_at": "2026-12-17T04:24:52Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -42175,9 +42175,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Kuna Maze = Edouard Gilbert, Brussels-based producer born in Lyon (search snippets only)",
-        "note": "No ancestry source; page not opened.",
-        "checked_at": "2026-12-17T03:54:20Z",
+        "researched": "Artist matched by album context; sources thin",
+        "note": "Edouard Gilbert, French-born Brussels producer; no ancestry source",
+        "checked_at": "2026-12-17T04:24:51Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -42194,6 +42194,34 @@
           "decided_at": "2026-12-12T17:36:21Z",
           "verified": false,
           "replaced_at": "2026-12-17T03:54:21Z"
+        },
+        {
+          "artist": "Kuna Maze",
+          "variants": [
+            "Kuna Maze"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Kuna Maze is an electronic artist with an EP; identity not known.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:36:21Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Kuna Maze is an electronic artist with an EP; identity not known.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Kuna Maze = Edouard Gilbert, Brussels-based producer born in Lyon (search snippets only)",
+            "note": "No ancestry source; page not opened.",
+            "checked_at": "2026-12-17T03:54:20Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T04:24:52Z"
         }
       ]
     },
@@ -55103,9 +55131,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "ODESZA (Seattle duo) with Yellow House (Emile van Dango, Cape Town)",
-        "note": "No ancestry quotes for all leads.",
-        "checked_at": "2026-12-17T03:54:25Z",
+        "researched": "Artist matched by album context; sources thin",
+        "note": "ODESZA US duo plus Cape Town's Yellow House; no ancestry sources for any lead",
+        "checked_at": "2026-12-17T04:24:51Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -55122,6 +55150,34 @@
           "decided_at": "2026-12-12T17:21:26Z",
           "verified": false,
           "replaced_at": "2026-12-17T03:54:27Z"
+        },
+        {
+          "artist": "ODESZA & Yellow House",
+          "variants": [
+            "ODESZA & Yellow House"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: ODESZA is a white American electronic duo led by Harrison Mills.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: ODESZA is a white American electronic duo led by Harrison Mills.",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "ODESZA (Seattle duo) with Yellow House (Emile van Dango, Cape Town)",
+            "note": "No ancestry quotes for all leads.",
+            "checked_at": "2026-12-17T03:54:25Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T04:24:52Z"
         }
       ]
     },
@@ -64900,9 +64956,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Could not identify artist from available sources",
-        "note": "no identifiable bio found; searched, not enough sources",
-        "checked_at": "2026-12-17T03:54:26Z",
+        "researched": "Artist matched by album context; sources thin",
+        "note": "Cleveland-based per Bandcamp; no bio found",
+        "checked_at": "2026-12-17T04:24:51Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -64919,6 +64975,34 @@
           "decided_at": "2026-12-12T17:38:16Z",
           "verified": false,
           "replaced_at": "2026-12-17T03:54:27Z"
+        },
+        {
+          "artist": "Shamana",
+          "variants": [
+            "Shamana"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Hip-hop/rap EP, but I do not recognise this artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Hip-hop/rap EP, but I do not recognise this artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Could not identify artist from available sources",
+            "note": "no identifiable bio found; searched, not enough sources",
+            "checked_at": "2026-12-17T03:54:26Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T04:24:52Z"
         }
       ]
     },
@@ -66502,10 +66586,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Sofia Camara's Portuguese pop release, but I cannot confirm her background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:16Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Sofia Camara's Portuguese pop release, but I cannot confirm her background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Portuguese-Canadian pop singer Sofia Camara",
+        "note": "No quotable ancestry line found",
+        "checked_at": "2026-12-17T04:24:52Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Sofia Camara",
+          "variants": [
+            "Sofia Camara"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Sofia Camara's Portuguese pop release, but I cannot confirm her background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T04:24:52Z"
+        }
+      ]
     },
     "soja": {
       "artist": "SOJA",
@@ -68328,10 +68441,39 @@
       "blackArtist": true,
       "basis": "playlist",
       "evidence": "claude-haiku-5-5 with library context: Afrobeats artist, a genre rooted in West African music. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) Savanna))",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:33Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Afrobeats artist, a genre rooted in West African music. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) Savanna))",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "SuperSmashBroz Boston DJ/producer brothers Muyi Fre$co and Nasa Nomz",
+        "note": "Afrobeats duo; no verified ancestry quote",
+        "checked_at": "2026-12-17T04:24:52Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "SuperSmashBroz",
+          "variants": [
+            "SuperSmashBroz"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "claude-haiku-5-5 with library context: Afrobeats artist, a genre rooted in West African music. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) Savanna))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:33Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T04:24:52Z"
+        }
+      ]
     },
     "sute iwar": {
       "artist": "Suté Iwar",
@@ -207891,13 +208033,44 @@
       "variants": [
         "Sierra Spirit"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://floodmagazine.com/218937/watch-sierra-spirit-rodeo-clown/",
+          "quote": "Otoe-Missouria/Keetoowah Cherokee indie-folk songwriter Sierra Spirit has announced that her new EP Rodeo Clown"
+        },
+        "researched": "Sierra Spirit Kihega, solo project, coin toss EP 2024 (Giant Music)",
+        "note": "Described as Otoe-Missouria/Keetoowah Cherokee (Native American); sole lead",
+        "checked_at": "2026-12-17T04:24:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T04:24:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sierra Spirit",
+          "variants": [
+            "Sierra Spirit"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T04:24:52Z"
+        }
+      ]
     },
     "aaron parks": {
       "artist": "Aaron Parks",
@@ -215546,13 +215719,44 @@
       "variants": [
         "Thelonious Monk Septet"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Thelonious_Monk",
+          "quote": "\"African-American jazz pianists\""
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Thelonious Monk, jazz pianist, Monk's Music",
+        "note": "Wikipedia category on his own page",
+        "checked_at": "2026-12-17T04:24:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T04:24:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Thelonious Monk Septet",
+          "variants": [
+            "Thelonious Monk Septet"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T04:24:52Z"
+        }
+      ]
     },
     "blakeiana and skilla baby": {
       "artist": "BlakeIANA & Skilla Baby",
