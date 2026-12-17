@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-17T04:56:08Z",
+  "updated_at": "2026-12-17T05:46:26Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -32688,10 +32688,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5: IVE is a South Korean girl group.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:21:36Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: IVE is a South Korean girl group.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "IVE, South Korean girl group (WAVE EP 2023).",
+        "note": "Wikipedia opened; no per-member ancestry quote captured for all six leads.",
+        "checked_at": "2026-12-17T05:46:25Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "IVE",
+          "variants": [
+            "IVE"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: IVE is a South Korean girl group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:36Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T05:46:26Z"
+        }
+      ]
     },
     "ivory joe hunter": {
       "artist": "Ivory Joe Hunter",
@@ -38592,10 +38621,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: K. Forest is an R&B/Soul artist whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:58Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: K. Forest is an R&B/Soul artist whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "K. Forest, Brampton Ontario R&B singer, When It's All Said and Done EP 2018.",
+        "note": "Interviews note Afro-pop influence but no ancestry statement.",
+        "checked_at": "2026-12-17T05:46:26Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "K. Forest",
+          "variants": [
+            "K. Forest"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: K. Forest is an R&B/Soul artist whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T05:46:26Z"
+        }
+      ]
     },
     "k i r a": {
       "artist": "K I R A",
@@ -104555,13 +104613,44 @@
       "variants": [
         "June's Diary"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/June%27s_Diary",
+          "quote": "To find a new African American girl group based on talent and sisterhood."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "June's Diary, American R&B girl group formed on Chasing Destiny; All of Us EP 2018.",
+        "note": "Vocal group; Wikipedia describes it as an African American girl group and categorises it African-American girl groups.",
+        "checked_at": "2026-12-17T05:46:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T05:46:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "June's Diary",
+          "variants": [
+            "June's Diary"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T05:46:26Z"
+        }
+      ]
     },
     "june s diary and jussie smollett": {
       "artist": "June's Diary & Jussie Smollett",
@@ -117943,13 +118032,47 @@
       "variants": [
         "James Vickery"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://thelineofbestfit.com/features/interviews/james-vickery-trusting-the-voice-within",
+          "quote": "his dad is Welsh and his mum is part black South African"
+        },
+        "self_id": {
+          "url": "https://thelineofbestfit.com/features/interviews/james-vickery-trusting-the-voice-within",
+          "quote": "I don’t know if it’s because they know I’m part South African"
+        },
+        "negative": null,
+        "researched": "James Vickery, South London soul singer, Overture EP 2020 (Overture 2019 listing).",
+        "note": "Mixed heritage; mother part Black South African from Cape Town; says he is part South African.",
+        "checked_at": "2026-12-17T05:46:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T05:46:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "James Vickery",
+          "variants": [
+            "James Vickery"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T05:46:26Z"
+        }
+      ]
     },
     "james vickery and sg lewis": {
       "artist": "James Vickery & SG Lewis",
@@ -143925,13 +144048,44 @@
       "variants": [
         "Hiroshi Suzuki"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Hiroshi_Suzuki_(trombonist)",
+          "quote": "Japanese American jazz trombonist (1933–2020)"
+        },
+        "researched": "Hiroshi Suzuki, Japanese American jazz trombonist (1933-2020), album Cat 1976.",
+        "note": "Born Yokohama; described as Japanese American; solo artist.",
+        "checked_at": "2026-12-17T05:46:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T05:46:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Hiroshi Suzuki",
+          "variants": [
+            "Hiroshi Suzuki"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T05:46:26Z"
+        }
+      ]
     },
     "jusoul": {
       "artist": "JuSoul",
@@ -242401,13 +242555,47 @@
       "variants": [
         "Isaiah Collier"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://southsideweekly.com/sonic-chemistry-saxophonist-isaiah-collier/",
+          "quote": "In his eyes, the perpetual struggle of the Black community in America has motivated near-continuous bursts of artistic innovation"
+        },
+        "self_id": {
+          "url": "https://southsideweekly.com/sonic-chemistry-saxophonist-isaiah-collier/",
+          "quote": "It’s the message of the ancestors, man."
+        },
+        "negative": null,
+        "researched": "Isaiah Collier, Chicago jazz saxophonist (b. 1998), Wikipedia matches.",
+        "note": "Chicago Black American saxophonist; his own words on ancestors and Black community history (Return of the Black Emperor, Story of 400 Years).",
+        "checked_at": "2026-12-17T05:46:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T05:46:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Isaiah Collier",
+          "variants": [
+            "Isaiah Collier"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T05:46:26Z"
+        }
+      ]
     },
     "isaiah falls and 03 greedo": {
       "artist": "Isaiah Falls & 03 Greedo",
