@@ -367,6 +367,39 @@ final class DiagRemoteRequestsTests: XCTestCase {
         XCTAssertTrue(m(.active, true).summaryLine(verdict: .suspectedKill("x")).contains("SUSPECTED-KILL"))
     }
 
+    /// A kill while idle is logged (`[lastrun]`) but files no incident; a kill while playing, or with a
+    /// track start still pending (the explicit run-marker flag), files one.
+    func testSuspectedKillFilesIncidentOnlyWhenPlayingOrStarting() {
+        func marker(playing: Bool, startPending: Bool? = nil, last: String) -> DiagRunMarker {
+            DiagRunMarker(logKey: "k", build: "1", startedAt: 0, phase: .active, playing: playing,
+                          lastEvent: last, lastEventAt: 5, updatedAt: 6, startPending: startPending)
+        }
+        let idleKill = marker(playing: false, last: "[amsync] fail op=ratings-pull kind=network status=-1001")
+        XCTAssertTrue(DiagRunMarker.assess(idleKill).isSuspectedKill, "still logged as a suspected kill")
+        XCTAssertFalse(DiagRunMarker.suspectedKillIsIncident(idleKill), "playing=0 files no incident")
+        XCTAssertFalse(DiagRunMarker.suspectedKillIsIncident(nil))
+        XCTAssertTrue(DiagRunMarker.suspectedKillIsIncident(marker(playing: true, last: "[np] x")),
+                      "playing=1 files one")
+        XCTAssertTrue(DiagRunMarker.suspectedKillIsIncident(
+            marker(playing: false, startPending: true, last: "[playback] track start song=s1 backend=burned")),
+            "killed with a start pending files one")
+    }
+
+    /// The start-pending flag is explicit: later log lines (`[am]`, `[deadair]`, `start-stall`) do not
+    /// hide it, and a stale `track start` line with no pending flag does not count.
+    func testStartPendingFlagSurvivesLaterLogLinesAndStaleTrackStartLineDoesNot() {
+        func marker(_ pending: Bool?, last: String) -> DiagRunMarker {
+            DiagRunMarker(logKey: "k", build: "1", startedAt: 0, phase: .active, playing: false,
+                          lastEvent: last, lastEventAt: 5, updatedAt: 6, startPending: pending)
+        }
+        XCTAssertTrue(DiagRunMarker.suspectedKillIsIncident(marker(true, last: "[am] tick state=x")))
+        XCTAssertTrue(DiagRunMarker.suspectedKillIsIncident(marker(true, last: "[deadair] gap=2.00s")))
+        XCTAssertTrue(DiagRunMarker.suspectedKillIsIncident(marker(true, last: "[playback] start-stall song=s1")))
+        XCTAssertFalse(DiagRunMarker.suspectedKillIsIncident(
+            marker(nil, last: "[playback] track start song=s1 backend=burned")), "no flag: an old start line is not pending")
+        XCTAssertFalse(DiagRunMarker.suspectedKillIsIncident(marker(false, last: "[playback] track start song=s1")))
+    }
+
     func testDiagLogWritesLastRunVerdictInTheFirstLines() async {
         let d = defaults()
         let store = DiagCredentialStore(service: "diag.req.tests", memory: DiagCredentialStore.MemoryBox())
