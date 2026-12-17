@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-17T05:56:48Z",
+  "updated_at": "2026-12-17T05:56:53Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -61081,10 +61081,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Detroit rapper Remy Banks; background not confidently known. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) G-Riding))",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:48Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Detroit rapper Remy Banks; background not confidently known. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) G-Riding))",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "searched and opened Wikipedia page; matches context",
+        "note": "Wikipedia and search show no ancestry statement",
+        "checked_at": "2026-12-17T05:56:52Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Remy Banks",
+          "variants": [
+            "Remy Banks"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Detroit rapper Remy Banks; background not confidently known. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) G-Riding))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T05:56:53Z"
+        }
+      ]
     },
     "res": {
       "artist": "Res",
@@ -63121,10 +63150,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Ryan Ellis is a Christian artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:00Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Ryan Ellis is a Christian artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "searched and opened Wikipedia page; matches context",
+        "note": "Wikipedia and search show no ancestry statement",
+        "checked_at": "2026-12-17T05:56:52Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Ryan Ellis",
+          "variants": [
+            "Ryan Ellis"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Ryan Ellis is a Christian artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T05:56:53Z"
+        }
+      ]
     },
     "ryan leslie fabolous": {
       "artist": "Ryan Leslie, Fabolous",
@@ -67927,10 +67985,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Electronic artist Stanzah!, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:16Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Electronic artist Stanzah!, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "not researched, search budget exhausted",
+        "note": "no ancestry evidence found",
+        "checked_at": "2026-12-17T05:56:52Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Stanzah!",
+          "variants": [
+            "Stanzah!"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Electronic artist Stanzah!, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T05:56:53Z"
+        }
+      ]
     },
     "stargard": {
       "artist": "Stargard",
@@ -79200,12 +79287,46 @@
         "Vicktor Taiwò"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Vicktor Taiwò is a British singer of Nigerian (Yoruba) descent.; first pass: unknown (claude-haiku-5-5: Name is Yoruba-derived but the artist's background is not confidently known.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:39:13Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.innovativeleisure.net/artists/vicktor-taiwo/",
+          "quote": "after leaving behind the visceral warmth of Abeokuta, Nigeria"
+        },
+        "self_id": {
+          "url": "https://www.okayafrica.com/amp/vicktor-taiwo-short-film-first-movement-black-boyhood-2556863544",
+          "quote": "But I find it fascinating that black boyhood, presented this way - existing within moments of such peace"
+        },
+        "negative": null,
+        "researched": "London-based Nigerian-born Vicktor Taiwo, Juno EP 2015",
+        "note": "Born in Abeokuta Nigeria; own words on black boyhood (OkayAfrica)",
+        "checked_at": "2026-12-17T05:56:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T05:56:53Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Vicktor Taiwò is a British singer of Nigerian (Yoruba) descent.; first pass: unknown (claude-haiku-5-5: Name is Yoruba-derived but the artist's background is not confidently known.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Vicktor Taiwò",
+          "variants": [
+            "Vicktor Taiwò"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Vicktor Taiwò is a British singer of Nigerian (Yoruba) descent.; first pass: unknown (claude-haiku-5-5: Name is Yoruba-derived but the artist's background is not confidently known.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T05:56:53Z"
+        }
+      ]
     },
     "victoria monet": {
       "artist": "Victoria Monét",
@@ -80996,10 +81117,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Funk/indie act yej with no confirmable background.; first pass: False (claude-haiku-5-5: yej is a Korean artist (member of ITZY), so not Black.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:39:23Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Funk/indie act yej with no confirmable background.; first pass: False (claude-haiku-5-5: yej is a Korean artist (member of ITZY), so not Black.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "not confirmed",
+        "note": "no ancestry source found; web search budget exhausted",
+        "checked_at": "2026-12-17T05:56:53Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "yej",
+          "variants": [
+            "yej"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Funk/indie act yej with no confirmable background.; first pass: False (claude-haiku-5-5: yej is a Korean artist (member of ITZY), so not Black.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T05:56:53Z"
+        }
+      ]
     },
     "yellowcard": {
       "artist": "Yellowcard",
@@ -222763,13 +222913,47 @@
       "variants": [
         "Uwase"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.bruzz.be/select/muziek/uwase-puts-face-brussels-indie-pop-my-friends-threatened-leak-my-songs-2025-01-28",
+          "quote": "a reference to her Rwandan first name"
+        },
+        "self_id": {
+          "url": "https://www.bruzz.be/select/muziek/uwase-puts-face-brussels-indie-pop-my-friends-threatened-leak-my-songs-2025-01-28",
+          "quote": "As a black artist, you’re quickly pigeonholed, says Uwase."
+        },
+        "negative": null,
+        "researched": "Brussels-based Belgian artist Uwase, EP Angelo 2025",
+        "note": "Bruzz interview: Rwandan first name; she says she is a black artist",
+        "checked_at": "2026-12-17T05:56:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T05:56:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Uwase",
+          "variants": [
+            "Uwase"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T05:56:53Z"
+        }
+      ]
     },
     "nigy boy": {
       "artist": "Nigy Boy",
