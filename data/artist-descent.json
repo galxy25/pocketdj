@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-17T03:43:59Z",
+  "updated_at": "2026-12-17T03:44:04Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -31214,10 +31214,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: R&B artist HXRY whose background I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:38Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: R&B artist HXRY whose background I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "HXRY (context albums)",
+        "note": "Chicago R&B artist; no ancestry source",
+        "checked_at": "2026-12-17T03:44:03Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "HXRY",
+          "variants": [
+            "HXRY"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: R&B artist HXRY whose background I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:38Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:44:04Z"
+        }
+      ]
     },
     "i ced": {
       "artist": "I, Ced",
@@ -137083,13 +137112,44 @@
       "variants": [
         "Jaden"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jaden_Smith",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jaden Smith (rapper/actor; albums match Spider-Verse, Get Down)",
+        "note": "Wikipedia category African-American male rappers",
+        "checked_at": "2026-12-17T03:44:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:44:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jaden",
+          "variants": [
+            "Jaden"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:44:04Z"
+        }
+      ]
     },
     "michael kiwanuka": {
       "artist": "Michael Kiwanuka",
@@ -145210,13 +145270,44 @@
       "variants": [
         "jtbs & Cookiee Kawaii"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Cookiee_Kawaii",
+          "quote": "21st-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Cookiee Kawaii (Irvington NJ, Jersey club R&B); jtbs co-artist unresearched",
+        "note": "Any-lead rule: Cookiee Kawaii category African-American women singers",
+        "checked_at": "2026-12-17T03:44:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:44:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "jtbs & Cookiee Kawaii",
+          "variants": [
+            "jtbs & Cookiee Kawaii"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:44:04Z"
+        }
+      ]
     },
     "habits records and james winter": {
       "artist": "Habits Records & James Winter",
@@ -148592,13 +148683,44 @@
       "variants": [
         "India Shawn"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/India_Shawn",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "India Shawn, Atlanta/California R&B singer",
+        "note": "Wikipedia category",
+        "checked_at": "2026-12-17T03:44:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:44:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "India Shawn",
+          "variants": [
+            "India Shawn"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:44:04Z"
+        }
+      ]
     },
     "hocus pocus": {
       "artist": "Hocus Pocus",
@@ -197426,13 +197548,44 @@
       "variants": [
         "Della Humphrey"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.miaminewtimes.com/music/miami-singer-della-humphrey-from-stardom-to-drugs-to-obscurity-with-no-regrets-10953152",
+          "quote": "the road to stardom for young black women was well lit by the blaze trailing Aretha Franklin and Diana Ross"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Miami soul singer, Arctic Records Philly soul 1968 hit",
+        "note": "Miami New Times feature frames her as a young black woman singer in the Aretha/Ross era; Liberty City, Miami.",
+        "checked_at": "2026-12-17T03:44:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:44:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Della Humphrey",
+          "variants": [
+            "Della Humphrey"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:44:04Z"
+        }
+      ]
     },
     "jimmy bishop": {
       "artist": "Jimmy Bishop",
@@ -243052,13 +243205,44 @@
       "variants": [
         "Dead Prez & El Meswy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dead_Prez",
+          "quote": "African-American musical duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dead Prez (stic.man and M-1); 1992 album year does not match group formed 1996, likely collab/re-release",
+        "note": "Dead Prez lead members; Wikipedia category 'African-American musical duos' (any-lead rule); El Meswy not researched.",
+        "checked_at": "2026-12-17T03:44:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:44:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dead Prez & El Meswy",
+          "variants": [
+            "Dead Prez & El Meswy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:44:04Z"
+        }
+      ]
     },
     "dead prez and outlawz": {
       "artist": "Dead Prez & Outlawz",
