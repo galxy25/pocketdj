@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-17T05:56:53Z",
+  "updated_at": "2026-12-17T19:38:11Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -5443,13 +5443,44 @@
       "variants": [
         "Ayo Manuel"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: I do not recognise Ayo Manuel well enough to determine background. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) We The People))",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:39Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.rushhour.nl/node/254205",
+          "quote": "a collection of selected works by one of Nigeria’s DIY pioneers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ayo Manuel, Nigerian disco-funk artist, Soundway comp 1983-90 (2023)",
+        "note": "Described as a Nigerian DIY pioneer; Nigerian nationality, no white-descent source",
+        "checked_at": "2026-12-17T19:37:59Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:37:59Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: I do not recognise Ayo Manuel well enough to determine background. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) We The People))",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ayo Manuel",
+          "variants": [
+            "Ayo Manuel"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not recognise Ayo Manuel well enough to determine background. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) We The People))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "azymuth": {
       "artist": "Azymuth",
@@ -5831,12 +5862,43 @@
         "Bad Boy Timz"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Savanna; claude-haiku-5-5: Nigerian Afrobeats artist from Lagos, of African descent.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:26Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bad_Boy_Timz",
+          "quote": "is a Nigerian singer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bad Boy Timz, Nigerian Afrobeats singer",
+        "note": "Nigerian national, no source says otherwise",
+        "checked_at": "2026-12-17T19:37:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:37:48Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Savanna; claude-haiku-5-5: Nigerian Afrobeats artist from Lagos, of African descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bad Boy Timz",
+          "variants": [
+            "Bad Boy Timz"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Savanna; claude-haiku-5-5: Nigerian Afrobeats artist from Lagos, of African descent.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "bad bunny": {
       "artist": "Bad Bunny",
@@ -14082,13 +14144,44 @@
       "variants": [
         "Chenayder"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Chenayder is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:22Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://onestowatch.com/en/blog/chenayder-blue-oblivion",
+          "quote": "the Haitian-American songstress is producing a sound historically inspired and entirely her own"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Haitian-American indie pop artist, Blue Oblivion EP 2023",
+        "note": "Haitian-American per Ones to Watch",
+        "checked_at": "2026-12-17T19:38:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:00Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Chenayder is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Chenayder",
+          "variants": [
+            "Chenayder"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Chenayder is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "cher lloyd": {
       "artist": "Cher Lloyd",
@@ -25936,12 +26029,44 @@
         "Famous Pluto"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "claude-haiku-5-5 with library context: Famous PLuto is an Afrobeats artist, a genre rooted in West Africa. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) Savanna))",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:35:10Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Famous_Pluto",
+          "quote": "is a Nigerian singer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Osahon Uzama, Benin City Nigeria; Na Scra 2025",
+        "note": "Nigerian (Benin City); no white-descent source",
+        "checked_at": "2026-12-17T19:37:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:37:50Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Famous PLuto is an Afrobeats artist, a genre rooted in West Africa. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) Savanna))",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Famous PLuto",
+          "variants": [
+            "Famous PLuto",
+            "Famous Pluto"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "claude-haiku-5-5 with library context: Famous PLuto is an Afrobeats artist, a genre rooted in West Africa. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) Savanna))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "fantastic four": {
       "artist": "Fantastic Four",
@@ -39849,12 +39974,43 @@
         "KAYTRAMINÉ, Aminé & KAYTRANADA"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Lead artist KAYTRAMINÉ is a Montreal rapper of Haitian descent.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:26Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Amin%C3%A9",
+          "quote": "Aminé is the son of an Eritrean father and Ethiopian mother."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "KAYTRAMINÉ 2023 album, Aminé + KAYTRANADA",
+        "note": "Aminé son of Eritrean and Ethiopian parents; Kaytranada Haitian-Canadian, Black Canadian category.",
+        "checked_at": "2026-12-17T19:38:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:02Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Lead artist KAYTRAMINÉ is a Montreal rapper of Haitian descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "KAYTRAMINÉ, Aminé & KAYTRANADA",
+          "variants": [
+            "KAYTRAMINÉ, Aminé & KAYTRANADA"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Lead artist KAYTRAMINÉ is a Montreal rapper of Haitian descent.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "kaytramine amine kaytranada and big sean": {
       "artist": "KAYTRAMINÉ, Aminé, KAYTRANADA & Big Sean",
@@ -63941,13 +64097,44 @@
       "variants": [
         "sandrahhh"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: sandrahhh is not an artist I can confidently identify.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:38:00Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://hypemagazine.co.za/?p=70780",
+          "quote": "The Kenyan-born, South African-raised artist, Sandra Ngunjiri, stage name Sandrahhh"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sandra Ngunjiri, Kenyan-born South African rapper (Eating Good 2022)",
+        "note": "Kenyan-born, South African-raised; no source says white/Asian",
+        "checked_at": "2026-12-17T19:38:06Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:06Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: sandrahhh is not an artist I can confidently identify.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "sandrahhh",
+          "variants": [
+            "sandrahhh"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: sandrahhh is not an artist I can confidently identify.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "sango": {
       "artist": "Sango",
@@ -64850,13 +65037,47 @@
       "variants": [
         "SEB"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: SEB is not an artist I can confidently identify.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:38:00Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://kindacoolmagazine.com/features/2023/1/13/seb-is-the-man",
+          "quote": "that’s where my family’s from and where I lived the first few years of my life"
+        },
+        "self_id": {
+          "url": "https://kindacoolmagazine.com/features/2023/1/13/seb-is-the-man",
+          "quote": "that’s where my family’s from and where I lived the first few years of my life"
+        },
+        "negative": null,
+        "researched": "SEB, Chicago/NY/LA pop artist with Haitian family (we were so beautiful EP 2023)",
+        "note": "Own words in interview: family from Haiti (Haitian heritage); quote verified on page",
+        "checked_at": "2026-12-17T19:38:06Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:06Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: SEB is not an artist I can confidently identify.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "SEB",
+          "variants": [
+            "SEB"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: SEB is not an artist I can confidently identify.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "sebastien tellier": {
       "artist": "Sébastien Tellier",
@@ -66333,10 +66554,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Lead artist Skepta is a Nigerian-British (Black) rapper.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:21:36Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Lead artist Skepta is a Nigerian-British (Black) rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Skepta (Joseph Adenuga) with Fred again.., 2025 collab EP; Skepta is a lead",
+        "note": "Skepta is born to Nigerian parents (Yoruba/Igbo); any-lead rule",
+        "checked_at": "2026-12-17T19:38:07Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Skepta & Fred again..",
+          "variants": [
+            "Skepta & Fred again.."
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Skepta is a Nigerian-British (Black) rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:36Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "skepta chip and young adz": {
       "artist": "Skepta, Chip & Young Adz",
@@ -68872,11 +69122,22 @@
         "SuperSmashBroz"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "claude-haiku-5-5 with library context: Afrobeats artist, a genre rooted in West African music. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) Savanna))",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://culturecustodian.com/supersmashbroz-loved-ones-album-teems-with-incredible-features/",
+          "quote": "the versatility and skill the Nigerian-American group possess"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Boston duo Muyi Fre$co and Nasa Nomz (Global Entry/Honest/Loved Ones, Afrobeats)",
+        "note": "Culture Custodian calls the duo Nigerian-American; no source describes them as non-Black",
+        "checked_at": "2026-12-17T19:38:08Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:38:33Z",
-      "verified": false,
+      "decided_at": "2026-12-17T19:38:08Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5 with library context: Afrobeats artist, a genre rooted in West African music. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) Savanna))",
       "prior_decision": {
         "blackArtist": true,
@@ -68892,6 +69153,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "SuperSmashBroz",
@@ -68905,6 +69167,34 @@
           "decided_at": "2026-12-12T17:38:33Z",
           "verified": false,
           "replaced_at": "2026-12-17T04:24:52Z"
+        },
+        {
+          "artist": "SuperSmashBroz",
+          "variants": [
+            "SuperSmashBroz"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "claude-haiku-5-5 with library context: Afrobeats artist, a genre rooted in West African music. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) Savanna))",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:38:33Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Afrobeats artist, a genre rooted in West African music. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) Savanna))",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "playlist"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "SuperSmashBroz Boston DJ/producer brothers Muyi Fre$co and Nasa Nomz",
+            "note": "Afrobeats duo; no verified ancestry quote",
+            "checked_at": "2026-12-17T04:24:52Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T19:38:11Z"
         }
       ]
     },
@@ -81102,12 +81392,43 @@
         "Ycee & Bella Alubo"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Ycee is a Nigerian rapper, of African descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:26Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ycee",
+          "quote": "is a Nigerian rapper, singer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ycee (Oludemilade Alejo) and Bella Alubo, Nigerian artists; Late Night Vibrations EP matches",
+        "note": "Both Nigerian per Wikipedia; Nigeria predominantly Black, no source says white/non-African",
+        "checked_at": "2026-12-17T19:37:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:37:58Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Ycee is a Nigerian rapper, of African descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ycee & Bella Alubo",
+          "variants": [
+            "Ycee & Bella Alubo"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Ycee is a Nigerian rapper, of African descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "yej": {
       "artist": "yej",
@@ -83591,13 +83912,44 @@
       "variants": [
         "Sebastian Mikael"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://codamusic.me/artists/sebastian-mikael",
+          "quote": "to a Swedish father and an Ethiopian mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Swedish-Ethiopian R&B singer from Gothenburg, I C U U C ME series",
+        "note": "Ethiopian mother",
+        "checked_at": "2026-12-17T19:38:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:07Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sebastian Mikael",
+          "variants": [
+            "Sebastian Mikael"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "oasis": {
       "artist": "Oasis",
@@ -92263,13 +92615,44 @@
       "variants": [
         "Jazzuelle"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://codamusic.me/artists/jazzuelle",
+          "quote": "South African DJ and producer Thando Tshoma, known professionally as Jazzuelle"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jazzuelle (Thando Tshoma), South African house DJ; Inaugural EP 2015",
+        "note": "South African with Xhosa name per Coda bio; nationality evidence, no source says white",
+        "checked_at": "2026-12-17T19:37:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:37:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jazzuelle",
+          "variants": [
+            "Jazzuelle"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "mirza zadeh": {
       "artist": "Mirza-Zadeh",
@@ -99659,13 +100042,44 @@
       "variants": [
         "Melvitto"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://africanmusiclibrary.org/artist/Melvitto",
+          "quote": "Melvitto, also known as Melvin Alli-Owe, is a Nigerian-American artist, songwriter, rapper, producer, and audio engineer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Melvitto (Melvin Alli-Owe), NYC Nigerian-American producer, Afrobeats EPs",
+        "note": "Nigerian-American, raised in Nigeria; no source calls him white.",
+        "checked_at": "2026-12-17T19:37:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:37:55Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Melvitto",
+          "variants": [
+            "Melvitto"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "melvitto and wande coal": {
       "artist": "Melvitto & Wande Coal",
@@ -106197,13 +106611,44 @@
       "variants": [
         "Tay Iwar, Le Mav & GOLD"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tay_Iwar",
+          "quote": "Nigerian record producer (born 1997)"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tay Iwar (Nigerian) and Le Mav, GOLD EP 2019",
+        "note": "Tay Iwar, a lead, is a Nigerian artist (nationality of predominantly Black country; no source says otherwise)",
+        "checked_at": "2026-12-17T19:38:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:07Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tay Iwar, Le Mav & GOLD",
+          "variants": [
+            "Tay Iwar, Le Mav & GOLD"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "gold le mav and tay iwar": {
       "artist": "GOLD, Le Mav & Tay Iwar",
@@ -118328,13 +118773,44 @@
       "variants": [
         "Da Soul Boyz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://dasoulboyz.bandcamp.com/album/welcome-to-durban-ep",
+          "quote": "one of the main crews that have been pioneering the South African style gqom from its birth"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Da Soul Boyz, Durban gqom trio (Welcome to Durban EP, Nervous Horizon 2022)",
+        "note": "South African gqom crew based in Durban; South Africa predominantly Black; no source says otherwise",
+        "checked_at": "2026-12-17T19:38:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:10Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Da Soul Boyz",
+          "variants": [
+            "Da Soul Boyz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "whitney houston and bobby brown": {
       "artist": "Whitney Houston & Bobby Brown",
@@ -139633,13 +140109,44 @@
       "variants": [
         "Mizan K"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mizan_(musician)",
+          "quote": "is an Ethiopian singer, songwriter, videographer and producer."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mizan K (Ethiopian-born, NYC singer; Dark Blue EP 2015)",
+        "note": "Wikipedia: Ethiopian singer; Ethiopia predominantly Black, no white description found.",
+        "checked_at": "2026-12-17T19:38:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:02Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mizan K",
+          "variants": [
+            "Mizan K"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "soft cell": {
       "artist": "Soft Cell",
@@ -144751,13 +145258,44 @@
       "variants": [
         "Funbi"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.pulse.ng/story/nigerian-randb-singer-songwriter-funbi-shares-video-for-infectious-new-single-my-2024081903091361092",
+          "quote": "Nigerian R&B singer-songwriter Funbi shares video for infectious new single"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nigerian R&B singer, Serenade EP 2018",
+        "note": "Nigerian national (Pulse Nigeria); no white-descent source",
+        "checked_at": "2026-12-17T19:37:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:37:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Funbi",
+          "variants": [
+            "Funbi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "famous bobson": {
       "artist": "Famous Bobson",
@@ -151363,13 +151901,44 @@
       "variants": [
         "The Aggrovators"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Aggrovators",
+          "quote": "were a Jamaican dub/reggae backing band"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jamaican dub/reggae session band (Dubbing at King Tubby's)",
+        "note": "Jamaican band per Wikipedia; quote corrected to exact page spelling",
+        "checked_at": "2026-12-17T19:38:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:07Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Aggrovators",
+          "variants": [
+            "The Aggrovators"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "yabby you and the aggrovators": {
       "artist": "Yabby You & The Aggrovators",
@@ -158258,13 +158827,44 @@
       "variants": [
         "DBN Gogo & Dinho"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/DBN_Gogo",
+          "quote": "is a South African DJ and music producer who was born on 28 May 1993"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "DBN Gogo (Mandisa Radebe), Durban amapiano DJ; Thokoza Cafe EP with DJ Dinho",
+        "note": "South African amapiano DJ, lead of duo; no source describes her as white/Asian",
+        "checked_at": "2026-12-17T19:37:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:37:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DBN Gogo & Dinho",
+          "variants": [
+            "DBN Gogo & Dinho"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "ari lennox and jazmine sullivan": {
       "artist": "Ari Lennox & Jazmine Sullivan",
@@ -160336,13 +160936,44 @@
       "variants": [
         "Nkono Teles"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.backseatmafia.com/album-review-nkono-teles-love-vibration-remembering-the-man-who-put-synth-into-afro-boogie/",
+          "quote": "there was a Cameroonian boy here that plays keyboards"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Cameroonian keyboardist/producer active in 1980s Lagos; Doing It in Lagos and Love Vibration compilations match",
+        "note": "Cameroonian per Soundway review; Cameroon predominantly Black",
+        "checked_at": "2026-12-17T19:37:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:37:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nkono Teles",
+          "variants": [
+            "Nkono Teles"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "livy ekemezie": {
       "artist": "Livy Ekemezie",
@@ -161164,13 +161795,44 @@
       "variants": [
         "Elaine"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Elaine_(singer)",
+          "quote": "is a South African R&B singer and songwriter from Pretoria"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ndivhuwo Elaine Mukheli, South African R&B, Elements EP 2019",
+        "note": "South African national, Venda (Wikipedia category Venda women); no white-descent source",
+        "checked_at": "2026-12-17T19:37:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:37:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Elaine",
+          "variants": [
+            "Elaine"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "sophia messa and pink sweats": {
       "artist": "Sophia Messa & Pink Sweat$",
@@ -166339,13 +167001,44 @@
       "variants": [
         "DESTIN CONRAD & Ambré"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Destin_Conrad",
+          "quote": "raised by a single Jamaican-born mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Destin Conrad (Tampa R&B singer, albums SATIN/COLORWAY/wHIMSY) with Ambré",
+        "note": "Lead Destin Conrad: raised by Jamaican-born mother; category American musicians of Jamaican descent (any-lead rule)",
+        "checked_at": "2026-12-17T19:38:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:08Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DESTIN CONRAD & Ambré",
+          "variants": [
+            "DESTIN CONRAD & Ambré"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "destin conrad and jean deaux": {
       "artist": "DESTIN CONRAD & Jean Deaux",
@@ -170427,13 +171120,44 @@
       "variants": [
         "BhadBoi OML"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thisdaylive.com/2025/11/09/bhad-boi-oml-drops-kaizen-ep",
+          "quote": "OML reinforces his standing as one of the leading voices redefining Nigerian street music"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nigerian Afrobeats singer from Lagos (Bhadriyun, Testimony 2024)",
+        "note": "Nigerian artist; nationality of predominantly Black country, no source says otherwise",
+        "checked_at": "2026-12-17T19:38:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:00Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "BhadBoi OML",
+          "variants": [
+            "BhadBoi OML"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "the alchemist oh no and gangrene": {
       "artist": "The Alchemist, Oh No & Gangrene",
@@ -170484,13 +171208,44 @@
       "variants": [
         "Ruger & BNXN"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ruger_(musician)",
+          "quote": "is a Nigerian singer-songwriter and performing artist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nigerian Afro-fusion singers Ruger (Lagos) and BNXN, EP RnB 2024",
+        "note": "Lead Ruger: Nigerian, ancestry Kogi State per Wikipedia; no white/Asian source",
+        "checked_at": "2026-12-17T19:37:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:37:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ruger & BNXN",
+          "variants": [
+            "Ruger & BNXN"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "fourfive": {
       "artist": "Fourfive",
@@ -176425,13 +177180,44 @@
       "variants": [
         "Xenia Manasseh"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.okayafrica.com/interview-kenyas-xenia-manasseh-has-arrived/271929",
+          "quote": "fast-rising Kenyan artist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Xenia Manasseh, Kenyan R&B artist, EP Fallin' Apart (2019)",
+        "note": "Kenyan (also Ugandan/Malawian heritage per press); Kenya predominantly Black.",
+        "checked_at": "2026-12-17T19:38:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:08Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Xenia Manasseh",
+          "variants": [
+            "Xenia Manasseh"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "paul mccartney and wings": {
       "artist": "Paul McCartney & Wings",
@@ -181933,13 +182719,44 @@
       "variants": [
         "Coco Em"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://daily.bandcamp.com/features/coco-em-kilumi-interview",
+          "quote": "the Kenyan artist, whose real name is Emma Nzioka"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Emma Nzioka, Nairobi DJ/producer; Kilumi EP 2022",
+        "note": "Kenyan (Kamba heritage); no source describes her as white/Asian/European",
+        "checked_at": "2026-12-17T19:37:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:37:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Coco Em",
+          "variants": [
+            "Coco Em"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "rufus": {
       "artist": "Rufus",
@@ -183660,13 +184477,44 @@
       "variants": [
         "Zinoleesky"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Zinoleesky",
+          "quote": "is a Nigerian singer, songwriter and rapper"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Zinoleesky (Oniyide Azeez), Marlian Music, Chrome EP 2020",
+        "note": "Nigerian artist per Wikipedia",
+        "checked_at": "2026-12-17T19:37:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:37:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Zinoleesky",
+          "variants": [
+            "Zinoleesky"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "dice ailes": {
       "artist": "Dice Ailes",
@@ -184302,13 +185150,44 @@
       "variants": [
         "Braye"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.musicinafrica.net/node/361979",
+          "quote": "Nigeria’s upcoming artist Braye to release debut EP on 30 May"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Braye, Nigerian singer-songwriter from Port Harcourt (Love Stray EP 2026)",
+        "note": "Nigerian artist per Music In Africa; Nigeria predominantly Black; no source describing him as non-Black",
+        "checked_at": "2026-12-17T19:38:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Braye",
+          "variants": [
+            "Braye"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "minz": {
       "artist": "Minz",
@@ -187329,13 +188208,44 @@
       "variants": [
         "Karen Nyame KG"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://dmy.co/10-best/the-10-best-electronic-tracks-from-the-african-diaspora-according-to-kg",
+          "quote": "British-Ghanaian artist, DJ and producer Karen Nyame, aka KG,"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Karen Nyame KG, London UK funky/Afro house DJ-producer, Sensei II EP",
+        "note": "Dummy Mag calls her British-Ghanaian; no source says white/European.",
+        "checked_at": "2026-12-17T19:38:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:10Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Karen Nyame KG",
+          "variants": [
+            "Karen Nyame KG"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "miaw": {
       "artist": "MIAW",
@@ -187581,13 +188491,44 @@
       "variants": [
         "Blaq Pages"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.eventbrite.com/l/brite25/enjoyment-worldwide",
+          "quote": "Inspired by the sounds of his childhood growing up in Ghana"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Blaq Pages (Kwabena Anfo), Accra-born DJ/producer in LA; Free Borga 2020",
+        "note": "Raised in Ghana, no source calls him white/non-African",
+        "checked_at": "2026-12-17T19:37:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:37:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Blaq Pages",
+          "variants": [
+            "Blaq Pages"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "muzzy d pilot": {
       "artist": "Muzzy D Pilot",
@@ -187620,13 +188561,44 @@
       "variants": [
         "Lojay & Sarz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lojay",
+          "quote": "is a Nigerian singer, songwriter and producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lojay (Lekan Osifeso Junior) and producer Sarz, Nigerian; LV N ATTN EP 2021",
+        "note": "Lojay is Nigerian (Lagos) lead; Sarz Nigerian; nationality only, no source says white.",
+        "checked_at": "2026-12-17T19:38:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:10Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lojay & Sarz",
+          "variants": [
+            "Lojay & Sarz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "p montana twitch 4eva and camidoh": {
       "artist": "P. Montana, Twitch 4EVA & Camidoh",
@@ -187854,13 +188826,47 @@
         "VIP featuring Frank Mensah & Tic Tac",
         "VIP featuring Lil Kryz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/VVIP_(hip-hop_group)",
+          "quote": "VVIP, formerly known as VIP (Vision In Progress) is a Ghanaian Hiplife music group"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "VIP (Vision in Progress), Ghanaian hiplife group, album Ahomka Womu 2003",
+        "note": "Ghanaian hiplife group VIP (now VVIP); Ahomka Womu is theirs; lead group by nationality; page does not mention 2-Tee",
+        "checked_at": "2026-12-17T19:38:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:08Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "VIP featuring 2-Tee",
+          "variants": [
+            "VIP featuring 2-Tee",
+            "VIP featuring Abortion",
+            "VIP featuring Frank Mensah & Tic Tac",
+            "VIP featuring Lil Kryz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "danitsa and emiz": {
       "artist": "Danitsa & Emiz",
@@ -197030,13 +198036,44 @@
       "variants": [
         "Jinmi Abduls"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://melanmag.com/2026/06/12/jinmi-abduls-african-music-will-be-even-more-influential-than-it-is-today/",
+          "quote": "Jinmi Abduls is a Nigerian singer-songwriter, producer, and sound engineer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jinmi Abduls, Lagos singer (Abdulsalami); Afro-beat",
+        "note": "Nigerian per Melan Mag; no source calls him white; nationality evidence",
+        "checked_at": "2026-12-17T19:37:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:37:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jinmi Abduls",
+          "variants": [
+            "Jinmi Abduls"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "keri hilson kanye west and ne yo": {
       "artist": "Keri Hilson, Kanye West & Ne-Yo",
@@ -202419,13 +203456,44 @@
       "variants": [
         "VIC MENSA"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Vic_Mensa",
+          "quote": "His father is from Ghana and his mother is a white American."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Chicago rapper Victor Kwesi Mensah, V TAPE 2020",
+        "note": "Ghanaian father (white American mother) per Wikipedia; documented African heritage, no source calls him non-Black",
+        "checked_at": "2026-12-17T19:37:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:37:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "VIC MENSA",
+          "variants": [
+            "VIC MENSA"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "brasstracks and col3trane": {
       "artist": "Brasstracks & Col3trane",
@@ -203823,13 +204891,44 @@
       "variants": [
         "Alpha P"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Alpha_P",
+          "quote": "Nigerian singer-songwriter (born 2002)"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Alpha P (Princewill Emmanuel), King of the Wolves EP 2019",
+        "note": "Nigerian rapper/singer Princewill Emmanuel b. Benin City; Wikipedia",
+        "checked_at": "2026-12-17T19:38:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:08Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Alpha P",
+          "variants": [
+            "Alpha P"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "l a x tiwa savage and simi": {
       "artist": "L.A.X, Tiwa Savage & Simi",
@@ -204701,13 +205800,44 @@
       "variants": [
         "Avenoir"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://junoawards.ca/?p=69636",
+          "quote": "Hailing from Canada and born to Nigerian and Zambian parents, Avenoir is an emerging R&B artist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Avenoir, Canadian R&B artist, NOIRE EP",
+        "note": "Juno Awards bio: born to Nigerian and Zambian parents",
+        "checked_at": "2026-12-17T19:37:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:37:48Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Avenoir",
+          "variants": [
+            "Avenoir"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "lah pat": {
       "artist": "Lah Pat",
@@ -208990,13 +210120,44 @@
       "variants": [
         "flowerovlove"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Flowerovlove",
+          "quote": "British-Ivorian singer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Joyce Cissé, London singer (b. 2005), ache in my tooth EP 2024",
+        "note": "Wikipedia: British-Ivorian; category 'English people of Ivorian descent'; no source calls her white.",
+        "checked_at": "2026-12-17T19:38:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:00Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "flowerovlove",
+          "variants": [
+            "flowerovlove"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "myke towers and bad bunny": {
       "artist": "Myke Towers & Bad Bunny",
@@ -210412,26 +211573,88 @@
       "variants": [
         "DESTIN CONRAD & Terrace Martin"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Destin_Conrad",
+          "quote": "raised by a single Jamaican-born mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Destin Conrad (Tampa R&B singer, albums SATIN/COLORWAY/wHIMSY) with Terrace Martin",
+        "note": "Lead Destin Conrad: raised by Jamaican-born mother; category American musicians of Jamaican descent (any-lead rule)",
+        "checked_at": "2026-12-17T19:38:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:08Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DESTIN CONRAD & Terrace Martin",
+          "variants": [
+            "DESTIN CONRAD & Terrace Martin"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "destin conrad and vanisha gould": {
       "artist": "DESTIN CONRAD & Vanisha Gould",
       "variants": [
         "DESTIN CONRAD & Vanisha Gould"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Destin_Conrad",
+          "quote": "raised by a single Jamaican-born mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Destin Conrad (Tampa R&B singer, albums SATIN/COLORWAY/wHIMSY) with Vanisha Gould",
+        "note": "Lead Destin Conrad: raised by Jamaican-born mother; category American musicians of Jamaican descent (any-lead rule)",
+        "checked_at": "2026-12-17T19:38:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DESTIN CONRAD & Vanisha Gould",
+          "variants": [
+            "DESTIN CONRAD & Vanisha Gould"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "destin conrad james fauntleroy and astyn turr": {
       "artist": "DESTIN CONRAD, James Fauntleroy & Astyn Turr",
@@ -210763,13 +211986,44 @@
       "variants": [
         "Yung L"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Yung_L",
+          "quote": "is a Nigerian singer, songwriter, and performer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nigerian reggae/dancehall artist Christopher Omenye (ChocolateCity); Juice & Zimm is his album per Mdundo",
+        "note": "Nigerian (Jos), no source calls him white/non-African; nationality of predominantly Black country.",
+        "checked_at": "2026-12-17T19:38:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:00Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yung L",
+          "variants": [
+            "Yung L"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "harry gregson williams": {
       "artist": "Harry Gregson-Williams",
@@ -220860,13 +222114,44 @@
       "variants": [
         "thatboykwame"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Thatboykwame",
+          "quote": "was born to Ghanaian parents in Auckland"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Australian rapper Rich Amevor (fka Kwame), born Auckland, Western Sydney",
+        "note": "Wikipedia: born to Ghanaian parents; no source describes him as white or non-Black.",
+        "checked_at": "2026-12-17T19:37:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:37:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "thatboykwame",
+          "variants": [
+            "thatboykwame"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "dj tunez": {
       "artist": "DJ Tunez",
@@ -230806,13 +232091,44 @@
       "variants": [
         "BNXN & Sarz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/BNXN",
+          "quote": "is a Nigerian singer, songwriter and record producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "BNXN (Daniel Benson, Lagos) and Sarz, matched by 2026 EP The Game Needs Us",
+        "note": "BNXN described as a Nigerian singer; no source calls him white",
+        "checked_at": "2026-12-17T19:38:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:08Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "BNXN & Sarz",
+          "variants": [
+            "BNXN & Sarz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "cymande": {
       "artist": "Cymande",
@@ -243220,13 +244536,44 @@
       "variants": [
         "MOLIY"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Moliy",
+          "quote": "is a Ghanaian-American singer-songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Molly Ama Montgomery, Ghanaian-American singer; BADDIES <3 MOLIY",
+        "note": "Ghanaian-American singer; nationality of Ghana, no source says white.",
+        "checked_at": "2026-12-17T19:38:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:10Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "MOLIY",
+          "variants": [
+            "MOLIY"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "moliy and bees and honey": {
       "artist": "MOLIY & bees & honey",
@@ -243809,13 +245156,44 @@
       "variants": [
         "ginius"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://thenativemag.com/ginius-under-spotlight/",
+          "quote": "the British-Ghanaian artist, who makes music with the moniker Ginius"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Georgina Baker, British-Ghanaian Afro-fusion artist",
+        "note": "British-Ghanaian per The Native; no source describing her as white",
+        "checked_at": "2026-12-17T19:38:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:02Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "ginius",
+          "variants": [
+            "ginius"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T19:38:11Z"
+        }
+      ]
     },
     "trippie redd and bigxthaplug": {
       "artist": "Trippie Redd & BigXthaPlug",
