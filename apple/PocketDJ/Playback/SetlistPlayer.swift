@@ -6156,6 +6156,9 @@ final class SetlistPlayer {
             if coordinator.activeBackend == .appleMusic {
                 handOffCardToAppleMusic(for: it)
                 applyLocksOnTrackStart(resumeAtMs: resumeAtMs)   // (unavailable: not a local file)
+                // Log the start BEFORE any first-audio close below, so the run marker's startPending
+                // is set and then cleared in that order (not left stale when audio is already confirmed).
+                logTrackStart(it, backend: "appleMusic", resumeAtMs: resumeAtMs)
                 // The start window stays open until MusicKit REPORTS playing (`onFirstAudio`) or
                 // its cap; the provider's never-started verdict owns a dead AM start.
                 if coordinator.appleMusic.audioConfirmed {
@@ -6166,7 +6169,6 @@ final class SetlistPlayer {
                     // take the exclusive session (card + remote commands) back.
                     player.promoteSessionAfterHandoff(by: "am.firstAudio")
                 }
-                logTrackStart(it, backend: "appleMusic", resumeAtMs: resumeAtMs)
                 return
             }
             applyLocksOnTrackStart(resumeAtMs: resumeAtMs)       // a stream: full mix, lock kept
