@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-17T04:24:52Z",
+  "updated_at": "2026-12-17T04:24:58Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -1690,10 +1690,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Afterschool is a South Korean girl group.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:21:36Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Afterschool is a South Korean girl group.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by album context; no reliable ancestry source found",
+        "note": "Korean K-pop group; no per-member ancestry quotes gathered.",
+        "checked_at": "2026-12-17T04:24:58Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Afterschool",
+          "variants": [
+            "Afterschool"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Afterschool is a South Korean girl group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:36Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T04:24:58Z"
+        }
+      ]
     },
     "afu ra": {
       "artist": "Afu-Ra",
@@ -75825,10 +75854,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Brazilian production company; members' backgrounds unknown to me.; first pass: unknown (claude-haiku-5-5: Tia Maria Produções is a Brazilian production company whose members' backgrounds are not known.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:39:01Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Brazilian production company; members' backgrounds unknown to me.; first pass: unknown (claude-haiku-5-5: Tia Maria Produções is a Brazilian production company whose members' backgrounds are not known.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by album context; no reliable ancestry source found",
+        "note": "No ancestry evidence found.",
+        "checked_at": "2026-12-17T04:24:57Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Tia Maria Produções",
+          "variants": [
+            "Tia Maria Produções"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Brazilian production company; members' backgrounds unknown to me.; first pass: unknown (claude-haiku-5-5: Tia Maria Produções is a Brazilian production company whose members' backgrounds are not known.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:01Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T04:24:58Z"
+        }
+      ]
     },
     "tiara thomas": {
       "artist": "Tiara Thomas",
@@ -219339,13 +219397,47 @@
       "variants": [
         "UNIIQU3"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.complex.com/music/a/james-keith/in-conversation-kg-uniiqu3-uk-funky-jersey-club",
+          "quote": "I never got to collab with another Black woman."
+        },
+        "self_id": {
+          "url": "https://www.complex.com/music/a/james-keith/in-conversation-kg-uniiqu3-uk-funky-jersey-club",
+          "quote": "I never got to collab with another Black woman."
+        },
+        "negative": null,
+        "researched": "UNIIQU3 = Cherise Gary, Jersey club DJ (Heartbeats EP 2021)",
+        "note": "Own words in Complex interview.",
+        "checked_at": "2026-12-17T04:24:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T04:24:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "UNIIQU3",
+          "variants": [
+            "UNIIQU3"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T04:24:58Z"
+        }
+      ]
     },
     "22nd jim and aitch": {
       "artist": "22nd Jim & Aitch",
