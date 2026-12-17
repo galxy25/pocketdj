@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-17T04:55:23Z",
+  "updated_at": "2026-12-17T04:56:08Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -12706,10 +12706,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Carmen Villain is a Norwegian electronic artist, not Black.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:22Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Carmen Villain is a Norwegian electronic artist, not Black.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Carmen Villain, Norwegian-Mexican electronic musician (b. 1983, Oslo)",
+        "note": "Wikipedia: Norwegian of Mexican descent; no African descent source",
+        "checked_at": "2026-12-17T04:55:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Carmen Villain",
+          "variants": [
+            "Carmen Villain"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Carmen Villain is a Norwegian electronic artist, not Black.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T04:56:08Z"
+        }
+      ]
     },
     "carol douglas": {
       "artist": "Carol Douglas",
@@ -22362,10 +22391,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Drove is a dance act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:02Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Drove is a dance act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Dutch dance group Drove (STMPD RCRDS, Dusk EP 2021)",
+        "note": "Members reported as Dutch producers; no ancestry source found",
+        "checked_at": "2026-12-17T04:56:08Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Drove",
+          "variants": [
+            "Drove"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Drove is a dance act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:02Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T04:56:08Z"
+        }
+      ]
     },
     "dru hill": {
       "artist": "Dru Hill",
@@ -23701,10 +23759,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Eileen Sho Ji is a soul artist I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:02Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Eileen Sho Ji is a soul artist I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Eileen Sho Ji, Hayward CA singer-songwriter (KQED profile)",
+        "note": "KQED profile opened; no ancestry statement; Good Feelings EP not matched",
+        "checked_at": "2026-12-17T04:56:08Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Eileen Sho Ji",
+          "variants": [
+            "Eileen Sho Ji"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Eileen Sho Ji is a soul artist I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:02Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T04:56:08Z"
+        }
+      ]
     },
     "ekolu": {
       "artist": "Ekolu",
@@ -24072,10 +24159,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Elinala is an Afrobeats act, a genre rooted in West African music, so the artist is likely African.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:10Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Elinala is an Afrobeats act, a genre rooted in West African music, so the artist is likely African.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Nigerian Jos-based Afrobeats singer-songwriter signed to TheCAPMusic, Waves & Tides EP 2026",
+        "note": "Jos native (Apple Music) and described by Nigerian press release as an African artist; no source describes her as non-Black",
+        "checked_at": "2026-12-17T04:56:08Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Elinala",
+          "variants": [
+            "Elinala"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Elinala is an Afrobeats act, a genre rooted in West African music, so the artist is likely African.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T04:56:08Z"
+        }
+      ]
     },
     "elizabeth and the catapult": {
       "artist": "elizabeth & the catapult",
@@ -24376,10 +24492,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Emi Wes is a pop artist I do not recognise well enough to confirm ethnicity.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:10Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Emi Wes is a pop artist I do not recognise well enough to confirm ethnicity.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Emi Wes, Danish singer-songwriter, Departure EP 2020 produced by Robin Hannibal",
+        "note": "Press opened; no ancestry statement",
+        "checked_at": "2026-12-17T04:56:08Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Emi Wes",
+          "variants": [
+            "Emi Wes"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Emi Wes is a pop artist I do not recognise well enough to confirm ethnicity.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T04:56:08Z"
+        }
+      ]
     },
     "emily king": {
       "artist": "Emily King",
@@ -148292,13 +148437,44 @@
       "variants": [
         "Delroy Edwards"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Delroy_Edwards",
+          "quote": "His father is Jewish with roots from Hungary and Poland and his mother is Afro-Jamaican"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Delroy Edwards, Los Angeles house/lo-fi producer (Kickin Butts!!)",
+        "note": "Mother Afro-Jamaican per Wikipedia; father Jewish (religion not evidence against)",
+        "checked_at": "2026-12-17T04:55:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T04:55:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Delroy Edwards",
+          "variants": [
+            "Delroy Edwards"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T04:56:08Z"
+        }
+      ]
     },
     "schoolboy q and travis scott": {
       "artist": "ScHoolboy Q & Travis Scott",
@@ -177457,13 +177633,44 @@
       "variants": [
         "Branford Marsalis Quartet & Terence Blanchard"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Branford_Marsalis",
+          "quote": "20th-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Branford Marsalis (Louisiana Creole, New Orleans) and Terence Blanchard; Mo' Better Blues soundtrack",
+        "note": "Wikipedia category on Marsalis page; Blanchard also in African-American categories",
+        "checked_at": "2026-12-17T04:55:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T04:55:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Branford Marsalis Quartet & Terence Blanchard",
+          "variants": [
+            "Branford Marsalis Quartet & Terence Blanchard"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T04:56:08Z"
+        }
+      ]
     },
     "cynda williams branford marsalis quartet and terence blanchard": {
       "artist": "Cynda Williams, Branford Marsalis Quartet & Terence Blanchard",
