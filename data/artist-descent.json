@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-17T03:44:04Z",
+  "updated_at": "2026-12-17T03:54:21Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -7932,9 +7932,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "South Korean K-pop group, Stand Up EP 2008",
-        "note": "no ancestry quote found; nationality only",
-        "checked_at": "2026-12-17T03:43:58Z",
+        "researched": "South Korean boy group BIGBANG",
+        "note": "Korean group; no per-member ancestry quote found, nationality alone not evidence.",
+        "checked_at": "2026-12-17T03:54:20Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -7951,6 +7951,34 @@
           "decided_at": "2026-12-12T17:21:26Z",
           "verified": false,
           "replaced_at": "2026-12-17T03:43:59Z"
+        },
+        {
+          "artist": "BIGBANG",
+          "variants": [
+            "BIGBANG"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: South Korean K-pop group, Korean members.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: South Korean K-pop group, Korean members.",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "South Korean K-pop group, Stand Up EP 2008",
+            "note": "no ancestry quote found; nationality only",
+            "checked_at": "2026-12-17T03:43:58Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T03:54:21Z"
         }
       ]
     },
@@ -13004,9 +13032,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Ambiguous: NZ pop singer vs DC R&B singer Cecily Bumbray; neither matched the EP",
-        "note": "could not identify artist",
-        "checked_at": "2026-12-17T03:43:58Z",
+        "researched": "Cecily, 2023 EP I Wish I Didn't Love You; could not match to a bio (Auckland Cecily and DC Cecily Bumbray are candidates)",
+        "note": "No matching bio found.",
+        "checked_at": "2026-12-17T03:54:20Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -13023,6 +13051,34 @@
           "decided_at": "2026-12-12T17:34:22Z",
           "verified": false,
           "replaced_at": "2026-12-17T03:43:59Z"
+        },
+        {
+          "artist": "Cecily",
+          "variants": [
+            "Cecily"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Cecily is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Cecily is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Ambiguous: NZ pop singer vs DC R&B singer Cecily Bumbray; neither matched the EP",
+            "note": "could not identify artist",
+            "checked_at": "2026-12-17T03:43:58Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T03:54:21Z"
         }
       ]
     },
@@ -40102,10 +40158,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: African American producer and songwriter, co-founder of Philly soul.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:21:26Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: African American producer and songwriter, co-founder of Philly soul.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Kenneth Gamble of Gamble and Huff, Philadelphia International (Cooler Than Ice book 2012)",
+        "note": "Wikipedia category African-American songwriters on Gamble and Huff page.",
+        "checked_at": "2026-12-17T03:54:20Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Kenneth Gamble",
+          "variants": [
+            "Kenneth Gamble"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: African American producer and songwriter, co-founder of Philly soul.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:54:21Z"
+        }
+      ]
     },
     "kenny day": {
       "artist": "Kenny Day",
@@ -42078,10 +42163,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Kuna Maze is an electronic artist with an EP; identity not known.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:21Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Kuna Maze is an electronic artist with an EP; identity not known.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Kuna Maze = Edouard Gilbert, Brussels-based producer born in Lyon (search snippets only)",
+        "note": "No ancestry source; page not opened.",
+        "checked_at": "2026-12-17T03:54:20Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Kuna Maze",
+          "variants": [
+            "Kuna Maze"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Kuna Maze is an electronic artist with an EP; identity not known.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:21Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:54:21Z"
+        }
+      ]
     },
     "kurtis blow": {
       "artist": "Kurtis Blow",
@@ -45188,10 +45302,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: The credit is led by Liroy, whose ancestry I cannot confirm.; first pass: unknown (claude-haiku-5-5: Polish rapper Liroy; his African-descent background is not confidently known.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:37Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: The credit is led by Liroy, whose ancestry I cannot confirm.; first pass: unknown (claude-haiku-5-5: Polish rapper Liroy; his African-descent background is not confidently known.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Liroy (Piotr Marzec), Polish rapper from Kielce, debut Albóóm 1995",
+        "note": "Polish rapper; no ancestry source; nationality not evidence.",
+        "checked_at": "2026-12-17T03:54:20Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Liroy & Biali W Głowę (Pojebani)",
+          "variants": [
+            "Liroy & Biali W Głowę (Pojebani)"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: The credit is led by Liroy, whose ancestry I cannot confirm.; first pass: unknown (claude-haiku-5-5: Polish rapper Liroy; his African-descent background is not confidently known.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:37Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:54:21Z"
+        }
+      ]
     },
     "lisa shaw": {
       "artist": "Lisa Shaw",
@@ -114862,13 +115005,44 @@
       "variants": [
         "LOLAWOLF"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Zo%C3%AB_Kravitz",
+          "quote": "Both her parents are of half African-American and half- Ashkenazi Jewish descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "LOLAWOLF, American R&B/electropop duo of Zoë Kravitz and Jimmy Giannopoulos",
+        "note": "Lead/front person Zoë Kravitz (Wikipedia: Lolawolf is a duo formed by Zoë Kravitz and Jimmy Giannopoulos); any-lead rule.",
+        "checked_at": "2026-12-17T03:54:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:54:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "LOLAWOLF",
+          "variants": [
+            "LOLAWOLF"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:54:21Z"
+        }
+      ]
     },
     "38 special": {
       "artist": "38 Special",
@@ -154297,13 +154471,44 @@
       "variants": [
         "Linda Diaz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Linda_Diaz",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Linda Diaz, New York singer-songwriter, Magic EP 2019, NPR Tiny Desk 2020 winner",
+        "note": "Wikipedia category on her own page; search snippets also call her Afro-Latina (not verbatim-verified).",
+        "checked_at": "2026-12-17T03:54:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:54:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Linda Diaz",
+          "variants": [
+            "Linda Diaz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:54:21Z"
+        }
+      ]
     },
     "black eyed peas and piso 21": {
       "artist": "Black Eyed Peas & Piso 21",
@@ -244680,13 +244885,44 @@
       "variants": [
         "Larry June & Jake One"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Larry_June",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Larry June (Leonard Eugene Hendricks III, San Francisco rapper), A Morning Walk with producer Jake One",
+        "note": "Wikipedia category on Larry June's own page; duo lead Larry June (any-lead rule).",
+        "checked_at": "2026-12-17T03:54:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:54:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Larry June & Jake One",
+          "variants": [
+            "Larry June & Jake One"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-17T03:54:21Z"
+        }
+      ]
     },
     "larry june jake one and jay worthy": {
       "artist": "Larry June, Jake One & Jay Worthy",
