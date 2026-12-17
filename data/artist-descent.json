@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-16T21:52:10Z",
+  "updated_at": "2026-12-17T02:33:13Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -5414,10 +5414,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: I do not recognise B. Bravo well enough to determine background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:33:39Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: I do not recognise B. Bravo well enough to determine background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "B. Bravo, Los Angeles funk producer, Red Bull Music Academy 2010",
+        "note": "no ancestry source",
+        "checked_at": "2026-12-17T02:33:11Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "B. Bravo",
+          "variants": [
+            "B. Bravo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not recognise B. Bravo well enough to determine background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:33:13Z"
+        }
+      ]
     },
     "b j thomas": {
       "artist": "B.J. Thomas",
@@ -8480,10 +8509,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: I don't recognise Black Rave Culture's members well enough to judge. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) Savanna))",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:33:53Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: I don't recognise Black Rave Culture's members well enough to judge. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) Savanna))",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Black Rave Culture, DC trio Amal, Nativesun, James Bangura",
+        "note": "group name and music-origins statements only; no member ancestry quote",
+        "checked_at": "2026-12-17T02:33:12Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Black Rave Culture",
+          "variants": [
+            "Black Rave Culture"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I don't recognise Black Rave Culture's members well enough to judge. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) Savanna))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:33:13Z"
+        }
+      ]
     },
     "black sheep": {
       "artist": "Black Sheep",
@@ -8629,13 +8687,44 @@
       "variants": [
         "BLACKSTARKIDS"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: I don't recognise BLACKSTARKIDS well enough to judge.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:53Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Blackstarkids",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "BLACKSTARKIDS, Kansas City trio (Ty Faizon, Deiondre, TheBabeGabe), Heaven On Urf 2024",
+        "note": "Wikipedia category on the group's own page",
+        "checked_at": "2026-12-17T02:33:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:33:12Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: I don't recognise BLACKSTARKIDS well enough to judge.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "BLACKSTARKIDS",
+          "variants": [
+            "BLACKSTARKIDS"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I don't recognise BLACKSTARKIDS well enough to judge.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:33:13Z"
+        }
+      ]
     },
     "blackstreet": {
       "artist": "Blackstreet",
@@ -19969,10 +20058,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: New Age artist not recognised with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:49Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: New Age artist not recognised with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "NYC singer Dianna Lopez (NPR 2019) possibly same; 2024 New Age album unconfirmed",
+        "note": "No verifiable ancestry quote; identity of album artist unconfirmed",
+        "checked_at": "2026-12-17T02:33:13Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Dianna Lopez",
+          "variants": [
+            "Dianna Lopez"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: New Age artist not recognised with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:49Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:33:13Z"
+        }
+      ]
     },
     "dickey lee": {
       "artist": "Dickey Lee",
@@ -21475,10 +21593,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Doowap is an electronic music project I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:02Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Doowap is an electronic music project I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "No biography found for Doowap/Mood Swings 2019",
+        "note": "No source found",
+        "checked_at": "2026-12-17T02:33:13Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Doowap",
+          "variants": [
+            "Doowap"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Doowap is an electronic music project I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:02Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:33:13Z"
+        }
+      ]
     },
     "doris monteiro": {
       "artist": "Dóris Monteiro",
@@ -24696,10 +24843,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Escapism Refuge is a dance act I do not recognise well enough to confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:10Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Escapism Refuge is a dance act I do not recognise well enough to confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Jason Beukes, South African producer on Deep Heads",
+        "note": "South African, but no ancestry source; Beukes ethnicity undocumented",
+        "checked_at": "2026-12-17T02:33:13Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Escapism Refuge",
+          "variants": [
+            "Escapism Refuge"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Escapism Refuge is a dance act I do not recognise well enough to confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:33:13Z"
+        }
+      ]
     },
     "esta": {
       "artist": "ESTA.",
@@ -53302,10 +53478,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Nia Sultana is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this artist's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:05Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Nia Sultana is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this artist's background.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Nia Sultana, Brooklyn R&B singer, Interscope, Bigger Dreams 2022",
+        "note": "no ancestry source reachable",
+        "checked_at": "2026-12-17T02:33:11Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Nia Sultana",
+          "variants": [
+            "Nia Sultana"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Nia Sultana is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this artist's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:33:13Z"
+        }
+      ]
     },
     "nia sultana and che ecru": {
       "artist": "Nia Sultana & Che Ecru",
@@ -141117,13 +141322,44 @@
       "variants": [
         "Cruel Youth"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Teddy_Sinclair",
+          "quote": "to a British father of Afro-Jamaican heritage and a Uruguayan mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Band fronted by Teddy Sinclair (Natalia Kills) and Willy Moon; +30mg 2016",
+        "note": "Frontwoman Teddy Sinclair has Afro-Jamaican father; band fronted by her (Wikipedia Cruel Youth)",
+        "checked_at": "2026-12-17T02:33:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:33:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cruel Youth",
+          "variants": [
+            "Cruel Youth"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T02:33:13Z"
+        }
+      ]
     },
     "leon": {
       "artist": "LÉON",
@@ -210285,13 +210521,44 @@
       "variants": [
         "bbymutha & $hoey"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/BbyMutha",
+          "quote": "African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "bbymutha (Brittnee Moore, Chattanooga TN rapper) co-billed with $hoey; any-lead rule on bbymutha",
+        "note": "Wikipedia category on bbymutha's own page",
+        "checked_at": "2026-12-17T02:33:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:33:12Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "bbymutha & $hoey",
+          "variants": [
+            "bbymutha & $hoey"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T02:33:13Z"
+        }
+      ]
     },
     "raheaven": {
       "artist": "Raheaven",
