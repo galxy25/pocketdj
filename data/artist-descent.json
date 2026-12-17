@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-17T19:38:11Z",
+  "updated_at": "2026-12-17T19:38:21Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -305,12 +305,43 @@
         "42 Dugg & CMG The Label"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: 42 Dugg is a Black American rapper from Detroit.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:46Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/42_Dugg",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "42 Dugg (lead), Gangsta Art 2 with CMG",
+        "note": "Lead 42 Dugg categorized African-American rapper.",
+        "checked_at": "2026-12-17T19:38:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:16Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: 42 Dugg is a Black American rapper from Detroit.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "42 Dugg & CMG The Label",
+          "variants": [
+            "42 Dugg & CMG The Label"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: 42 Dugg is a Black American rapper from Detroit.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "50 cent": {
       "artist": "50 Cent",
@@ -11186,12 +11217,43 @@
         "BRS Kash, DaBaby & City Girls"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist BRS Kash is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:57Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/BRS_Kash",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "BRS Kash (lead), Atlanta; Kash Only 2021 with DaBaby and City Girls",
+        "note": "Lead BRS Kash categorized African-American singer/songwriter.",
+        "checked_at": "2026-12-17T19:38:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:18Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist BRS Kash is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "BRS Kash, DaBaby & City Girls",
+          "variants": [
+            "BRS Kash, DaBaby & City Girls"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist BRS Kash is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:57Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "bruce springsteen": {
       "artist": "Bruce Springsteen",
@@ -11664,12 +11726,43 @@
         "Busta Rhymes & Mariah Carey"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Busta Rhymes is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:57Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Busta_Rhymes",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Busta Rhymes (lead), It Ain't Safe No More 2002",
+        "note": "Lead Busta Rhymes categorized African-American rapper.",
+        "checked_at": "2026-12-17T19:38:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:18Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Busta Rhymes is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Busta Rhymes & Mariah Carey",
+          "variants": [
+            "Busta Rhymes & Mariah Carey"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Busta Rhymes is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:57Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "by alexander and hawa": {
       "artist": "_BY.ALEXANDER & Hawa",
@@ -12465,12 +12558,43 @@
         "Cardi B, Bad Bunny & J Balvin"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q29033668: ethnic group Trinidadian and Tobagonian Americans (https://www.wikidata.org/wiki/Q29033668)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Cardi_B",
+          "quote": "Almánzar identifies as an Afro-Latina and Afro-Caribbean"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Cardi B (lead), Invasion of Privacy 2018",
+        "note": "Cardi B Afro-Latina/Afro-Caribbean per Wikipedia.",
+        "checked_at": "2026-12-17T19:38:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:18Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q29033668: ethnic group Trinidadian and Tobagonian Americans (https://www.wikidata.org/wiki/Q29033668)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cardi B, Bad Bunny & J Balvin",
+          "variants": [
+            "Cardi B, Bad Bunny & J Balvin"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q29033668: ethnic group Trinidadian and Tobagonian Americans (https://www.wikidata.org/wiki/Q29033668)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "carin leon": {
       "artist": "Carín León",
@@ -15383,10 +15507,39 @@
       "blackArtist": true,
       "basis": "playlist",
       "evidence": "claude-haiku-5-5 with library context: Cindy Gibson is a Philadelphia soul singer on Arctic Records, a Black American artist. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: I do not reliably recognise Cindy Gibson. (in Levi's playlist(s) We The People))",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:37Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Cindy Gibson is a Philadelphia soul singer on Arctic Records, a Black American artist. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: I do not reliably recognise Cindy Gibson. (in Levi's playlist(s) We The People))",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Cindy Gibson, one-off 1965 Arctic Records singer (Cooler Than Ice box set); no biography found",
+        "note": "No documented heritage source found.",
+        "checked_at": "2026-12-17T19:38:18Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Cindy Gibson",
+          "variants": [
+            "Cindy Gibson"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "claude-haiku-5-5 with library context: Cindy Gibson is a Philadelphia soul singer on Arctic Records, a Black American artist. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: I do not reliably recognise Cindy Gibson. (in Levi's playlist(s) We The People))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:37Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "cissy houston": {
       "artist": "Cissy Houston",
@@ -15468,12 +15621,43 @@
         "City Girls & JT"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: City Girls are Black American rappers from Miami.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:57Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/City_Girls",
+          "quote": "African-American girl groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "City Girls (lead), RAW 2023 with JT",
+        "note": "City Girls categorized African-American girl group.",
+        "checked_at": "2026-12-17T19:38:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:18Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: City Girls are Black American rappers from Miami.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "City Girls & JT",
+          "variants": [
+            "City Girls & JT"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: City Girls are Black American rappers from Miami.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:57Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "city girls and kim petras": {
       "artist": "City Girls & Kim Petras",
@@ -17264,12 +17448,43 @@
         "Currency"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Curren$y is a Black American rapper from New Orleans.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:57Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Curren%24y",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Curren$y (New Orleans rapper), Pilot Talk II 2010, Verde Terrace 2011; name Currency is spelling variant",
+        "note": "Alias match (Currency = Curren$y) with only a Wikipedia category label as evidence; alias needs body quotes. Curren$y categorized African-American rapper; name matched under stage-name spelling.",
+        "checked_at": "2026-12-17T19:38:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:19Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Curren$y is a Black American rapper from New Orleans.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Currency",
+          "variants": [
+            "Currency"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Curren$y is a Black American rapper from New Orleans.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:57Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "currensy": {
       "artist": "Curren$y",
@@ -29320,12 +29535,43 @@
         "GloRilla, Mike WiLL Made-It & CMG The Label"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: GloRilla is a Black American rapper from Memphis.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:57Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/GloRilla",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "GloRilla (lead), Gangsta Art 2 with Mike WiLL and CMG",
+        "note": "Lead GloRilla categorized African-American rapper.",
+        "checked_at": "2026-12-17T19:38:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:19Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: GloRilla is a Black American rapper from Memphis.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "GloRilla, Mike WiLL Made-It & CMG The Label",
+          "variants": [
+            "GloRilla, Mike WiLL Made-It & CMG The Label"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: GloRilla is a Black American rapper from Memphis.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:57Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "goapele": {
       "artist": "Goapele",
@@ -30840,10 +31086,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Herb Johnson, a Philadelphia soul musician associated with Philly soul, who is most likely Black.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Herb Johnson.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:38Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Herb Johnson, a Philadelphia soul musician associated with Philly soul, who is most likely Black.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Herb Johnson.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Herb Johnson, Philadelphia soul singer (Arctic, Toxan; b. North Carolina 1935, d. 2004); no source on ancestry",
+        "note": "No source states race or ancestry.",
+        "checked_at": "2026-12-17T19:38:19Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Herb Johnson",
+          "variants": [
+            "Herb Johnson"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Herb Johnson, a Philadelphia soul musician associated with Philly soul, who is most likely Black.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Herb Johnson.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:38Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "herb lance": {
       "artist": "Herb Lance",
@@ -31806,12 +32081,43 @@
         "Ice Spice & Lil Tjay"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q114114977: ethnic group Nigerian Americans (https://www.wikidata.org/wiki/Q114114977)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:42Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ice_Spice",
+          "quote": "Her father, Joseph Gaston, is African-American"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ice Spice (lead), Like..? 2023",
+        "note": "Ice Spice father African-American, mother Dominican.",
+        "checked_at": "2026-12-17T19:38:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:19Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q114114977: ethnic group Nigerian Americans (https://www.wikidata.org/wiki/Q114114977)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ice Spice & Lil Tjay",
+          "variants": [
+            "Ice Spice & Lil Tjay"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q114114977: ethnic group Nigerian Americans (https://www.wikidata.org/wiki/Q114114977)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:42Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "ice spice and nicki minaj": {
       "artist": "Ice Spice & Nicki Minaj",
@@ -32021,12 +32327,43 @@
         "IDK & Fat Trel"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding, Trenches; claude-haiku-5-5: IDK is a Black American rapper.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:57Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/IDK_(rapper)",
+          "quote": "Jason Aaron Mills was born in May of 1992 in London to parents of Sierra Leonean and Ghanaian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "IDK (lead, Jason Mills, DC-area rapper), F65 2023",
+        "note": "IDK of Sierra Leonean and Ghanaian descent.",
+        "checked_at": "2026-12-17T19:38:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:19Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) G-Riding, Trenches; claude-haiku-5-5: IDK is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "IDK & Fat Trel",
+          "variants": [
+            "IDK & Fat Trel"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding, Trenches; claude-haiku-5-5: IDK is a Black American rapper.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:57Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "idk and tay iwar": {
       "artist": "IDK & Tay Iwar",
@@ -32047,12 +32384,43 @@
         "IDK, Jucee Froot & Saucy Santana"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: IDK is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:57Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/IDK_(rapper)",
+          "quote": "Jason Aaron Mills was born in May of 1992 in London to parents of Sierra Leonean and Ghanaian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "IDK (lead), F65 2023",
+        "note": "IDK of Sierra Leonean and Ghanaian descent.",
+        "checked_at": "2026-12-17T19:38:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:19Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: IDK is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "IDK, Jucee Froot & Saucy Santana",
+          "variants": [
+            "IDK, Jucee Froot & Saucy Santana"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: IDK is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:57Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "idris muhammad": {
       "artist": "Idris Muhammad",
@@ -40559,12 +40927,43 @@
         "Kendrick Lamar, Travis Scott"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Kendrick Lamar is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kendrick_Lamar",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kendrick Lamar (lead), Black Panther The Album 2018",
+        "note": "Lead Kendrick Lamar categorized African-American rapper.",
+        "checked_at": "2026-12-17T19:38:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:19Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Kendrick Lamar is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kendrick Lamar, Travis Scott",
+          "variants": [
+            "Kendrick Lamar, Travis Scott"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Kendrick Lamar is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "kenneth gamble": {
       "artist": "Kenneth Gamble",
@@ -42748,12 +43147,43 @@
         "Kurupt, DJ Battlecat & Snoop Dogg"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Kurupt is a Black American rapper from Long Beach.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:46Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kurupt",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kurupt (lead), Tales From My Hood with Snoop",
+        "note": "Lead Kurupt categorized African-American rapper.",
+        "checked_at": "2026-12-17T19:38:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:17Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Kurupt is a Black American rapper from Long Beach.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kurupt, DJ Battlecat & Snoop Dogg",
+          "variants": [
+            "Kurupt, DJ Battlecat & Snoop Dogg"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Kurupt is a Black American rapper from Long Beach.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "kut klose": {
       "artist": "Kut Klose",
@@ -43226,10 +43656,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Lah Pat is the lead artist on the credit; Lah Pat is a Black American rapper from Atlanta.; first pass: unknown (claude-haiku-5-5: Lead artist Lah Pat is not a name I can confidently place.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:21Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Lah Pat is the lead artist on the credit; Lah Pat is a Black American rapper from Atlanta.; first pass: unknown (claude-haiku-5-5: Lead artist Lah Pat is not a name I can confidently place.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Lah Pat (Patrick Simmons), R&B/rap, Rodeo remix with Flo Milli 2023; no ancestry source found",
+        "note": "No documented ancestry; Flo Milli is second-billed so does not decide.",
+        "checked_at": "2026-12-17T19:38:19Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Lah Pat & Flo Milli",
+          "variants": [
+            "Lah Pat & Flo Milli"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lah Pat is the lead artist on the credit; Lah Pat is a Black American rapper from Atlanta.; first pass: unknown (claude-haiku-5-5: Lead artist Lah Pat is not a name I can confidently place.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:21Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "lakeside": {
       "artist": "Lakeside",
@@ -43581,12 +44040,43 @@
         "Larry June, Cardo Got Wings & Alemán"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Larry June is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Larry_June",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Larry June (lead), The Night Shift with Cardo and Alemán 2023",
+        "note": "Lead Larry June categorized African-American rapper.",
+        "checked_at": "2026-12-17T19:38:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:20Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Larry June is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Larry June, Cardo Got Wings & Alemán",
+          "variants": [
+            "Larry June, Cardo Got Wings & Alemán"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Larry June is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "larry june cardo got wings and dej loaf": {
       "artist": "Larry June, Cardo Got Wings & DeJ Loaf",
@@ -45190,12 +45680,43 @@
         "Lil Poppa & CMG The Label"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lil Poppa is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lil_Poppa",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lil Poppa (lead), Gangsta Art 2 with CMG",
+        "note": "Lead Lil Poppa categorized African-American rapper.",
+        "checked_at": "2026-12-17T19:38:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:20Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lil Poppa is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lil Poppa & CMG The Label",
+          "variants": [
+            "Lil Poppa & CMG The Label"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lil Poppa is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "lil poppa ytb fatt and cmg the label": {
       "artist": "Lil Poppa, YTB Fatt & CMG The Label",
@@ -45203,12 +45724,43 @@
         "Lil Poppa, YTB Fatt & CMG The Label"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Lead artist Lil Poppa is a Black American rapper.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lil_Poppa",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lil Poppa (lead), Gangsta Art 2",
+        "note": "Lead Lil Poppa categorized African-American rapper.",
+        "checked_at": "2026-12-17T19:38:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:20Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Lead artist Lil Poppa is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lil Poppa, YTB Fatt & CMG The Label",
+          "variants": [
+            "Lil Poppa, YTB Fatt & CMG The Label"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Lead artist Lil Poppa is a Black American rapper.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "lil rob": {
       "artist": "Lil Rob",
@@ -45491,12 +46043,43 @@
         "Lil Wayne & Jon Batiste"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lil Wayne is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:46Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lil_Wayne",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lil Wayne (lead), Tha Fix Before Tha VI with Jon Batiste",
+        "note": "Lead Lil Wayne categorized African-American rapper.",
+        "checked_at": "2026-12-17T19:38:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:17Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lil Wayne is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lil Wayne & Jon Batiste",
+          "variants": [
+            "Lil Wayne & Jon Batiste"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lil Wayne is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "lil wayne nicki minaj": {
       "artist": "Lil Wayne/Nicki Minaj",
@@ -49259,12 +49842,43 @@
         "Marvin Gaye & Tammi Terrell"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q189758: ethnic group African Americans (https://www.wikidata.org/wiki/Q189758)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:42Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Marvin_Gaye",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Marvin Gaye (lead), United 1967 with Tammi Terrell",
+        "note": "Lead Marvin Gaye categorized African-American singer.",
+        "checked_at": "2026-12-17T19:38:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:20Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q189758: ethnic group African Americans (https://www.wikidata.org/wiki/Q189758)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Marvin Gaye & Tammi Terrell",
+          "variants": [
+            "Marvin Gaye & Tammi Terrell"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q189758: ethnic group African Americans (https://www.wikidata.org/wiki/Q189758)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:42Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "mary hopkin": {
       "artist": "Mary Hopkin",
@@ -50317,12 +50931,43 @@
         "Megan Thee Stallion & Dua Lipa"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Megan Thee Stallion is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Megan_Thee_Stallion",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Megan Thee Stallion (lead), Traumazine 2022",
+        "note": "Lead Megan Thee Stallion categorized African-American rapper.",
+        "checked_at": "2026-12-17T19:38:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:20Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Megan Thee Stallion is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Megan Thee Stallion & Dua Lipa",
+          "variants": [
+            "Megan Thee Stallion & Dua Lipa"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Megan Thee Stallion is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "meiko": {
       "artist": "Meiko",
@@ -51068,12 +51713,43 @@
         "Metro Boomin, J Money, Quavo, Waka Flocka Flame & DJ Spinz"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Metro Boomin is a Black American producer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Metro_Boomin",
+          "quote": "African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Metro Boomin (lead), A Futuristic Summa 2025",
+        "note": "Lead Metro Boomin categorized African-American producer.",
+        "checked_at": "2026-12-17T19:38:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:21Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Metro Boomin is a Black American producer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Metro Boomin, J Money, Quavo, Waka Flocka Flame & DJ Spinz",
+          "variants": [
+            "Metro Boomin, J Money, Quavo, Waka Flocka Flame & DJ Spinz"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Metro Boomin is a Black American producer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "metro boomin james blake asap rocky and 21 savage": {
       "artist": "Metro Boomin, James Blake, A$AP Rocky & 21 Savage",
@@ -65343,12 +66019,43 @@
         "Sexyy Red & Sukihana"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q119842023: ethnic group African Americans (https://www.wikidata.org/wiki/Q119842023)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:33Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sexyy_Red",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sexyy Red (lead), Hood Hottest Princess",
+        "note": "Lead Sexyy Red categorized African-American rapper.",
+        "checked_at": "2026-12-17T19:38:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:17Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q119842023: ethnic group African Americans (https://www.wikidata.org/wiki/Q119842023)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sexyy Red & Sukihana",
+          "variants": [
+            "Sexyy Red & Sukihana"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q119842023: ethnic group African Americans (https://www.wikidata.org/wiki/Q119842023)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:33Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "sexyy red juicy j and atl jacob": {
       "artist": "Sexyy Red, Juicy J & ATL Jacob",
@@ -65369,12 +66076,43 @@
         "Sexyy Red, Nicki Minaj & Tay Keith"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q119842023: ethnic group African Americans (https://www.wikidata.org/wiki/Q119842023)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sexyy_Red",
+          "quote": "21st-century African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sexyy Red (lead), Hood Hottest Princess/Pound Town 2",
+        "note": "Lead Sexyy Red categorized African-American rapper.",
+        "checked_at": "2026-12-17T19:38:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:17Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q119842023: ethnic group African Americans (https://www.wikidata.org/wiki/Q119842023)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sexyy Red, Nicki Minaj & Tay Keith",
+          "variants": [
+            "Sexyy Red, Nicki Minaj & Tay Keith"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q119842023: ethnic group African Americans (https://www.wikidata.org/wiki/Q119842023)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "seyi vibez and french montana": {
       "artist": "Seyi Vibez & French Montana",
@@ -70773,12 +71511,43 @@
         "Teddy Pendergrass & Stephanie Mills"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Teddy Pendergrass was a Black American soul singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:46Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Teddy_Pendergrass",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Teddy Pendergrass (lead), TP 1980",
+        "note": "Lead Teddy Pendergrass categorized African-American singer.",
+        "checked_at": "2026-12-17T19:38:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:17Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Teddy Pendergrass was a Black American soul singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Teddy Pendergrass & Stephanie Mills",
+          "variants": [
+            "Teddy Pendergrass & Stephanie Mills"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Teddy Pendergrass was a Black American soul singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "tee grizzley": {
       "artist": "Tee Grizzley",
@@ -78005,12 +78774,43 @@
         "Trippie Redd & Lil Wayne"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Trippie Redd is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:46Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Trippie_Redd",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Trippie Redd (lead), A Love Letter To You 5",
+        "note": "Lead Trippie Redd categorized African-American rapper.",
+        "checked_at": "2026-12-17T19:38:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:18Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Trippie Redd is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Trippie Redd & Lil Wayne",
+          "variants": [
+            "Trippie Redd & Lil Wayne"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Trippie Redd is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "trippie redd and roddy ricch": {
       "artist": "Trippie Redd & Roddy Ricch",
@@ -78031,12 +78831,43 @@
         "Trippie Redd & Skye Morales"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Trippie Redd is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:46Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Trippie_Redd",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Trippie Redd (lead; Wikipedia page, A Love Letter To You 5 is his 2017 mixtape)",
+        "note": "Lead Trippie Redd categorized African-American male rapper.",
+        "checked_at": "2026-12-17T19:38:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:38:16Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Trippie Redd is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Trippie Redd & Skye Morales",
+          "variants": [
+            "Trippie Redd & Skye Morales"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Trippie Redd is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:38:21Z"
+        }
+      ]
     },
     "trippie redd and tommy lee sparta": {
       "artist": "Trippie Redd & Tommy Lee Sparta",
