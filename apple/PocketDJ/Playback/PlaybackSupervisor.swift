@@ -242,10 +242,12 @@ final class PlaybackSupervisor {
         if let meter {
             meter.accumulate(active: core.activeTotal - before.0, dead: core.deadAirTotal - before.1,
                              transitionDead: core.transitionDeadTotal - before.2, now: at)
-            // The listener paused / a call / a held restore mid-start: that silence is theirs.
-            if !p.intentPlaying || p.userPaused || p.held || p.interruptionOpen {
-                meter.transitionAbandoned(reason: p.interruptionOpen ? "interruption" : p.held ? "held" : "paused")
+            // The listener paused / a held restore mid-start: that silence is theirs. An interruption
+            // (CarPlay connect, a call) does NOT abandon a pending start at once; the meter decides.
+            if !p.intentPlaying || p.userPaused || p.held {
+                meter.transitionAbandoned(reason: p.held ? "held" : "paused")
             }
+            meter.interruption(open: p.interruptionOpen, now: at)
         }
         if let action {
             actionsTaken.append(action)

@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-16T21:52:10Z",
+  "updated_at": "2026-12-17T05:56:53Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -1690,10 +1690,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Afterschool is a South Korean girl group.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:21:36Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Afterschool is a South Korean girl group.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by album context; no reliable ancestry source found",
+        "note": "Korean K-pop group; no per-member ancestry quotes gathered.",
+        "checked_at": "2026-12-17T04:24:58Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Afterschool",
+          "variants": [
+            "Afterschool"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Afterschool is a South Korean girl group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:36Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T04:24:58Z"
+        }
+      ]
     },
     "afu ra": {
       "artist": "Afu-Ra",
@@ -3359,10 +3388,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: I do not recognise Amber Olivier well enough to determine background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:33:39Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: I do not recognise Amber Olivier well enough to determine background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "best-match artist for context albums",
+        "note": "North London R&B singer; no ancestry quote found",
+        "checked_at": "2026-12-17T02:53:34Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Amber Olivier",
+          "variants": [
+            "Amber Olivier"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not recognise Amber Olivier well enough to determine background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:37Z"
+        }
+      ]
     },
     "ambre": {
       "artist": "Ambré",
@@ -5414,10 +5472,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: I do not recognise B. Bravo well enough to determine background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:33:39Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: I do not recognise B. Bravo well enough to determine background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "B. Bravo, Los Angeles funk producer, Red Bull Music Academy 2010",
+        "note": "no ancestry source",
+        "checked_at": "2026-12-17T02:33:11Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "B. Bravo",
+          "variants": [
+            "B. Bravo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not recognise B. Bravo well enough to determine background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:33:13Z"
+        }
+      ]
     },
     "b j thomas": {
       "artist": "B.J. Thomas",
@@ -7862,10 +7949,67 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5: South Korean K-pop group, Korean members.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:21:26Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: South Korean K-pop group, Korean members.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "South Korean boy group BIGBANG",
+        "note": "Korean group; no per-member ancestry quote found, nationality alone not evidence.",
+        "checked_at": "2026-12-17T03:54:20Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "BIGBANG",
+          "variants": [
+            "BIGBANG"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: South Korean K-pop group, Korean members.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:43:59Z"
+        },
+        {
+          "artist": "BIGBANG",
+          "variants": [
+            "BIGBANG"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: South Korean K-pop group, Korean members.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: South Korean K-pop group, Korean members.",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "South Korean K-pop group, Stand Up EP 2008",
+            "note": "no ancestry quote found; nationality only",
+            "checked_at": "2026-12-17T03:43:58Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T03:54:21Z"
+        }
+      ]
     },
     "bigxthaplug": {
       "artist": "BigXthaPlug",
@@ -8480,10 +8624,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: I don't recognise Black Rave Culture's members well enough to judge. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) Savanna))",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:33:53Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: I don't recognise Black Rave Culture's members well enough to judge. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) Savanna))",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Black Rave Culture, DC trio Amal, Nativesun, James Bangura",
+        "note": "group name and music-origins statements only; no member ancestry quote",
+        "checked_at": "2026-12-17T02:33:12Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Black Rave Culture",
+          "variants": [
+            "Black Rave Culture"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I don't recognise Black Rave Culture's members well enough to judge. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) Savanna))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:33:13Z"
+        }
+      ]
     },
     "black sheep": {
       "artist": "Black Sheep",
@@ -8629,13 +8802,44 @@
       "variants": [
         "BLACKSTARKIDS"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: I don't recognise BLACKSTARKIDS well enough to judge.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:53Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Blackstarkids",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "BLACKSTARKIDS, Kansas City trio (Ty Faizon, Deiondre, TheBabeGabe), Heaven On Urf 2024",
+        "note": "Wikipedia category on the group's own page",
+        "checked_at": "2026-12-17T02:33:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:33:12Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: I don't recognise BLACKSTARKIDS well enough to judge.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "BLACKSTARKIDS",
+          "variants": [
+            "BLACKSTARKIDS"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I don't recognise BLACKSTARKIDS well enough to judge.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:33:13Z"
+        }
+      ]
     },
     "blackstreet": {
       "artist": "Blackstreet",
@@ -12502,10 +12706,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Carmen Villain is a Norwegian electronic artist, not Black.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:22Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Carmen Villain is a Norwegian electronic artist, not Black.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Carmen Villain, Norwegian-Mexican electronic musician (b. 1983, Oslo)",
+        "note": "Wikipedia: Norwegian of Mexican descent; no African descent source",
+        "checked_at": "2026-12-17T04:55:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Carmen Villain",
+          "variants": [
+            "Carmen Villain"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Carmen Villain is a Norwegian electronic artist, not Black.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T04:56:08Z"
+        }
+      ]
     },
     "carol douglas": {
       "artist": "Carol Douglas",
@@ -12845,10 +13078,67 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Cecily is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:22Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Cecily is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Cecily, 2023 EP I Wish I Didn't Love You; could not match to a bio (Auckland Cecily and DC Cecily Bumbray are candidates)",
+        "note": "No matching bio found.",
+        "checked_at": "2026-12-17T03:54:20Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Cecily",
+          "variants": [
+            "Cecily"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Cecily is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:43:59Z"
+        },
+        {
+          "artist": "Cecily",
+          "variants": [
+            "Cecily"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Cecily is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Cecily is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Ambiguous: NZ pop singer vs DC R&B singer Cecily Bumbray; neither matched the EP",
+            "note": "could not identify artist",
+            "checked_at": "2026-12-17T03:43:58Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T03:54:21Z"
+        }
+      ]
     },
     "cehryl": {
       "artist": "cehryl",
@@ -13613,13 +13903,44 @@
       "variants": [
         "Charlie Mingus"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Charlie Mingus is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:34:22Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Charles_Mingus",
+          "quote": "20th-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Charles Mingus, jazz bassist (Folk Forms)",
+        "note": "Wikipedia category African-American musicians; body also notes grandfather former slave",
+        "checked_at": "2026-12-17T03:43:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:43:58Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Charlie Mingus is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Charlie Mingus",
+          "variants": [
+            "Charlie Mingus"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Charlie Mingus is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:43:59Z"
+        }
+      ]
     },
     "charlie puth": {
       "artist": "Charlie Puth",
@@ -19969,10 +20290,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: New Age artist not recognised with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:49Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: New Age artist not recognised with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "NYC singer Dianna Lopez (NPR 2019) possibly same; 2024 New Age album unconfirmed",
+        "note": "No verifiable ancestry quote; identity of album artist unconfirmed",
+        "checked_at": "2026-12-17T02:33:13Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Dianna Lopez",
+          "variants": [
+            "Dianna Lopez"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: New Age artist not recognised with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:49Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:33:13Z"
+        }
+      ]
     },
     "dickey lee": {
       "artist": "Dickey Lee",
@@ -21475,10 +21825,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Doowap is an electronic music project I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:02Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Doowap is an electronic music project I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "No biography found for Doowap/Mood Swings 2019",
+        "note": "No source found",
+        "checked_at": "2026-12-17T02:33:13Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Doowap",
+          "variants": [
+            "Doowap"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Doowap is an electronic music project I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:02Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:33:13Z"
+        }
+      ]
     },
     "doris monteiro": {
       "artist": "Dóris Monteiro",
@@ -22012,10 +22391,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Drove is a dance act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:02Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Drove is a dance act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Dutch dance group Drove (STMPD RCRDS, Dusk EP 2021)",
+        "note": "Members reported as Dutch producers; no ancestry source found",
+        "checked_at": "2026-12-17T04:56:08Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Drove",
+          "variants": [
+            "Drove"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Drove is a dance act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:02Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T04:56:08Z"
+        }
+      ]
     },
     "dru hill": {
       "artist": "Dru Hill",
@@ -23351,10 +23759,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Eileen Sho Ji is a soul artist I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:02Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Eileen Sho Ji is a soul artist I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Eileen Sho Ji, Hayward CA singer-songwriter (KQED profile)",
+        "note": "KQED profile opened; no ancestry statement; Good Feelings EP not matched",
+        "checked_at": "2026-12-17T04:56:08Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Eileen Sho Ji",
+          "variants": [
+            "Eileen Sho Ji"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Eileen Sho Ji is a soul artist I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:02Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T04:56:08Z"
+        }
+      ]
     },
     "ekolu": {
       "artist": "Ekolu",
@@ -23722,10 +24159,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Elinala is an Afrobeats act, a genre rooted in West African music, so the artist is likely African.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:10Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Elinala is an Afrobeats act, a genre rooted in West African music, so the artist is likely African.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Nigerian Jos-based Afrobeats singer-songwriter signed to TheCAPMusic, Waves & Tides EP 2026",
+        "note": "Jos native (Apple Music) and described by Nigerian press release as an African artist; no source describes her as non-Black",
+        "checked_at": "2026-12-17T04:56:08Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Elinala",
+          "variants": [
+            "Elinala"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Elinala is an Afrobeats act, a genre rooted in West African music, so the artist is likely African.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T04:56:08Z"
+        }
+      ]
     },
     "elizabeth and the catapult": {
       "artist": "elizabeth & the catapult",
@@ -24026,10 +24492,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Emi Wes is a pop artist I do not recognise well enough to confirm ethnicity.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:10Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Emi Wes is a pop artist I do not recognise well enough to confirm ethnicity.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Emi Wes, Danish singer-songwriter, Departure EP 2020 produced by Robin Hannibal",
+        "note": "Press opened; no ancestry statement",
+        "checked_at": "2026-12-17T04:56:08Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Emi Wes",
+          "variants": [
+            "Emi Wes"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Emi Wes is a pop artist I do not recognise well enough to confirm ethnicity.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T04:56:08Z"
+        }
+      ]
     },
     "emily king": {
       "artist": "Emily King",
@@ -24696,10 +25191,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Escapism Refuge is a dance act I do not recognise well enough to confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:10Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Escapism Refuge is a dance act I do not recognise well enough to confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Jason Beukes, South African producer on Deep Heads",
+        "note": "South African, but no ancestry source; Beukes ethnicity undocumented",
+        "checked_at": "2026-12-17T02:33:13Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Escapism Refuge",
+          "variants": [
+            "Escapism Refuge"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Escapism Refuge is a dance act I do not recognise well enough to confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:33:13Z"
+        }
+      ]
     },
     "esta": {
       "artist": "ESTA.",
@@ -30920,10 +31444,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: R&B artist HXRY whose background I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:38Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: R&B artist HXRY whose background I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "HXRY (context albums)",
+        "note": "Chicago R&B artist; no ancestry source",
+        "checked_at": "2026-12-17T03:44:03Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "HXRY",
+          "variants": [
+            "HXRY"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: R&B artist HXRY whose background I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:38Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:44:04Z"
+        }
+      ]
     },
     "i ced": {
       "artist": "I, Ced",
@@ -32135,10 +32688,67 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5: IVE is a South Korean girl group.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:21:36Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: IVE is a South Korean girl group.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Searched name plus biography terms; matched by album/genre context.",
+        "note": "No verifiable ancestry source found.",
+        "checked_at": "2026-12-17T05:56:48Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "IVE",
+          "variants": [
+            "IVE"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: IVE is a South Korean girl group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:36Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T05:46:26Z"
+        },
+        {
+          "artist": "IVE",
+          "variants": [
+            "IVE"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: IVE is a South Korean girl group.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:21:36Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: IVE is a South Korean girl group.",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "IVE, South Korean girl group (WAVE EP 2023).",
+            "note": "Wikipedia opened; no per-member ancestry quote captured for all six leads.",
+            "checked_at": "2026-12-17T05:46:25Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T05:56:48Z"
+        }
+      ]
     },
     "ivory joe hunter": {
       "artist": "Ivory Joe Hunter",
@@ -38039,10 +38649,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: K. Forest is an R&B/Soul artist whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:58Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: K. Forest is an R&B/Soul artist whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "K. Forest, Brampton Ontario R&B singer, When It's All Said and Done EP 2018.",
+        "note": "Interviews note Afro-pop influence but no ancestry statement.",
+        "checked_at": "2026-12-17T05:46:26Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "K. Forest",
+          "variants": [
+            "K. Forest"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: K. Forest is an R&B/Soul artist whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T05:46:26Z"
+        }
+      ]
     },
     "k i r a": {
       "artist": "K I R A",
@@ -39779,10 +40418,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: African American producer and songwriter, co-founder of Philly soul.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:21:26Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: African American producer and songwriter, co-founder of Philly soul.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Kenneth Gamble of Gamble and Huff, Philadelphia International (Cooler Than Ice book 2012)",
+        "note": "Wikipedia category African-American songwriters on Gamble and Huff page.",
+        "checked_at": "2026-12-17T03:54:20Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Kenneth Gamble",
+          "variants": [
+            "Kenneth Gamble"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: African American producer and songwriter, co-founder of Philly soul.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:54:21Z"
+        }
+      ]
     },
     "kenny day": {
       "artist": "Kenny Day",
@@ -41755,10 +42423,67 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Kuna Maze is an electronic artist with an EP; identity not known.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:21Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Kuna Maze is an electronic artist with an EP; identity not known.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched by album context; sources thin",
+        "note": "Edouard Gilbert, French-born Brussels producer; no ancestry source",
+        "checked_at": "2026-12-17T04:24:51Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Kuna Maze",
+          "variants": [
+            "Kuna Maze"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Kuna Maze is an electronic artist with an EP; identity not known.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:21Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:54:21Z"
+        },
+        {
+          "artist": "Kuna Maze",
+          "variants": [
+            "Kuna Maze"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Kuna Maze is an electronic artist with an EP; identity not known.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:36:21Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Kuna Maze is an electronic artist with an EP; identity not known.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Kuna Maze = Edouard Gilbert, Brussels-based producer born in Lyon (search snippets only)",
+            "note": "No ancestry source; page not opened.",
+            "checked_at": "2026-12-17T03:54:20Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T04:24:52Z"
+        }
+      ]
     },
     "kurtis blow": {
       "artist": "Kurtis Blow",
@@ -44865,10 +45590,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: The credit is led by Liroy, whose ancestry I cannot confirm.; first pass: unknown (claude-haiku-5-5: Polish rapper Liroy; his African-descent background is not confidently known.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:37Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: The credit is led by Liroy, whose ancestry I cannot confirm.; first pass: unknown (claude-haiku-5-5: Polish rapper Liroy; his African-descent background is not confidently known.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Liroy (Piotr Marzec), Polish rapper from Kielce, debut Albóóm 1995",
+        "note": "Polish rapper; no ancestry source; nationality not evidence.",
+        "checked_at": "2026-12-17T03:54:20Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Liroy & Biali W Głowę (Pojebani)",
+          "variants": [
+            "Liroy & Biali W Głowę (Pojebani)"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: The credit is led by Liroy, whose ancestry I cannot confirm.; first pass: unknown (claude-haiku-5-5: Polish rapper Liroy; his African-descent background is not confidently known.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:37Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:54:21Z"
+        }
+      ]
     },
     "lisa shaw": {
       "artist": "Lisa Shaw",
@@ -46919,10 +47673,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: I do not recognise Machine Woman well enough to judge the artist.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:37Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: I do not recognise Machine Woman well enough to judge the artist.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Searched name plus biography terms; matched by album/genre context.",
+        "note": "No verifiable ancestry source found.",
+        "checked_at": "2026-12-17T05:56:48Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Machine Woman",
+          "variants": [
+            "Machine Woman"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not recognise Machine Woman well enough to judge the artist.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:37Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T05:56:48Z"
+        }
+      ]
     },
     "mack 10": {
       "artist": "Mack 10",
@@ -47626,10 +48409,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Colombian Latin pop artist, Latino rather than Black.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:21:26Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Colombian Latin pop artist, Latino rather than Black.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Maluma, Colombian reggaeton singer (Juan Luis Londono Arias)",
+        "note": "Only nationality found; no ancestry quote, unknown.",
+        "checked_at": "2026-12-17T02:53:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Maluma",
+          "variants": [
+            "Maluma"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Colombian Latin pop artist, Latino rather than Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:28Z"
+        }
+      ]
     },
     "mandy moore": {
       "artist": "Mandy Moore",
@@ -52419,10 +53231,39 @@
       "blackArtist": true,
       "basis": "playlist",
       "evidence": "claude-haiku-5-5 with library context: Na-Kel Smith is a Black Canadian rapper, per my recollection. (in Levi's playlist(s) Trenches); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) Trenches))",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:05Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Na-Kel Smith is a Black Canadian rapper, per my recollection. (in Levi's playlist(s) Trenches); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) Trenches))",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Na-Kel Smith, LA skateboarder/rapper (3000Nakteen), Wikipedia",
+        "note": "Wikipedia categories include African-American skateboarders/rappers; category-only evidence.",
+        "checked_at": "2026-12-17T02:53:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Na-Kel Smith",
+          "variants": [
+            "Na-Kel Smith"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "claude-haiku-5-5 with library context: Na-Kel Smith is a Black Canadian rapper, per my recollection. (in Levi's playlist(s) Trenches); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) Trenches))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:28Z"
+        }
+      ]
     },
     "name": {
       "artist": "Name",
@@ -53302,10 +54143,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Nia Sultana is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this artist's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:05Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Nia Sultana is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this artist's background.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Nia Sultana, Brooklyn R&B singer, Interscope, Bigger Dreams 2022",
+        "note": "no ancestry source reachable",
+        "checked_at": "2026-12-17T02:33:11Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Nia Sultana",
+          "variants": [
+            "Nia Sultana"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Nia Sultana is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this artist's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:33:13Z"
+        }
+      ]
     },
     "nia sultana and che ecru": {
       "artist": "Nia Sultana & Che Ecru",
@@ -53657,10 +54527,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Nina Cobham is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:05Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Nina Cobham is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "English Spanglish singer from Leeds/Manchester; only a declined Wikipedia draft and a blog found",
+        "note": "No ancestry source found.",
+        "checked_at": "2026-12-17T05:56:48Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Nina Cobham",
+          "variants": [
+            "Nina Cobham"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Nina Cobham is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T05:56:48Z"
+        }
+      ]
     },
     "nina simone": {
       "artist": "Nina Simone",
@@ -54538,10 +55437,67 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5: ODESZA is a white American electronic duo led by Harrison Mills.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:21:26Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: ODESZA is a white American electronic duo led by Harrison Mills.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched by album context; sources thin",
+        "note": "ODESZA US duo plus Cape Town's Yellow House; no ancestry sources for any lead",
+        "checked_at": "2026-12-17T04:24:51Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "ODESZA & Yellow House",
+          "variants": [
+            "ODESZA & Yellow House"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: ODESZA is a white American electronic duo led by Harrison Mills.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:54:27Z"
+        },
+        {
+          "artist": "ODESZA & Yellow House",
+          "variants": [
+            "ODESZA & Yellow House"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: ODESZA is a white American electronic duo led by Harrison Mills.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: ODESZA is a white American electronic duo led by Harrison Mills.",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "ODESZA (Seattle duo) with Yellow House (Emile van Dango, Cape Town)",
+            "note": "No ancestry quotes for all leads.",
+            "checked_at": "2026-12-17T03:54:25Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T04:24:52Z"
+        }
+      ]
     },
     "odetta": {
       "artist": "Odetta",
@@ -57392,12 +58348,43 @@
         "Playboi Carti & Travis Scott"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Lead artist Playboi Carti is a Black American rapper from Atlanta.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:26Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Travis_Scott",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Both rappers; MUSIC (2025) by Playboi Carti (Atlanta) and Travis Scott (Houston); any-lead rule",
+        "note": "Category on Travis Scott page; Carti page carries same category",
+        "checked_at": "2026-12-17T02:53:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:53:27Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Lead artist Playboi Carti is a Black American rapper from Atlanta.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Playboi Carti & Travis Scott",
+          "variants": [
+            "Playboi Carti & Travis Scott"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Lead artist Playboi Carti is a Black American rapper from Atlanta.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:28Z"
+        }
+      ]
     },
     "pmd": {
       "artist": "PMD",
@@ -60094,10 +61081,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Detroit rapper Remy Banks; background not confidently known. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) G-Riding))",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:48Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Detroit rapper Remy Banks; background not confidently known. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) G-Riding))",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "searched and opened Wikipedia page; matches context",
+        "note": "Wikipedia and search show no ancestry statement",
+        "checked_at": "2026-12-17T05:56:52Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Remy Banks",
+          "variants": [
+            "Remy Banks"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Detroit rapper Remy Banks; background not confidently known. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) G-Riding))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T05:56:53Z"
+        }
+      ]
     },
     "res": {
       "artist": "Res",
@@ -60192,13 +61208,44 @@
       "variants": [
         "Reuben James"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Reuben James, jazz and R&B artist; background not confidently known.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:48Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://hellorayo.co.uk/jazz-fm/station/features/what-does-it-mean-to-be-black-british-jazz-fm-voices",
+          "quote": "Reuben James on being Black-British Hear from Birmingham-raised singer-songwriter and pianist Reuben James."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Reuben James, Birmingham pianist/singer (Sam Smith collaborator)",
+        "note": "Jazz FM page presents him in Black-British series; Jamaican heritage claim seen only in unfetchable Wonderland piece.",
+        "checked_at": "2026-12-17T03:54:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:54:26Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Reuben James, jazz and R&B artist; background not confidently known.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Reuben James",
+          "variants": [
+            "Reuben James"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Reuben James, jazz and R&B artist; background not confidently known.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:54:27Z"
+        }
+      ]
     },
     "reuben vincent and 9th wonder": {
       "artist": "Reuben Vincent & 9th Wonder",
@@ -60488,10 +61535,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Riel is an Argentine rock artist singing in Spanish.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:48Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Riel is an Argentine rock artist singing in Spanish.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Buenos Aires rock duo Mora Riel and German Loretti, Principio del Fin",
+        "note": "Argentine duo; no ancestry source found",
+        "checked_at": "2026-12-17T02:53:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Riel",
+          "variants": [
+            "Riel"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Riel is an Argentine rock artist singing in Spanish.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:28Z"
+        }
+      ]
     },
     "rihanna": {
       "artist": "Rihanna",
@@ -60760,10 +61836,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Rob Araujo, electronic producer; background not confidently known.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:48Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Rob Araujo, electronic producer; background not confidently known.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "LA producer/pianist, Cornell grad; no ancestry source found",
+        "note": "LA producer/pianist, Cornell grad; no ancestry source found",
+        "checked_at": "2026-12-17T03:54:26Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Rob Araujo",
+          "variants": [
+            "Rob Araujo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Rob Araujo, electronic producer; background not confidently known.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:54:27Z"
+        }
+      ]
     },
     "robert goodie whitfield": {
       "artist": "Robert \"Goodie\" Whitfield",
@@ -62003,10 +63108,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: RuthAnne is not an artist I can confidently identify.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:00Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: RuthAnne is not an artist I can confidently identify.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Irish singer-songwriter Ruth-Anne Cunningham; nationality only, no ancestry quote",
+        "note": "Irish singer-songwriter Ruth-Anne Cunningham; nationality only, no ancestry quote",
+        "checked_at": "2026-12-17T03:54:26Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "RuthAnne",
+          "variants": [
+            "RuthAnne"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: RuthAnne is not an artist I can confidently identify.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:54:27Z"
+        }
+      ]
     },
     "ryan ellis": {
       "artist": "Ryan Ellis",
@@ -62016,10 +63150,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Ryan Ellis is a Christian artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:00Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Ryan Ellis is a Christian artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "searched and opened Wikipedia page; matches context",
+        "note": "Wikipedia and search show no ancestry statement",
+        "checked_at": "2026-12-17T05:56:52Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Ryan Ellis",
+          "variants": [
+            "Ryan Ellis"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Ryan Ellis is a Christian artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T05:56:53Z"
+        }
+      ]
     },
     "ryan leslie fabolous": {
       "artist": "Ryan Leslie, Fabolous",
@@ -62824,10 +63987,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Sango is the lead artist here and I can't confirm his background.; first pass: unknown (claude-haiku-5-5: Lead artist Sango's background is not confidently known.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:00Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Sango is the lead artist here and I can't confirm his background.; first pass: unknown (claude-haiku-5-5: Lead artist Sango's background is not confidently known.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Sango, Seattle producer (Kai Asa Savon Wright); Jay Anthony not documented",
+        "note": "Sango (Kai Wright) quoted on African American family; any-lead rule",
+        "checked_at": "2026-12-17T03:54:26Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Sango & Jay Anthony",
+          "variants": [
+            "Sango & Jay Anthony"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Sango is the lead artist here and I can't confirm his background.; first pass: unknown (claude-haiku-5-5: Lead artist Sango's background is not confidently known.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:54:27Z"
+        }
+      ]
     },
     "santa esmeralda": {
       "artist": "Santa Esmeralda",
@@ -64128,10 +65320,67 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Hip-hop/rap EP, but I do not recognise this artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:16Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Hip-hop/rap EP, but I do not recognise this artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Artist matched by album context; sources thin",
+        "note": "Cleveland-based per Bandcamp; no bio found",
+        "checked_at": "2026-12-17T04:24:51Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Shamana",
+          "variants": [
+            "Shamana"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Hip-hop/rap EP, but I do not recognise this artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:54:27Z"
+        },
+        {
+          "artist": "Shamana",
+          "variants": [
+            "Shamana"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Hip-hop/rap EP, but I do not recognise this artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Hip-hop/rap EP, but I do not recognise this artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Could not identify artist from available sources",
+            "note": "no identifiable bio found; searched, not enough sources",
+            "checked_at": "2026-12-17T03:54:26Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T04:24:52Z"
+        }
+      ]
     },
     "shannon": {
       "artist": "Shannon",
@@ -64603,10 +65852,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Shy Girls is the solo project of Cleo Tucker, a Black American singer.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:21:36Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Shy Girls is the solo project of Cleo Tucker, a Black American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Dan Vidmar, State College PA; no ancestry source found",
+        "note": "Dan Vidmar, State College PA; no ancestry source found",
+        "checked_at": "2026-12-17T03:54:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Shy Girls",
+          "variants": [
+            "Shy Girls"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Shy Girls is the solo project of Cleo Tucker, a Black American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:36Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T03:54:27Z"
+        }
+      ]
     },
     "sia": {
       "artist": "Sia",
@@ -64925,10 +66203,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Electronic artist on Soulection, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:16Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Electronic artist on Soulection, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Manchester producer, Soulection White Label, Evil Needle collaborator",
+        "note": "No ancestry source found",
+        "checked_at": "2026-12-17T02:53:28Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Sivey",
+          "variants": [
+            "Sivey"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Electronic artist on Soulection, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:28Z"
+        }
+      ]
     },
     "skeeter davis": {
       "artist": "Skeeter Davis",
@@ -65655,10 +66962,67 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Sofia Camara's Portuguese pop release, but I cannot confirm her background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:16Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Sofia Camara's Portuguese pop release, but I cannot confirm her background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Portuguese-Canadian pop singer b.2002 (Was I(t) Worth It?); nationality only, no ancestry line",
+        "note": "Portuguese-Canadian pop singer b.2002 (Was I(t) Worth It?); nationality only, no ancestry line",
+        "checked_at": "2026-12-17T04:55:22Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Sofia Camara",
+          "variants": [
+            "Sofia Camara"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Sofia Camara's Portuguese pop release, but I cannot confirm her background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T04:24:52Z"
+        },
+        {
+          "artist": "Sofia Camara",
+          "variants": [
+            "Sofia Camara"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Sofia Camara's Portuguese pop release, but I cannot confirm her background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Sofia Camara's Portuguese pop release, but I cannot confirm her background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Portuguese-Canadian pop singer Sofia Camara",
+            "note": "No quotable ancestry line found",
+            "checked_at": "2026-12-17T04:24:52Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T04:55:23Z"
+        }
+      ]
     },
     "soja": {
       "artist": "SOJA",
@@ -66621,10 +67985,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Electronic artist Stanzah!, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:16Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Electronic artist Stanzah!, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "not researched, search budget exhausted",
+        "note": "no ancestry evidence found",
+        "checked_at": "2026-12-17T05:56:52Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Stanzah!",
+          "variants": [
+            "Stanzah!"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Electronic artist Stanzah!, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T05:56:53Z"
+        }
+      ]
     },
     "stargard": {
       "artist": "Stargard",
@@ -67481,10 +68874,39 @@
       "blackArtist": true,
       "basis": "playlist",
       "evidence": "claude-haiku-5-5 with library context: Afrobeats artist, a genre rooted in West African music. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) Savanna))",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:33Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Afrobeats artist, a genre rooted in West African music. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) Savanna))",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "SuperSmashBroz Boston DJ/producer brothers Muyi Fre$co and Nasa Nomz",
+        "note": "Afrobeats duo; no verified ancestry quote",
+        "checked_at": "2026-12-17T04:24:52Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "SuperSmashBroz",
+          "variants": [
+            "SuperSmashBroz"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "claude-haiku-5-5 with library context: Afrobeats artist, a genre rooted in West African music. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist. (in Levi's playlist(s) Savanna))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:33Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T04:24:52Z"
+        }
+      ]
     },
     "sute iwar": {
       "artist": "Suté Iwar",
@@ -68488,10 +69910,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: R&B singer whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:33Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: R&B singer whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Orlando singer-songwriter Talii, Thickness 2019",
+        "note": "Search found Trinidadian heritage mention only; Trinidad is mixed so no Black-specific quote verified.",
+        "checked_at": "2026-12-17T02:53:34Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Talii",
+          "variants": [
+            "Talii"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: R&B singer whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:33Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:37Z"
+        }
+      ]
     },
     "tall black guy": {
       "artist": "Tall Black Guy",
@@ -68688,10 +70139,67 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: New Orleans group led by Black vocalist Tarriona 'Tank' Ball, with Black members.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:21:26Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: New Orleans group led by Black vocalist Tarriona 'Tank' Ball, with Black members.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "New Orleans band fronted by Tarriona Ball; matches Friend Goals EP / This Black Girl",
+        "note": "No page with verifiable ancestry quote fetched (Wikipedia has no descent category); genre/song title is not evidence.",
+        "checked_at": "2026-12-17T03:43:57Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Tank and the Bangas",
+          "variants": [
+            "Tank and the Bangas"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: New Orleans group led by Black vocalist Tarriona 'Tank' Ball, with Black members.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:37Z"
+        },
+        {
+          "artist": "Tank and the Bangas",
+          "variants": [
+            "Tank and the Bangas"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: New Orleans group led by Black vocalist Tarriona 'Tank' Ball, with Black members.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: New Orleans group led by Black vocalist Tarriona 'Tank' Ball, with Black members.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "New Orleans band fronted by Tarriona 'Tank' Ball",
+            "note": "Searched interviews (NPR, Berklee, Rolling Stone, Wikipedia); no fetchable verbatim ancestry quote found; band widely known as Black New Orleans act.",
+            "checked_at": "2026-12-17T02:53:34Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T03:43:59Z"
+        }
+      ]
     },
     "tarika blue": {
       "artist": "Tarika Blue",
@@ -74750,10 +76258,67 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Brazilian production company; members' backgrounds unknown to me.; first pass: unknown (claude-haiku-5-5: Tia Maria Produções is a Brazilian production company whose members' backgrounds are not known.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:39:01Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Brazilian production company; members' backgrounds unknown to me.; first pass: unknown (claude-haiku-5-5: Tia Maria Produções is a Brazilian production company whose members' backgrounds are not known.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Lisbon Principe crew (Puto Marcio, Lycox, B.Boy, Danifox); no member ancestry quote found",
+        "note": "Lisbon Principe crew (Puto Marcio, Lycox, B.Boy, Danifox); no member ancestry quote found",
+        "checked_at": "2026-12-17T04:55:22Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Tia Maria Produções",
+          "variants": [
+            "Tia Maria Produções"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Brazilian production company; members' backgrounds unknown to me.; first pass: unknown (claude-haiku-5-5: Tia Maria Produções is a Brazilian production company whose members' backgrounds are not known.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:01Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T04:24:58Z"
+        },
+        {
+          "artist": "Tia Maria Produções",
+          "variants": [
+            "Tia Maria Produções"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Brazilian production company; members' backgrounds unknown to me.; first pass: unknown (claude-haiku-5-5: Tia Maria Produções is a Brazilian production company whose members' backgrounds are not known.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:39:01Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Brazilian production company; members' backgrounds unknown to me.; first pass: unknown (claude-haiku-5-5: Tia Maria Produções is a Brazilian production company whose members' backgrounds are not known.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by album context; no reliable ancestry source found",
+            "note": "No ancestry evidence found.",
+            "checked_at": "2026-12-17T04:24:57Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T04:55:23Z"
+        }
+      ]
     },
     "tiara thomas": {
       "artist": "Tiara Thomas",
@@ -77722,12 +79287,46 @@
         "Vicktor Taiwò"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Vicktor Taiwò is a British singer of Nigerian (Yoruba) descent.; first pass: unknown (claude-haiku-5-5: Name is Yoruba-derived but the artist's background is not confidently known.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:39:13Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.innovativeleisure.net/artists/vicktor-taiwo/",
+          "quote": "after leaving behind the visceral warmth of Abeokuta, Nigeria"
+        },
+        "self_id": {
+          "url": "https://www.okayafrica.com/amp/vicktor-taiwo-short-film-first-movement-black-boyhood-2556863544",
+          "quote": "But I find it fascinating that black boyhood, presented this way - existing within moments of such peace"
+        },
+        "negative": null,
+        "researched": "London-based Nigerian-born Vicktor Taiwo, Juno EP 2015",
+        "note": "Born in Abeokuta Nigeria; own words on black boyhood (OkayAfrica)",
+        "checked_at": "2026-12-17T05:56:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T05:56:53Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Vicktor Taiwò is a British singer of Nigerian (Yoruba) descent.; first pass: unknown (claude-haiku-5-5: Name is Yoruba-derived but the artist's background is not confidently known.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Vicktor Taiwò",
+          "variants": [
+            "Vicktor Taiwò"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Vicktor Taiwò is a British singer of Nigerian (Yoruba) descent.; first pass: unknown (claude-haiku-5-5: Name is Yoruba-derived but the artist's background is not confidently known.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T05:56:53Z"
+        }
+      ]
     },
     "victoria monet": {
       "artist": "Victoria Monét",
@@ -79518,10 +81117,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Funk/indie act yej with no confirmable background.; first pass: False (claude-haiku-5-5: yej is a Korean artist (member of ITZY), so not Black.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:39:23Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Funk/indie act yej with no confirmable background.; first pass: False (claude-haiku-5-5: yej is a Korean artist (member of ITZY), so not Black.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "not confirmed",
+        "note": "no ancestry source found; web search budget exhausted",
+        "checked_at": "2026-12-17T05:56:53Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "yej",
+          "variants": [
+            "yej"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Funk/indie act yej with no confirmable background.; first pass: False (claude-haiku-5-5: yej is a Korean artist (member of ITZY), so not Black.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T05:56:53Z"
+        }
+      ]
     },
     "yellowcard": {
       "artist": "Yellowcard",
@@ -79739,10 +81367,67 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: UK alternative band whose members' backgrounds I cannot confirm.; first pass: unknown (claude-haiku-5-5: UK band whose membership ancestry is not confidently known.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:39:23Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: UK alternative band whose members' backgrounds I cannot confirm.; first pass: unknown (claude-haiku-5-5: UK band whose membership ancestry is not confidently known.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Searched name plus biography terms; no matching profile found for this artist",
+        "note": "No ancestry source found.",
+        "checked_at": "2026-12-17T03:43:57Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "YONAKA",
+          "variants": [
+            "YONAKA"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: UK alternative band whose members' backgrounds I cannot confirm.; first pass: unknown (claude-haiku-5-5: UK band whose membership ancestry is not confidently known.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:37Z"
+        },
+        {
+          "artist": "YONAKA",
+          "variants": [
+            "YONAKA"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: UK alternative band whose members' backgrounds I cannot confirm.; first pass: unknown (claude-haiku-5-5: UK band whose membership ancestry is not confidently known.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:39:23Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: UK alternative band whose members' backgrounds I cannot confirm.; first pass: unknown (claude-haiku-5-5: UK band whose membership ancestry is not confidently known.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "best-match artist for context albums",
+            "note": "Brighton rock band; one search found no ancestry info",
+            "checked_at": "2026-12-17T02:53:34Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T03:43:59Z"
+        }
+      ]
     },
     "young fathers": {
       "artist": "Young Fathers",
@@ -80695,10 +82380,67 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Lead artist Zilo, whose background I cannot confirm. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: Lead artist Zilo's ancestry is not confidently known. (in Levi's playlist(s) We The People))",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:39:23Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Lead artist Zilo, whose background I cannot confirm. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: Lead artist Zilo's ancestry is not confidently known. (in Levi's playlist(s) We The People))",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Searched name plus biography terms; no matching profile found for this artist",
+        "note": "No ancestry source found.",
+        "checked_at": "2026-12-17T03:43:57Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Zilo & Austin Marc",
+          "variants": [
+            "Zilo & Austin Marc"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lead artist Zilo, whose background I cannot confirm. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: Lead artist Zilo's ancestry is not confidently known. (in Levi's playlist(s) We The People))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:37Z"
+        },
+        {
+          "artist": "Zilo & Austin Marc",
+          "variants": [
+            "Zilo & Austin Marc"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lead artist Zilo, whose background I cannot confirm. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: Lead artist Zilo's ancestry is not confidently known. (in Levi's playlist(s) We The People))",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:39:23Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Lead artist Zilo, whose background I cannot confirm. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: Lead artist Zilo's ancestry is not confidently known. (in Levi's playlist(s) We The People))",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "best-match artist for context albums",
+            "note": "no duo info found",
+            "checked_at": "2026-12-17T02:53:34Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T03:43:59Z"
+        }
+      ]
     },
     "zilo and bowtye": {
       "artist": "Zilo & Bowtye",
@@ -89809,13 +91551,44 @@
       "variants": [
         "TonicHD"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://music.josplay.com/artist/Tonic%20HD",
+          "quote": "Tonic HD, is a South African DJ, music producer, and audio engineer active in the deep house and Afro-house scene"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tonic HD (Antony Mathebula), South African house DJ; matched by House Afrika Mzansi House compilation, label link unconfirmed",
+        "note": "South African (predominantly Black country) house producer; no source describes him as white/European/Asian; nationality-based, aggregator source",
+        "checked_at": "2026-12-17T04:55:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T04:55:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "TonicHD",
+          "variants": [
+            "TonicHD"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T04:55:23Z"
+        }
+      ]
     },
     "ta ice": {
       "artist": "Ta-Ice",
@@ -94708,13 +96481,45 @@
         "Salute",
         "salute"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Salute_(musician)",
+          "quote": "Austrian people of Nigerian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Felix Nyajo (Austrian-born, England-based producer), Gold Rush EP 2015 matches",
+        "note": "Wikipedia category Austrian people of Nigerian descent",
+        "checked_at": "2026-12-17T02:53:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:53:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "salute",
+          "variants": [
+            "Salute",
+            "salute"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T02:53:28Z"
+        }
+      ]
     },
     "jack harlow": {
       "artist": "Jack Harlow",
@@ -98953,13 +100758,44 @@
       "variants": [
         "Bas & J. Cole"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/J._Cole",
+          "quote": "His father, James Cole, is an African American veteran, who served in the US Army"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bas (Abbas Hamad) and J. Cole, Dreamville; Milky Way 2018",
+        "note": "J. Cole: father African American per Wikipedia; Bas of Sudanese parents.",
+        "checked_at": "2026-12-17T03:43:57Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:43:57Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bas & J. Cole",
+          "variants": [
+            "Bas & J. Cole"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:43:59Z"
+        }
+      ]
     },
     "children of zeus": {
       "artist": "Children of Zeus",
@@ -101466,13 +103302,44 @@
       "variants": [
         "21 Savage, Offset & Metro Boomin"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/21_Savage",
+          "quote": "His family is of Caribbean descent; his mother's family is from Dominica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "21 Savage, Offset, Metro Boomin collab album Without Warning 2017",
+        "note": "21 Savage of Dominican/Vincentian/Haitian descent; Offset and Metro Boomin also in African-American categories",
+        "checked_at": "2026-12-17T02:53:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:53:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "21 Savage, Offset & Metro Boomin",
+          "variants": [
+            "21 Savage, Offset & Metro Boomin"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T02:53:37Z"
+        }
+      ]
     },
     "offset and metro boomin": {
       "artist": "Offset & Metro Boomin",
@@ -102982,13 +104849,44 @@
       "variants": [
         "June's Diary"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/June%27s_Diary",
+          "quote": "To find a new African American girl group based on talent and sisterhood."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "June's Diary, American R&B girl group formed on Chasing Destiny; All of Us EP 2018.",
+        "note": "Vocal group; Wikipedia describes it as an African American girl group and categorises it African-American girl groups.",
+        "checked_at": "2026-12-17T05:46:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T05:46:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "June's Diary",
+          "variants": [
+            "June's Diary"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T05:46:26Z"
+        }
+      ]
     },
     "june s diary and jussie smollett": {
       "artist": "June's Diary & Jussie Smollett",
@@ -103839,13 +105737,44 @@
       "variants": [
         "Quality Control & Migos"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Migos",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Migos (Quavo, Offset, Takeoff) on Quality Control compilations",
+        "note": "Migos Wikipedia category African-American musical groups",
+        "checked_at": "2026-12-17T02:53:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:53:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Quality Control & Migos",
+          "variants": [
+            "Quality Control & Migos"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T02:53:28Z"
+        }
+      ]
     },
     "quality control mango foo and offset": {
       "artist": "Quality Control, Mango Foo & Offset",
@@ -114038,13 +115967,44 @@
       "variants": [
         "LOLAWOLF"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Zo%C3%AB_Kravitz",
+          "quote": "Both her parents are of half African-American and half- Ashkenazi Jewish descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "LOLAWOLF, American R&B/electropop duo of Zoë Kravitz and Jimmy Giannopoulos",
+        "note": "Lead/front person Zoë Kravitz (Wikipedia: Lolawolf is a duo formed by Zoë Kravitz and Jimmy Giannopoulos); any-lead rule.",
+        "checked_at": "2026-12-17T03:54:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:54:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "LOLAWOLF",
+          "variants": [
+            "LOLAWOLF"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:54:21Z"
+        }
+      ]
     },
     "38 special": {
       "artist": "38 Special",
@@ -116308,13 +118268,47 @@
       "variants": [
         "James Vickery"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://thelineofbestfit.com/features/interviews/james-vickery-trusting-the-voice-within",
+          "quote": "his dad is Welsh and his mum is part black South African"
+        },
+        "self_id": {
+          "url": "https://thelineofbestfit.com/features/interviews/james-vickery-trusting-the-voice-within",
+          "quote": "I don’t know if it’s because they know I’m part South African"
+        },
+        "negative": null,
+        "researched": "James Vickery, South London soul singer, Overture EP 2020 (Overture 2019 listing).",
+        "note": "Mixed heritage; mother part Black South African from Cape Town; says he is part South African.",
+        "checked_at": "2026-12-17T05:46:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T05:46:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "James Vickery",
+          "variants": [
+            "James Vickery"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T05:46:26Z"
+        }
+      ]
     },
     "james vickery and sg lewis": {
       "artist": "James Vickery & SG Lewis",
@@ -122582,13 +124576,44 @@
       "variants": [
         "Ric Wilson & Terrace Martin"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://daily.bandcamp.com/features/ric-wilson-interview",
+          "quote": "he would never want other black artists—like himself—to feel so dismissed"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ric Wilson, Chicago rapper (BANBA); Terrace Martin producer; They Call Me Disco EP",
+        "note": "Ric Wilson (lead) described as a black artist; Terrace Martin also categorized African-American on Wikipedia",
+        "checked_at": "2026-12-17T03:54:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:54:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ric Wilson & Terrace Martin",
+          "variants": [
+            "Ric Wilson & Terrace Martin"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:54:27Z"
+        }
+      ]
     },
     "ric wilson": {
       "artist": "Ric Wilson",
@@ -134461,13 +136486,44 @@
       "variants": [
         "Qveen Herby"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Qveen_Herby",
+          "quote": "American people of German descent"
+        },
+        "researched": "Amy Heidemann (Noonan), Nebraska-born, ex-Karmin",
+        "note": "Wikipedia category of German descent for the sole artist.",
+        "checked_at": "2026-12-17T05:56:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T05:56:48Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Qveen Herby",
+          "variants": [
+            "Qveen Herby"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T05:56:48Z"
+        }
+      ]
     },
     "stwo": {
       "artist": "Stwo",
@@ -134544,13 +136600,44 @@
       "variants": [
         "緑 & Westside Gunn"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Westside_Gunn",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Westside Gunn (Alvin Worthy, Buffalo), FLYGOD Is Good EP with Midori; any-lead rule",
+        "note": "Westside Gunn Wikipedia category African-American rappers",
+        "checked_at": "2026-12-17T02:53:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:53:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "緑 & Westside Gunn",
+          "variants": [
+            "緑 & Westside Gunn"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T02:53:37Z"
+        }
+      ]
     },
     "krizbeatz": {
       "artist": "Krizbeatz",
@@ -136257,13 +138344,44 @@
       "variants": [
         "Jaden"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jaden_Smith",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jaden Smith (rapper/actor; albums match Spider-Verse, Get Down)",
+        "note": "Wikipedia category African-American male rappers",
+        "checked_at": "2026-12-17T03:44:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:44:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jaden",
+          "variants": [
+            "Jaden"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:44:04Z"
+        }
+      ]
     },
     "michael kiwanuka": {
       "artist": "Michael Kiwanuka",
@@ -141117,13 +143235,44 @@
       "variants": [
         "Cruel Youth"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Teddy_Sinclair",
+          "quote": "to a British father of Afro-Jamaican heritage and a Uruguayan mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Band fronted by Teddy Sinclair (Natalia Kills) and Willy Moon; +30mg 2016",
+        "note": "Frontwoman Teddy Sinclair has Afro-Jamaican father; band fronted by her (Wikipedia Cruel Youth)",
+        "checked_at": "2026-12-17T02:33:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:33:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cruel Youth",
+          "variants": [
+            "Cruel Youth"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T02:33:13Z"
+        }
+      ]
     },
     "leon": {
       "artist": "LÉON",
@@ -142166,13 +144315,44 @@
       "variants": [
         "Hiroshi Suzuki"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Hiroshi_Suzuki_(trombonist)",
+          "quote": "Japanese American jazz trombonist (1933–2020)"
+        },
+        "researched": "Hiroshi Suzuki, Japanese American jazz trombonist (1933-2020), album Cat 1976.",
+        "note": "Born Yokohama; described as Japanese American; solo artist.",
+        "checked_at": "2026-12-17T05:46:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T05:46:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Hiroshi Suzuki",
+          "variants": [
+            "Hiroshi Suzuki"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T05:46:26Z"
+        }
+      ]
     },
     "jusoul": {
       "artist": "JuSoul",
@@ -144353,13 +146533,44 @@
       "variants": [
         "jtbs & Cookiee Kawaii"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Cookiee_Kawaii",
+          "quote": "21st-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Cookiee Kawaii (Irvington NJ, Jersey club R&B); jtbs co-artist unresearched",
+        "note": "Any-lead rule: Cookiee Kawaii category African-American women singers",
+        "checked_at": "2026-12-17T03:44:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:44:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "jtbs & Cookiee Kawaii",
+          "variants": [
+            "jtbs & Cookiee Kawaii"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:44:04Z"
+        }
+      ]
     },
     "habits records and james winter": {
       "artist": "Habits Records & James Winter",
@@ -146647,13 +148858,44 @@
       "variants": [
         "Delroy Edwards"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Delroy_Edwards",
+          "quote": "His father is Jewish with roots from Hungary and Poland and his mother is Afro-Jamaican"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Delroy Edwards, Los Angeles house/lo-fi producer (Kickin Butts!!)",
+        "note": "Mother Afro-Jamaican per Wikipedia; father Jewish (religion not evidence against)",
+        "checked_at": "2026-12-17T04:55:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T04:55:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Delroy Edwards",
+          "variants": [
+            "Delroy Edwards"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T04:56:08Z"
+        }
+      ]
     },
     "schoolboy q and travis scott": {
       "artist": "ScHoolboy Q & Travis Scott",
@@ -147735,13 +149977,44 @@
       "variants": [
         "India Shawn"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/India_Shawn",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "India Shawn, Atlanta/California R&B singer",
+        "note": "Wikipedia category",
+        "checked_at": "2026-12-17T03:44:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:44:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "India Shawn",
+          "variants": [
+            "India Shawn"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:44:04Z"
+        }
+      ]
     },
     "hocus pocus": {
       "artist": "Hocus Pocus",
@@ -148334,13 +150607,47 @@
       "variants": [
         "Talia Goddess"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.clashmusic.com/?p=375907",
+          "quote": "part of a huge Black Caribbean family"
+        },
+        "self_id": {
+          "url": "https://www.clashmusic.com/?p=375907",
+          "quote": "Going from a Black Caribbean community to meet white, Asian, Latin people"
+        },
+        "negative": null,
+        "researched": "Brooklyn singer Tayahna Walcott, EP Poster Girl 2021",
+        "note": "Clash profile: Black Caribbean family; her own words on Black Caribbean community.",
+        "checked_at": "2026-12-17T02:53:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:53:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Talia Goddess",
+          "variants": [
+            "Talia Goddess"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T02:53:37Z"
+        }
+      ]
     },
     "wynne": {
       "artist": "Wynne",
@@ -153284,13 +155591,44 @@
       "variants": [
         "Linda Diaz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Linda_Diaz",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Linda Diaz, New York singer-songwriter, Magic EP 2019, NPR Tiny Desk 2020 winner",
+        "note": "Wikipedia category on her own page; search snippets also call her Afro-Latina (not verbatim-verified).",
+        "checked_at": "2026-12-17T03:54:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:54:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Linda Diaz",
+          "variants": [
+            "Linda Diaz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:54:21Z"
+        }
+      ]
     },
     "black eyed peas and piso 21": {
       "artist": "Black Eyed Peas & Piso 21",
@@ -164534,13 +166872,44 @@
       "variants": [
         "Baby Rose & BADBADNOTGOOD"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.rollingstone.com/music/music-features/baby-rose-new-album-creed-iii-tour-1234717637/",
+          "quote": "As a Black woman in a nation and industry that often wants to box us in"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Baby Rose (Jasmine Rose Wilson) with Toronto jazz group BADBADNOTGOOD; Slow Burn EP 2024",
+        "note": "Baby Rose is a Black woman per Rolling Stone; Wikipedia category African-American singers.",
+        "checked_at": "2026-12-17T03:43:57Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:43:57Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Baby Rose & BADBADNOTGOOD",
+          "variants": [
+            "Baby Rose & BADBADNOTGOOD"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:43:59Z"
+        }
+      ]
     },
     "future metro boomin and the weeknd": {
       "artist": "Future, Metro Boomin & The Weeknd",
@@ -170101,13 +172470,44 @@
       "variants": [
         "SHRETA"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://allhiphop.com/?p=6057165",
+          "quote": "SHRETA is a singer, songwriter, producer, and recording artist of South Indian descent"
+        },
+        "researched": "Melbourne R&B singer SHRETA, self-titled EP",
+        "note": "Sole lead of South Indian descent",
+        "checked_at": "2026-12-17T03:54:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:54:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "SHRETA",
+          "variants": [
+            "SHRETA"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:54:27Z"
+        }
+      ]
     },
     "fetty wap": {
       "artist": "Fetty Wap",
@@ -172913,13 +175313,44 @@
       "variants": [
         "Cal Tjader Quintet"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Cal_Tjader",
+          "quote": "American people of Swedish descent"
+        },
+        "researched": "Vibraphonist Cal Tjader led quintet, Monterey Concerts 1958",
+        "note": "Leader Tjader is of Swedish descent per category; band named for him",
+        "checked_at": "2026-12-17T03:43:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:43:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cal Tjader Quintet",
+          "variants": [
+            "Cal Tjader Quintet"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:43:59Z"
+        }
+      ]
     },
     "rema and aj tracey": {
       "artist": "Rema & AJ Tracey",
@@ -175623,13 +178054,44 @@
       "variants": [
         "Branford Marsalis Quartet & Terence Blanchard"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Branford_Marsalis",
+          "quote": "20th-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Branford Marsalis (Louisiana Creole, New Orleans) and Terence Blanchard; Mo' Better Blues soundtrack",
+        "note": "Wikipedia category on Marsalis page; Blanchard also in African-American categories",
+        "checked_at": "2026-12-17T04:55:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T04:55:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Branford Marsalis Quartet & Terence Blanchard",
+          "variants": [
+            "Branford Marsalis Quartet & Terence Blanchard"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T04:56:08Z"
+        }
+      ]
     },
     "cynda williams branford marsalis quartet and terence blanchard": {
       "artist": "Cynda Williams, Branford Marsalis Quartet & Terence Blanchard",
@@ -179951,13 +182413,44 @@
       "variants": [
         "Ragz Originale"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://i-d.co/?p=7089",
+          "quote": "ancestral home of Uganda"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "UK producer/singer Ragz (Daniel Natoro), Ugandan-born London, Skepta producer; keepsake 2026",
+        "note": "I-D profile: ancestral home of Uganda",
+        "checked_at": "2026-12-17T02:53:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:53:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ragz Originale",
+          "variants": [
+            "Ragz Originale"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T02:53:28Z"
+        }
+      ]
     },
     "full crate and kenyon dixon": {
       "artist": "Full Crate & Kenyon Dixon",
@@ -180341,13 +182834,44 @@
       "variants": [
         "asumuh"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://admitone.com/artist/asumuh/69a1ce7cffd613fb8d8c5d61",
+          "quote": "Vietnamese-American musician asumuh"
+        },
+        "researched": "asumuh, young indie/R&B artist, ivory EP 2025",
+        "note": "Bio describes Vietnamese-American musician",
+        "checked_at": "2026-12-17T04:55:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T04:55:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "asumuh",
+          "variants": [
+            "asumuh"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T04:55:23Z"
+        }
+      ]
     },
     "asumuh and jyyn": {
       "artist": "asumuh & JYYN",
@@ -183223,13 +185747,44 @@
       "variants": [
         "Shabazz Palaces"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ishmael_Butler",
+          "quote": "African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Seattle project of Ishmael Butler (ex-Digable Planets)",
+        "note": "Ishmael Butler category on Wikipedia",
+        "checked_at": "2026-12-17T02:53:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:53:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Shabazz Palaces",
+          "variants": [
+            "Shabazz Palaces"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T02:53:28Z"
+        }
+      ]
     },
     "dani rev and deli girls": {
       "artist": "Dani Rev & Deli Girls",
@@ -190422,13 +192977,44 @@
       "variants": [
         "Ogi"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ogi_(singer)",
+          "quote": "is an American musician of Nigerian descent."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ogi Ifediora, Nigerian-American R&B singer; Monologues EP 2022",
+        "note": "Wikipedia: American musician of Nigerian descent.",
+        "checked_at": "2026-12-17T03:54:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:54:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ogi",
+          "variants": [
+            "Ogi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:54:27Z"
+        }
+      ]
     },
     "oumou sangare": {
       "artist": "Oumou Sangaré",
@@ -193779,13 +196365,44 @@
       "variants": [
         "Molly Santana"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Molly_Santana",
+          "quote": "She is of Japanese and African American ancestry,"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Molly Santana (Mya Parks), Fontana CA rapper; Masonic Musik EP 2024",
+        "note": "Wikipedia states Japanese and African American ancestry.",
+        "checked_at": "2026-12-17T03:54:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:54:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Molly Santana",
+          "variants": [
+            "Molly Santana"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:54:27Z"
+        }
+      ]
     },
     "terrace martin arin ray and elena pinderhughes": {
       "artist": "Terrace Martin, Arin Ray & Elena Pinderhughes",
@@ -196411,13 +199028,44 @@
       "variants": [
         "Della Humphrey"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.miaminewtimes.com/music/miami-singer-della-humphrey-from-stardom-to-drugs-to-obscurity-with-no-regrets-10953152",
+          "quote": "the road to stardom for young black women was well lit by the blaze trailing Aretha Franklin and Diana Ross"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Miami soul singer, Arctic Records Philly soul 1968 hit",
+        "note": "Miami New Times feature frames her as a young black woman singer in the Aretha/Ross era; Liberty City, Miami.",
+        "checked_at": "2026-12-17T03:44:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:44:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Della Humphrey",
+          "variants": [
+            "Della Humphrey"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:44:04Z"
+        }
+      ]
     },
     "jimmy bishop": {
       "artist": "Jimmy Bishop",
@@ -206189,13 +208837,44 @@
       "variants": [
         "Sierra Spirit"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://floodmagazine.com/218937/watch-sierra-spirit-rodeo-clown/",
+          "quote": "Otoe-Missouria/Keetoowah Cherokee indie-folk songwriter Sierra Spirit has announced that her new EP Rodeo Clown"
+        },
+        "researched": "Sierra Spirit Kihega, solo project, coin toss EP 2024 (Giant Music)",
+        "note": "Described as Otoe-Missouria/Keetoowah Cherokee (Native American); sole lead",
+        "checked_at": "2026-12-17T04:24:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T04:24:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sierra Spirit",
+          "variants": [
+            "Sierra Spirit"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T04:24:52Z"
+        }
+      ]
     },
     "aaron parks": {
       "artist": "Aaron Parks",
@@ -210285,13 +212964,44 @@
       "variants": [
         "bbymutha & $hoey"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/BbyMutha",
+          "quote": "African-American women rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "bbymutha (Brittnee Moore, Chattanooga TN rapper) co-billed with $hoey; any-lead rule on bbymutha",
+        "note": "Wikipedia category on bbymutha's own page",
+        "checked_at": "2026-12-17T02:33:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:33:12Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "bbymutha & $hoey",
+          "variants": [
+            "bbymutha & $hoey"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T02:33:13Z"
+        }
+      ]
     },
     "raheaven": {
       "artist": "Raheaven",
@@ -212029,13 +214739,44 @@
       "variants": [
         "Ptaf"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/PTAF",
+          "quote": "African-American girl groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "PTAF, Los Angeles hip-hop girl group (Kandi, K'Duce, Alize), 3 The Hard Way EP 2014",
+        "note": "Wikipedia category on the group's own page.",
+        "checked_at": "2026-12-17T05:56:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T05:56:48Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ptaf",
+          "variants": [
+            "Ptaf"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T05:56:48Z"
+        }
+      ]
     },
     "nina diaz": {
       "artist": "Nina Diaz",
@@ -213813,13 +216554,44 @@
       "variants": [
         "Thelonious Monk Septet"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Thelonious_Monk",
+          "quote": "\"African-American jazz pianists\""
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Thelonious Monk, jazz pianist, Monk's Music",
+        "note": "Wikipedia category on his own page",
+        "checked_at": "2026-12-17T04:24:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T04:24:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Thelonious Monk Septet",
+          "variants": [
+            "Thelonious Monk Septet"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T04:24:52Z"
+        }
+      ]
     },
     "blakeiana and skilla baby": {
       "artist": "BlakeIANA & Skilla Baby",
@@ -214195,13 +216967,44 @@
       "variants": [
         "chae"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://earmilk.com/2022/03/04/indian-american-artist-chae-releases-intoxicating-rb-track-make-you",
+          "quote": "Indian-American artist chae releases intoxicating R&B track"
+        },
+        "researched": "Chelsea de Silva, LA R&B singer, Letters I'll Never Write EP 2022",
+        "note": "Described as Indian-American (Indian-Portuguese heritage per profile)",
+        "checked_at": "2026-12-17T03:43:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:43:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "chae",
+          "variants": [
+            "chae"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:43:59Z"
+        }
+      ]
     },
     "larry june and cardo": {
       "artist": "Larry June & Cardo",
@@ -217371,13 +220174,47 @@
       "variants": [
         "UNIIQU3"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.complex.com/music/a/james-keith/in-conversation-kg-uniiqu3-uk-funky-jersey-club",
+          "quote": "I never got to collab with another Black woman."
+        },
+        "self_id": {
+          "url": "https://www.complex.com/music/a/james-keith/in-conversation-kg-uniiqu3-uk-funky-jersey-club",
+          "quote": "I never got to collab with another Black woman."
+        },
+        "negative": null,
+        "researched": "UNIIQU3 = Cherise Gary, Jersey club DJ (Heartbeats EP 2021)",
+        "note": "Own words in Complex interview.",
+        "checked_at": "2026-12-17T04:24:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T04:24:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "UNIIQU3",
+          "variants": [
+            "UNIIQU3"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T04:24:58Z"
+        }
+      ]
     },
     "22nd jim and aitch": {
       "artist": "22nd Jim & Aitch",
@@ -217753,13 +220590,44 @@
       "variants": [
         "Big Sean & Hit-Boy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Big_Sean",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Detroit rapper Big Sean and California producer/rapper Hit-Boy; What You Expect EP 2021",
+        "note": "Big Sean categorized African-American; Hit-Boy page also has African-American rapper categories",
+        "checked_at": "2026-12-17T03:43:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:43:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Big Sean & Hit-Boy",
+          "variants": [
+            "Big Sean & Hit-Boy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:43:59Z"
+        }
+      ]
     },
     "trevor jackson": {
       "artist": "Trevor Jackson",
@@ -220045,13 +222913,47 @@
       "variants": [
         "Uwase"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.bruzz.be/select/muziek/uwase-puts-face-brussels-indie-pop-my-friends-threatened-leak-my-songs-2025-01-28",
+          "quote": "a reference to her Rwandan first name"
+        },
+        "self_id": {
+          "url": "https://www.bruzz.be/select/muziek/uwase-puts-face-brussels-indie-pop-my-friends-threatened-leak-my-songs-2025-01-28",
+          "quote": "As a black artist, you’re quickly pigeonholed, says Uwase."
+        },
+        "negative": null,
+        "researched": "Brussels-based Belgian artist Uwase, EP Angelo 2025",
+        "note": "Bruzz interview: Rwandan first name; she says she is a black artist",
+        "checked_at": "2026-12-17T05:56:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T05:56:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Uwase",
+          "variants": [
+            "Uwase"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T05:56:53Z"
+        }
+      ]
     },
     "nigy boy": {
       "artist": "Nigy Boy",
@@ -222672,13 +225574,44 @@
       "variants": [
         "Nemzzz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Nemzzz",
+          "quote": "Simms is of Jamaican descent."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nemzzz (Nemiah Simms), Manchester rapper",
+        "note": "Wikipedia: of Jamaican descent; category Black British rappers.",
+        "checked_at": "2026-12-17T03:54:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:54:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nemzzz",
+          "variants": [
+            "Nemzzz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:54:27Z"
+        }
+      ]
     },
     "lil baby and g herbo": {
       "artist": "Lil Baby & G Herbo",
@@ -225828,13 +228761,44 @@
       "variants": [
         "BigXthaPlug & Ro$ama"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/BigXthaPlug",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "BigXthaPlug (Xavier Landum, Dallas) and Ro$ama, 2026 releases",
+        "note": "BigXthaPlug page carries African-American rappers category (category only)",
+        "checked_at": "2026-12-17T04:55:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T04:55:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "BigXthaPlug & Ro$ama",
+          "variants": [
+            "BigXthaPlug & Ro$ama"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T04:55:23Z"
+        }
+      ]
     },
     "bigxthaplug yung hood snoop dogg rosama and murdagang pb": {
       "artist": "BigXthaPlug, Yung Hood, Snoop Dogg, Ro$ama & MurdaGang PB",
@@ -239923,13 +242887,47 @@
       "variants": [
         "Isaiah Collier"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://southsideweekly.com/sonic-chemistry-saxophonist-isaiah-collier/",
+          "quote": "In his eyes, the perpetual struggle of the Black community in America has motivated near-continuous bursts of artistic innovation"
+        },
+        "self_id": {
+          "url": "https://southsideweekly.com/sonic-chemistry-saxophonist-isaiah-collier/",
+          "quote": "It’s the message of the ancestors, man."
+        },
+        "negative": null,
+        "researched": "Isaiah Collier, Chicago jazz saxophonist (b. 1998), Wikipedia matches.",
+        "note": "Chicago Black American saxophonist; his own words on ancestors and Black community history (Return of the Black Emperor, Story of 400 Years).",
+        "checked_at": "2026-12-17T05:46:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T05:46:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Isaiah Collier",
+          "variants": [
+            "Isaiah Collier"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T05:46:26Z"
+        }
+      ]
     },
     "isaiah falls and 03 greedo": {
       "artist": "Isaiah Falls & 03 Greedo",
@@ -241944,13 +244942,44 @@
       "variants": [
         "Dead Prez & El Meswy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dead_Prez",
+          "quote": "African-American musical duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dead Prez (stic.man and M-1); 1992 album year does not match group formed 1996, likely collab/re-release",
+        "note": "Dead Prez lead members; Wikipedia category 'African-American musical duos' (any-lead rule); El Meswy not researched.",
+        "checked_at": "2026-12-17T03:44:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:44:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dead Prez & El Meswy",
+          "variants": [
+            "Dead Prez & El Meswy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T03:44:04Z"
+        }
+      ]
     },
     "dead prez and outlawz": {
       "artist": "Dead Prez & Outlawz",
@@ -243388,13 +246417,44 @@
       "variants": [
         "Larry June & Jake One"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Larry_June",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Larry June (Leonard Eugene Hendricks III, San Francisco rapper), A Morning Walk with producer Jake One",
+        "note": "Wikipedia category on Larry June's own page; duo lead Larry June (any-lead rule).",
+        "checked_at": "2026-12-17T03:54:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T03:54:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Larry June & Jake One",
+          "variants": [
+            "Larry June & Jake One"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-17T03:54:21Z"
+        }
+      ]
     },
     "larry june jake one and jay worthy": {
       "artist": "Larry June, Jake One & Jay Worthy",

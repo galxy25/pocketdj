@@ -8,11 +8,13 @@ final class DeadAirMeterTests: XCTestCase {
     private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
     private var url: URL!
     private var lines: [String] = []
+    private var marks: [Bool] = []
 
     override func setUp() {
         super.setUp()
         url = FileManager.default.temporaryDirectory.appendingPathComponent("deadair-\(UUID().uuidString).json")
         lines = []
+        marks = []
     }
 
     override func tearDown() {
@@ -25,6 +27,7 @@ final class DeadAirMeterTests: XCTestCase {
         m.calendar = Calendar(identifier: .gregorian)
         m.calendar.timeZone = TimeZone(identifier: "UTC")!
         m.log = { [weak self] in self?.lines.append($0) }
+        m.markStartPending = { [weak self] in self?.marks.append($0) }
         return m
     }
 
@@ -157,5 +160,166 @@ final class DeadAirMeterTests: XCTestCase {
         p.intentPlaying = false
         sup.tick()
         XCTAssertNil(m.open, "a listener pause abandons the open transition")
+    }
+
+    // MARK: Interruption during a pending start
+
+    /// The incident classifier sees each `[deadair]` line as the reporter would.
+    private func incidents(_ lines: [String]) -> [DiagIncidentClassifier.Hit] {
+        lines.compactMap { DiagIncidentClassifier.classify(category: "deadair", message: $0) }
+    }
+
+    /// CarPlay connect during a pending start, audio 1.7 s later: a normal gap, no abandon, no incident.
+    func testInterruptionDuringPendingStartThenAudioIsANormalGap() {
+        let m = makeMeter()
+        prime(m, backend: "burned")
+        let start = t0.addingTimeInterval(100)
+        m.transitionBegan(cause: "start", now: start)
+        m.trackStarting(backend: "burned")
+        m.interruption(open: true, now: start)
+        m.interruption(open: true, now: start.addingTimeInterval(1))
+        m.firstAudio(backend: "burned", now: start.addingTimeInterval(1.7))
+        XCTAssertNil(m.open)
+        XCTAssertFalse(lines.contains { $0.hasPrefix("abandoned") }, "\(lines)")
+        XCTAssertTrue(incidents(lines).isEmpty, "\(lines)")
+        let d = m.day(t0)
+        XCTAssertEqual(d.transitions, 2, "prime + the interrupted start")
+        XCTAssertEqual(d.byPair["start:burned→burned"]?.seconds ?? 0, 1.7, accuracy: 0.001)
+    }
+
+    /// Interruption holds the start open until the cap passes with no audio: abandoned, reason=interruption, incident filed.
+    func testInterruptionCapWithNoAudioAbandonsAndFilesIncident() {
+        let m = makeMeter()
+        prime(m, backend: "burned")
+        let start = t0.addingTimeInterval(100)
+        m.transitionBegan(cause: "start", now: start)
+        m.trackStarting(backend: "burned")
+        m.interruption(open: true, now: start)
+        let cap = DeadAirMeter.interruptionCap
+        m.interruption(open: true, now: start.addingTimeInterval(cap - 1))
+        XCTAssertNotNil(m.open, "still inside the cap: the start stays open")
+        m.interruption(open: true, now: start.addingTimeInterval(cap))
+        XCTAssertNil(m.open)
+        XCTAssertTrue(lines.contains("abandoned cause=start from=burned reason=interruption"), "\(lines)")
+        let hits = incidents(lines)
+        XCTAssertEqual(hits.map(\.type), [.deadAirAbandoned])
+        XCTAssertEqual(hits.first?.context["reason"], "interruption")
+        XCTAssertNil(m.day(t0).byPair["start:burned→burned"], "an abandoned start records no gap")
+    }
+
+    /// Interruption ends with no audio yet: abandoned with reason=interruption right away.
+    func testInterruptionEndingWithoutAudioAbandons() {
+        let m = makeMeter()
+        prime(m, backend: "burned")
+        let start = t0.addingTimeInterval(100)
+        m.transitionBegan(cause: "start", now: start)
+        m.interruption(open: true, now: start)
+        m.interruption(open: false, now: start.addingTimeInterval(3))
+        XCTAssertNil(m.open)
+        XCTAssertTrue(lines.contains("abandoned cause=start from=burned reason=interruption"), "\(lines)")
+        XCTAssertEqual(incidents(lines).map(\.type), [.deadAirAbandoned])
+    }
+
+    /// A supervisor beat during a pending start with an interruption open holds the start (no abandon).
+    func testSupervisorInterruptionHoldsPendingStart() {
+        let m = makeMeter()
+        prime(m, backend: "burned")
+        var p = PlaybackSupervisor.Probe()
+        p.lane = .local; p.intentPlaying = true; p.startPending = true; p.interruptionOpen = true
+        var clock = t0
+        let sup = PlaybackSupervisor(probe: { p }, perform: { _ in })
+        sup.now = { clock }
+        sup.log = { _ in }
+        sup.meter = m
+        m.transitionBegan(cause: "advance", now: clock)
+        for _ in 0..<4 { sup.tick(); clock.addTimeInterval(1) }
+        XCTAssertNotNil(m.open, "an interruption alone must not abandon a pending start")
+        XCTAssertFalse(lines.contains { $0.hasPrefix("abandoned") }, "\(lines)")
+    }
+
+    // MARK: Review fixes (interruption state lifecycle, suspended ticker, run marker)
+
+    /// Interrupt, audio, then a NEW start: a beat with the interruption ended must not abandon it.
+    func testInterruptionClearedByAudioDoesNotAbandonALaterStart() {
+        let m = makeMeter()
+        prime(m, backend: "burned")
+        let a = t0.addingTimeInterval(100)
+        m.transitionBegan(cause: "start", now: a)
+        m.interruption(open: true, now: a)
+        m.firstAudio(backend: "burned", now: a.addingTimeInterval(1.7))
+        let b = t0.addingTimeInterval(120)
+        m.transitionBegan(cause: "advance", now: b)
+        m.trackStarting(backend: "burned")
+        m.interruption(open: false, now: b.addingTimeInterval(1))
+        m.interruption(open: false, now: b.addingTimeInterval(2))
+        XCTAssertNotNil(m.open, "the new start is not abandoned by the earlier interruption")
+        XCTAssertFalse(lines.contains { $0.hasPrefix("abandoned") }, "\(lines)")
+    }
+
+    /// A new interruption after one ended starts its own 15 s clock (no carry-over from the first).
+    func testOverlappingInterruptionRestartsTheCapClock() {
+        let m = makeMeter()
+        prime(m, backend: "burned")
+        m.interruption(open: true, now: t0)
+        m.interruption(open: false, now: t0.addingTimeInterval(5))     // first one ends, no start open
+        let start = t0.addingTimeInterval(6)
+        m.transitionBegan(cause: "start", now: start)
+        m.interruption(open: true, now: start.addingTimeInterval(2))   // a second one begins: clock at +2
+        // Without the restart the clock would still run from t0 and abandon at t0+15 (= start+9).
+        m.interruption(open: true, now: start.addingTimeInterval(10))
+        XCTAssertNotNil(m.open, "8 s into the second interruption: the start stays open")
+        XCTAssertFalse(lines.contains { $0.hasPrefix("abandoned") }, "\(lines)")
+        m.interruption(open: true, now: start.addingTimeInterval(17.5))
+        XCTAssertNil(m.open, "15.5 s after the second interruption began")
+        XCTAssertTrue(lines.contains("abandoned cause=start from=burned reason=interruption"), "\(lines)")
+    }
+
+    /// A 120 s gap where the ticker ran at the start and then went quiet (suspended) is excluded from
+    /// the dead-air sums and logged as excluded, not recorded as a 120 s transition.
+    func testSuspendedTickerGapIsExcludedNotInflated() {
+        let m = makeMeter()
+        prime(m, backend: "burned")
+        let start = t0.addingTimeInterval(100)
+        m.transitionBegan(cause: "start", now: start)
+        m.trackStarting(backend: "burned")
+        m.accumulate(active: 1, dead: 1, transitionDead: 1, now: start)   // the ticker beats at the start...
+        m.firstAudio(backend: "burned", now: start.addingTimeInterval(120))   // ...then is suspended for 120 s
+        let d = m.day(t0)
+        XCTAssertEqual(d.transitions, 1, "only the prime")
+        XCTAssertEqual(d.transitionGapSeconds, 0, accuracy: 0.001)
+        XCTAssertEqual(d.gapsOver10s, 0)
+        XCTAssertNil(d.byPair["start:burned→burned"])
+        XCTAssertTrue(lines.contains { $0.hasPrefix("excluded reason=interruption gap=120.00s") }, "\(lines)")
+        XCTAssertTrue(incidents(lines).isEmpty, "an excluded gap files no incident")
+    }
+
+    /// A 30 s stall with a LIVE ticker (beats every second) is real dead air and counts.
+    func testLongStallWithLiveTickerCounts() {
+        let m = makeMeter()
+        prime(m, backend: "burned")
+        let start = t0.addingTimeInterval(100)
+        m.transitionBegan(cause: "start", now: start)
+        m.trackStarting(backend: "burned")
+        for i in 0...30 { m.accumulate(active: 1, dead: 1, transitionDead: 1, now: start.addingTimeInterval(Double(i))) }
+        m.firstAudio(backend: "burned", now: start.addingTimeInterval(30))
+        XCTAssertEqual(m.day(t0).byPair["start:burned→burned"]?.seconds ?? 0, 30, accuracy: 0.001)
+        XCTAssertFalse(lines.contains { $0.hasPrefix("excluded") }, "\(lines)")
+    }
+
+    /// The run marker's startPending is set at a start and cleared at first audio or an abandon.
+    func testStartPendingMarkIsSetAtStartAndClearedAtAudioOrAbandon() {
+        let m = makeMeter()
+        m.transitionBegan(cause: "start", now: t0)
+        m.trackStarting(backend: "appleMusic")
+        XCTAssertEqual(marks, [true])
+        m.trackStarting(backend: "appleMusic")
+        XCTAssertEqual(marks, [true], "writes only on change")
+        m.firstAudio(backend: "appleMusic", now: t0.addingTimeInterval(1))
+        XCTAssertEqual(marks, [true, false])
+        m.trackStarting(backend: "burned")
+        m.transitionAbandoned(reason: "stop")
+        XCTAssertEqual(marks, [true, false, true, false], "an abandon (stop) clears a pending start")
+        m.transitionAbandoned(reason: "paused")
+        XCTAssertEqual(marks, [true, false, true, false], "no repeat write while already clear")
     }
 }

@@ -189,6 +189,9 @@ struct DiagRunMarker: Codable, Equatable {
     var lastEvent: String?
     var lastEventAt: Double?
     var updatedAt: Double
+    /// A track start is in flight (set at each start's log, cleared at first audio, an abandon, or
+    /// stop). Optional so markers written before this field still decode.
+    var startPending: Bool? = nil
 
     enum Verdict: Equatable {
         case firstRun
@@ -210,6 +213,14 @@ struct DiagRunMarker: Codable, Equatable {
         case .background: return .suspectedKill("ended in background while playing")
         case .active: return .suspectedKill(p.playing ? "ended in foreground while playing" : "ended in foreground")
         }
+    }
+
+    /// Whether a suspected kill of this previous run is worth an incident: the listener lost
+    /// something only if the app was playing, or a track start was still pending. A kill while
+    /// idle is logged as `[lastrun] SUSPECTED-KILL` but not filed.
+    static func suspectedKillIsIncident(_ previous: DiagRunMarker?) -> Bool {
+        guard let p = previous else { return false }
+        return p.playing || p.startPending == true
     }
 
     /// The `[lastrun]` line written at the top of the next launch's log.
@@ -274,10 +285,12 @@ final class DiagRunMarkerStore {
     }
 
     /// Phase / playing changes are written immediately (they decide the verdict).
-    func set(phase: DiagRunMarker.Phase? = nil, playing: Bool? = nil, now: Date = Date()) {
+    func set(phase: DiagRunMarker.Phase? = nil, playing: Bool? = nil, startPending: Bool? = nil,
+             now: Date = Date()) {
         guard current != nil else { return }
         if let phase { current?.phase = phase }
         if let playing { current?.playing = playing }
+        if let startPending { current?.startPending = startPending }
         current?.updatedAt = now.timeIntervalSince1970
         write(now: now)
     }

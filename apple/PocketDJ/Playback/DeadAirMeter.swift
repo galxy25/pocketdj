@@ -64,6 +64,20 @@ final class DeadAirMeter {
 
     /// The open transition: when it began, what was playing before, and why it started.
     private(set) var open: (at: Date, from: String, cause: String)?
+    /// Seconds an interruption may hold a pending start open before it is abandoned.
+    static let interruptionCap: TimeInterval = 15
+    /// When the current supervisor-reported interruption began (nil when none is active).
+    private(set) var interruptionSince: Date?
+    /// An interruption is active (as last reported by the supervisor).
+    private(set) var interruptionActive = false
+    /// The last supervisor beat (1 Hz). Quiet beats during a pending start mean the ticker was suspended.
+    private var lastBeatAt: Date?
+    /// A beat gap longer than this during a pending start means the ticker was suspended.
+    static let suspendedTickerSeconds: TimeInterval = 5
+    /// The run marker's `startPending` as last written (writes only on change).
+    private var markedPending = false
+    /// Writes the run marker's `startPending` flag (default: the diag run marker).
+    var markStartPending: (Bool) -> Void = { DiagLog.shared.runMarker.set(startPending: $0) }
     /// The backend the open transition is currently trying (last `trackStarting`).
     private var openTo: String?
     /// The backend that last produced audio — the `from` of the next transition.
@@ -97,25 +111,40 @@ final class DeadAirMeter {
     // MARK: Per-transition (SetlistPlayer)
 
     /// A start began. If a transition is already open (a hop / retry / dead-source advance inside
-    /// the same silence), it keeps its original start and cause.
+    /// the same silence), it keeps its original start and cause. A NEW start also drops any
+    /// interruption state left by an earlier one, so that interruption's end can't abandon it.
     func transitionBegan(cause: String, now: Date = Date()) {
         guard open == nil else { return }
         open = (now, lastAudibleBackend ?? "none", cause)
         openTo = nil
+        clearInterruption()
     }
 
-    /// The open transition is now trying `backend` (called at each track start).
+    /// The open transition is now trying `backend` (called at each track start). Every track start
+    /// marks a start pending in the run marker, even one with no open transition.
     func trackStarting(backend: String) {
+        setMark(true)
         if open != nil { openTo = backend }
     }
 
-    /// First proof of audio: close the open transition and record its gap.
+    /// First proof of audio: close the open transition and record its gap. A start whose gap spans
+    /// a SUSPENDED ticker (beats stopped for over 5 s while the start was pending) is EXCLUDED
+    /// rather than counted: the gap is the app's suspension, not dead air.
     func firstAudio(backend: String? = nil, now: Date = Date()) {
         let to = backend ?? openTo ?? "?"
         defer { lastAudibleBackend = to }
+        setMark(false)
+        clearInterruption()
         guard let o = open else { return }
         open = nil; openTo = nil
         let gap = max(0, now.timeIntervalSince(o.at))
+        // The ticker was suspended if it was alive at the start and then went quiet. Then the gap is the
+        // app's suspension, not dead air. (A long gap with a live ticker is a real stall and counts.)
+        let tickerQuiet = lastBeatAt.map { $0 >= o.at - Self.suspendedTickerSeconds && now.timeIntervalSince($0) > Self.suspendedTickerSeconds } ?? false
+        if tickerQuiet {
+            log(String(format: "excluded reason=interruption gap=%.2fs from=%@ to=%@ cause=%@", gap, o.from, to, o.cause))
+            return
+        }
         let key = o.cause == "advance" ? "\(o.from)→\(to)" : "\(o.cause):\(o.from)→\(to)"
         mutate(now) { d in
             d.transitions += 1
@@ -131,16 +160,54 @@ final class DeadAirMeter {
     }
 
     /// The listener stopped / paused / took a call mid-transition: that silence is theirs, not
-    /// ours — drop it unrecorded.
+    /// ours — drop it unrecorded. Also clears the run marker's pending start.
     func transitionAbandoned(reason: String) {
+        setMark(false)
         guard let o = open else { return }
         open = nil; openTo = nil
         log("abandoned cause=\(o.cause) from=\(o.from) reason=\(reason)")
     }
 
+    /// An interruption (CarPlay connect, a call, a route change) reported by the supervisor each
+    /// beat. A pending start is NOT abandoned the instant the interruption begins: the start stays
+    /// open, so first audio closes it as a normal gap. It is abandoned only when the interruption
+    /// ends with no audio yet, or when `interruptionCap` passes from the later of the interruption's
+    /// start and the transition's start. A new interruption (one that begins after the last one
+    /// ended) starts its own clock.
+    func interruption(open isOpen: Bool, now: Date = Date()) {
+        guard isOpen else {
+            // Only the edge out of an interruption: a beat with no interruption must not touch a start.
+            guard interruptionActive else { return }
+            clearInterruption()
+            transitionAbandoned(reason: "interruption")
+            return
+        }
+        if !interruptionActive {            // a new interruption: the cap clock restarts
+            interruptionActive = true
+            interruptionSince = now
+        }
+        guard let o = open, let since = interruptionSince else { return }
+        if now.timeIntervalSince(Swift.max(since, o.at)) >= Self.interruptionCap {
+            transitionAbandoned(reason: "interruption")
+        }
+    }
+
+    private func clearInterruption() {
+        interruptionActive = false
+        interruptionSince = nil
+    }
+
+    /// Writes the run marker only when `startPending` actually changes (beats call this at 1 Hz).
+    private func setMark(_ pending: Bool) {
+        guard pending != markedPending else { return }
+        markedPending = pending
+        markStartPending(pending)
+    }
+
     // MARK: Continuous (PlaybackSupervisor, 1 Hz)
 
     func accumulate(active: Double, dead: Double, transitionDead: Double, now: Date = Date()) {
+        lastBeatAt = now
         guard active > 0 || dead > 0 else { return }
         mutate(now) { d in
             d.activeSeconds += active
@@ -202,6 +269,7 @@ final class DeadAirMeter {
     #if DEBUG
     func resetForTesting() {
         document = Document(); open = nil; openTo = nil; lastAudibleBackend = nil
+        clearInterruption(); lastBeatAt = nil; markedPending = false
         activeSinceSummary = 0; dirty = false
     }
     #endif
