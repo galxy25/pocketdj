@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-17T19:38:21Z",
+  "updated_at": "2026-12-17T19:48:41Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -903,12 +903,43 @@
         "Aaliyah & Timbaland"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Lead artist Aaliyah is a Black American singer.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:17Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Aaliyah",
+          "quote": "She was of African-American, Jamaican, and Native American descent."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Aaliyah (Aaliyah Haughton), lead; Ultimate Aaliyah matches",
+        "note": "Wikipedia early life.",
+        "checked_at": "2026-12-17T19:48:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:40Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Lead artist Aaliyah is a Black American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Aaliyah & Timbaland",
+          "variants": [
+            "Aaliyah & Timbaland"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Lead artist Aaliyah is a Black American singer.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:17Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "aalon": {
       "artist": "Aalon",
@@ -3737,12 +3768,43 @@
         "Anderson .Paak, HONGJOONG & Jay Park"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Anderson .Paak is a Black American musician of African American and Korean descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:17Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Anderson_.Paak",
+          "quote": "He is of mixed African American and Korean heritage."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": ".Paak (Brandon Anderson, Oxnard), lead; K-POPS! soundtrack 2026 plausible",
+        "note": "Wikipedia early life.",
+        "checked_at": "2026-12-17T19:48:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:40Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Anderson .Paak is a Black American musician of African American and Korean descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Anderson .Paak, HONGJOONG & Jay Park",
+          "variants": [
+            "Anderson .Paak, HONGJOONG & Jay Park"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Anderson .Paak is a Black American musician of African American and Korean descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:17Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "andra day": {
       "artist": "Andra Day",
@@ -4886,10 +4948,39 @@
       "blackArtist": true,
       "basis": "playlist",
       "evidence": "claude-haiku-5-5 with library context: Artur Nunes is an Angolan singer, of African descent. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: I do not recognise this artist well enough to determine their background. (in Levi's playlist(s) Savan)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:33:39Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Artur Nunes is an Angolan singer, of African descent. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: I do not recognise this artist well enough to determine their background. (in Levi's playlist(s) Savan)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Name differs from Angolan singer Artur Nunes (1950-1977) named in album title; credit may be a variant",
+        "note": "Tried Wikipedia, web search: album title honors Nunes but credited name Antunes not documented; namesake rule.",
+        "checked_at": "2026-12-17T19:48:40Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Artur Antunes",
+          "variants": [
+            "Artur Antunes"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "claude-haiku-5-5 with library context: Artur Nunes is an Angolan singer, of African descent. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: I do not recognise this artist well enough to determine their background. (in Levi's playlist(s) Savan)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "asap rocky": {
       "artist": "A$AP Rocky",
@@ -5869,10 +5960,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Bacao Rhythm & Steel Band is a Trinidadian steelpan band, and Trinidad's steelband tradition is predominantly Afro-Trinidadian.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:22:28Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Bacao Rhythm & Steel Band is a Trinidadian steelpan band, and Trinidad's steelband tradition is predominantly Afro-Trinidadian.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Bacao Rhythm & Steel Band, anonymous Hamburg funk collective; BRSB 2024 matches",
+        "note": "Tried HHV, Apple bio, Roots Music Report: members deliberately unnamed.",
+        "checked_at": "2026-12-17T19:48:40Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Bacao Rhythm & Steel Band",
+          "variants": [
+            "Bacao Rhythm & Steel Band"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Bacao Rhythm & Steel Band is a Trinidadian steelpan band, and Trinidad's steelband tradition is predominantly Afro-Trinidadian.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:28Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "back in time": {
       "artist": "Back In Time",
@@ -7810,12 +7930,43 @@
         "Big K.R.I.T., David Banner & Jakk Jo"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Big K.R.I.T. is an African American rapper, and the credit is led by him.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:28Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Big_K.R.I.T.",
+          "quote": "21st-century African-American male rappers 21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Big K.R.I.T. (Justin Scott, Meridian MS), lead; Jamla Is the Squad II 2018 matches",
+        "note": "Wikipedia category labels only.",
+        "checked_at": "2026-12-17T19:48:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:40Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Big K.R.I.T. is an African American rapper, and the credit is led by him.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Big K.R.I.T., David Banner & Jakk Jo",
+          "variants": [
+            "Big K.R.I.T., David Banner & Jakk Jo"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Big K.R.I.T. is an African American rapper, and the credit is led by him.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:28Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "big l": {
       "artist": "Big L",
@@ -16553,10 +16704,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Contours were a Detroit R&B vocal group whose members were Black American.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:21:46Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Contours were a Detroit R&B vocal group whose members were Black American.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Contours on Shall Not Fade (Bristol house label); could not match to a documented person",
+        "note": "Tried web search, Bandcamp/label listings: no bio or ancestry found.",
+        "checked_at": "2026-12-17T19:48:38Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Contours",
+          "variants": [
+            "Contours"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Contours were a Detroit R&B vocal group whose members were Black American.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "conway twitty": {
       "artist": "Conway Twitty",
@@ -53103,12 +53283,43 @@
         "Moneybagg Yo, Sexyy Red & CMG The Label"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Moneybagg Yo is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Moneybagg_Yo",
+          "quote": "21st-century African-American rappers 21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Moneybagg Yo (DeMario White Jr., Memphis), lead; Gangsta Art 2 matches",
+        "note": "Wikipedia category labels only for lead; no body quote.",
+        "checked_at": "2026-12-17T19:48:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:38Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Moneybagg Yo is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Moneybagg Yo, Sexyy Red & CMG The Label",
+          "variants": [
+            "Moneybagg Yo, Sexyy Red & CMG The Label"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Moneybagg Yo is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "mongo santamaria": {
       "artist": "Mongo Santamaria",
@@ -54320,12 +54531,43 @@
         "Nas & 21 Savage"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Nas is a Black American rapper.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Nas",
+          "quote": "to African-American parents."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nas (Nasir Jones, Brooklyn), lead; Magic 2 (2022) matches",
+        "note": "Wikipedia early life: born to African-American parents.",
+        "checked_at": "2026-12-17T19:48:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:38Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Nas is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nas & 21 Savage",
+          "variants": [
+            "Nas & 21 Savage"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) G-Riding; claude-haiku-5-5: Nas is a Black American rapper.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "nashville jug band": {
       "artist": "Nashville Jug Band",
@@ -56523,12 +56765,43 @@
         "Offset & JID"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Offset is a Black American rapper.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Offset_(rapper)",
+          "quote": "21st-century African-American male rappers 21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Offset (Kiari Cephus, Migos), lead; KIARI 2025 matches",
+        "note": "Wikipedia category labels only for lead.",
+        "checked_at": "2026-12-17T19:48:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:39Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Offset is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Offset & JID",
+          "variants": [
+            "Offset & JID"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Offset is a Black American rapper.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "ohbliv": {
       "artist": "ohbliv",
@@ -58335,10 +58608,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Peezy is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:22:06Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Peezy is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Peezy (Phillip Peaks, Detroit rapper), lead; Still Ghetto 2025 matches",
+        "note": "Tried Yahoo, HotNewHipHop, Last.fm, Metro Times (403): no Black/African-American descriptor of Peezy found.",
+        "checked_at": "2026-12-17T19:48:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Peezy & Jeremih",
+          "variants": [
+            "Peezy & Jeremih"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Peezy is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "peezy and rmc mike": {
       "artist": "Peezy & RMC Mike",
@@ -58348,10 +58650,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Lead artist Peezy is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:22:06Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Lead artist Peezy is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Peezy (Detroit rapper), lead; Still Ghetto 2025 matches",
+        "note": "Same as other Peezy row: no ancestry source found; RMC Mike only featured.",
+        "checked_at": "2026-12-17T19:48:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Peezy & RMC Mike",
+          "variants": [
+            "Peezy & RMC Mike"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Peezy is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "people like us": {
       "artist": "People Like Us",
@@ -60352,12 +60683,46 @@
         "Queen Naija & Eric Bellinger"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Queen Naija is a Black American R&B singer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:06Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Queen_Naija",
+          "quote": "I'm half Arab, and then the other part is Black and Italian."
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/Queen_Naija",
+          "quote": "I'm half Arab, and then the other part is Black and Italian."
+        },
+        "negative": null,
+        "researched": "Queen Naija (Michigan R&B singer), lead; After the Butterflies 2023 matches",
+        "note": "Her own words (cited in Wikipedia): half Arab, other part Black and Italian.",
+        "checked_at": "2026-12-17T19:48:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Queen Naija is a Black American R&B singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Queen Naija & Eric Bellinger",
+          "variants": [
+            "Queen Naija & Eric Bellinger"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Queen Naija is a Black American R&B singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:06Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "queen naija and mariah the scientist": {
       "artist": "Queen Naija & Mariah the Scientist",
@@ -62352,12 +62717,43 @@
         "Rico Nasty & Fred again.."
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q55092461: ethnic group African Americans (https://www.wikidata.org/wiki/Q55092461)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:45Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Rico_Nasty",
+          "quote": "Her mother is Puerto Rican and her father is African-American."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rico Nasty (Maryland rapper), lead; Las Ruinas 2022 with Fred again.. matches",
+        "note": "Wikipedia: father African-American.",
+        "checked_at": "2026-12-17T19:48:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:39Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q55092461: ethnic group African Americans (https://www.wikidata.org/wiki/Q55092461)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rico Nasty & Fred again..",
+          "variants": [
+            "Rico Nasty & Fred again.."
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q55092461: ethnic group African Americans (https://www.wikidata.org/wiki/Q55092461)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:45Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "riel": {
       "artist": "Riel",
@@ -62437,12 +62833,43 @@
         "Rihanna & Sean Paul"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q36844: citizenship/origin Barbados + genre dancehall (https://www.wikidata.org/wiki/Q36844)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:45Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Rihanna",
+          "quote": "an Afro-Guyanese accountant"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rihanna (Barbadian), lead; A Girl Like Me 2006 matches",
+        "note": "Wikipedia: mother Afro-Guyanese; father of African, Irish, English, Scottish descent.",
+        "checked_at": "2026-12-17T19:48:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:39Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q36844: citizenship/origin Barbados + genre dancehall (https://www.wikidata.org/wiki/Q36844)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rihanna & Sean Paul",
+          "variants": [
+            "Rihanna & Sean Paul"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q36844: citizenship/origin Barbados + genre dancehall (https://www.wikidata.org/wiki/Q36844)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:45Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "rina sawayama": {
       "artist": "Rina Sawayama",
@@ -68419,10 +68846,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Soul Survivors were a Black American R&B/soul vocal group.; first pass: unknown (claude-haiku-5-5: Soul Survivors is a group whose membership I cannot confirm.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:16Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Soul Survivors were a Black American R&B/soul vocal group.; first pass: unknown (claude-haiku-5-5: Soul Survivors is a group whose membership I cannot confirm.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Soul Survivors, Philadelphia R&B group (Ingui brothers + Kenny Jeremiah); compilation album ambiguous",
+        "note": "Tried Wikipedia, web search: mixed group, no ancestry source for lead or most members.",
+        "checked_at": "2026-12-17T19:48:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Soul Survivors",
+          "variants": [
+            "Soul Survivors"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Soul Survivors were a Black American R&B/soul vocal group.; first pass: unknown (claude-haiku-5-5: Soul Survivors is a group whose membership I cannot confirm.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "soulard blues band": {
       "artist": "Soulard Blues Band",
@@ -74339,10 +74795,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Reggae act, a genre rooted in Jamaican Black tradition.; first pass: unknown (claude-haiku-5-5: The Green is not a name I can confidently place.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:47Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Reggae act, a genre rooted in Jamaican Black tradition.; first pass: unknown (claude-haiku-5-5: The Green is not a name I can confidently place.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "The Green, Hawaiian reggae rock band; Black & White 2019 matches",
+        "note": "Tried Wikipedia, web search: Hawaii band, no African-descent source and no clear negative.",
+        "checked_at": "2026-12-17T19:48:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "The Green",
+          "variants": [
+            "The Green"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Reggae act, a genre rooted in Jamaican Black tradition.; first pass: unknown (claude-haiku-5-5: The Green is not a name I can confidently place.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "the happenings": {
       "artist": "The Happenings",
@@ -75915,10 +76400,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Philly soul group in the Black R&B tradition.; first pass: unknown (claude-haiku-5-5: The Royal Five is not a name I can confidently place.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:47Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Philly soul group in the Black R&B tradition.; first pass: unknown (claude-haiku-5-5: The Royal Five is not a name I can confidently place.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "The Royal Five, Philadelphia soul group (Stokes brothers), Arctic Records; Cooler Than Ice comp matches",
+        "note": "Tried NPR (403), AllMusic (403), Apple bio, web search: race not stated.",
+        "checked_at": "2026-12-17T19:48:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "The Royal Five",
+          "variants": [
+            "The Royal Five"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Philly soul group in the Black R&B tradition.; first pass: unknown (claude-haiku-5-5: The Royal Five is not a name I can confidently place.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "the salem travelers": {
       "artist": "The Salem Travelers",
@@ -78761,12 +79275,43 @@
         "Trippie Redd & Corbin"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Trippie Redd (Michael Lamar White II) is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:17Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Trippie_Redd",
+          "quote": "21st-century African-American male rappers 21st-century American singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Trippie Redd (Michael White II, Canton OH), lead; A Love Letter To You 5 matches",
+        "note": "Wikipedia category labels only.",
+        "checked_at": "2026-12-17T19:48:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:39Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Trippie Redd (Michael Lamar White II) is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Trippie Redd & Corbin",
+          "variants": [
+            "Trippie Redd & Corbin"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Trippie Redd (Michael Lamar White II) is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:17Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "trippie redd and lil wayne": {
       "artist": "Trippie Redd & Lil Wayne",
@@ -78818,12 +79363,43 @@
         "Trippie Redd & Roddy Ricch"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Trippie Redd is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:17Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Trippie_Redd",
+          "quote": "21st-century African-American male rappers 21st-century American singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Trippie Redd, lead; A Love Letter To You 5 (2023) matches",
+        "note": "Wikipedia category labels only.",
+        "checked_at": "2026-12-17T19:48:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:40Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Trippie Redd is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Trippie Redd & Roddy Ricch",
+          "variants": [
+            "Trippie Redd & Roddy Ricch"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Trippie Redd is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:17Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "trippie redd and skye morales": {
       "artist": "Trippie Redd & Skye Morales",
@@ -82434,12 +83010,43 @@
         "Yo Gotti, Blac Youngsta & CMG The Label"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Lead artist Yo Gotti (Mario Mims) is a Black American rapper.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:22:17Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Yo_Gotti",
+          "quote": "21st-century African-American male rappers 21st-century American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yo Gotti (Mario Mims, Memphis), lead; Gangsta Art 2 matches",
+        "note": "Wikipedia category labels only.",
+        "checked_at": "2026-12-17T19:48:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T19:48:40Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Lead artist Yo Gotti (Mario Mims) is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yo Gotti, Blac Youngsta & CMG The Label",
+          "variants": [
+            "Yo Gotti, Blac Youngsta & CMG The Label"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Lead artist Yo Gotti (Mario Mims) is a Black American rapper.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:22:17Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "yo gotti est gee and cmg the label": {
       "artist": "Yo Gotti, EST Gee & CMG The Label",
@@ -83248,10 +83855,39 @@
       "blackArtist": true,
       "basis": "playlist",
       "evidence": "claude-haiku-5-5 with library context: Lead artist Zae France is a Black American R&B artist. (in Levi's playlist(s) Cadillac, G-Riding); first pass: unknown (claude-haiku-5-5: Zae France is a French rapper whose background I am not sure of. (in Levi's playlist(s) Cadillac, G-Ri)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:39:23Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Lead artist Zae France is a Black American R&B artist. (in Levi's playlist(s) Cadillac, G-Riding); first pass: unknown (claude-haiku-5-5: Zae France is a French rapper whose background I am not sure of. (in Levi's playlist(s) Cadillac, G-Ri)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Zae France (LA/North Carolina R&B singer), lead; Rhythm n Backwoods Szn II matches",
+        "note": "Tried Apple, Deezer, Her Campus, Bleu (403), Essence (403): race never stated.",
+        "checked_at": "2026-12-17T19:48:40Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Zae France & Dada",
+          "variants": [
+            "Zae France & Dada"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "claude-haiku-5-5 with library context: Lead artist Zae France is a Black American R&B artist. (in Levi's playlist(s) Cadillac, G-Riding); first pass: unknown (claude-haiku-5-5: Zae France is a French rapper whose background I am not sure of. (in Levi's playlist(s) Cadillac, G-Ri)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "zae france and fridayy": {
       "artist": "Zae France & Fridayy",
@@ -83654,10 +84290,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Lead Zone+ with a Balkan-titled album suggests a Balkan, not African or Afro-diaspora, artist.; first pass: unknown (claude-haiku-5-5: Lead artist Zone+ is not confidently recognised.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:39:23Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Lead Zone+ with a Balkan-titled album suggests a Balkan, not African or Afro-diaspora, artist.; first pass: unknown (claude-haiku-5-5: Lead artist Zone+ is not confidently recognised.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Bahraini duo Zone+ & Usif (Zeyad Mohsen, Yousif Sanad), Balkan 2016 deep house matches",
+        "note": "Tried web search, When We Dip, Scenenoise: Bahraini nationality only, no African ancestry source.",
+        "checked_at": "2026-12-17T19:48:38Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Zone+ & Usif",
+          "variants": [
+            "Zone+ & Usif"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lead Zone+ with a Balkan-titled album suggests a Balkan, not African or Afro-diaspora, artist.; first pass: unknown (claude-haiku-5-5: Lead artist Zone+ is not confidently recognised.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T19:48:41Z"
+        }
+      ]
     },
     "zora": {
       "artist": "ZORA",
