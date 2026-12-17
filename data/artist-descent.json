@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-17T02:53:28Z",
+  "updated_at": "2026-12-17T02:53:37Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -3359,10 +3359,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: I do not recognise Amber Olivier well enough to determine background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:33:39Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: I do not recognise Amber Olivier well enough to determine background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "best-match artist for context albums",
+        "note": "North London R&B singer; no ancestry quote found",
+        "checked_at": "2026-12-17T02:53:34Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Amber Olivier",
+          "variants": [
+            "Amber Olivier"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not recognise Amber Olivier well enough to determine background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:37Z"
+        }
+      ]
     },
     "ambre": {
       "artist": "Ambré",
@@ -68840,10 +68869,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: R&B singer whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:33Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: R&B singer whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Orlando singer-songwriter Talii, Thickness 2019",
+        "note": "Search found Trinidadian heritage mention only; Trinidad is mixed so no Black-specific quote verified.",
+        "checked_at": "2026-12-17T02:53:34Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Talii",
+          "variants": [
+            "Talii"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: R&B singer whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:33Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:37Z"
+        }
+      ]
     },
     "tall black guy": {
       "artist": "Tall Black Guy",
@@ -69040,10 +69098,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: New Orleans group led by Black vocalist Tarriona 'Tank' Ball, with Black members.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:21:26Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: New Orleans group led by Black vocalist Tarriona 'Tank' Ball, with Black members.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "New Orleans band fronted by Tarriona 'Tank' Ball",
+        "note": "Searched interviews (NPR, Berklee, Rolling Stone, Wikipedia); no fetchable verbatim ancestry quote found; band widely known as Black New Orleans act.",
+        "checked_at": "2026-12-17T02:53:34Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Tank and the Bangas",
+          "variants": [
+            "Tank and the Bangas"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: New Orleans group led by Black vocalist Tarriona 'Tank' Ball, with Black members.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:37Z"
+        }
+      ]
     },
     "tarika blue": {
       "artist": "Tarika Blue",
@@ -80091,10 +80178,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: UK alternative band whose members' backgrounds I cannot confirm.; first pass: unknown (claude-haiku-5-5: UK band whose membership ancestry is not confidently known.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:39:23Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: UK alternative band whose members' backgrounds I cannot confirm.; first pass: unknown (claude-haiku-5-5: UK band whose membership ancestry is not confidently known.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "best-match artist for context albums",
+        "note": "Brighton rock band; one search found no ancestry info",
+        "checked_at": "2026-12-17T02:53:34Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "YONAKA",
+          "variants": [
+            "YONAKA"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: UK alternative band whose members' backgrounds I cannot confirm.; first pass: unknown (claude-haiku-5-5: UK band whose membership ancestry is not confidently known.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:37Z"
+        }
+      ]
     },
     "young fathers": {
       "artist": "Young Fathers",
@@ -81047,10 +81163,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Lead artist Zilo, whose background I cannot confirm. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: Lead artist Zilo's ancestry is not confidently known. (in Levi's playlist(s) We The People))",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:39:23Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Lead artist Zilo, whose background I cannot confirm. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: Lead artist Zilo's ancestry is not confidently known. (in Levi's playlist(s) We The People))",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "best-match artist for context albums",
+        "note": "no duo info found",
+        "checked_at": "2026-12-17T02:53:34Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Zilo & Austin Marc",
+          "variants": [
+            "Zilo & Austin Marc"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lead artist Zilo, whose background I cannot confirm. (in Levi's playlist(s) We The People); first pass: unknown (claude-haiku-5-5: Lead artist Zilo's ancestry is not confidently known. (in Levi's playlist(s) We The People))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T02:53:37Z"
+        }
+      ]
     },
     "zilo and bowtye": {
       "artist": "Zilo & Bowtye",
@@ -101850,13 +101995,44 @@
       "variants": [
         "21 Savage, Offset & Metro Boomin"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/21_Savage",
+          "quote": "His family is of Caribbean descent; his mother's family is from Dominica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "21 Savage, Offset, Metro Boomin collab album Without Warning 2017",
+        "note": "21 Savage of Dominican/Vincentian/Haitian descent; Offset and Metro Boomin also in African-American categories",
+        "checked_at": "2026-12-17T02:53:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:53:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "21 Savage, Offset & Metro Boomin",
+          "variants": [
+            "21 Savage, Offset & Metro Boomin"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T02:53:37Z"
+        }
+      ]
     },
     "offset and metro boomin": {
       "artist": "Offset & Metro Boomin",
@@ -134959,13 +135135,44 @@
       "variants": [
         "緑 & Westside Gunn"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Westside_Gunn",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Westside Gunn (Alvin Worthy, Buffalo), FLYGOD Is Good EP with Midori; any-lead rule",
+        "note": "Westside Gunn Wikipedia category African-American rappers",
+        "checked_at": "2026-12-17T02:53:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:53:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "緑 & Westside Gunn",
+          "variants": [
+            "緑 & Westside Gunn"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T02:53:37Z"
+        }
+      ]
     },
     "krizbeatz": {
       "artist": "Krizbeatz",
@@ -148780,13 +148987,47 @@
       "variants": [
         "Talia Goddess"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.clashmusic.com/?p=375907",
+          "quote": "part of a huge Black Caribbean family"
+        },
+        "self_id": {
+          "url": "https://www.clashmusic.com/?p=375907",
+          "quote": "Going from a Black Caribbean community to meet white, Asian, Latin people"
+        },
+        "negative": null,
+        "researched": "Brooklyn singer Tayahna Walcott, EP Poster Girl 2021",
+        "note": "Clash profile: Black Caribbean family; her own words on Black Caribbean community.",
+        "checked_at": "2026-12-17T02:53:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T02:53:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Talia Goddess",
+          "variants": [
+            "Talia Goddess"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T02:53:37Z"
+        }
+      ]
     },
     "wynne": {
       "artist": "Wynne",
