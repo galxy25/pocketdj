@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-17T05:46:26Z",
+  "updated_at": "2026-12-17T05:56:48Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -32700,9 +32700,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "IVE, South Korean girl group (WAVE EP 2023).",
-        "note": "Wikipedia opened; no per-member ancestry quote captured for all six leads.",
-        "checked_at": "2026-12-17T05:46:25Z",
+        "researched": "Searched name plus biography terms; matched by album/genre context.",
+        "note": "No verifiable ancestry source found.",
+        "checked_at": "2026-12-17T05:56:48Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -32719,6 +32719,34 @@
           "decided_at": "2026-12-12T17:21:36Z",
           "verified": false,
           "replaced_at": "2026-12-17T05:46:26Z"
+        },
+        {
+          "artist": "IVE",
+          "variants": [
+            "IVE"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: IVE is a South Korean girl group.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:21:36Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: IVE is a South Korean girl group.",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "IVE, South Korean girl group (WAVE EP 2023).",
+            "note": "Wikipedia opened; no per-member ancestry quote captured for all six leads.",
+            "checked_at": "2026-12-17T05:46:25Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-17T05:56:48Z"
         }
       ]
     },
@@ -47645,10 +47673,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: I do not recognise Machine Woman well enough to judge the artist.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:37Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: I do not recognise Machine Woman well enough to judge the artist.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Searched name plus biography terms; matched by album/genre context.",
+        "note": "No verifiable ancestry source found.",
+        "checked_at": "2026-12-17T05:56:48Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Machine Woman",
+          "variants": [
+            "Machine Woman"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not recognise Machine Woman well enough to judge the artist.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:37Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T05:56:48Z"
+        }
+      ]
     },
     "mack 10": {
       "artist": "Mack 10",
@@ -54470,10 +54527,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Nina Cobham is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:05Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Nina Cobham is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "English Spanglish singer from Leeds/Manchester; only a declined Wikipedia draft and a blog found",
+        "note": "No ancestry source found.",
+        "checked_at": "2026-12-17T05:56:48Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Nina Cobham",
+          "variants": [
+            "Nina Cobham"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Nina Cobham is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "replaced_at": "2026-12-17T05:56:48Z"
+        }
+      ]
     },
     "nina simone": {
       "artist": "Nina Simone",
@@ -136250,13 +136336,44 @@
       "variants": [
         "Qveen Herby"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Qveen_Herby",
+          "quote": "American people of German descent"
+        },
+        "researched": "Amy Heidemann (Noonan), Nebraska-born, ex-Karmin",
+        "note": "Wikipedia category of German descent for the sole artist.",
+        "checked_at": "2026-12-17T05:56:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T05:56:48Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Qveen Herby",
+          "variants": [
+            "Qveen Herby"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T05:56:48Z"
+        }
+      ]
     },
     "stwo": {
       "artist": "Stwo",
@@ -214472,13 +214589,44 @@
       "variants": [
         "Ptaf"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/PTAF",
+          "quote": "African-American girl groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "PTAF, Los Angeles hip-hop girl group (Kandi, K'Duce, Alize), 3 The Hard Way EP 2014",
+        "note": "Wikipedia category on the group's own page.",
+        "checked_at": "2026-12-17T05:56:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-17T05:56:48Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ptaf",
+          "variants": [
+            "Ptaf"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-17T05:56:48Z"
+        }
+      ]
     },
     "nina diaz": {
       "artist": "Nina Diaz",
