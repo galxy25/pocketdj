@@ -1,10 +1,10 @@
 {
  "v": 1,
- "generatedAt": "2026-12-17T12:01:04.856Z",
+ "generatedAt": "2026-12-18T12:01:04.534Z",
  "counts": {
-  "audioBearing": 16801,
-  "candidates": 94907,
-  "aliases": 3673,
+  "audioBearing": 16802,
+  "candidates": 94906,
+  "aliases": 3672,
   "rejectedLane1": 0
  },
  "rejectedLane1": [],
@@ -9099,10 +9099,6 @@
   "sng_98dd030b2993": {
    "to": "sng_8d373feb4a4a",
    "dLenMs": 64
-  },
-  "sng_98e63beb7abf": {
-   "to": "sng_084031e62334",
-   "dLenMs": 0
   },
   "sng_98f9485256da": {
    "to": "sng_c52d35eedfc4",
