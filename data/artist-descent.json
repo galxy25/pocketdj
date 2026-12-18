@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-17T19:48:49Z",
+  "updated_at": "2026-12-18T02:19:51Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -14362,10 +14362,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Charlie Wilson, of The Gap Band, is a Black American singer.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:21:57Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Charlie Wilson, of The Gap Band, is a Black American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Charlie Wilson (b. 1953 Tulsa, Gap Band lead vocalist, R&B/soul solo singer) per Wikipedia. Solo albums match genre; The United States vs. Billie Holiday soundtrack and 2010 single not on page.",
+        "note": "Tulsa birth alone is not enough; no body sentence on his ancestry found; his Soul Survivors remark is about the Greenwood neighborhood, not himself; no negative found.",
+        "checked_at": "2026-12-18T02:19:51Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Charlie Wilson",
+          "variants": [
+            "Charlie Wilson"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Charlie Wilson, of The Gap Band, is a Black American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:57Z",
+          "verified": false,
+          "replaced_at": "2026-12-18T02:19:51Z"
+        }
+      ]
     },
     "charlotte de witte": {
       "artist": "Charlotte de Witte",
@@ -48801,10 +48830,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Luniz is a Black American hip hop duo.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:23:00Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Luniz is a Black American hip hop duo.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Luniz, the Oakland CA hip-hop duo of Numskull and Yukmouth (Wikipedia). Operation Stackola (1995) is on the page; The Good Old Days (1995) is not listed.",
+        "note": "Wikipedia and interviews checked (Yukmouth, Numskull, Uproxx, Bay View) give no body sentence on the members' ancestry or Black identity; only the 'African-American musical groups' category tag, which is not used.",
+        "checked_at": "2026-12-18T02:19:51Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Luniz",
+          "variants": [
+            "Luniz"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Luniz is a Black American hip hop duo.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-18T02:19:51Z"
+        }
+      ]
     },
     "lupe fiasco": {
       "artist": "Lupe Fiasco",
@@ -50510,10 +50568,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Mario Winans is a Black American singer.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:23:00Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Mario Winans is a Black American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Mario Winans (R&B singer, b. 1974, Bad Boy Records and Hitmen producer) per Wikipedia. Bad Boy Records and R&B match; the Bad Boy 20th Anniversary box set is not mentioned on the page.",
+        "note": "Wikipedia and Winans family page give no body sentence on his ancestry; family-of-Black-gospel-group and parentage sources conflict (stepson vs son); no negative found.",
+        "checked_at": "2026-12-18T02:19:51Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Mario Winans",
+          "variants": [
+            "Mario Winans"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Mario Winans is a Black American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-18T02:19:51Z"
+        }
+      ]
     },
     "maris pump up the": {
       "artist": "Maris Pump Up The",
