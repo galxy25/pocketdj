@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-21T20:12:31Z",
+  "updated_at": "2026-12-21T20:12:44Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -2341,9 +2341,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Al Hibbler, baritone with Duke Ellington (Walk of Fame, Wikipedia).",
-        "note": "Born Tyro, Mississippi; Walk of Fame ethnicity field.",
-        "checked_at": "2026-12-13T03:38:31Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:42Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -2360,6 +2360,34 @@
           "decided_at": "2026-12-12T17:15:05Z",
           "verified": false,
           "replaced_at": "2026-12-13T03:38:32Z"
+        },
+        {
+          "artist": "Al Hibbler",
+          "variants": [
+            "Al Hibbler"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q1382711: ethnic group African Americans (https://www.wikidata.org/wiki/Q1382711)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:15:05Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q1382711: ethnic group African Americans (https://www.wikidata.org/wiki/Q1382711)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Al Hibbler, baritone with Duke Ellington (Walk of Fame, Wikipedia).",
+            "note": "Born Tyro, Mississippi; Walk of Fame ethnicity field.",
+            "checked_at": "2026-12-13T03:38:31Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:44Z"
         }
       ]
     },
@@ -6551,9 +6579,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "BADBADNOTGOOD (Toronto instrumental band, Chester Hansen, Alexander Sowinski, Leland Whitty)",
-        "note": "Wikipedia gives Toronto origin only; no ancestry or negative statement.",
-        "checked_at": "2026-12-12T19:33:03Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:42Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -6571,6 +6599,35 @@
           "decided_at": "2026-12-12T17:33:53Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "BADBADNOTGOOD",
+          "variants": [
+            "BADBADNOTGOOD",
+            "BadBadNotGood"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: BADBADNOTGOOD is a Toronto trio whose members are white Canadians.; first pass: False (claude-haiku-5-5: BADBADNOTGOOD is a Canadian jazz trio whose members are white.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: BADBADNOTGOOD is a Toronto trio whose members are white Canadians.; first pass: False (claude-haiku-5-5: BADBADNOTGOOD is a Canadian jazz trio whose members are white.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "BADBADNOTGOOD (Toronto instrumental band, Chester Hansen, Alexander Sowinski, Leland Whitty)",
+            "note": "Wikipedia gives Toronto origin only; no ancestry or negative statement.",
+            "checked_at": "2026-12-12T19:33:03Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:44Z"
         }
       ]
     },
@@ -12241,9 +12298,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Hip hop act, self-titled album on Wild Pitch (1993); membership unconfirmed",
-        "note": "Membership conflicting in sources; no ancestry evidence found.",
-        "checked_at": "2026-12-12T19:33:59Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:42Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -12260,6 +12317,34 @@
           "decided_at": "2026-12-12T17:34:07Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Brokin English Klik",
+          "variants": [
+            "Brokin English Klik"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Brokin English Klik is a 1990s hip hop group, but I cannot confirm its members' backgrounds.; first pass: unknown (claude-haiku-5-5: Brokin English Klik is not a name I can confidently place.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:34:07Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Brokin English Klik is a 1990s hip hop group, but I cannot confirm its members' backgrounds.; first pass: unknown (claude-haiku-5-5: Brokin English Klik is not a name I can confidently place.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Hip hop act, self-titled album on Wild Pitch (1993); membership unconfirmed",
+            "note": "Membership conflicting in sources; no ancestry evidence found.",
+            "checked_at": "2026-12-12T19:33:59Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:44Z"
         }
       ]
     },
@@ -14197,10 +14282,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Carol Hahn is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Carol Hahn is a name I do not confidently recognise.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:22Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Carol Hahn is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Carol Hahn is a name I do not confidently recognise.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:42Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Carol Hahn",
+          "variants": [
+            "Carol Hahn"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Carol Hahn is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Carol Hahn is a name I do not confidently recognise.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:44Z"
+        }
+      ]
     },
     "carole king": {
       "artist": "Carole King",
@@ -16591,10 +16705,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Chris McDaniel is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Chris McDaniel is a name I do not confidently recognise.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:22Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Chris McDaniel is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Chris McDaniel is a name I do not confidently recognise.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:42Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Chris McDaniel",
+          "variants": [
+            "Chris McDaniel"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Chris McDaniel is not an artist I can identify with confidence.; first pass: unknown (claude-haiku-5-5: Chris McDaniel is a name I do not confidently recognise.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:44Z"
+        }
+      ]
     },
     "chris young": {
       "artist": "Chris Young",
@@ -25111,9 +25254,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Drew Dave, DC-area instrumental hip hop producer (SynthBASED, 2015, Mello Music Group); not Drew Banga or Drew Dapps.",
-        "note": "Coverage of the producer found; no statement of ancestry or race.",
-        "checked_at": "2026-12-12T19:33:44Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:42Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -25130,6 +25273,34 @@
           "decided_at": "2026-12-12T17:35:02Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Drew Dave",
+          "variants": [
+            "Drew Dave"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Drew Dave is a hip hop name I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this act.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:35:02Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Drew Dave is a hip hop name I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this act.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Drew Dave, DC-area instrumental hip hop producer (SynthBASED, 2015, Mello Music Group); not Drew Banga or Drew Dapps.",
+            "note": "Coverage of the producer found; no statement of ancestry or race.",
+            "checked_at": "2026-12-12T19:33:44Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:44Z"
         }
       ]
     },
@@ -25828,9 +25999,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "E.S.P. (hip hop, Valoompadoom 1991); search did not match the album or the group.",
-        "note": "Nothing verifiable found for the group or album.",
-        "checked_at": "2026-12-12T19:33:44Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:43Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -25847,6 +26018,34 @@
           "decided_at": "2026-12-12T17:35:02Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "E.S.P.",
+          "variants": [
+            "E.S.P."
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: E.S.P. is a hip hop name I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this act.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:35:02Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: E.S.P. is a hip hop name I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this act.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "E.S.P. (hip hop, Valoompadoom 1991); search did not match the album or the group.",
+            "note": "Nothing verifiable found for the group or album.",
+            "checked_at": "2026-12-12T19:33:44Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:44Z"
         }
       ]
     },
@@ -26453,9 +26652,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Eddie Palmieri, NY bandleader/pianist (1936-2025); Lucumi, Macumba, Voodoo 1978 era",
-        "note": "Wikipedia: Puerto Rican descent (plus Corsican); no documented African ancestry found and no clear negative.",
-        "checked_at": "2026-12-12T19:33:43Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:43Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -26472,6 +26671,34 @@
           "decided_at": "2026-12-12T17:35:02Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Eddie Palmieri",
+          "variants": [
+            "Eddie Palmieri"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Eddie Palmieri is a Puerto Rican-American Latin jazz pianist; his racial identity is not established here.; first pass: False (claude-haiku-5-5: Puerto Rican Latin jazz pianist, not identified as Black or of African descent.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:35:02Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Eddie Palmieri is a Puerto Rican-American Latin jazz pianist; his racial identity is not established here.; first pass: False (claude-haiku-5-5: Puerto Rican Latin jazz pianist, not identified as Black or of African descent.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Eddie Palmieri, NY bandleader/pianist (1936-2025); Lucumi, Macumba, Voodoo 1978 era",
+            "note": "Wikipedia: Puerto Rican descent (plus Corsican); no documented African ancestry found and no clear negative.",
+            "checked_at": "2026-12-12T19:33:43Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:44Z"
         }
       ]
     },
@@ -30261,10 +30488,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Foghat is a British blues-rock band with white members.; first pass: False (claude-haiku-5-5: Foghat is a British blues rock band with white members.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:24Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Foghat is a British blues-rock band with white members.; first pass: False (claude-haiku-5-5: Foghat is a British blues rock band with white members.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:43Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Foghat",
+          "variants": [
+            "Foghat"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Foghat is a British blues-rock band with white members.; first pass: False (claude-haiku-5-5: Foghat is a British blues rock band with white members.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:24Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:44Z"
+        }
+      ]
     },
     "foisey": {
       "artist": "Foisey",
@@ -31173,10 +31429,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: I don't recognise the group Funkapolitan well enough to judge their background.; first pass: unknown (claude-haiku-5-5: Funkapolitan is not a name I can confidently place.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:24Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: I don't recognise the group Funkapolitan well enough to judge their background.; first pass: unknown (claude-haiku-5-5: Funkapolitan is not a name I can confidently place.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:43Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Funkapolitan",
+          "variants": [
+            "Funkapolitan"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I don't recognise the group Funkapolitan well enough to judge their background.; first pass: unknown (claude-haiku-5-5: Funkapolitan is not a name I can confidently place.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:24Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:44Z"
+        }
+      ]
     },
     "funki porcini": {
       "artist": "Funki Porcini",
@@ -31715,9 +32000,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Eugene 'Jug' Ammons (1925-1974), Chicago tenor saxophonist; matches Heavy Sax and Nothin' But Soul.",
-        "note": "Ancestry only via Wikipedia category; no own-words claim found.",
-        "checked_at": "2026-12-12T19:34:32Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "Wikipedia category African-American saxophonists.",
+        "checked_at": "2026-12-21T20:12:43Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -31734,6 +32019,34 @@
           "decided_at": "2026-12-12T17:14:56Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:34:34Z"
+        },
+        {
+          "artist": "Gene Ammons",
+          "variants": [
+            "Gene Ammons"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q713291: ethnic group African Americans (https://www.wikidata.org/wiki/Q713291)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:56Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q713291: ethnic group African Americans (https://www.wikidata.org/wiki/Q713291)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Eugene 'Jug' Ammons (1925-1974), Chicago tenor saxophonist; matches Heavy Sax and Nothin' But Soul.",
+            "note": "Ancestry only via Wikipedia category; no own-words claim found.",
+            "checked_at": "2026-12-12T19:34:32Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:44Z"
         }
       ]
     },
@@ -35226,10 +35539,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Funk/soul/jazz band Hummingbird whose members I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise the band Hummingbird well enough to judge its members.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:38Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Funk/soul/jazz band Hummingbird whose members I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise the band Hummingbird well enough to judge its members.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:42Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Hummingbird",
+          "variants": [
+            "Hummingbird"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Funk/soul/jazz band Hummingbird whose members I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise the band Hummingbird well enough to judge its members.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:38Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:44Z"
+        }
+      ]
     },
     "hunxho": {
       "artist": "Hunxho",
@@ -37018,11 +37360,22 @@
         "J.J. Fad"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: J.J. Fad was a Black hip hop trio from Los Angeles.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/J.J._Fad",
+          "quote": "African-American musical trios"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "Wikipedia category African-American musical trios.",
+        "checked_at": "2026-12-21T20:12:43Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:58Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:12:43Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: J.J. Fad was a Black hip hop trio from Los Angeles.",
       "prior_decision": {
         "blackArtist": true,
@@ -37038,6 +37391,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "J.J. Fad",
@@ -37051,6 +37405,34 @@
           "decided_at": "2026-12-12T17:24:58Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:34:19Z"
+        },
+        {
+          "artist": "J.J. Fad",
+          "variants": [
+            "J.J. Fad"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: J.J. Fad was a Black hip hop trio from Los Angeles.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:58Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: J.J. Fad was a Black hip hop trio from Los Angeles.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "J.J. Fad, female rap trio from Los Angeles area (Rialto per some sources); Not Just a Fad (1990)",
+            "note": "Wikipedia categorises the group as African-American rappers. Category text only, not prose. Prior decision true; search results did not confirm member ancestry.",
+            "checked_at": "2026-12-12T19:34:18Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:44Z"
         }
       ]
     },
@@ -51902,10 +52284,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Lorraine Johnson is an American disco singer from the Black disco scene of the 1970s.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Lorraine Johnson.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:37Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Lorraine Johnson is an American disco singer from the Black disco scene of the 1970s.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Lorraine Johnson.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:43Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Lorraine Johnson",
+          "variants": [
+            "Lorraine Johnson"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lorraine Johnson is an American disco singer from the Black disco scene of the 1970s.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Lorraine Johnson.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:37Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:44Z"
+        }
+      ]
     },
     "los de ramon": {
       "artist": "Los de Ramón",
@@ -63813,10 +64224,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Pedro's soul album with afrobeat-soul moods hints at African influence, but I can't confirm the artist's background.; first pass: unknown (claude-haiku-5-5: Pedro is too generic to identify a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:34Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Pedro's soul album with afrobeat-soul moods hints at African influence, but I can't confirm the artist's background.; first pass: unknown (claude-haiku-5-5: Pedro is too generic to identify a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:43Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Pedro",
+          "variants": [
+            "Pedro"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Pedro's soul album with afrobeat-soul moods hints at African influence, but I can't confirm the artist's background.; first pass: unknown (claude-haiku-5-5: Pedro is too generic to identify a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:44Z"
+        }
+      ]
     },
     "peezy": {
       "artist": "Peezy",
@@ -65557,10 +65997,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Professor's Blues Revue, a blues act, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: Professor's Blues Revue is not a name I can confidently place.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:34Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Professor's Blues Revue, a blues act, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: Professor's Blues Revue is not a name I can confidently place.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:43Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Professor's Blues Revue",
+          "variants": [
+            "Professor's Blues Revue"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Professor's Blues Revue, a blues act, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: Professor's Blues Revue is not a name I can confidently place.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:44Z"
+        }
+      ]
     },
     "professor x": {
       "artist": "Professor X",
@@ -68597,10 +69066,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Robert 'Goodie' Whitfield, R&B artist; background not confidently known.; first pass: unknown (claude-haiku-5-5: Robert Goodie Whitfield is a name I cannot confidently place.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:48Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Robert 'Goodie' Whitfield, R&B artist; background not confidently known.; first pass: unknown (claude-haiku-5-5: Robert Goodie Whitfield is a name I cannot confidently place.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:43Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Robert \"Goodie\" Whitfield",
+          "variants": [
+            "Robert \"Goodie\" Whitfield"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Robert 'Goodie' Whitfield, R&B artist; background not confidently known.; first pass: unknown (claude-haiku-5-5: Robert Goodie Whitfield is a name I cannot confidently place.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:44Z"
+        }
+      ]
     },
     "roberta flack": {
       "artist": "Roberta Flack",
@@ -71930,10 +72428,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Sérgio Mendes is a Brazilian musician.; first pass: unknown (claude-haiku-5-5: Sérgio Mendes is a Brazilian musician, and Brazilians of African descent are included, but his ethnic )",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:00Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Sérgio Mendes is a Brazilian musician.; first pass: unknown (claude-haiku-5-5: Sérgio Mendes is a Brazilian musician, and Brazilians of African descent are included, but his ethnic )",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:43Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Sérgio Mendes & The New Brasil '77",
+          "variants": [
+            "Sérgio Mendes & The New Brasil '77"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Sérgio Mendes is a Brazilian musician.; first pass: unknown (claude-haiku-5-5: Sérgio Mendes is a Brazilian musician, and Brazilians of African descent are included, but his ethnic )",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:44Z"
+        }
+      ]
     },
     "sevdaliza": {
       "artist": "Sevdaliza",
@@ -74540,10 +75067,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Hip-hop act Soul Supreme, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: I am not sure of the members of Soul Supreme.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:16Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Hip-hop act Soul Supreme, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: I am not sure of the members of Soul Supreme.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:43Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Soul Supreme",
+          "variants": [
+            "Soul Supreme"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Hip-hop act Soul Supreme, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: I am not sure of the members of Soul Supreme.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:44Z"
+        }
+      ]
     },
     "soul survivors": {
       "artist": "Soul Survivors",
@@ -80889,10 +81445,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Texas blues rock band whose lead Kim Wilson is white.; first pass: False (claude-haiku-5-5: The Fabulous Thunderbirds are a white Austin blues-rock band led by Kim Wilson.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:47Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Texas blues rock band whose lead Kim Wilson is white.; first pass: False (claude-haiku-5-5: The Fabulous Thunderbirds are a white Austin blues-rock band led by Kim Wilson.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:42Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "The Fabulous Thunderbirds",
+          "variants": [
+            "The Fabulous Thunderbirds"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Texas blues rock band whose lead Kim Wilson is white.; first pass: False (claude-haiku-5-5: The Fabulous Thunderbirds are a white Austin blues-rock band led by Kim Wilson.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:44Z"
+        }
+      ]
     },
     "the fatback band": {
       "artist": "The Fatback Band",
@@ -83117,10 +83702,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Latin salsa disco orchestra; not confidently identified.; first pass: unknown (claude-haiku-5-5: The Salsa '78 Orchestra is a Latin salsa group whose members I cannot verify individually.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:47Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Latin salsa disco orchestra; not confidently identified.; first pass: unknown (claude-haiku-5-5: The Salsa '78 Orchestra is a Latin salsa group whose members I cannot verify individually.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:43Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "The Salsa '78 Orchestra",
+          "variants": [
+            "The Salsa '78 Orchestra"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Latin salsa disco orchestra; not confidently identified.; first pass: unknown (claude-haiku-5-5: The Salsa '78 Orchestra is a Latin salsa group whose members I cannot verify individually.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:44Z"
+        }
+      ]
     },
     "the salsoul orchestra": {
       "artist": "The Salsoul Orchestra",
@@ -83388,10 +84002,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Funk group from the Black American funk tradition.; first pass: unknown (claude-haiku-5-5: The Spirit of Atlanta is not a name I can confidently place.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:47Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Funk group from the Black American funk tradition.; first pass: unknown (claude-haiku-5-5: The Spirit of Atlanta is not a name I can confidently place.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:43Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "The Spirit of Atlanta",
+          "variants": [
+            "The Spirit of Atlanta"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Funk group from the Black American funk tradition.; first pass: unknown (claude-haiku-5-5: The Spirit of Atlanta is not a name I can confidently place.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:44Z"
+        }
+      ]
     },
     "the statler brothers": {
       "artist": "The Statler Brothers",
@@ -84165,11 +84808,22 @@
         "The Wailers Band"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q2406165: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q2406165)",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Wailers_Band",
+          "quote": "Jamaican reggae musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "Jamaican group (predominantly Black country); no source says white/non-African.",
+        "checked_at": "2026-12-21T20:12:43Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:14:41Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:12:43Z",
+      "verified": true,
       "prior_evidence": "Wikidata Q2406165: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q2406165)",
       "prior_decision": {
         "blackArtist": true,
@@ -84185,6 +84839,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "The Wailers Band",
@@ -84198,6 +84853,34 @@
           "decided_at": "2026-12-12T17:14:41Z",
           "verified": false,
           "replaced_at": "2026-12-13T22:39:16Z"
+        },
+        {
+          "artist": "The Wailers Band",
+          "variants": [
+            "The Wailers Band"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q2406165: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q2406165)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:41Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q2406165: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q2406165)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Artist matching collection context (I.D.)",
+            "note": "Wikipedia body evidence; no source describes artist as white/European; no own-words claim found",
+            "checked_at": "2026-12-13T22:39:11Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:44Z"
         }
       ]
     },
@@ -88315,10 +88998,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Electro-boogie group Warp 9, membership not confidently known.; first pass: unknown (claude-haiku-5-5: Warp 9 is an American electro/funk group I cannot confidently identify the members of.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:39:13Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Electro-boogie group Warp 9, membership not confidently known.; first pass: unknown (claude-haiku-5-5: Warp 9 is an American electro/funk group I cannot confidently identify the members of.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:43Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Warp 9",
+          "variants": [
+            "Warp 9"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Electro-boogie group Warp 9, membership not confidently known.; first pass: unknown (claude-haiku-5-5: Warp 9 is an American electro/funk group I cannot confidently identify the members of.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:44Z"
+        }
+      ]
     },
     "washboard rhythm kings": {
       "artist": "Washboard Rhythm Kings",
@@ -89428,10 +90140,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Wornell Jones is a Black American funk and soul singer.; first pass: unknown (claude-haiku-5-5: Wornell Jones was a Black American bassist with Mark Hamilton and others, but I am not certain.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:39:13Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Wornell Jones is a Black American funk and soul singer.; first pass: unknown (claude-haiku-5-5: Wornell Jones was a Black American bassist with Mark Hamilton and others, but I am not certain.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:43Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Wornell Jones",
+          "variants": [
+            "Wornell Jones"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Wornell Jones is a Black American funk and soul singer.; first pass: unknown (claude-haiku-5-5: Wornell Jones was a Black American bassist with Mark Hamilton and others, but I am not certain.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:44Z"
+        }
+      ]
     },
     "woven bones": {
       "artist": "Woven Bones",
