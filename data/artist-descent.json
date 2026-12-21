@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-21T20:03:22Z",
+  "updated_at": "2026-12-21T20:09:02Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -2396,11 +2396,22 @@
         "Alberta Hunter"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q267951: ethnic group African Americans (https://www.wikidata.org/wiki/Q267951)",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Alberta_Hunter",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Alberta Hunter, blues/jazz singer (Classic Alberta Hunter)",
+        "note": "Wikipedia category; also BlackPast profile (weak).",
+        "checked_at": "2026-12-21T20:09:02Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:14:34Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:02Z",
+      "verified": true,
       "prior_evidence": "Wikidata Q267951: ethnic group African Americans (https://www.wikidata.org/wiki/Q267951)",
       "prior_decision": {
         "blackArtist": true,
@@ -2416,6 +2427,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Alberta Hunter",
@@ -2429,6 +2441,34 @@
           "decided_at": "2026-12-12T17:14:34Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Alberta Hunter",
+          "variants": [
+            "Alberta Hunter"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q267951: ethnic group African Americans (https://www.wikidata.org/wiki/Q267951)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:34Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q267951: ethnic group African Americans (https://www.wikidata.org/wiki/Q267951)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Alberta Hunter (1895-1984), Memphis-born blues/jazz singer, Classic Alberta Hunter - The Thirties",
+            "note": "BlackPast page fetched; no verbatim ancestry sentence found, so not recorded.",
+            "checked_at": "2026-12-12T19:33:44Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -5882,9 +5922,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "B.T. Express (Brooklyn funk/disco group); founding member Kashif (Michael Jones)",
-        "note": "Ancestry via founding member Kashif's Wikipedia category; group-level race not separately sourced.",
-        "checked_at": "2026-12-12T19:33:03Z",
+        "researched": "B.T. Express (Do It Till You're Satisfied); founding member Kashif",
+        "note": "Founding member Kashif categorized African-American; group-level not separately sourced (weak).",
+        "checked_at": "2026-12-21T20:09:00Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -5929,6 +5969,43 @@
             "basis": "model"
           },
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "B.T. Express",
+          "variants": [
+            "B.T. Express"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "B.T. Express, the 1970s–80s Brooklyn funk/disco band (Do It ('Til You're Satisfied) 1974, Non-Stop 1975, Keep It Up 1982)",
+            "note": "The search tool limit ran out before any quotable source on the members' heritage was found.",
+            "checked_at": "2026-12-12T18:12:19Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T18:12:19Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: B.T. Express is a Black American funk band from Brooklyn.",
+          "claims_identity": false,
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "B.T. Express (Brooklyn funk/disco group); founding member Kashif (Michael Jones)",
+            "note": "Ancestry via founding member Kashif's Wikipedia category; group-level race not separately sourced.",
+            "checked_at": "2026-12-12T19:33:03Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -8060,11 +8137,22 @@
         "Big Joe Turner"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q358350: ethnic group African Americans (https://www.wikidata.org/wiki/Q358350)",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Big_Joe_Turner",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Big Joe Turner, Kansas City blues shouter (Greatest Hits)",
+        "note": "Wikipedia category only (weak).",
+        "checked_at": "2026-12-21T20:09:02Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:14:34Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:02Z",
+      "verified": true,
       "prior_evidence": "Wikidata Q358350: ethnic group African Americans (https://www.wikidata.org/wiki/Q358350)",
       "prior_decision": {
         "blackArtist": true,
@@ -8080,6 +8168,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Big Joe Turner",
@@ -8093,6 +8182,34 @@
           "decided_at": "2026-12-12T17:14:34Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Big Joe Turner",
+          "variants": [
+            "Big Joe Turner"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q358350: ethnic group African Americans (https://www.wikidata.org/wiki/Q358350)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:34Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q358350: ethnic group African Americans (https://www.wikidata.org/wiki/Q358350)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Big Joe Turner, Kansas City blues/jump blues singer (Greatest Hits)",
+            "note": "Wikipedia category only; no verbatim body evidence.",
+            "checked_at": "2026-12-12T19:33:44Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -14190,9 +14307,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Champaign: the Wikipedia/Black-identity match for the given albums and genre (Essential: Soul Love, How 'Bout Us, Modern Heart).",
-        "note": "No ancestry source found on Wikipedia or in search; band members not documented as African descent.",
-        "checked_at": "2026-12-12T19:33:34Z",
+        "researched": "Champaign (How 'Bout Us), Champaign IL R&B band",
+        "note": "No source found stating ancestry.",
+        "checked_at": "2026-12-21T20:09:01Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -14209,6 +14326,34 @@
           "decided_at": "2026-12-12T17:24:11Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:37Z"
+        },
+        {
+          "artist": "Champaign",
+          "variants": [
+            "Champaign"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Champaign was an American R&B group whose members were Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:11Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Champaign was an American R&B group whose members were Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Champaign: the Wikipedia/Black-identity match for the given albums and genre (Essential: Soul Love, How 'Bout Us, Modern Heart).",
+            "note": "No ancestry source found on Wikipedia or in search; band members not documented as African descent.",
+            "checked_at": "2026-12-12T19:33:34Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -17841,9 +17986,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Crown Heights Affair (Brooklyn disco/funk band); Crown Heights Affair 1974 era",
-        "note": "Origin Crown Heights, Brooklyn only; no ancestry statement found.",
-        "checked_at": "2026-12-12T19:33:12Z",
+        "researched": "Crown Heights Affair, Brooklyn disco/funk band",
+        "note": "Wikipedia, SoulTracks, search results give origin only; no ancestry statement found.",
+        "checked_at": "2026-12-21T20:09:00Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -17888,6 +18033,43 @@
             "basis": "model"
           },
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "Crown Heights Affair",
+          "variants": [
+            "Crown Heights Affair"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Crown Heights Affair, the Brooklyn disco/funk band (formed as New Day Express, lead singer Phil Thomas) behind Do It Your Way and Dream World. No other act uses this name.",
+            "note": "The pages I checked (Wikipedia, Apple Music, search results) never state the members' ancestry or Black identity, so I have no quotable evidence.",
+            "checked_at": "2026-12-12T18:14:07Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T18:14:07Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Crown Heights Affair, a Black American band from Brooklyn.",
+          "claims_identity": false,
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Crown Heights Affair (Brooklyn disco/funk band); Crown Heights Affair 1974 era",
+            "note": "Origin Crown Heights, Brooklyn only; no ancestry statement found.",
+            "checked_at": "2026-12-12T19:33:12Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -20802,11 +20984,22 @@
         "Denise LaSalle"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Denise LaSalle was a Black American blues and soul singer.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.blackpast.org/african-american-history/denise-lasalle-1934-2018/",
+          "quote": "Denise LaSalle (1934-2018) | BlackPast.org African American History"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Denise LaSalle, Mississippi soul-blues singer (Malaco albums)",
+        "note": "BlackPast African American History profile; body text does not state race (weak).",
+        "checked_at": "2026-12-21T20:08:59Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:23:47Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:08:59Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Denise LaSalle was a Black American blues and soul singer.",
       "prior_decision": {
         "blackArtist": true,
@@ -20822,6 +21015,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Denise LaSalle",
@@ -20835,6 +21029,34 @@
           "decided_at": "2026-12-12T17:23:47Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "Denise LaSalle",
+          "variants": [
+            "Denise LaSalle"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Denise LaSalle was a Black American blues and soul singer.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:23:47Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Denise LaSalle was a Black American blues and soul singer.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context albums checked; no matching verifiable evidence found in Wikipedia pages or search",
+            "note": "No verifiable ancestry, identity or negative quote found on fetched pages.",
+            "checked_at": "2026-12-12T19:33:18Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -29977,11 +30199,22 @@
         "George Benson"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q348459: ethnic group African Americans (https://www.wikidata.org/wiki/Q348459)",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/George_Benson",
+          "quote": "African-American jazz guitarists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "George Benson, Pittsburgh jazz guitarist (Breezin')",
+        "note": "Wikipedia category only (weak).",
+        "checked_at": "2026-12-21T20:09:00Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:12:04Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:00Z",
+      "verified": true,
       "prior_evidence": "Wikidata Q348459: ethnic group African Americans (https://www.wikidata.org/wiki/Q348459)",
       "prior_decision": {
         "blackArtist": true,
@@ -29997,6 +30230,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "George Benson",
@@ -30010,6 +30244,34 @@
           "decided_at": "2026-12-12T17:12:04Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "George Benson",
+          "variants": [
+            "George Benson"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q348459: ethnic group African Americans (https://www.wikidata.org/wiki/Q348459)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:12:04Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q348459: ethnic group African Americans (https://www.wikidata.org/wiki/Q348459)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "George Benson (b. Pittsburgh, jazz guitarist, Breezin'); matched by albums",
+            "note": "Wikipedia shows Pittsburgh birth and jazz categories only; no ancestry statement found in the fetched page.",
+            "checked_at": "2026-12-12T19:33:03Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -32391,11 +32653,22 @@
         "Heatwave"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Heatwave is a Black American funk and disco group led by Johnnie Wilder.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Johnnie_Wilder_Jr.",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Heatwave (Boogie Nights); founder/lead Johnnie Wilder Jr. of Dayton",
+        "note": "Founder/lead vocalist categorized African-American; band is mixed American/British (weak).",
+        "checked_at": "2026-12-21T20:09:00Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:17:29Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:00Z",
+      "verified": true,
       "prior_evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Heatwave is a Black American funk and disco group led by Johnnie Wilder.",
       "prior_decision": {
         "blackArtist": true,
@@ -32411,6 +32684,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Heatwave",
@@ -32424,6 +32698,34 @@
           "decided_at": "2026-12-12T17:17:29Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "Heatwave",
+          "variants": [
+            "Heatwave"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Heatwave is a Black American funk and disco group led by Johnnie Wilder.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:17:29Z",
+          "verified": false,
+          "prior_evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Heatwave is a Black American funk and disco group led by Johnnie Wilder.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "playlist"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Heatwave (London-formed funk band; Johnnie Wilder Jr.; Always and Forever)",
+            "note": "Wikipedia says the band was formed in London with American and other members; no explicit ancestry statement for leads.",
+            "checked_at": "2026-12-12T19:33:04Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -32765,9 +33067,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "High Inergy: Wikipedia checked; no verifiable ancestry evidence found for this artist.",
-        "note": "No verified ancestry or negative evidence found.",
-        "checked_at": "2026-12-12T19:33:18Z",
+        "researched": "High Inergy, Pasadena Motown girl group",
+        "note": "No source found stating ancestry; Wikipedia and SoulTracks silent.",
+        "checked_at": "2026-12-21T20:08:55Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -32784,6 +33086,34 @@
           "decided_at": "2026-12-12T17:23:47Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "High Inergy",
+          "variants": [
+            "High Inergy"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: High Inergy is a Black American female vocal group.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:23:47Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: High Inergy is a Black American female vocal group.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "High Inergy: Wikipedia checked; no verifiable ancestry evidence found for this artist.",
+            "note": "No verified ancestry or negative evidence found.",
+            "checked_at": "2026-12-12T19:33:18Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -32962,11 +33292,22 @@
         "Hot Chocolate"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Hot Chocolate is led by Jamaican-born Errol Brown, and most members are Black.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Errol_Brown",
+          "quote": "20th-century Black British male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Hot Chocolate (Cicero Park, 1974), British soul band; frontman Errol Brown",
+        "note": "Frontman Errol Brown: Black British, described as British-Jamaican; category line (weak).",
+        "checked_at": "2026-12-21T20:09:00Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:00Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:00Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Hot Chocolate is led by Jamaican-born Errol Brown, and most members are Black.",
       "prior_decision": {
         "blackArtist": true,
@@ -32982,6 +33323,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Hot Chocolate",
@@ -32995,6 +33337,34 @@
           "decided_at": "2026-12-12T17:24:00Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "Hot Chocolate",
+          "variants": [
+            "Hot Chocolate"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Hot Chocolate is led by Jamaican-born Errol Brown, and most members are Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:00Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Hot Chocolate is led by Jamaican-born Errol Brown, and most members are Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context albums checked; no matching verifiable evidence found in Wikipedia pages or search",
+            "note": "No verifiable ancestry, identity or negative quote found on fetched pages.",
+            "checked_at": "2026-12-12T19:33:18Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -45351,11 +45721,22 @@
         "L.T.D."
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: L.T.D. is a Black American funk and soul group from Philadelphia.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/L.T.D._(band)",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "L.T.D., funk/soul band (Love to the World)",
+        "note": "Wikipedia category only (weak).",
+        "checked_at": "2026-12-21T20:09:01Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:00Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:01Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: L.T.D. is a Black American funk and soul group from Philadelphia.",
       "prior_decision": {
         "blackArtist": true,
@@ -45371,6 +45752,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "L.T.D.",
@@ -45384,6 +45766,34 @@
           "decided_at": "2026-12-12T17:24:00Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "L.T.D.",
+          "variants": [
+            "L.T.D."
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: L.T.D. is a Black American funk and soul group from Philadelphia.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:00Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: L.T.D. is a Black American funk and soul group from Philadelphia.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context albums checked; no matching verifiable evidence found in Wikipedia pages or search",
+            "note": "No verifiable ancestry, identity or negative quote found on fetched pages.",
+            "checked_at": "2026-12-12T19:33:18Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -45634,9 +46044,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Lakeside: Wikipedia checked; no verifiable ancestry evidence found for this artist.",
-        "note": "No verified ancestry or negative evidence found.",
-        "checked_at": "2026-12-12T19:33:15Z",
+        "researched": "Lakeside, Dayton funk band (Fantastic Voyage)",
+        "note": "No source found stating ancestry.",
+        "checked_at": "2026-12-21T20:09:02Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -45653,6 +46063,34 @@
           "decided_at": "2026-12-12T17:18:03Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "Lakeside",
+          "variants": [
+            "Lakeside"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lakeside is an American funk band from Los Angeles whose members are African American.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:18:03Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Lakeside is an American funk band from Los Angeles whose members are African American.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Lakeside: Wikipedia checked; no verifiable ancestry evidence found for this artist.",
+            "note": "No verified ancestry or negative evidence found.",
+            "checked_at": "2026-12-12T19:33:15Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -53581,9 +54019,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Memphis Slim (John Len Chatman, Memphis, TN), Memphis Slim 1968 / Volume II 1974",
-        "note": "Born John Len Chatman in Memphis 1915; no source found in fetched text stating ancestry",
-        "checked_at": "2026-12-12T19:33:28Z",
+        "researched": "Memphis Slim (Peter/John Chatman), blues pianist",
+        "note": "Wikipedia, Amsterdam News etc. contain no ancestry statement found; no source with race wording.",
+        "checked_at": "2026-12-21T20:09:02Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -53600,6 +54038,34 @@
           "decided_at": "2026-12-12T17:14:19Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:37Z"
+        },
+        {
+          "artist": "Memphis Slim",
+          "variants": [
+            "Memphis Slim"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q1068404: ethnic group African Americans (https://www.wikidata.org/wiki/Q1068404)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:19Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q1068404: ethnic group African Americans (https://www.wikidata.org/wiki/Q1068404)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Memphis Slim (John Len Chatman, Memphis, TN), Memphis Slim 1968 / Volume II 1974",
+            "note": "Born John Len Chatman in Memphis 1915; no source found in fetched text stating ancestry",
+            "checked_at": "2026-12-12T19:33:28Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -55861,9 +56327,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Muddy Waters (McKinley Morganfield), Chicago blues (Chess albums)",
-        "note": "Wikipedia category only; WebSearch gave no verbatim ancestry sentence.",
-        "checked_at": "2026-12-12T19:33:44Z",
+        "researched": "Muddy Waters, Chicago blues (Chess)",
+        "note": "Wikipedia category only (weak).",
+        "checked_at": "2026-12-21T20:09:02Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -55895,6 +56361,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Muddy Waters",
+          "variants": [
+            "Muddy Waters"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q220707: ethnic group African Americans (https://www.wikidata.org/wiki/Q220707)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:13:04Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q220707: ethnic group African Americans (https://www.wikidata.org/wiki/Q220707)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Muddy Waters (McKinley Morganfield), Chicago blues (Chess albums)",
+            "note": "Wikipedia category only; WebSearch gave no verbatim ancestry sentence.",
+            "checked_at": "2026-12-12T19:33:44Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -58776,9 +59270,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Odyssey, R&B/disco group (Lopez Sisters origin, Steven Collazo lead from later lineup)",
-        "note": "Members include Lopez sisters (Connecticut-born per Wikipedia, Virgin Islands per Deezer), Filipino bassist Tony Reynolds; no ancestry statement for the lead members found.",
-        "checked_at": "2026-12-12T19:33:29Z",
+        "researched": "Odyssey (Native New Yorker), NYC disco trio",
+        "note": "Lopez sisters plus Filipino bassist Tony Reynolds; no ancestry source for lead members.",
+        "checked_at": "2026-12-21T20:09:02Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -58795,6 +59289,34 @@
           "decided_at": "2026-12-12T17:24:11Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:37Z"
+        },
+        {
+          "artist": "Odyssey",
+          "variants": [
+            "Odyssey"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Odyssey was an American R&B/disco group whose members were predominantly Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:11Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Odyssey was an American R&B/disco group whose members were predominantly Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Odyssey, R&B/disco group (Lopez Sisters origin, Steven Collazo lead from later lineup)",
+            "note": "Members include Lopez sisters (Connecticut-born per Wikipedia, Virgin Islands per Deezer), Filipino bassist Tony Reynolds; no ancestry statement for the lead members found.",
+            "checked_at": "2026-12-12T19:33:29Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -58875,11 +59397,22 @@
         "Ohio Players"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Ohio Players are a Black American funk band from Dayton, Ohio.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ohio_Players",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ohio Players, Dayton funk band",
+        "note": "Wikipedia category only (weak).",
+        "checked_at": "2026-12-21T20:08:59Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:00Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:08:59Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Ohio Players are a Black American funk band from Dayton, Ohio.",
       "prior_decision": {
         "blackArtist": true,
@@ -58895,6 +59428,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Ohio Players",
@@ -58908,6 +59442,34 @@
           "decided_at": "2026-12-12T17:24:00Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "Ohio Players",
+          "variants": [
+            "Ohio Players"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Ohio Players are a Black American funk band from Dayton, Ohio.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:00Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Ohio Players are a Black American funk band from Dayton, Ohio.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context albums checked; no matching verifiable evidence found in Wikipedia pages or search",
+            "note": "No verifiable ancestry, identity or negative quote found on fetched pages.",
+            "checked_at": "2026-12-12T19:33:18Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -65824,11 +66386,22 @@
         "Roger"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Roger is Roger Troutman, a Black American singer from Zapp.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Roger_Troutman",
+          "quote": "African-American male guitarists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Roger Troutman (Zapp), Many Facets of Roger / Saga Continues / Unlimited!",
+        "note": "Wikipedia category only (weak).",
+        "checked_at": "2026-12-21T20:09:00Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:23:47Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:00Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Roger is Roger Troutman, a Black American singer from Zapp.",
       "prior_decision": {
         "blackArtist": true,
@@ -65844,6 +66417,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Roger",
@@ -65857,6 +66431,34 @@
           "decided_at": "2026-12-12T17:23:47Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "Roger",
+          "variants": [
+            "Roger"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Roger is Roger Troutman, a Black American singer from Zapp.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:23:47Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Roger is Roger Troutman, a Black American singer from Zapp.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context albums checked; no matching verifiable evidence found in Wikipedia pages or search",
+            "note": "No verifiable ancestry, identity or negative quote found on fetched pages.",
+            "checked_at": "2026-12-12T19:33:18Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -70815,11 +71417,22 @@
         "Son Seals"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Son Seals was a Black American blues guitarist.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://encyclopedia.com/education/news-wires-white-papers-and-books/seals-son",
+          "quote": "Seals, Son . \" Contemporary Black Biography"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Son Seals (Frank Seals), Chicago blues, b. Osceola AR (Bad Axe, Midnight Son)",
+        "note": "Encyclopedia.com entry is sourced from Contemporary Black Biography; body does not state race (weak).",
+        "checked_at": "2026-12-21T20:09:02Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:11Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:02Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Son Seals was a Black American blues guitarist.",
       "prior_decision": {
         "blackArtist": true,
@@ -70835,6 +71448,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Son Seals",
@@ -70848,6 +71462,34 @@
           "decided_at": "2026-12-12T17:24:11Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:37Z"
+        },
+        {
+          "artist": "Son Seals",
+          "variants": [
+            "Son Seals"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Son Seals was a Black American blues guitarist.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:11Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Son Seals was a Black American blues guitarist.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Son Seals: the Wikipedia/Black-identity match for the given albums and genre (Bad Axe, Midnight Son).",
+            "note": "Born Osceola, Arkansas (Wikipedia); no African-descent source found in Wikipedia or Encyclopedia of Arkansas fetch.",
+            "checked_at": "2026-12-12T19:33:35Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -72273,11 +72915,22 @@
         "Stuff"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Stuff was an American session band whose members were mostly Black musicians.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Cornell_Dupree",
+          "quote": "African-American guitarists American jazz guitarists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Stuff, NYC jazz-funk band (More Stuff 1977, Stuff It! 1979); not the 2017 house release",
+        "note": "Members Dupree, Eric Gale, Richard Tee, Gordon Edwards, Chris Parker (most) are Black; Gadd is not. Member category evidence (weak).",
+        "checked_at": "2026-12-21T20:09:01Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:11Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:01Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Stuff was an American session band whose members were mostly Black musicians.",
       "prior_decision": {
         "blackArtist": true,
@@ -72293,6 +72946,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Stuff",
@@ -72306,6 +72960,34 @@
           "decided_at": "2026-12-12T17:24:11Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:37Z"
+        },
+        {
+          "artist": "Stuff",
+          "variants": [
+            "Stuff"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Stuff was an American session band whose members were mostly Black musicians.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:11Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Stuff was an American session band whose members were mostly Black musicians.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Stuff: the Wikipedia/Black-identity match for the given albums and genre (Simma Black presents Miami 2017, More Stuff, Stuff It!).",
+            "note": "No ancestry source found; members not documented in fetched sources.",
+            "checked_at": "2026-12-12T19:33:35Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -76586,11 +77268,22 @@
         "The Drifters"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Drifters are a Black American vocal group from New York.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Drifters",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Drifters (Atlantic R&B vocal group, 1950s-60s)",
+        "note": "Wikipedia category only (weak).",
+        "checked_at": "2026-12-21T20:08:55Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:23:47Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:08:55Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: The Drifters are a Black American vocal group from New York.",
       "prior_decision": {
         "blackArtist": true,
@@ -76606,6 +77299,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "The Drifters",
@@ -76619,6 +77313,34 @@
           "decided_at": "2026-12-12T17:23:47Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "The Drifters",
+          "variants": [
+            "The Drifters"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Drifters are a Black American vocal group from New York.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:23:47Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The Drifters are a Black American vocal group from New York.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context albums checked; no matching verifiable evidence found in Wikipedia pages or search",
+            "note": "No verifiable ancestry, identity or negative quote found on fetched pages.",
+            "checked_at": "2026-12-12T19:33:18Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -77406,11 +78128,22 @@
         "The Hues Corporation"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Hues Corporation is an American vocal group whose members are Black.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/St._Clair_Lee",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Hues Corporation (Rock the Boat, 1974 albums); lead/founding member St. Clair Lee",
+        "note": "Founding member St. Clair Lee categorized African-American; category line only (weak).",
+        "checked_at": "2026-12-21T20:08:55Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:23:33Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:08:55Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: The Hues Corporation is an American vocal group whose members are Black.",
       "prior_decision": {
         "blackArtist": true,
@@ -77426,6 +78159,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "The Hues Corporation",
@@ -77439,6 +78173,34 @@
           "decided_at": "2026-12-12T17:23:33Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "The Hues Corporation",
+          "variants": [
+            "The Hues Corporation"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Hues Corporation is an American vocal group whose members are Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:23:33Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The Hues Corporation is an American vocal group whose members are Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "The Hues Corporation (Santa Monica trio, Rockin' Soul, Love Corporation)",
+            "note": "Wikipedia gives member birthplaces only; no ancestry statement.",
+            "checked_at": "2026-12-12T19:33:03Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -79321,11 +80083,22 @@
         "The Three Degrees"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Three Degrees were an American vocal group of Black women.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Three_Degrees",
+          "quote": "African-American girl groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Three Degrees, Philadelphia soul trio",
+        "note": "Wikipedia category only (weak).",
+        "checked_at": "2026-12-21T20:09:01Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:11Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:01Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: The Three Degrees were an American vocal group of Black women.",
       "prior_decision": {
         "blackArtist": true,
@@ -79341,6 +80114,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "The Three Degrees",
@@ -79354,6 +80128,34 @@
           "decided_at": "2026-12-12T17:24:11Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:37Z"
+        },
+        {
+          "artist": "The Three Degrees",
+          "variants": [
+            "The Three Degrees"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Three Degrees were an American vocal group of Black women.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:11Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The Three Degrees were an American vocal group of Black women.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "The Three Degrees, Philadelphia female vocal trio (Essential: Soul Love 1979, 20 Greatest Hits 1979)",
+            "note": "BlackPast lists the group under African American History, but no explicit ancestry sentence was found; Wikipedia categories only.",
+            "checked_at": "2026-12-12T19:33:30Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -79390,9 +80192,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "The Trammps, Philadelphia disco/soul group (1972); Where the Happy People Go 1976",
-        "note": "No verified ancestry source in Wikipedia text; not resolved.",
-        "checked_at": "2026-12-12T19:33:42Z",
+        "researched": "The Trammps, Philadelphia disco group",
+        "note": "No source found stating ancestry.",
+        "checked_at": "2026-12-21T20:09:02Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -79409,6 +80211,34 @@
           "decided_at": "2026-12-12T17:24:22Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "The Trammps",
+          "variants": [
+            "The Trammps"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Philadelphia soul vocal group of Black American musicians.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:22Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Philadelphia soul vocal group of Black American musicians.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "The Trammps, Philadelphia disco/soul group (1972); Where the Happy People Go 1976",
+            "note": "No verified ancestry source in Wikipedia text; not resolved.",
+            "checked_at": "2026-12-12T19:33:42Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -84266,11 +85096,25 @@
         "Whodini"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Whodini is a Brooklyn hip hop duo whose members Jalil Hutchins and John Davis are Black American.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://daily.redbullmusicacademy.com/2014/12/key-tracks-whodini-escape/",
+          "quote": "We were the only Black guys there: me, Ex, and the bass player."
+        },
+        "self_id": {
+          "url": "https://daily.redbullmusicacademy.com/2014/12/key-tracks-whodini-escape/",
+          "quote": "We were the only Black guys there: me, Ex, and the bass player."
+        },
+        "negative": null,
+        "researched": "Whodini, Brooklyn hip hop trio (Back in Black 1986)",
+        "note": "Member Jalil Hutchins in his own interview identifies himself and John 'Ecstasy' Fletcher as Black.",
+        "checked_at": "2026-12-21T20:09:01Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:23:47Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:01Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Whodini is a Brooklyn hip hop duo whose members Jalil Hutchins and John Davis are Black American.",
       "prior_decision": {
         "blackArtist": true,
@@ -84286,6 +85130,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": true,
       "history": [
         {
           "artist": "Whodini",
@@ -84299,6 +85144,34 @@
           "decided_at": "2026-12-12T17:23:47Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "Whodini",
+          "variants": [
+            "Whodini"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Whodini is a Brooklyn hip hop duo whose members Jalil Hutchins and John Davis are Black American.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:23:47Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Whodini is a Brooklyn hip hop duo whose members Jalil Hutchins and John Davis are Black American.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Whodini, Brooklyn hip-hop trio (Jalil Hutchins, Drew Carter); albums match",
+            "note": "Wikipedia and Limusic Hall of Fame pages give no ancestry statement.",
+            "checked_at": "2026-12-12T19:33:11Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
@@ -85038,11 +85911,22 @@
         "Xscape"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Xscape is a Black American R&B girl group.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Xscape_(group)",
+          "quote": "African-American girl groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Xscape, Atlanta R&B group (Off the Hook 1995)",
+        "note": "Wikipedia category only (weak); members Burruss and LaTocha Scott also categorized African-American.",
+        "checked_at": "2026-12-21T20:09:02Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:23:33Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:02Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Xscape is a Black American R&B girl group.",
       "prior_decision": {
         "blackArtist": true,
@@ -85058,6 +85942,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Xscape",
@@ -85071,6 +85956,34 @@
           "decided_at": "2026-12-12T17:23:33Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "Xscape",
+          "variants": [
+            "Xscape"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Xscape is a Black American R&B girl group.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:23:33Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Xscape is a Black American R&B girl group.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Xscape (Atlanta R&B girl group, Off the Hook, Traces of My Lipstick)",
+            "note": "Fetched Wikipedia page contained no ancestry statement.",
+            "checked_at": "2026-12-12T19:33:04Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:02Z"
         }
       ]
     },
