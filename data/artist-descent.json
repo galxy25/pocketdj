@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-21T20:12:16Z",
+  "updated_at": "2026-12-21T20:12:31Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -1189,9 +1189,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "ABBA, Swedish pop group",
-        "note": "Swedish group; nationality alone insufficient; no negative source found",
-        "checked_at": "2026-12-12T19:32:59Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -1208,6 +1208,34 @@
           "decided_at": "2026-12-12T17:33:26Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "ABBA",
+          "variants": [
+            "ABBA"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Swedish pop group ABBA, all white Swedish members.; first pass: False (claude-haiku-5-5: ABBA is a Swedish group of white members.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:33:26Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Swedish pop group ABBA, all white Swedish members.; first pass: False (claude-haiku-5-5: ABBA is a Swedish group of white members.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "ABBA, Swedish pop group",
+            "note": "Swedish group; nationality alone insufficient; no negative source found",
+            "checked_at": "2026-12-12T19:32:59Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:31Z"
         }
       ]
     },
@@ -9011,10 +9039,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Bill Summers is a Black American percussionist.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:25:44Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Bill Summers is a Black American percussionist.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Bill Summers",
+          "variants": [
+            "Bill Summers"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Bill Summers is a Black American percussionist.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:31Z"
+        }
+      ]
     },
     "bill withers": {
       "artist": "Bill Withers",
@@ -11002,10 +11059,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Bond St. District is not a name I can place, so I cannot judge the members' background.; first pass: unknown (claude-haiku-5-5: I do not recognise Bond St. District well enough to identify its members.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:07Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Bond St. District is not a name I can place, so I cannot judge the members' background.; first pass: unknown (claude-haiku-5-5: I do not recognise Bond St. District well enough to identify its members.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Bond St. District",
+          "variants": [
+            "Bond St. District"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Bond St. District is not a name I can place, so I cannot judge the members' background.; first pass: unknown (claude-haiku-5-5: I do not recognise Bond St. District well enough to identify its members.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:07Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:31Z"
+        }
+      ]
     },
     "boney james": {
       "artist": "Boney James",
@@ -16000,9 +16086,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Robert Lee \"Chicago\" Bob Nelson (1944-2013), harmonica player from Bogalusa, Louisiana; Just Your Fool (1987/88)",
-        "note": "Wikipedia gives birthplace but no documented ancestry statement.",
-        "checked_at": "2026-12-12T19:33:59Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -16019,6 +16105,34 @@
           "decided_at": "2026-12-12T17:34:22Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Chicago Bob Nelson, The Shadows",
+          "variants": [
+            "Chicago Bob Nelson, The Shadows"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Chicago Bob Nelson is a Chicago blues harmonica player, likely Black, but I cannot confirm.; first pass: unknown (claude-haiku-5-5: Chicago Bob Nelson is the lead credit, and I cannot confirm his racial background.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Chicago Bob Nelson is a Chicago blues harmonica player, likely Black, but I cannot confirm.; first pass: unknown (claude-haiku-5-5: Chicago Bob Nelson is the lead credit, and I cannot confirm his racial background.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Robert Lee \"Chicago\" Bob Nelson (1944-2013), harmonica player from Bogalusa, Louisiana; Just Your Fool (1987/88)",
+            "note": "Wikipedia gives birthplace but no documented ancestry statement.",
+            "checked_at": "2026-12-12T19:33:59Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:31Z"
         }
       ]
     },
@@ -19744,9 +19858,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "D'Influence, British acid jazz production team (Good 4 We 1992, Prayer 4 Unity 1995 matches)",
-        "note": "Original member Kwame Kwaten named; no documented ancestry or identity statement found.",
-        "checked_at": "2026-12-12T19:33:26Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -19764,6 +19878,35 @@
           "decided_at": "2026-12-12T17:34:37Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:37Z"
+        },
+        {
+          "artist": "D-Influence",
+          "variants": [
+            "D'Influence",
+            "D-Influence"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: D-Influence is a jazz/R&B group whose members' backgrounds I do not know.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise the act D-Influence.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:34:37Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: D-Influence is a jazz/R&B group whose members' backgrounds I do not know.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise the act D-Influence.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "D'Influence, British acid jazz production team (Good 4 We 1992, Prayer 4 Unity 1995 matches)",
+            "note": "Original member Kwame Kwaten named; no documented ancestry or identity statement found.",
+            "checked_at": "2026-12-12T19:33:26Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:31Z"
         }
       ]
     },
@@ -23278,11 +23421,22 @@
         "DJ Jazzy Jeff & The Fresh Prince"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: DJ Jazzy Jeff & The Fresh Prince: lead artist DJ Jazzy Jeff is a Black American hip-hop DJ from Philadelphia.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/DJ_Jazzy_Jeff_%26_The_Fresh_Prince",
+          "quote": "African-American musical duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "Wikipedia category African-American musical duos.",
+        "checked_at": "2026-12-21T20:12:30Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:25:18Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:12:30Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: DJ Jazzy Jeff & The Fresh Prince: lead artist DJ Jazzy Jeff is a Black American hip-hop DJ from Philadelphia.",
       "prior_decision": {
         "blackArtist": true,
@@ -23298,6 +23452,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "DJ Jazzy Jeff & The Fresh Prince",
@@ -23311,6 +23466,34 @@
           "decided_at": "2026-12-12T17:25:18Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:34:27Z"
+        },
+        {
+          "artist": "DJ Jazzy Jeff & The Fresh Prince",
+          "variants": [
+            "DJ Jazzy Jeff & The Fresh Prince"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: DJ Jazzy Jeff & The Fresh Prince: lead artist DJ Jazzy Jeff is a Black American hip-hop DJ from Philadelphia.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:18Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: DJ Jazzy Jeff & The Fresh Prince: lead artist DJ Jazzy Jeff is a Black American hip-hop DJ from Philadelphia.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "DJ Jazzy Jeff (Jeffrey Allen Townes, b. 1965, Philadelphia) of DJ Jazzy Jeff & the Fresh Prince; Greatest Hits and Summertime matched",
+            "note": "Ancestry evidence is only the Wikipedia category African-American DJs; no body text or own-words claim found.",
+            "checked_at": "2026-12-12T19:34:25Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:31Z"
         }
       ]
     },
@@ -25246,9 +25429,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Dusty Springfield, British singer (stage name of Mary O'Brien); albums match",
-        "note": "Wikipedia: parents were both Irish immigrants (Irish-descended, not African descent).",
-        "checked_at": "2026-12-12T19:33:10Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "Wikipedia: parents both Irish immigrants; British singer.",
+        "checked_at": "2026-12-21T20:12:30Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -25265,6 +25448,34 @@
           "decided_at": "2026-12-12T17:35:02Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "Dusty Springfield",
+          "variants": [
+            "Dusty Springfield"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Dusty Springfield was a white English pop singer.; first pass: False (claude-haiku-5-5: Dusty Springfield was a white British singer.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:35:02Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Dusty Springfield was a white English pop singer.; first pass: False (claude-haiku-5-5: Dusty Springfield was a white British singer.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Dusty Springfield, British singer (stage name of Mary O'Brien); albums match",
+            "note": "Wikipedia: parents were both Irish immigrants (Irish-descended, not African descent).",
+            "checked_at": "2026-12-12T19:33:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:31Z"
         }
       ]
     },
@@ -25563,10 +25774,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: E. Live is an African American rapper from Brooklyn.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:16Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: E. Live is an African American rapper from Brooklyn.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "E. Live",
+          "variants": [
+            "E. Live"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: E. Live is an African American rapper from Brooklyn.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:31Z"
+        }
+      ]
     },
     "e s p": {
       "artist": "E.S.P.",
@@ -27346,10 +27586,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Eric G. is a Black American hip hop artist from Brooklyn, and he leads the credit.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:24:58Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Eric G. is a Black American hip hop artist from Brooklyn, and he leads the credit.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Eric G. And The Juice Troop",
+          "variants": [
+            "Eric G. And The Juice Troop"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Eric G. is a Black American hip hop artist from Brooklyn, and he leads the credit.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:31Z"
+        }
+      ]
     },
     "eric hutchinson": {
       "artist": "Eric Hutchinson",
@@ -31337,10 +31606,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Gary's Gang is a New York funk band led by Gary Vaughn, a Black American musician.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:16Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Gary's Gang is a New York funk band led by Gary Vaughn, a Black American musician.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Gary's Gang",
+          "variants": [
+            "Gary's Gang"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Gary's Gang is a New York funk band led by Gary Vaughn, a Black American musician.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:31Z"
+        }
+      ]
     },
     "gary toms empire": {
       "artist": "Gary Toms Empire",
@@ -32686,9 +32984,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Graham Central Station, funk band led by Larry Graham; no ancestry sentence found",
-        "note": "No verbatim ancestry sentence found.",
-        "checked_at": "2026-12-12T19:33:44Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -32705,6 +33003,34 @@
           "decided_at": "2026-12-12T17:19:53Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Graham Central Station",
+          "variants": [
+            "Graham Central Station"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Graham Central Station is a funk band led by Black American bassist Larry Graham.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:19:53Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Graham Central Station is a funk band led by Black American bassist Larry Graham.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Graham Central Station, funk band led by Larry Graham; no ancestry sentence found",
+            "note": "No verbatim ancestry sentence found.",
+            "checked_at": "2026-12-12T19:33:44Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:31Z"
         }
       ]
     },
@@ -34767,10 +35093,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Houston Person is a Black American tenor saxophonist.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:27Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Houston Person is a Black American tenor saxophonist.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Houston Person",
+          "variants": [
+            "Houston Person"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Houston Person is a Black American tenor saxophonist.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:27Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:31Z"
+        }
+      ]
     },
     "howlin wolf": {
       "artist": "Howlin' Wolf",
@@ -37920,11 +38275,22 @@
         "Jay Dee"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Jay Dee (J Dilla) was a Black American producer and rapper.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/J_Dilla",
+          "quote": "African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "Wikipedia (J Dilla, Detroit) category African-American male rappers.",
+        "checked_at": "2026-12-21T20:12:30Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:00Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:12:30Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Jay Dee (J Dilla) was a Black American producer and rapper.",
       "prior_decision": {
         "blackArtist": true,
@@ -37940,6 +38306,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Jay Dee",
@@ -37953,6 +38320,34 @@
           "decided_at": "2026-12-12T17:24:00Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:37Z"
+        },
+        {
+          "artist": "Jay Dee",
+          "variants": [
+            "Jay Dee"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Jay Dee (J Dilla) was a Black American producer and rapper.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:00Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Jay Dee (J Dilla) was a Black American producer and rapper.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Jay Dee (J Dilla), Welcome 2 Detroit 2001",
+            "note": "Wikipedia category African-American; no self-identity quote verified",
+            "checked_at": "2026-12-12T19:33:28Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:31Z"
         }
       ]
     },
@@ -38782,10 +39177,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Jean-Luc Ponty is a French jazz-fusion violinist.; first pass: False (claude-haiku-5-5: Jean-Luc Ponty is a white French jazz violinist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:50Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Jean-Luc Ponty is a French jazz-fusion violinist.; first pass: False (claude-haiku-5-5: Jean-Luc Ponty is a white French jazz violinist.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Jean-Luc Ponty",
+          "variants": [
+            "Jean-Luc Ponty"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Jean-Luc Ponty is a French jazz-fusion violinist.; first pass: False (claude-haiku-5-5: Jean-Luc Ponty is a white French jazz violinist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:31Z"
+        }
+      ]
     },
     "jean shepard": {
       "artist": "Jean Shepard",
@@ -40261,10 +40685,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Joe South is a white American country-rock and soul songwriter from Georgia.; first pass: False (claude-haiku-5-5: Joe South is a white American country and pop songwriter.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:58Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Joe South is a white American country-rock and soul songwriter from Georgia.; first pass: False (claude-haiku-5-5: Joe South is a white American country and pop songwriter.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Joe South",
+          "variants": [
+            "Joe South"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Joe South is a white American country-rock and soul songwriter from Georgia.; first pass: False (claude-haiku-5-5: Joe South is a white American country and pop songwriter.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:31Z"
+        }
+      ]
     },
     "joe walsh": {
       "artist": "Joe Walsh",
@@ -40588,10 +41041,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: John Hammond is a white American blues musician (with The Nighthawks).; first pass: False (claude-haiku-5-5: John Hammond is a white American blues singer, and the Nighthawks are a largely white blues band.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:58Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: John Hammond is a white American blues musician (with The Nighthawks).; first pass: False (claude-haiku-5-5: John Hammond is a white American blues singer, and the Nighthawks are a largely white blues band.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "John Hammond And The Nighthawks",
+          "variants": [
+            "John Hammond And The Nighthawks"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: John Hammond is a white American blues musician (with The Nighthawks).; first pass: False (claude-haiku-5-5: John Hammond is a white American blues singer, and the Nighthawks are a largely white blues band.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:31Z"
+        }
+      ]
     },
     "john klemmer": {
       "artist": "John Klemmer",
@@ -50197,10 +50679,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Linda Clifford is an African American singer.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:04Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Linda Clifford is an African American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Linda Clifford",
+          "variants": [
+            "Linda Clifford"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Linda Clifford is an African American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:04Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:31Z"
+        }
+      ]
     },
     "linda leida": {
       "artist": "Linda Leida",
@@ -56350,10 +56861,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Miami Sound Machine's lead artist Gloria Estefan is Cuban-American, not Black.; first pass: False (claude-haiku-5-5: Miami Sound Machine is led by Cuban-American Gloria Estefan and its members are white Latino.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:50Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Miami Sound Machine's lead artist Gloria Estefan is Cuban-American, not Black.; first pass: False (claude-haiku-5-5: Miami Sound Machine is led by Cuban-American Gloria Estefan and its members are white Latino.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Miami Sound Machine",
+          "variants": [
+            "Miami Sound Machine"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Miami Sound Machine's lead artist Gloria Estefan is Cuban-American, not Black.; first pass: False (claude-haiku-5-5: Miami Sound Machine is led by Cuban-American Gloria Estefan and its members are white Latino.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:31Z"
+        }
+      ]
     },
     "michael cooper": {
       "artist": "Michael Cooper",
@@ -57774,9 +58314,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Montana, disco act (A Dance Fantasy Inspired By Close Encounters, 1978); search did not match.",
-        "note": "No verifiable source found.",
-        "checked_at": "2026-12-12T19:33:56Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -57793,6 +58333,34 @@
           "decided_at": "2026-12-12T17:37:05Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Montana",
+          "variants": [
+            "Montana"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Montana is a 1978 disco act whose members I can't confirm.; first pass: unknown (claude-haiku-5-5: Montana is not a name I can confidently place.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Montana is a 1978 disco act whose members I can't confirm.; first pass: unknown (claude-haiku-5-5: Montana is not a name I can confidently place.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Montana, disco act (A Dance Fantasy Inspired By Close Encounters, 1978); search did not match.",
+            "note": "No verifiable source found.",
+            "checked_at": "2026-12-12T19:33:56Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:31Z"
         }
       ]
     },
@@ -60673,9 +61241,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "No Wikipedia or biographical source found on the group or its 1989 LP Mackin (UNI/Strong City); no ancestry evidence",
-        "note": "Catalog-only sources; no ancestry or identity evidence found.",
-        "checked_at": "2026-12-12T19:33:57Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -60692,6 +61260,34 @@
           "decided_at": "2026-12-12T17:37:18Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Nu-Sounds",
+          "variants": [
+            "Nu-Sounds"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Nu-Sounds is a hip hop act whose members I cannot confirm.; first pass: unknown (claude-haiku-5-5: Nu-Sounds is not a name I can confidently place.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:37:18Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Nu-Sounds is a hip hop act whose members I cannot confirm.; first pass: unknown (claude-haiku-5-5: Nu-Sounds is not a name I can confidently place.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "No Wikipedia or biographical source found on the group or its 1989 LP Mackin (UNI/Strong City); no ancestry evidence",
+            "note": "Catalog-only sources; no ancestry or identity evidence found.",
+            "checked_at": "2026-12-12T19:33:57Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:31Z"
         }
       ]
     },
@@ -64906,10 +65502,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Princess Pale Moon, a gospel artist, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: I am not certain of the background of Princess Pale Moon.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:34Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Princess Pale Moon, a gospel artist, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: I am not certain of the background of Princess Pale Moon.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Princess Pale Moon",
+          "variants": [
+            "Princess Pale Moon"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Princess Pale Moon, a gospel artist, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: I am not certain of the background of Princess Pale Moon.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:31Z"
+        }
+      ]
     },
     "professor creepshow": {
       "artist": "Professor Creepshow",
@@ -68396,10 +69021,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Rodney Franklin is an African American jazz fusion musician.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:16Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Rodney Franklin is an African American jazz fusion musician.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Rodney Franklin",
+          "variants": [
+            "Rodney Franklin"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Rodney Franklin is an African American jazz fusion musician.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:31Z"
+        }
+      ]
     },
     "rodolfo dalera": {
       "artist": "Rodolfo Dalera",
@@ -74133,12 +74787,23 @@
       "variants": [
         "Sparkle"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Sparkle soundtrack and dance/R&B releases, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: I do not reliably identify the artist credited as Sparkle.)",
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sparkle_(singer)",
+          "quote": "African-American women singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "Wikipedia category; Chicago R&B singer of Belly soundtrack.",
+        "checked_at": "2026-12-21T20:12:30Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:38:16Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:12:30Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5 with library context: Sparkle soundtrack and dance/R&B releases, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: I do not reliably identify the artist credited as Sparkle.)",
       "prior_decision": {
         "blackArtist": "unknown",
@@ -74154,6 +74819,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Sparkle",
@@ -74167,6 +74833,34 @@
           "decided_at": "2026-12-12T17:38:16Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "Sparkle",
+          "variants": [
+            "Sparkle"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Sparkle soundtrack and dance/R&B releases, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: I do not reliably identify the artist credited as Sparkle.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Sparkle soundtrack and dance/R&B releases, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: I do not reliably identify the artist credited as Sparkle.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context albums checked; no matching verifiable evidence found in Wikipedia pages or search",
+            "note": "No verifiable ancestry, identity or negative quote found on fetched pages.",
+            "checked_at": "2026-12-12T19:33:18Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:31Z"
         }
       ]
     },
@@ -74593,10 +75287,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Stargard is an American R&B group with Black members.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:04Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Stargard is an American R&B group with Black members.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Stargard",
+          "variants": [
+            "Stargard"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Stargard is an American R&B group with Black members.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:04Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:31Z"
+        }
+      ]
     },
     "starpoint": {
       "artist": "Starpoint",
@@ -74686,9 +75409,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Philadelphia hip hop group (Beanie Sigel, Freeway, Peedi Crakk), soundtrack album 2002",
-        "note": "Wikipedia gives no ancestry statement for members.",
-        "checked_at": "2026-12-12T19:33:57Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:30Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -74705,6 +75428,34 @@
           "decided_at": "2026-12-12T17:24:36Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "State Property",
+          "variants": [
+            "State Property"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: State Property is a Philadelphia hip hop group led by Beanie Sigel, who is Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:36Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: State Property is a Philadelphia hip hop group led by Beanie Sigel, who is Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Philadelphia hip hop group (Beanie Sigel, Freeway, Peedi Crakk), soundtrack album 2002",
+            "note": "Wikipedia gives no ancestry statement for members.",
+            "checked_at": "2026-12-12T19:33:57Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:31Z"
         }
       ]
     },
