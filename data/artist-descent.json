@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-21T20:09:02Z",
+  "updated_at": "2026-12-21T20:09:29Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -11,10 +11,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: 100 Proof Aged In Soul was an American soul group whose members were Black.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:24:58Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: 100 Proof Aged In Soul was an American soul group whose members were Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Detroit Hot Wax funk/soul group; Somebody's Been Sleeping",
+        "note": "No ancestry source with quotable text found.",
+        "checked_at": "2026-12-21T20:09:23Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "100 Proof Aged In Soul",
+          "variants": [
+            "100 Proof Aged In Soul"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: 100 Proof Aged In Soul was an American soul group whose members were Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:24:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:09:29Z"
+        }
+      ]
     },
     "100 silk": {
       "artist": "100%Silk",
@@ -9341,9 +9370,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Black Sheep, hip-hop duo (Dres, Mista Lawnge; A Wolf in Sheep's Clothing)",
-        "note": "Wikipedia page retrieved but no ancestry category or statement found; not resolved",
-        "checked_at": "2026-12-12T19:33:01Z",
+        "researched": "Bronx hip-hop duo Dres and Mista Lawnge; A Wolf in Sheep's Clothing 1991 (not the anarcho-folk band)",
+        "note": "Wikipedia category for Dres (lead rapper); weak.",
+        "checked_at": "2026-12-21T20:09:28Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -9360,6 +9389,34 @@
           "decided_at": "2026-12-12T17:23:33Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "Black Sheep",
+          "variants": [
+            "Black Sheep"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black Sheep is a Black American hip hop group.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:23:33Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Black Sheep is a Black American hip hop group.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Black Sheep, hip-hop duo (Dres, Mista Lawnge; A Wolf in Sheep's Clothing)",
+            "note": "Wikipedia page retrieved but no ancestry category or statement found; not resolved",
+            "checked_at": "2026-12-12T19:33:01Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -10431,11 +10488,22 @@
         "Bobby Valentino"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Bobby Valentino is an American R&B singer from Atlanta, a Black artist.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bobby_V",
+          "quote": "African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "American R&B singer Bobby V (b.1980, Atlanta/Jackson MS); Special Occasion (2007) is his album, NOT the British violinist",
+        "note": "Wikipedia category only; row's wikipedia_url pointed at wrong (British) namesake.",
+        "checked_at": "2026-12-21T20:09:19Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:36Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:19Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Bobby Valentino is an American R&B singer from Atlanta, a Black artist.",
       "prior_decision": {
         "blackArtist": true,
@@ -10451,6 +10519,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Bobby Valentino",
@@ -10464,6 +10533,34 @@
           "decided_at": "2026-12-12T17:24:36Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Bobby Valentino",
+          "variants": [
+            "Bobby Valentino"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Bobby Valentino is an American R&B singer from Atlanta, a Black artist.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:36Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Bobby Valentino is an American R&B singer from Atlanta, a Black artist.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Bobby V / Bobby Valentino, Atlanta R&B singer (Special Occasion 2007); the British Bobby Valentino was excluded.",
+            "note": "Born in Mississippi, raised in Atlanta per sources; no statement of ancestry found on fetched pages.",
+            "checked_at": "2026-12-12T19:33:49Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -10738,11 +10835,22 @@
         "Boogie Down Productions"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Boogie Down Productions is led by KRS-One, a Black American rapper.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Boogie_Down_Productions",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bronx hip hop group of KRS-One and Scott La Rock",
+        "note": "Wikipedia category; KRS-One also categorized African-American rappers; BlackPast has KRS-One.",
+        "checked_at": "2026-12-21T20:09:28Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:00Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:28Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Boogie Down Productions is led by KRS-One, a Black American rapper.",
       "prior_decision": {
         "blackArtist": true,
@@ -10758,6 +10866,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Boogie Down Productions",
@@ -10771,6 +10880,34 @@
           "decided_at": "2026-12-12T17:24:00Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "Boogie Down Productions",
+          "variants": [
+            "Boogie Down Productions"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Boogie Down Productions is led by KRS-One, a Black American rapper.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:00Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Boogie Down Productions is led by KRS-One, a Black American rapper.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context albums checked; no matching verifiable evidence found in Wikipedia pages or search",
+            "note": "No verifiable ancestry, identity or negative quote found on fetched pages.",
+            "checked_at": "2026-12-12T19:33:18Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -14149,11 +14286,22 @@
         "Chairmen of the Board"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Chairmen of the Board are an American Motown group with Black members.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://blackpast.org/african-american-history/the-chairmen-of-the-board-1968-1976/",
+          "quote": "African American Groups & Organizations"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Detroit Invictus soul group (General Johnson)",
+        "note": "BlackPast.org files group under African American Groups; weak.",
+        "checked_at": "2026-12-21T20:09:27Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:36Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:27Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: The Chairmen of the Board are an American Motown group with Black members.",
       "prior_decision": {
         "blackArtist": true,
@@ -14169,6 +14317,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Chairmen Of The Board",
@@ -14183,6 +14332,35 @@
           "decided_at": "2026-12-12T17:24:36Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Chairmen Of The Board",
+          "variants": [
+            "Chairmen Of The Board",
+            "Chairmen of the Board"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Chairmen of the Board are an American Motown group with Black members.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:36Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The Chairmen of the Board are an American Motown group with Black members.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Detroit soul group (Invictus Records), Give Me Just a Little More Time (1970)",
+            "note": "Wikipedia gives no ancestry statement for lead members.",
+            "checked_at": "2026-12-12T19:33:59Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -14648,9 +14826,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Charles Brown, blues pianist and singer (1922-1999), Texas City/Galveston",
-        "note": "Wikipedia categorises Charles Brown as an African-American pianist and singer; no self-statement found.",
-        "checked_at": "2026-12-12T19:33:59Z",
+        "researched": "Texas-born West Coast blues pianist-singer (1922-1999)",
+        "note": "Wikipedia category only (weak).",
+        "checked_at": "2026-12-21T20:09:28Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -14667,6 +14845,34 @@
           "decided_at": "2026-12-12T17:24:36Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Charles Brown",
+          "variants": [
+            "Charles Brown"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Charles Brown was a Black American blues and R&B singer.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:36Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Charles Brown was a Black American blues and R&B singer.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Charles Brown, blues pianist and singer (1922-1999), Texas City/Galveston",
+            "note": "Wikipedia categorises Charles Brown as an African-American pianist and singer; no self-statement found.",
+            "checked_at": "2026-12-12T19:33:59Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -16038,11 +16244,22 @@
         "Chuck Berry"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q5921: ethnic group African Americans (https://www.wikidata.org/wiki/Q5921)",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.biography.com/musician/chuck-berry",
+          "quote": "were the grandchildren of enslaved people, and are among the many African Americans who migrated from the rural South"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "St. Louis rock and roll pioneer",
+        "note": "Biography.com on his parents; strong.",
+        "checked_at": "2026-12-21T20:09:29Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:14:46Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:29Z",
+      "verified": true,
       "prior_evidence": "Wikidata Q5921: ethnic group African Americans (https://www.wikidata.org/wiki/Q5921)",
       "prior_decision": {
         "blackArtist": true,
@@ -16058,6 +16275,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Chuck Berry",
@@ -16071,6 +16289,34 @@
           "decided_at": "2026-12-12T17:14:46Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:34:27Z"
+        },
+        {
+          "artist": "Chuck Berry",
+          "variants": [
+            "Chuck Berry"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q5921: ethnic group African Americans (https://www.wikidata.org/wiki/Q5921)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:46Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q5921: ethnic group African Americans (https://www.wikidata.org/wiki/Q5921)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Chuck Berry (1926-2017), St. Louis rock and roll guitarist; matched by albums and era",
+            "note": "Ancestry is only a Wikipedia category tag; BlackPast lists him under African American History (no prose quote verified); no self-claim found",
+            "checked_at": "2026-12-12T19:34:24Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -16577,9 +16823,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Clarence Gatemouth Brown (1924-2005), Louisiana/Texas blues musician; matched by album and era",
-        "note": "Ancestry is only a Wikipedia category tag; no prose statement or self-claim verified",
-        "checked_at": "2026-12-12T19:34:25Z",
+        "researched": "Texas/Louisiana blues guitarist (1924-2005)",
+        "note": "Wikipedia category only (weak).",
+        "checked_at": "2026-12-21T20:09:28Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -16596,6 +16842,34 @@
           "decided_at": "2026-12-12T17:25:18Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:34:27Z"
+        },
+        {
+          "artist": "Clarence \"Gatemouth\" Brown",
+          "variants": [
+            "Clarence \"Gatemouth\" Brown"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Clarence 'Gatemouth' Brown was a Black American blues and country guitarist from Louisiana.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:18Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Clarence 'Gatemouth' Brown was a Black American blues and country guitarist from Louisiana.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Clarence Gatemouth Brown (1924-2005), Louisiana/Texas blues musician; matched by album and era",
+            "note": "Ancestry is only a Wikipedia category tag; no prose statement or self-claim verified",
+            "checked_at": "2026-12-12T19:34:25Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -26568,11 +26842,22 @@
         "Erroll Garner"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q433912: ethnic group African Americans (https://www.wikidata.org/wiki/Q433912)",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Erroll_Garner",
+          "quote": "African-American jazz musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Pittsburgh jazz pianist (1921-1977); That's My Kick 1967",
+        "note": "Wikipedia category only (weak).",
+        "checked_at": "2026-12-21T20:09:24Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:14:43Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:24Z",
+      "verified": true,
       "prior_evidence": "Wikidata Q433912: ethnic group African Americans (https://www.wikidata.org/wiki/Q433912)",
       "prior_decision": {
         "blackArtist": true,
@@ -26588,6 +26873,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Erroll Garner",
@@ -26601,6 +26887,34 @@
           "decided_at": "2026-12-12T17:14:43Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:34:19Z"
+        },
+        {
+          "artist": "Erroll Garner",
+          "variants": [
+            "Erroll Garner"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q433912: ethnic group African Americans (https://www.wikidata.org/wiki/Q433912)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:43Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q433912: ethnic group African Americans (https://www.wikidata.org/wiki/Q433912)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Erroll Garner (1921-1977), Pittsburgh jazz pianist; That's My Kick (1967)",
+            "note": "Wikipedia categorises him as African-American. Category text only, not prose. Search budget exhausted before a BlackPast or prose source could be checked.",
+            "checked_at": "2026-12-12T19:34:17Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -27607,9 +27921,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Fantastic Four, Detroit R&B/soul group (Ric-Tic, Motown); no ancestry sentence found",
-        "note": "Detroit group page has no ancestry statement.",
-        "checked_at": "2026-12-12T19:33:44Z",
+        "researched": "Detroit soul group (Ric-Tic/Westbound)",
+        "note": "No ancestry source with quotable text found.",
+        "checked_at": "2026-12-21T20:09:28Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -27626,6 +27940,34 @@
           "decided_at": "2026-12-12T17:35:10Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Fantastic Four",
+          "variants": [
+            "Fantastic Four"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Fantastic Four was a Black American disco/funk/soul vocal group.; first pass: unknown (claude-haiku-5-5: Name is shared by several acts, so I cannot identify this one.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Fantastic Four was a Black American disco/funk/soul vocal group.; first pass: unknown (claude-haiku-5-5: Name is shared by several acts, so I cannot identify this one.)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Fantastic Four, Detroit R&B/soul group (Ric-Tic, Motown); no ancestry sentence found",
+            "note": "Detroit group page has no ancestry statement.",
+            "checked_at": "2026-12-12T19:33:44Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -29586,11 +29928,22 @@
         "Full Force"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Full Force is an American production and vocal group whose members are Black.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Full_Force",
+          "quote": "African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Brooklyn R&B/hip hop family group (George brothers, cousins); Guess Who's Comin' To The Crib 1987",
+        "note": "Wikipedia category only (weak); Encyclopedia.com also quotes Bow-Legged Lou on 'black music executives'.",
+        "checked_at": "2026-12-21T20:09:18Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:11Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:18Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Full Force is an American production and vocal group whose members are Black.",
       "prior_decision": {
         "blackArtist": true,
@@ -29606,6 +29959,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Full Force",
@@ -29619,6 +29973,34 @@
           "decided_at": "2026-12-12T17:24:11Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:37Z"
+        },
+        {
+          "artist": "Full Force",
+          "variants": [
+            "Full Force"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Full Force is an American production and vocal group whose members are Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:11Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Full Force is an American production and vocal group whose members are Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Full Force, Brooklyn hip hop and R&B production group (Guess Who is Comin to the Crib 1987, Smoove 1989)",
+            "note": "Wikipedia lists members and Brooklyn origin; African-American status appears only in categories, not in a quotable sentence.",
+            "checked_at": "2026-12-12T19:33:30Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -38475,11 +38857,22 @@
         "Jimmy Reed"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q435600: ethnic group African Americans (https://www.wikidata.org/wiki/Q435600)",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jimmy_Reed",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mississippi/Chicago bluesman (1925-1976)",
+        "note": "Wikipedia category only (weak); Encyclopedia.com lists him in Contemporary Black Biography.",
+        "checked_at": "2026-12-21T20:09:28Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:14:41Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:28Z",
+      "verified": true,
       "prior_evidence": "Wikidata Q435600: ethnic group African Americans (https://www.wikidata.org/wiki/Q435600)",
       "prior_decision": {
         "blackArtist": true,
@@ -38495,6 +38888,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Jimmy Reed",
@@ -38508,6 +38902,34 @@
           "decided_at": "2026-12-12T17:14:41Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:34:19Z"
+        },
+        {
+          "artist": "Jimmy Reed",
+          "variants": [
+            "Jimmy Reed"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q435600: ethnic group African Americans (https://www.wikidata.org/wiki/Q435600)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:41Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q435600: ethnic group African Americans (https://www.wikidata.org/wiki/Q435600)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Jimmy Reed (1925-1976), blues singer, The Best Of Jimmy Reed (1961)",
+            "note": "Ancestry from Wikipedia category only; no prose self-ID found",
+            "checked_at": "2026-12-12T19:34:15Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -39644,11 +40066,22 @@
         "Johnny Gill"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Johnny Gill is an American R&B singer who is Black.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Johnny_Gill",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Washington DC R&B singer (New Edition, LSG)",
+        "note": "Wikipedia category; BlackPast has him in African American History.",
+        "checked_at": "2026-12-21T20:09:27Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:00Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:27Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Johnny Gill is an American R&B singer who is Black.",
       "prior_decision": {
         "blackArtist": true,
@@ -39664,6 +40097,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Johnny Gill",
@@ -39677,6 +40111,34 @@
           "decided_at": "2026-12-12T17:24:00Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "Johnny Gill",
+          "variants": [
+            "Johnny Gill"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Johnny Gill is an American R&B singer who is Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:00Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Johnny Gill is an American R&B singer who is Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context albums checked; no matching verifiable evidence found in Wikipedia pages or search",
+            "note": "No verifiable ancestry, identity or negative quote found on fetched pages.",
+            "checked_at": "2026-12-12T19:33:18Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -43877,11 +44339,22 @@
         "Kid 'n Play"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Kid 'n Play is a Black American hip hop duo from Harlem.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kid_%27n_Play",
+          "quote": "African-American musical duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "NY hip hop duo Christopher Reid and Christopher Martin; 2 Hype 1988",
+        "note": "Wikipedia category; Encyclopedia.com: Kid has black father, group found niche among black listeners.",
+        "checked_at": "2026-12-21T20:09:23Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:23:47Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:23Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Kid 'n Play is a Black American hip hop duo from Harlem.",
       "prior_decision": {
         "blackArtist": true,
@@ -43897,6 +44370,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Kid 'n Play",
@@ -43911,6 +44385,35 @@
           "decided_at": "2026-12-12T17:23:47Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "Kid 'n Play",
+          "variants": [
+            "Kid 'N' Play",
+            "Kid 'n Play"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Kid 'n Play is a Black American hip hop duo from Harlem.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:23:47Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Kid 'n Play is a Black American hip hop duo from Harlem.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context albums checked; no matching verifiable evidence found in Wikipedia pages or search",
+            "note": "No verifiable ancestry, identity or negative quote found on fetched pages.",
+            "checked_at": "2026-12-12T19:33:18Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -50673,9 +51176,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Context albums checked; no matching verifiable evidence found in Wikipedia pages or search",
-        "note": "No verifiable ancestry, identity or negative quote found on fetched pages.",
-        "checked_at": "2026-12-12T19:33:18Z",
+        "researched": "Could not identify artist behind Laid In Full (1999)",
+        "note": "Artist not identifiable; no sources.",
+        "checked_at": "2026-12-21T20:09:23Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -50692,6 +51195,34 @@
           "decided_at": "2026-12-12T17:36:37Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "M-Boogie",
+          "variants": [
+            "M-Boogie"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not recognise M-Boogie well enough to judge the artist.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise M-Boogie or their background.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:36:37Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: I do not recognise M-Boogie well enough to judge the artist.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise M-Boogie or their background.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context albums checked; no matching verifiable evidence found in Wikipedia pages or search",
+            "note": "No verifiable ancestry, identity or negative quote found on fetched pages.",
+            "checked_at": "2026-12-12T19:33:18Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -70829,11 +71360,22 @@
         "Sly & The Family Stone"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: American funk and soul group led by Black musicians.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sly_Stone",
+          "quote": "African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "San Francisco funk band of Sly Stone (Stewart family); Stand! 1968",
+        "note": "Wikipedia category for Sly Stone (lead); weak; group featured on BlackPast.",
+        "checked_at": "2026-12-21T20:09:23Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:22Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:23Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: American funk and soul group led by Black musicians.",
       "prior_decision": {
         "blackArtist": true,
@@ -70849,6 +71391,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Sly & The Family Stone",
@@ -70862,6 +71405,34 @@
           "decided_at": "2026-12-12T17:24:22Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Sly & The Family Stone",
+          "variants": [
+            "Sly & The Family Stone"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: American funk and soul group led by Black musicians.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:22Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: American funk and soul group led by Black musicians.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Sly and the Family Stone, US funk/soul group (1966); Stand! 1968 era",
+            "note": "Band is widely known as Black American but no verified quote from Wikipedia or search results documents it.",
+            "checked_at": "2026-12-12T19:33:43Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -72020,11 +72591,22 @@
         "Speech"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Speech of Arrested Development, a Black American rapper.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Speech_(rapper)",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Todd Thomas, Arrested Development rapper (self-titled solo 1996)",
+        "note": "Wikipedia category; Arrested Development page: Speech speaks of the African-American community.",
+        "checked_at": "2026-12-21T20:09:24Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:22Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:24Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Speech of Arrested Development, a Black American rapper.",
       "prior_decision": {
         "blackArtist": true,
@@ -72040,6 +72622,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Speech",
@@ -72053,6 +72636,34 @@
           "decided_at": "2026-12-12T17:24:22Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Speech",
+          "variants": [
+            "Speech"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Speech of Arrested Development, a Black American rapper.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:22Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Speech of Arrested Development, a Black American rapper.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Speech (Speech album 1996), rapper Speech of Arrested Development",
+            "note": "Wikipedia categories only; no body ancestry sentence.",
+            "checked_at": "2026-12-12T19:33:44Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -74574,9 +75185,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Kevin Parker, Perth Australia (Currents, Lonerism)",
-        "note": "No ancestry or negative source fetched",
-        "checked_at": "2026-12-12T19:32:58Z",
+        "researched": "Kevin Parker's Australian psychedelic project; Currents/Lonerism",
+        "note": "Wikipedia: Parker's father from Zimbabwe, mother from South Africa, born Sydney; nationality only, no descent source either way.",
+        "checked_at": "2026-12-21T20:09:23Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -74593,6 +75204,34 @@
           "decided_at": "2026-12-12T17:38:33Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "Tame Impala",
+          "variants": [
+            "Tame Impala"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Australian psychedelic rock project led by Kevin Parker, who is white.; first pass: False (claude-haiku-5-5: Tame Impala is the Australian project of white musician Kevin Parker.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:38:33Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Australian psychedelic rock project led by Kevin Parker, who is white.; first pass: False (claude-haiku-5-5: Tame Impala is the Australian project of white musician Kevin Parker.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Kevin Parker, Perth Australia (Currents, Lonerism)",
+            "note": "No ancestry or negative source fetched",
+            "checked_at": "2026-12-12T19:32:58Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -75558,10 +76197,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Terry Callier was a Black American folk-soul singer from Chicago.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:25:53Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Terry Callier was a Black American folk-soul singer from Chicago.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Chicago soul/folk singer (1945-2012); Fire on Ice 1978",
+        "note": "Obits and Wikipedia do not state race; no quotable source found.",
+        "checked_at": "2026-12-21T20:09:29Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Terry Callier",
+          "variants": [
+            "Terry Callier"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Terry Callier was a Black American folk-soul singer from Chicago.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:09:29Z"
+        }
+      ]
     },
     "tha dogg pound": {
       "artist": "Tha Dogg Pound",
@@ -76197,11 +76865,22 @@
         "The Cadillacs"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American doo-wop group.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Cadillacs",
+          "quote": "attracting white audiences to black rock and roll performers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Harlem doo-wop group (Speedoo, 1955)",
+        "note": "Wikipedia body sentence describes the group among black rock and roll performers.",
+        "checked_at": "2026-12-21T20:09:23Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:22Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:23Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Black American doo-wop group.",
       "prior_decision": {
         "blackArtist": true,
@@ -76217,6 +76896,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "The Cadillacs",
@@ -76230,6 +76910,34 @@
           "decided_at": "2026-12-12T17:24:22Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "The Cadillacs",
+          "variants": [
+            "The Cadillacs"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American doo-wop group.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:22Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Black American doo-wop group.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "The Cadillacs, Harlem doo-wop group (1953-1962); The Best of the Cadillacs 1957 era",
+            "note": "Wikipedia gives Harlem origin only; no verified ancestry quote.",
+            "checked_at": "2026-12-12T19:33:43Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -76397,11 +77105,22 @@
         "The Checkmates Ltd."
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Checkmates, Ltd. is an American soul/R&B group with Black members.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://lasvegassun.com/news/2002/jul/19/columnist-jerry-fink-in-fifth-decade-checkmates-st/",
+          "quote": "There were three black musicians and vocalists, and two white members."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sonny Charles & Checkmates Ltd. (Fort Wayne/Las Vegas); Love Is All We Have to Give 1969",
+        "note": "Majority Black members incl. lead Sonny Charles per Las Vegas Sun.",
+        "checked_at": "2026-12-21T20:09:27Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:36Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:27Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: The Checkmates, Ltd. is an American soul/R&B group with Black members.",
       "prior_decision": {
         "blackArtist": true,
@@ -76417,6 +77136,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "The Checkmates Ltd.",
@@ -76430,6 +77150,34 @@
           "decided_at": "2026-12-12T17:24:36Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "The Checkmates Ltd.",
+          "variants": [
+            "The Checkmates Ltd."
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Checkmates, Ltd. is an American soul/R&B group with Black members.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:36Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The Checkmates, Ltd. is an American soul/R&B group with Black members.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "The Checkmates, Ltd. (Love Is All We Have To Give 1969, We Got The Moves 1977).",
+            "note": "Wikipedia says the group had both Black and white members; no lead-member ancestry verified.",
+            "checked_at": "2026-12-12T19:33:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -76573,10 +77321,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: The Choirs of Mount Zion Baptist Church are a Black church choir.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:25:44Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: The Choirs of Mount Zion Baptist Church are a Black church choir.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Could not identify the specific choir/church behind Let Mount Zion Rejoice!",
+        "note": "Unidentifiable; no source.",
+        "checked_at": "2026-12-21T20:09:28Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "The Choirs Of Mount Zion Baptist Church",
+          "variants": [
+            "The Choirs Of Mount Zion Baptist Church"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Choirs of Mount Zion Baptist Church are a Black church choir.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:09:29Z"
+        }
+      ]
     },
     "the classics iv": {
       "artist": "The Classics IV",
@@ -77154,11 +77931,22 @@
         "The Dramatics"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Dramatics, a Black American vocal group from Detroit.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.blackpast.org/african-american-history/the-dramatics/",
+          "quote": "African American Groups & Organizations"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Detroit soul group (Ron Banks, L.J. Reynolds); Whatcha See Is Whatcha Get 1971",
+        "note": "BlackPast.org (African American history encyclopedia) files group under African American Groups; weak.",
+        "checked_at": "2026-12-21T20:09:23Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:17:52Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:23Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: The Dramatics, a Black American vocal group from Detroit.",
       "prior_decision": {
         "blackArtist": true,
@@ -77174,6 +77962,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "The Dramatics",
@@ -77202,6 +77991,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "The Dramatics",
+          "variants": [
+            "The Dramatics"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Dramatics, a Black American vocal group from Detroit.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:17:52Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The Dramatics, a Black American vocal group from Detroit.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "The Dramatics (Detroit vocal group); Whatcha See Is Whatcha Get era",
+            "note": "Prior BlackPast-only weak note not re-verified; no ancestry quote found on Wikipedia or BlackPast page checked.",
+            "checked_at": "2026-12-12T19:33:12Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -78798,11 +79615,22 @@
         "The Manhattans"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Manhattans are a Black American vocal group from Jersey City.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Manhattans",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jersey City R&B vocal group (Kind of Lovin', Black Tie 1981)",
+        "note": "Wikipedia category only (weak).",
+        "checked_at": "2026-12-21T20:09:28Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:23:47Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:28Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: The Manhattans are a Black American vocal group from Jersey City.",
       "prior_decision": {
         "blackArtist": true,
@@ -78818,6 +79646,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "The Manhattans",
@@ -78831,6 +79660,34 @@
           "decided_at": "2026-12-12T17:23:47Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "The Manhattans",
+          "variants": [
+            "The Manhattans"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Manhattans are a Black American vocal group from Jersey City.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:23:47Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The Manhattans are a Black American vocal group from Jersey City.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context albums checked; no matching verifiable evidence found in Wikipedia pages or search",
+            "note": "No verifiable ancestry, identity or negative quote found on fetched pages.",
+            "checked_at": "2026-12-12T19:33:18Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
@@ -79996,9 +80853,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "The Temprees (Memphis soul trio, Stax/We Produce), The Best of the Temprees 1984",
-        "note": "Memphis Stax-associated trio; no source found stating members' ancestry",
-        "checked_at": "2026-12-12T19:33:27Z",
+        "researched": "Memphis Stax-associated soul trio; Best of the Temprees",
+        "note": "No ancestry source found with quotable text.",
+        "checked_at": "2026-12-21T20:09:23Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -80030,6 +80887,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-12T19:33:37Z"
+        },
+        {
+          "artist": "The Temprees",
+          "variants": [
+            "The Temprees"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Temprees were a 1970s American soul/R&B vocal group whose members are Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:18:56Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The Temprees were a 1970s American soul/R&B vocal group whose members are Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "The Temprees (Memphis soul trio, Stax/We Produce), The Best of the Temprees 1984",
+            "note": "Memphis Stax-associated trio; no source found stating members' ancestry",
+            "checked_at": "2026-12-12T19:33:27Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:29Z"
         }
       ]
     },
