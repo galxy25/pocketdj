@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-21T20:14:01Z",
+  "updated_at": "2026-12-21T20:14:21Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -7096,7 +7096,7 @@
         "negative": null,
         "researched": "Matched by row albums/genres in collection context.",
         "note": "No fetched page with a verbatim ancestry statement found.",
-        "checked_at": "2026-12-21T20:13:35Z",
+        "checked_at": "2026-12-21T20:14:19Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -7197,6 +7197,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:13:37Z"
+        },
+        {
+          "artist": "Baron Zen",
+          "variants": [
+            "Baron Zen"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I don't reliably recognise Baron Zen's background.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Baron Zen or their background.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: I don't reliably recognise Baron Zen's background.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Baron Zen or their background.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "No fetched page with a verbatim ancestry statement found.",
+            "checked_at": "2026-12-21T20:13:35Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:14:21Z"
         }
       ]
     },
@@ -11532,7 +11560,7 @@
         "negative": null,
         "researched": "Matched by row albums/genres in collection context.",
         "note": "Wikipedia category African-American pianists.",
-        "checked_at": "2026-12-21T20:13:36Z",
+        "checked_at": "2026-12-21T20:14:20Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -11633,6 +11661,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:13:37Z"
+        },
+        {
+          "artist": "Booker T. Jones",
+          "variants": [
+            "Booker T. Jones"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q703767: ethnic group African Americans (https://www.wikidata.org/wiki/Q703767)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:54Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q703767: ethnic group African Americans (https://www.wikidata.org/wiki/Q703767)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "Wikipedia category African-American pianists.",
+            "checked_at": "2026-12-21T20:13:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:14:21Z"
         }
       ]
     },
@@ -12082,7 +12138,7 @@
         "negative": null,
         "researched": "Matched by row albums/genres in collection context.",
         "note": "No fetched page with a verbatim ancestry statement found.",
-        "checked_at": "2026-12-21T20:13:36Z",
+        "checked_at": "2026-12-21T20:14:20Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -12183,6 +12239,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:13:37Z"
+        },
+        {
+          "artist": "Brass Construction",
+          "variants": [
+            "Brass Construction"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Brass Construction is an American funk band from New York whose members are Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:18:56Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Brass Construction is an American funk band from New York whose members are Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "No fetched page with a verbatim ancestry statement found.",
+            "checked_at": "2026-12-21T20:13:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:14:21Z"
         }
       ]
     },
@@ -23489,7 +23573,7 @@
         "negative": null,
         "researched": "Matched by row albums/genres in collection context.",
         "note": "No fetched page with a verbatim ancestry statement found.",
-        "checked_at": "2026-12-21T20:13:36Z",
+        "checked_at": "2026-12-21T20:14:20Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -23590,6 +23674,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:13:37Z"
+        },
+        {
+          "artist": "DIDAFLO",
+          "variants": [
+            "DIDAFLO"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Hip-hop artist not recognised with confidence.; first pass: unknown (claude-haiku-5-5: I am not sure of the background of an artist called DIDAFLO.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:34:49Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Hip-hop artist not recognised with confidence.; first pass: unknown (claude-haiku-5-5: I am not sure of the background of an artist called DIDAFLO.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "No fetched page with a verbatim ancestry statement found.",
+            "checked_at": "2026-12-21T20:13:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:14:21Z"
         }
       ]
     },
@@ -25379,7 +25491,7 @@
         "negative": null,
         "researched": "Matched by row albums/genres in collection context.",
         "note": "No fetched page with a verbatim ancestry statement found.",
-        "checked_at": "2026-12-21T20:13:35Z",
+        "checked_at": "2026-12-21T20:14:19Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -25452,6 +25564,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:13:37Z"
+        },
+        {
+          "artist": "Dr. Buzzard's Original Savannah Band",
+          "variants": [
+            "Dr. Buzzard's Original Savannah Band"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Dr. Buzzard's Original Savannah Band is a group with mostly Black members.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Dr. Buzzard's Original Savannah Band is a group with mostly Black members.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "No fetched page with a verbatim ancestry statement found.",
+            "checked_at": "2026-12-21T20:13:35Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:14:21Z"
         }
       ]
     },
@@ -32773,7 +32913,7 @@
         "negative": null,
         "researched": "Matched by row albums/genres in collection context.",
         "note": "No fetched page with a verbatim ancestry statement found.",
-        "checked_at": "2026-12-21T20:13:35Z",
+        "checked_at": "2026-12-21T20:14:20Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -32846,6 +32986,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:13:37Z"
+        },
+        {
+          "artist": "Gary Toms Empire",
+          "variants": [
+            "Gary Toms Empire"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Gary Toms Empire is a Black American funk and soul band, as I understand it.; first pass: unknown (claude-haiku-5-5: I am not sure of the background of Gary Toms Empire.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:35:24Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Gary Toms Empire is a Black American funk and soul band, as I understand it.; first pass: unknown (claude-haiku-5-5: I am not sure of the background of Gary Toms Empire.)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "No fetched page with a verbatim ancestry statement found.",
+            "checked_at": "2026-12-21T20:13:35Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:14:21Z"
         }
       ]
     },
@@ -34179,7 +34347,7 @@
         "negative": null,
         "researched": "Matched by row albums/genres in collection context.",
         "note": "No fetched page with a verbatim ancestry statement found.",
-        "checked_at": "2026-12-21T20:13:36Z",
+        "checked_at": "2026-12-21T20:14:20Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -34252,6 +34420,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:13:37Z"
+        },
+        {
+          "artist": "GQ",
+          "variants": [
+            "GQ"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: GQ is an American R&B vocal group whose members are Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:30Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: GQ is an American R&B vocal group whose members are Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "No fetched page with a verbatim ancestry statement found.",
+            "checked_at": "2026-12-21T20:13:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:14:21Z"
         }
       ]
     },
@@ -45677,11 +45873,22 @@
         "Kashif"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Kashif is an American R&B singer-songwriter and producer who is Black.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kashif_(musician)",
+          "quote": "African-American Muslims American multi-instrumentalists American rhythm and blues singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "Wikipedia category African-American Muslims; born Michael Jones in Harlem.",
+        "checked_at": "2026-12-21T20:14:20Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:17:29Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:14:20Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Kashif is an American R&B singer-songwriter and producer who is Black.",
       "prior_decision": {
         "blackArtist": true,
@@ -45697,6 +45904,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Kashif",
@@ -45809,6 +46017,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:13:37Z"
+        },
+        {
+          "artist": "Kashif",
+          "variants": [
+            "Kashif"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Kashif is an American R&B singer-songwriter and producer who is Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:17:29Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Kashif is an American R&B singer-songwriter and producer who is Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "Wikipedia category African-American Muslims; born Michael Jones in Harlem.",
+            "checked_at": "2026-12-21T20:13:35Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:14:21Z"
         }
       ]
     },
@@ -50402,7 +50638,7 @@
         "negative": null,
         "researched": "Matched by row albums/genres in collection context.",
         "note": "Born Lee Oskar Levitin in Copenhagen; Wikipedia category Jewish Danish musicians.",
-        "checked_at": "2026-12-21T20:13:36Z",
+        "checked_at": "2026-12-21T20:14:20Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -50503,6 +50739,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:13:37Z"
+        },
+        {
+          "artist": "Lee Oskar",
+          "variants": [
+            "Lee Oskar"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lee Oskar is a Danish-born harmonica player, white, of the group War.; first pass: False (claude-haiku-5-5: Lee Oskar is a Danish-born harmonica player, not Black, known from War.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:36:21Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Lee Oskar is a Danish-born harmonica player, white, of the group War.; first pass: False (claude-haiku-5-5: Lee Oskar is a Danish-born harmonica player, not Black, known from War.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "Born Lee Oskar Levitin in Copenhagen; Wikipedia category Jewish Danish musicians.",
+            "checked_at": "2026-12-21T20:13:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:14:21Z"
         }
       ]
     },
@@ -56790,7 +57054,7 @@
         "negative": null,
         "researched": "Matched by row albums/genres in collection context.",
         "note": "No fetched page with a verbatim ancestry statement found.",
-        "checked_at": "2026-12-21T20:13:36Z",
+        "checked_at": "2026-12-21T20:14:20Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -56863,6 +57127,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:13:37Z"
+        },
+        {
+          "artist": "Mass Production",
+          "variants": [
+            "Mass Production"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Mass Production is a Chicago funk band with predominantly Black members.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:26:04Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Mass Production is a Chicago funk band with predominantly Black members.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "No fetched page with a verbatim ancestry statement found.",
+            "checked_at": "2026-12-21T20:13:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:14:21Z"
         }
       ]
     },
@@ -60838,7 +61130,7 @@
         "negative": null,
         "researched": "Matched by row albums/genres in collection context.",
         "note": "No fetched page with a verbatim ancestry statement found.",
-        "checked_at": "2026-12-21T20:13:36Z",
+        "checked_at": "2026-12-21T20:14:20Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -60939,6 +61231,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:13:37Z"
+        },
+        {
+          "artist": "Munich Machine",
+          "variants": [
+            "Munich Machine"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Munich Machine is a disco project associated with Giorgio Moroder's circle, which is not a Black act.; first pass: False (claude-haiku-5-5: Munich Machine is a German disco studio project with white European musicians.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Munich Machine is a disco project associated with Giorgio Moroder's circle, which is not a Black act.; first pass: False (claude-haiku-5-5: Munich Machine is a German disco studio project with white European musicians.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "No fetched page with a verbatim ancestry statement found.",
+            "checked_at": "2026-12-21T20:13:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:14:21Z"
         }
       ]
     },
@@ -66358,7 +66678,7 @@
         "negative": null,
         "researched": "Matched by row albums/genres in collection context.",
         "note": "No fetched page with a verbatim ancestry statement found.",
-        "checked_at": "2026-12-21T20:13:36Z",
+        "checked_at": "2026-12-21T20:14:21Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -66459,6 +66779,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:13:37Z"
+        },
+        {
+          "artist": "Phoenix Orion",
+          "variants": [
+            "Phoenix Orion"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Phoenix Orion, a hip-hop artist, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: Phoenix Orion is not a name I can confidently place.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:37:34Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Phoenix Orion, a hip-hop artist, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: Phoenix Orion is not a name I can confidently place.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "No fetched page with a verbatim ancestry statement found.",
+            "checked_at": "2026-12-21T20:13:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:14:21Z"
         }
       ]
     },
@@ -70236,7 +70584,7 @@
         "negative": null,
         "researched": "Matched by row albums/genres in collection context.",
         "note": "No fetched page with a verbatim ancestry statement found.",
-        "checked_at": "2026-12-21T20:13:36Z",
+        "checked_at": "2026-12-21T20:14:20Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -70337,6 +70685,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:13:37Z"
+        },
+        {
+          "artist": "Rhythm Heritage",
+          "variants": [
+            "Rhythm Heritage"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Rhythm Heritage, disco group with uncertain lead member.; first pass: unknown (claude-haiku-5-5: Rhythm Heritage is a disco group whose members' backgrounds I cannot confirm.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Rhythm Heritage, disco group with uncertain lead member.; first pass: unknown (claude-haiku-5-5: Rhythm Heritage is a disco group whose members' backgrounds I cannot confirm.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "No fetched page with a verbatim ancestry statement found.",
+            "checked_at": "2026-12-21T20:13:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:14:21Z"
         }
       ]
     },
@@ -81659,7 +82035,7 @@
         "negative": null,
         "researched": "Matched by row albums/genres in collection context.",
         "note": "No fetched page with a verbatim ancestry statement found.",
-        "checked_at": "2026-12-21T20:13:36Z",
+        "checked_at": "2026-12-21T20:14:20Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -81760,6 +82136,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:13:37Z"
+        },
+        {
+          "artist": "The Blackbyrds",
+          "variants": [
+            "The Blackbyrds"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: American jazz-funk band whose members are Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:19:29Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: American jazz-funk band whose members are Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "No fetched page with a verbatim ancestry statement found.",
+            "checked_at": "2026-12-21T20:13:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:14:21Z"
         }
       ]
     },
@@ -84240,7 +84644,7 @@
         "negative": null,
         "researched": "Matched by row albums/genres in collection context.",
         "note": "No fetched page with a verbatim ancestry statement found.",
-        "checked_at": "2026-12-21T20:13:36Z",
+        "checked_at": "2026-12-21T20:14:20Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -84345,6 +84749,35 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:13:37Z"
+        },
+        {
+          "artist": "the Human League",
+          "variants": [
+            "The Human League",
+            "the Human League"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: British synth-pop band with white members.; first pass: False (claude-haiku-5-5: The Human League is a British synth-pop band with white members.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:38:47Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: British synth-pop band with white members.; first pass: False (claude-haiku-5-5: The Human League is a British synth-pop band with white members.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "No fetched page with a verbatim ancestry statement found.",
+            "checked_at": "2026-12-21T20:13:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:14:21Z"
         }
       ]
     },
@@ -84592,7 +85025,7 @@
         "negative": null,
         "researched": "Matched by row albums/genres in collection context.",
         "note": "No fetched page with a verbatim ancestry statement found.",
-        "checked_at": "2026-12-21T20:13:36Z",
+        "checked_at": "2026-12-21T20:14:20Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -84665,6 +85098,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:13:37Z"
+        },
+        {
+          "artist": "The James Cotton Band",
+          "variants": [
+            "The James Cotton Band"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: James Cotton is a Black blues harmonica player and leader of his band.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: James Cotton is a Black blues harmonica player and leader of his band.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "No fetched page with a verbatim ancestry statement found.",
+            "checked_at": "2026-12-21T20:13:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:14:21Z"
         }
       ]
     },
@@ -89449,7 +89910,7 @@
         "negative": null,
         "researched": "Matched by row albums/genres in collection context.",
         "note": "No fetched page with a verbatim ancestry statement found.",
-        "checked_at": "2026-12-21T20:13:36Z",
+        "checked_at": "2026-12-21T20:14:20Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -89522,6 +89983,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:13:37Z"
+        },
+        {
+          "artist": "Trouble Funk",
+          "variants": [
+            "Trouble Funk"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Trouble Funk is a Black go-go band from Washington, D.C.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Trouble Funk is a Black go-go band from Washington, D.C.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "No fetched page with a verbatim ancestry statement found.",
+            "checked_at": "2026-12-21T20:13:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:14:21Z"
         }
       ]
     },
@@ -90105,7 +90594,7 @@
         "negative": null,
         "researched": "Matched by row albums/genres in collection context.",
         "note": "No fetched page with a verbatim ancestry statement found.",
-        "checked_at": "2026-12-21T20:13:36Z",
+        "checked_at": "2026-12-21T20:14:20Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -90206,6 +90695,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:13:37Z"
+        },
+        {
+          "artist": "UAH Wind Ensemble & Oakwood College Choir",
+          "variants": [
+            "UAH Wind Ensemble & Oakwood College Choir"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lead is the UAH Wind Ensemble, whose members' backgrounds I can't confirm; Oakwood choir is an HBCU ensemble but is secondary.; first pass: unknown (claude-haiku-5-5: This is a university ensemble credit led by a University of Alabama in Huntsville wind ensemble, whose)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:39:01Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Lead is the UAH Wind Ensemble, whose members' backgrounds I can't confirm; Oakwood choir is an HBCU ensemble but is secondary.; first pass: unknown (claude-haiku-5-5: This is a university ensemble credit led by a University of Alabama in Huntsville wind ensemble, whose)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "No fetched page with a verbatim ancestry statement found.",
+            "checked_at": "2026-12-21T20:13:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:14:21Z"
         }
       ]
     },
@@ -92825,7 +93342,7 @@
         "negative": null,
         "researched": "Matched by row albums/genres in collection context.",
         "note": "No fetched page with a verbatim ancestry statement found.",
-        "checked_at": "2026-12-21T20:13:36Z",
+        "checked_at": "2026-12-21T20:14:21Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -92898,6 +93415,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:13:37Z"
+        },
+        {
+          "artist": "XL Middleton",
+          "variants": [
+            "XL Middleton"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: XL Middleton is a funk musician I recall as a Black American artist, though not with full certainty.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise XL Middleton.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:39:23Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: XL Middleton is a funk musician I recall as a Black American artist, though not with full certainty.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise XL Middleton.)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "No fetched page with a verbatim ancestry statement found.",
+            "checked_at": "2026-12-21T20:13:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:14:21Z"
         }
       ]
     },
