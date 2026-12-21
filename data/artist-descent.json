@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-21T20:02:40Z",
+  "updated_at": "2026-12-21T20:03:09Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -2440,10 +2440,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: House act Alcatraz whose members I can't identify.; first pass: unknown (claude-haiku-5-5: 'Alcatraz' is a name shared by several bands and I cannot identify which is meant.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:33:26Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: House act Alcatraz whose members I can't identify.; first pass: unknown (claude-haiku-5-5: 'Alcatraz' is a name shared by several bands and I cannot identify which is meant.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Alcatraz",
+          "variants": [
+            "Alcatraz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: House act Alcatraz whose members I can't identify.; first pass: unknown (claude-haiku-5-5: 'Alcatraz' is a name shared by several bands and I cannot identify which is meant.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "ale araya": {
       "artist": "Alé Araya",
@@ -4723,10 +4752,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: I do not recognise APB well enough to determine background.; first pass: unknown (claude-haiku-5-5: Acronym too generic to identify the artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:33:39Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: I do not recognise APB well enough to determine background.; first pass: unknown (claude-haiku-5-5: Acronym too generic to identify the artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "APB",
+          "variants": [
+            "APB"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not recognise APB well enough to determine background.; first pass: unknown (claude-haiku-5-5: Acronym too generic to identify the artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "apollonia 6": {
       "artist": "Apollonia 6",
@@ -5033,10 +5091,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: I do not recognise the members of the disco group Arpeggio well enough to judge.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Arpeggio' well enough to judge.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:33:39Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: I do not recognise the members of the disco group Arpeggio well enough to judge.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Arpeggio' well enough to judge.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Arpeggio",
+          "variants": [
+            "Arpeggio"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not recognise the members of the disco group Arpeggio well enough to judge.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Arpeggio' well enough to judge.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "artur antunes": {
       "artist": "Artur Antunes",
@@ -8130,9 +8217,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Christopher Rios, rapper (Capital Punishment, Yeah Baby)",
-        "note": "Wikipedia: parents of Puerto Rican descent; no African ancestry evidence and no negative evidence",
-        "checked_at": "2026-12-12T19:32:58Z",
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -8149,6 +8236,34 @@
           "decided_at": "2026-12-12T17:33:53Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "Big Punisher",
+          "variants": [
+            "Big Punisher"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Big Punisher (Christopher Rios) was a Puerto Rican rapper from the Bronx. (in Levi's playlist(s) G-Riding, Trenches); first pass: False (claude-haiku-5-5: Big Punisher was a Puerto Rican-American rapper (in Levi's playlist(s) G-Riding, Trenches))",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Big Punisher (Christopher Rios) was a Puerto Rican rapper from the Bronx. (in Levi's playlist(s) G-Riding, Trenches); first pass: False (claude-haiku-5-5: Big Punisher was a Puerto Rican-American rapper (in Levi's playlist(s) G-Riding, Trenches))",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Christopher Rios, rapper (Capital Punishment, Yeah Baby)",
+            "note": "Wikipedia: parents of Puerto Rican descent; no African ancestry evidence and no negative evidence",
+            "checked_at": "2026-12-12T19:32:58Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:03:09Z"
         }
       ]
     },
@@ -15201,10 +15316,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Chilly is a disco act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:22Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Chilly is a disco act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Chilly",
+          "variants": [
+            "Chilly"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Chilly is a disco act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "chloe and timbaland": {
       "artist": "Chlöe & Timbaland",
@@ -19876,10 +20020,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: British new wave/hi-NRG band, white British members.; first pass: False (claude-haiku-5-5: Dead Or Alive's lead singer Pete Burns was a white British musician.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:49Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: British new wave/hi-NRG band, white British members.; first pass: False (claude-haiku-5-5: Dead Or Alive's lead singer Pete Burns was a white British musician.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Dead Or Alive",
+          "variants": [
+            "Dead Or Alive"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: British new wave/hi-NRG band, white British members.; first pass: False (claude-haiku-5-5: Dead Or Alive's lead singer Pete Burns was a white British musician.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:49Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "deante hitchcock and kalenbree": {
       "artist": "Deante' Hitchcock & Kalenbree",
@@ -20974,10 +21147,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Boogie/funk act not recognised with confidence.; first pass: unknown (claude-haiku-5-5: I do not recognise DeVille well enough to judge.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:49Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Boogie/funk act not recognised with confidence.; first pass: unknown (claude-haiku-5-5: I do not recognise DeVille well enough to judge.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "DeVille",
+          "variants": [
+            "DeVille"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Boogie/funk act not recognised with confidence.; first pass: unknown (claude-haiku-5-5: I do not recognise DeVille well enough to judge.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:49Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "devin morrison": {
       "artist": "Devin Morrison",
@@ -22048,10 +22250,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Atlanta DJ not recognised with confidence.; first pass: unknown (claude-haiku-5-5: I do not recognise DJ Wen well enough to judge.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:49Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Atlanta DJ not recognised with confidence.; first pass: unknown (claude-haiku-5-5: I do not recognise DJ Wen well enough to judge.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "DJ Wen",
+          "variants": [
+            "DJ Wen"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Atlanta DJ not recognised with confidence.; first pass: unknown (claude-haiku-5-5: I do not recognise DJ Wen well enough to judge.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:49Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "djinxx": {
       "artist": "Djinxx",
@@ -22295,10 +22526,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Electro act not recognised with confidence.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this group.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:49Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Electro act not recognised with confidence.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this group.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Dominatrix",
+          "variants": [
+            "Dominatrix"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Electro act not recognised with confidence.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this group.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:49Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "don covay": {
       "artist": "Don Covay",
@@ -22431,10 +22691,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Disco artist Don Ray; I cannot confirm his background from the name and record details.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:02Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Disco artist Don Ray; I cannot confirm his background from the name and record details.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Don Ray",
+          "variants": [
+            "Don Ray"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Disco artist Don Ray; I cannot confirm his background from the name and record details.; first pass: unknown (claude-haiku-5-5: I cannot confidently identify this artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:02Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "don toliver": {
       "artist": "Don Toliver",
@@ -28803,10 +29092,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: I don't reliably recognise the 1979 disco group Free Life well enough to judge their background.; first pass: unknown (claude-haiku-5-5: Free Life is not an artist I can identify with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:24Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: I don't reliably recognise the 1979 disco group Free Life well enough to judge their background.; first pass: unknown (claude-haiku-5-5: Free Life is not an artist I can identify with confidence.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Free Life",
+          "variants": [
+            "Free Life"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I don't reliably recognise the 1979 disco group Free Life well enough to judge their background.; first pass: unknown (claude-haiku-5-5: Free Life is not an artist I can identify with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:24Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "free nationals": {
       "artist": "Free Nationals",
@@ -30785,10 +31103,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Hip hop group whose members I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Grassrootz is not an artist I can identify with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:38Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Hip hop group whose members I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Grassrootz is not an artist I can identify with confidence.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Grassrootz",
+          "variants": [
+            "Grassrootz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Hip hop group whose members I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Grassrootz is not an artist I can identify with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:38Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "greentea peng": {
       "artist": "Greentea Peng",
@@ -30855,10 +31202,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Lead credit Gregg Diamond, an American disco producer whose ancestry I cannot confidently determine.; first pass: False (claude-haiku-5-5: Gregg Diamond, lead of Bionic Boogie, is a white American producer.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:38Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Lead credit Gregg Diamond, an American disco producer whose ancestry I cannot confidently determine.; first pass: False (claude-haiku-5-5: Gregg Diamond, lead of Bionic Boogie, is a white American producer.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Gregg Diamond, Bionic Boogie",
+          "variants": [
+            "Gregg Diamond, Bionic Boogie"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lead credit Gregg Diamond, an American disco producer whose ancestry I cannot confidently determine.; first pass: False (claude-haiku-5-5: Gregg Diamond, lead of Bionic Boogie, is a white American producer.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:38Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "gregory isaacs": {
       "artist": "Gregory Isaacs",
@@ -32828,10 +33204,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Hip hop act I.G. Off and Hazadous whose members I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: I.G. Off And Hazadous is not an artist I can identify with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:38Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Hip hop act I.G. Off and Hazadous whose members I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: I.G. Off And Hazadous is not an artist I can identify with confidence.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "I.G. Off And Hazadous",
+          "variants": [
+            "I.G. Off And Hazadous"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Hip hop act I.G. Off and Hazadous whose members I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: I.G. Off And Hazadous is not an artist I can identify with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:38Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "iamddb": {
       "artist": "IAMDDB",
@@ -33923,10 +34328,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Instant Funk was a New York funk group whose members were predominantly Black American musicians.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:25:53Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Instant Funk was a New York funk group whose members were predominantly Black American musicians.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Instant Funk",
+          "variants": [
+            "Instant Funk"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Instant Funk was a New York funk group whose members were predominantly Black American musicians.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "intelligent hoodlum": {
       "artist": "Intelligent Hoodlum",
@@ -37258,10 +37692,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Jigmastas is a hip-hop name whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Jigmastas is not an artist I can identify with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:50Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Jigmastas is a hip-hop name whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Jigmastas is not an artist I can identify with confidence.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Jigmastas",
+          "variants": [
+            "Jigmastas"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Jigmastas is a hip-hop name whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Jigmastas is not an artist I can identify with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "jill scott": {
       "artist": "Jill Scott",
@@ -43858,10 +44321,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Konk is a 1980s hip hop/electro act (Street Mix) from the New York-era hip hop scene; members not clearly identified.; first pass: unknown (claude-haiku-5-5: Konk is a British funk band whose membership I cannot confirm.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:21Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Konk is a 1980s hip hop/electro act (Street Mix) from the New York-era hip hop scene; members not clearly identified.; first pass: unknown (claude-haiku-5-5: Konk is a British funk band whose membership I cannot confirm.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Konk",
+          "variants": [
+            "Konk"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Konk is a 1980s hip hop/electro act (Street Mix) from the New York-era hip hop scene; members not clearly identified.; first pass: unknown (claude-haiku-5-5: Konk is a British funk band whose membership I cannot confirm.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:21Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "kool and the gang": {
       "artist": "Kool & The Gang",
@@ -44464,10 +44956,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Kutcorners is a funk act with a remix-oriented album; identity not known.; first pass: unknown (claude-haiku-5-5: Kutcorners is not an artist I can identify with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:21Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Kutcorners is a funk act with a remix-oriented album; identity not known.; first pass: unknown (claude-haiku-5-5: Kutcorners is not an artist I can identify with confidence.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Kutcorners",
+          "variants": [
+            "Kutcorners"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Kutcorners is a funk act with a remix-oriented album; identity not known.; first pass: unknown (claude-haiku-5-5: Kutcorners is not an artist I can identify with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:21Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "kwaku asante": {
       "artist": "Kwaku Asante",
@@ -47733,10 +48254,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Lisa Stansfield is a white British singer.; first pass: False (claude-haiku-5-5: Lisa Stansfield is an English soul singer of white British background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:37Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Lisa Stansfield is a white British singer.; first pass: False (claude-haiku-5-5: Lisa Stansfield is an English soul singer of white British background.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Lisa Stansfield",
+          "variants": [
+            "Lisa Stansfield"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lisa Stansfield is a white British singer.; first pass: False (claude-haiku-5-5: Lisa Stansfield is an English soul singer of white British background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:37Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "little anthony and the imperials": {
       "artist": "Little Anthony & The Imperials",
@@ -59010,10 +59560,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: I do not recognise Ourra & The Gravity Drive.; first pass: unknown (claude-haiku-5-5: I do not recognise this act.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:18Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: I do not recognise Ourra & The Gravity Drive.; first pass: unknown (claude-haiku-5-5: I do not recognise this act.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Ourra & The Gravity Drive",
+          "variants": [
+            "Ourra & The Gravity Drive"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not recognise Ourra & The Gravity Drive.; first pass: unknown (claude-haiku-5-5: I do not recognise this act.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "outkast": {
       "artist": "Outkast",
@@ -59828,10 +60407,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Paul Nice is a name I can't confidently tie to a specific artist's background from the drum-library record alone.; first pass: unknown (claude-haiku-5-5: I am not sure of this artist's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:34Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Paul Nice is a name I can't confidently tie to a specific artist's background from the drum-library record alone.; first pass: unknown (claude-haiku-5-5: I am not sure of this artist's background.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Paul Nice",
+          "variants": [
+            "Paul Nice"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Paul Nice is a name I can't confidently tie to a specific artist's background from the drum-library record alone.; first pass: unknown (claude-haiku-5-5: I am not sure of this artist's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "paul sinha": {
       "artist": "Paul Sinha",
@@ -61393,10 +62001,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Primeridian, a hip-hop act, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise this act.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:34Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Primeridian, a hip-hop act, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise this act.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Primeridian",
+          "variants": [
+            "Primeridian"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Primeridian, a hip-hop act, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise this act.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "prince and the revolution": {
       "artist": "Prince & The Revolution",
@@ -62533,10 +63170,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Rainbow Rapper, a 1988 hip-hop artist, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Rainbow Rapper' well enough to judge.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:34Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Rainbow Rapper, a 1988 hip-hop artist, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Rainbow Rapper' well enough to judge.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Rainbow Rapper",
+          "variants": [
+            "Rainbow Rapper"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Rainbow Rapper, a 1988 hip-hop artist, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Rainbow Rapper' well enough to judge.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "raja": {
       "artist": "Raja",
@@ -63164,10 +63830,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Disco artist Ray Dahrouge; background not confidently known.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:48Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Disco artist Ray Dahrouge; background not confidently known.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Ray Dahrouge",
+          "variants": [
+            "Ray Dahrouge"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Disco artist Ray Dahrouge; background not confidently known.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "ray peterson": {
       "artist": "Ray Peterson",
@@ -68484,10 +69179,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Shiro Schwarz is a German funk producer of Japanese-German background, not Black.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:16Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Shiro Schwarz is a German funk producer of Japanese-German background, not Black.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:09Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Shiro Schwarz",
+          "variants": [
+            "Shiro Schwarz"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Shiro Schwarz is a German funk producer of Japanese-German background, not Black.; first pass: unknown (claude-haiku-5-5: I do not recognise this artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:09Z"
+        }
+      ]
     },
     "shock": {
       "artist": "Shock",
