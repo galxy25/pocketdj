@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-21T20:09:29Z",
+  "updated_at": "2026-12-21T20:09:42Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -1764,9 +1764,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Context albums checked; no matching verifiable evidence found in Wikipedia pages or search",
-        "note": "No verifiable ancestry, identity or negative quote found on fetched pages.",
-        "checked_at": "2026-12-12T19:33:18Z",
+        "researched": "Miami bass/hip-hop group led by Derrick Rahming; I Can Do That 1989",
+        "note": "Downgraded: mixed-race group (Wayne Jackson white / \"biracial makeup\"); no Black-group source.",
+        "checked_at": "2026-12-21T20:09:40Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -1784,6 +1784,35 @@
           "decided_at": "2026-12-12T17:33:26Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "Afro-Rican",
+          "variants": [
+            "Afro Rican",
+            "Afro-Rican"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Electro/hip-hop act Afro-Rican whose members I can't confirm.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise the members of Afro-Rican.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:33:26Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Electro/hip-hop act Afro-Rican whose members I can't confirm.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise the members of Afro-Rican.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context albums checked; no matching verifiable evidence found in Wikipedia pages or search",
+            "note": "No verifiable ancestry, identity or negative quote found on fetched pages.",
+            "checked_at": "2026-12-12T19:33:18Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:42Z"
         }
       ]
     },
@@ -2370,11 +2399,22 @@
         "Albert Collins, Robert Cray, Johnny Copeland"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The credit is led by Albert Collins, a Black blues guitarist.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Albert_Collins",
+          "quote": "People from Leon County, Texas 20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Showdown! (1985) Alligator, three Black blues guitarists",
+        "note": "All three carry African-American categories on Wikipedia (Collins, Cray, Copeland); category only.",
+        "checked_at": "2026-12-21T20:09:41Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:25:44Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:41Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: The credit is led by Albert Collins, a Black blues guitarist.",
       "prior_decision": {
         "blackArtist": true,
@@ -2390,6 +2430,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Albert Collins, Robert Cray, Johnny Copeland",
@@ -2403,6 +2444,34 @@
           "decided_at": "2026-12-12T17:25:44Z",
           "verified": false,
           "replaced_at": "2026-12-13T02:38:01Z"
+        },
+        {
+          "artist": "Albert Collins, Robert Cray, Johnny Copeland",
+          "variants": [
+            "Albert Collins, Robert Cray, Johnny Copeland"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The credit is led by Albert Collins, a Black blues guitarist.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The credit is led by Albert Collins, a Black blues guitarist.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Showdown! (1985) album; Cray and Copeland category-verified.",
+            "note": "Johnny Copeland and Robert Cray pages carry African-American guitarists category; Albert Collins page has no verified descent quote (lead not separately verified).",
+            "checked_at": "2026-12-13T02:37:52Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:42Z"
         }
       ]
     },
@@ -6552,11 +6621,22 @@
         "Bar-Kays"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Bar-Kays were an American funk group of Black members.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/James_Alexander_(musician)",
+          "quote": "African-American guitarists American funk bass guitarists American male bass guitarists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Memphis funk band, Stax; Light of Life 1978",
+        "note": "Founding member James Alexander is categorized African-American; category only.",
+        "checked_at": "2026-12-21T20:09:41Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:11Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:41Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: The Bar-Kays were an American funk group of Black members.",
       "prior_decision": {
         "blackArtist": true,
@@ -6572,6 +6652,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Bar-Kays",
@@ -6585,6 +6666,34 @@
           "decided_at": "2026-12-12T17:24:11Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:37Z"
+        },
+        {
+          "artist": "Bar-Kays",
+          "variants": [
+            "Bar-Kays"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Bar-Kays were an American funk group of Black members.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:11Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The Bar-Kays were an American funk group of Black members.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Bar-Kays: the Wikipedia/Black-identity match for the given albums and genre (Light of Life, Propositions, Looking Back 5).",
+            "note": "Stax session/house band; no ancestry source found in Wikipedia or Ben Cauley page; band membership not documented as African descent.",
+            "checked_at": "2026-12-12T19:33:35Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:42Z"
         }
       ]
     },
@@ -8526,10 +8635,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Big Twist & The Mellow Fellows were a Black American blues group from Oklahoma led by Big Twist (Elbert Walker).",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:25:18Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Big Twist & The Mellow Fellows were a Black American blues group from Oklahoma led by Big Twist (Elbert Walker).",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Chicago blues band fronted by Larry Big Twist Nolan",
+        "note": "Mixed-race band; no source found for leader or members.",
+        "checked_at": "2026-12-21T20:09:41Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Big Twist & The Mellow Fellows",
+          "variants": [
+            "Big Twist & The Mellow Fellows"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Big Twist & The Mellow Fellows were a Black American blues group from Oklahoma led by Big Twist (Elbert Walker).",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:09:42Z"
+        }
+      ]
     },
     "big tymers": {
       "artist": "Big Tymers",
@@ -11868,11 +12006,22 @@
         "Brook Benton"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q371493: ethnic group African Americans (https://www.wikidata.org/wiki/Q371493)",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Brook_Benton",
+          "quote": "1931 births 1988 deaths 20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Singer-songwriter, His Greatest Hits 1977",
+        "note": "Category African-American; SC Encyclopedia caption also calls him African American.",
+        "checked_at": "2026-12-21T20:09:42Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:14:46Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:42Z",
+      "verified": true,
       "prior_evidence": "Wikidata Q371493: ethnic group African Americans (https://www.wikidata.org/wiki/Q371493)",
       "prior_decision": {
         "blackArtist": true,
@@ -11888,6 +12037,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Brook Benton",
@@ -11901,6 +12051,34 @@
           "decided_at": "2026-12-12T17:14:46Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:34:27Z"
+        },
+        {
+          "artist": "Brook Benton",
+          "variants": [
+            "Brook Benton"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q371493: ethnic group African Americans (https://www.wikidata.org/wiki/Q371493)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:46Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q371493: ethnic group African Americans (https://www.wikidata.org/wiki/Q371493)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Brook Benton (Benjamin Franklin Peay, 1931-1988), R&B/pop singer; matched by name and era",
+            "note": "South Carolina Encyclopedia photo caption describes him as African American; Wikipedia also tags African-American songwriters; no self-claim found",
+            "checked_at": "2026-12-12T19:34:24Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:42Z"
         }
       ]
     },
@@ -14696,9 +14874,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Change, Italian-American post-disco group formed in Bologna 1979; Sharing Your Love 1982 era",
-        "note": "Wikipedia describes the group as Italian-American; no verified African-descent or negative evidence for lead members.",
-        "checked_at": "2026-12-12T19:33:43Z",
+        "researched": "Italian-produced post-disco group (Jacques Fred Petrus, Mauro Malavasi); vocalists included Luther Vandross, Jocelyn Brown",
+        "note": "Wikipedia calls it Italian-American; no group-level descent source found.",
+        "checked_at": "2026-12-21T20:09:41Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -14715,6 +14893,34 @@
           "decided_at": "2026-12-12T17:34:22Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Change",
+          "variants": [
+            "Change"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Change is a New Orleans R&B/funk band with Black members.; first pass: unknown (claude-haiku-5-5: American R&B group with a mostly Black membership, but I am not certain of its lineup.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Change is a New Orleans R&B/funk band with Black members.; first pass: unknown (claude-haiku-5-5: American R&B group with a mostly Black membership, but I am not certain of its lineup.)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Change, Italian-American post-disco group formed in Bologna 1979; Sharing Your Love 1982 era",
+            "note": "Wikipedia describes the group as Italian-American; no verified African-descent or negative evidence for lead members.",
+            "checked_at": "2026-12-12T19:33:43Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:42Z"
         }
       ]
     },
@@ -17158,11 +17364,22 @@
         "Club Nouveau"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Club Nouveau was a Black American R&B group from Los Angeles led by Jeff Lorber's collaborators and Bobby Lee Johnson.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jay_King_(musician)",
+          "quote": "African-American musicians African-American songwriters American rhythm and blues singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jay King's Sacramento group, Life Love & Pain 1986",
+        "note": "Founder Jay King categorized African-American; category only.",
+        "checked_at": "2026-12-21T20:09:41Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:25:53Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:41Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Club Nouveau was a Black American R&B group from Los Angeles led by Jeff Lorber's collaborators and Bobby Lee Johnson.",
       "prior_decision": {
         "blackArtist": true,
@@ -17178,6 +17395,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Club Nouveau",
@@ -17191,6 +17409,34 @@
           "decided_at": "2026-12-12T17:25:53Z",
           "verified": false,
           "replaced_at": "2026-12-15T03:32:34Z"
+        },
+        {
+          "artist": "Club Nouveau",
+          "variants": [
+            "Club Nouveau"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Club Nouveau was a Black American R&B group from Los Angeles led by Jeff Lorber's collaborators and Bobby Lee Johnson.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Club Nouveau was a Black American R&B group from Los Angeles led by Jeff Lorber's collaborators and Bobby Lee Johnson.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Club Nouveau (Sacramento R&B group, Life Love & Pain 1986)",
+            "note": "Founder/leader Jay King's Wikipedia category.",
+            "checked_at": "2026-12-15T03:32:34Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:42Z"
         }
       ]
     },
@@ -18213,9 +18459,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Creative Source (Migration 1974 / Creative Source 1973); no article found",
-        "note": "No source found.",
-        "checked_at": "2026-12-12T19:33:44Z",
+        "researched": "Los Angeles soul group on Sussex; Migration 1974",
+        "note": "No ancestry source found.",
+        "checked_at": "2026-12-21T20:09:42Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -18232,6 +18478,34 @@
           "decided_at": "2026-12-12T17:34:37Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Creative Source",
+          "variants": [
+            "Creative Source"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Creative Source was a 1970s soul/jazz group from Chicago, which I believe was Black American.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this act.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:34:37Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Creative Source was a 1970s soul/jazz group from Chicago, which I believe was Black American.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this act.)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Creative Source (Migration 1974 / Creative Source 1973); no article found",
+            "note": "No source found.",
+            "checked_at": "2026-12-12T19:33:44Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:42Z"
         }
       ]
     },
@@ -19334,10 +19608,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: D Train was led by James Williams and Hubert Eaves III, both Black American musicians from Brooklyn.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:25:53Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: D Train was led by James Williams and Hubert Eaves III, both Black American musicians from Brooklyn.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Brooklyn duo James D-Train Williams and Hubert Eaves III",
+        "note": "No ancestry source found.",
+        "checked_at": "2026-12-21T20:09:41Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "\"D\" Train",
+          "variants": [
+            "\"D\" Train"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: D Train was led by James Williams and Hubert Eaves III, both Black American musicians from Brooklyn.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:09:42Z"
+        }
+      ]
     },
     "da brat": {
       "artist": "Da Brat",
@@ -20796,10 +21099,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Deborah Washington is an American jazz/soul vocalist with a Black American background.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:04Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Deborah Washington is an American jazz/soul vocalist with a Black American background.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Disco singer, Love Awaits 1979",
+        "note": "No ancestry source found.",
+        "checked_at": "2026-12-21T20:09:41Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Deborah Washington",
+          "variants": [
+            "Deborah Washington"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Deborah Washington is an American jazz/soul vocalist with a Black American background.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:04Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:09:42Z"
+        }
+      ]
     },
     "dee clark": {
       "artist": "Dee Clark",
@@ -27411,9 +27743,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Eurythmics (Annie Lennox, Dave Stewart); Be Yourself Tonight era",
-        "note": "Wikipedia gives nationality only (Scottish, English); not decisive for descent.",
-        "checked_at": "2026-12-12T19:33:13Z",
+        "researched": "Annie Lennox and Dave Stewart, British pop duo",
+        "note": "British duo; no descent source or documented negative found.",
+        "checked_at": "2026-12-21T20:09:42Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -27430,6 +27762,34 @@
           "decided_at": "2026-12-12T17:35:10Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "Eurythmics",
+          "variants": [
+            "Eurythmics"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Eurythmics are a British duo of Annie Lennox and Dave Stewart, both white.; first pass: False (claude-haiku-5-5: Eurythmics is the duo of Annie Lennox and Dave Stewart, both white British.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Eurythmics are a British duo of Annie Lennox and Dave Stewart, both white.; first pass: False (claude-haiku-5-5: Eurythmics is the duo of Annie Lennox and Dave Stewart, both white British.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Eurythmics (Annie Lennox, Dave Stewart); Be Yourself Tonight era",
+            "note": "Wikipedia gives nationality only (Scottish, English); not decisive for descent.",
+            "checked_at": "2026-12-12T19:33:13Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:42Z"
         }
       ]
     },
@@ -29717,11 +30077,22 @@
         "Freddie McGregor"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q532918: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q532918)",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Freddie_McGregor",
+          "quote": "is a Jamaican singer, musician and record producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jamaican reggae singer, Clarendon",
+        "note": "Jamaican national; nationality of predominantly Black country, no source describing him otherwise.",
+        "checked_at": "2026-12-21T20:09:41Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:14:16Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:41Z",
+      "verified": true,
       "prior_evidence": "Wikidata Q532918: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q532918)",
       "prior_decision": {
         "blackArtist": true,
@@ -29737,6 +30108,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Freddie McGregor",
@@ -29750,6 +30122,34 @@
           "decided_at": "2026-12-12T17:14:16Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:34:06Z"
+        },
+        {
+          "artist": "Freddie McGregor",
+          "variants": [
+            "Freddie McGregor"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q532918: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q532918)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:16Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q532918: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q532918)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Jamaican reggae singer Freddie McGregor",
+            "note": "Jamaican-born, Clarendon; nationality only.",
+            "checked_at": "2026-12-12T19:34:04Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:42Z"
         }
       ]
     },
@@ -37602,11 +38002,22 @@
         "Jazzy Jeff"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: DJ Jazzy Jeff is an African American DJ and producer.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/DJ_Jazzy_Jeff",
+          "quote": "African-American DJs African-American male rappers 21st-century American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "DJ Jazzy Jeff, Philadelphia; On Fire 1985",
+        "note": "Category African-American; category only.",
+        "checked_at": "2026-12-21T20:09:42Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:26:04Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:42Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: DJ Jazzy Jeff is an African American DJ and producer.",
       "prior_decision": {
         "blackArtist": true,
@@ -37622,6 +38033,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Jazzy Jeff",
@@ -37635,6 +38047,34 @@
           "decided_at": "2026-12-12T17:26:04Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:34:34Z"
+        },
+        {
+          "artist": "Jazzy Jeff",
+          "variants": [
+            "Jazzy Jeff"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: DJ Jazzy Jeff is an African American DJ and producer.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:26:04Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: DJ Jazzy Jeff is an African American DJ and producer.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Jeffrey Allen Townes (DJ Jazzy Jeff), Philadelphia DJ; matches On Fire (1985).",
+            "note": "Ancestry via Wikipedia category only; no own-words claim found.",
+            "checked_at": "2026-12-12T19:34:32Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:42Z"
         }
       ]
     },
@@ -40024,11 +40464,22 @@
         "Johnny Copeland"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Johnny Copeland was a Black American blues guitarist and singer.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Johnny_Copeland",
+          "quote": "20th-century African-American male singers 20th-century American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Texas blues guitarist, Copeland Special 1981",
+        "note": "Wikipedia categories African-American guitarists/singers; category only.",
+        "checked_at": "2026-12-21T20:09:41Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:25:30Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:41Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Johnny Copeland was a Black American blues guitarist and singer.",
       "prior_decision": {
         "blackArtist": true,
@@ -40044,6 +40495,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Johnny Copeland",
@@ -40057,6 +40509,34 @@
           "decided_at": "2026-12-12T17:25:30Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:34:27Z"
+        },
+        {
+          "artist": "Johnny Copeland",
+          "variants": [
+            "Johnny Copeland"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Johnny Copeland was a Black American blues guitarist and singer.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:30Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Johnny Copeland was a Black American blues guitarist and singer.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Johnny Copeland (1937-1997), Texas blues guitarist; album Copeland Special (1981) matches",
+            "note": "Wikipedia categories document African-American identity; no own-words claim found",
+            "checked_at": "2026-12-12T19:34:26Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:42Z"
         }
       ]
     },
@@ -52788,10 +53268,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Marlon McClain's boogie/funk/soul album Changes is by a Black American soul artist.; first pass: unknown (claude-haiku-5-5: I do not recognise Marlon McClain well enough to judge.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:50Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Marlon McClain's boogie/funk/soul album Changes is by a Black American soul artist.; first pass: unknown (claude-haiku-5-5: I do not recognise Marlon McClain well enough to judge.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Funk/jazz guitarist (Pleasure, Dazz Band), Changes 1981; not the singer Brando",
+        "note": "No ancestry source found.",
+        "checked_at": "2026-12-21T20:09:41Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Marlon McClain",
+          "variants": [
+            "Marlon McClain"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Marlon McClain's boogie/funk/soul album Changes is by a Black American soul artist.; first pass: unknown (claude-haiku-5-5: I do not recognise Marlon McClain well enough to judge.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:09:42Z"
+        }
+      ]
     },
     "marsha ambrosius": {
       "artist": "Marsha Ambrosius",
@@ -55847,9 +56356,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Militia: the Wikipedia/Black-identity match for the given albums and genre (Militia).",
-        "note": "Militia (1998 debut) group members rotating; no ancestry source found; not documented.",
-        "checked_at": "2026-12-12T19:33:37Z",
+        "researched": "West Coast hip hop group, Militia 1998",
+        "note": "No ancestry source found.",
+        "checked_at": "2026-12-21T20:09:41Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -55866,6 +56375,34 @@
           "decided_at": "2026-12-12T17:37:05Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:37Z"
+        },
+        {
+          "artist": "Militia",
+          "variants": [
+            "Militia"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Militia is a West Coast hip hop act, but I can't confirm its members' backgrounds.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise an artist or group named Militia.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Militia is a West Coast hip hop act, but I can't confirm its members' backgrounds.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise an artist or group named Militia.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Militia: the Wikipedia/Black-identity match for the given albums and genre (Militia).",
+            "note": "Militia (1998 debut) group members rotating; no ancestry source found; not documented.",
+            "checked_at": "2026-12-12T19:33:37Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:42Z"
         }
       ]
     },
@@ -67352,11 +67889,22 @@
         "Roy Ayers"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q588551: ethnic group African Americans (https://www.wikidata.org/wiki/Q588551)",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Roy_Ayers",
+          "quote": "2025 deaths African-American male singer-songwriters American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jazz vibraphonist, Ubiquity",
+        "note": "Wikipedia category African-American; body also cites South Central Black music scene.",
+        "checked_at": "2026-12-21T20:09:41Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:14:34Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:41Z",
+      "verified": true,
       "prior_evidence": "Wikidata Q588551: ethnic group African Americans (https://www.wikidata.org/wiki/Q588551)",
       "prior_decision": {
         "blackArtist": true,
@@ -67372,6 +67920,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Roy Ayers",
@@ -67385,6 +67934,34 @@
           "decided_at": "2026-12-12T17:14:34Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Roy Ayers",
+          "variants": [
+            "Roy Ayers"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q588551: ethnic group African Americans (https://www.wikidata.org/wiki/Q588551)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:34Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q588551: ethnic group African Americans (https://www.wikidata.org/wiki/Q588551)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Roy Ayers, vibraphonist (Fever, Love Fantasy); no ancestry sentence found",
+            "note": "Wikipedia has community/Black music context only, no ancestry statement.",
+            "checked_at": "2026-12-12T19:33:44Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:42Z"
         }
       ]
     },
@@ -71248,10 +71825,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Skyy is an American R&B/funk group whose members are Black.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:25:44Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Skyy is an American R&B/funk group whose members are Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Brooklyn funk group on Salsoul; Inner City 1984",
+        "note": "No ancestry source found.",
+        "checked_at": "2026-12-21T20:09:41Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Skyy",
+          "variants": [
+            "Skyy"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Skyy is an American R&B/funk group whose members are Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:09:42Z"
+        }
+      ]
     },
     "sleep token": {
       "artist": "Sleep Token",
@@ -78243,10 +78849,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: 1970s Funk/Soul group whose recordings are associated with Black American funk.; first pass: unknown (claude-haiku-5-5: I do not recognise this act with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:47Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: 1970s Funk/Soul group whose recordings are associated with Black American funk.; first pass: unknown (claude-haiku-5-5: I do not recognise this act with confidence.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "20th Century Records soul group, Greatest Hits 1974 A.D.",
+        "note": "No members or ancestry source found.",
+        "checked_at": "2026-12-21T20:09:41Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "The Eleventh Hour",
+          "variants": [
+            "The Eleventh Hour"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: 1970s Funk/Soul group whose recordings are associated with Black American funk.; first pass: unknown (claude-haiku-5-5: I do not recognise this act with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:09:42Z"
+        }
+      ]
     },
     "the emotions": {
       "artist": "The Emotions",
@@ -79405,11 +80040,22 @@
         "The Last Poets"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American poetry and music collective from Harlem.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Last_Poets",
+          "quote": "arose in the late 1960s as part of the African-American civil rights movement and black nationalism"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Spoken word group, This Is Madness 1971",
+        "note": "Wikipedia describes it as an African-American political poetry group.",
+        "checked_at": "2026-12-21T20:09:42Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:22Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:42Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Black American poetry and music collective from Harlem.",
       "prior_decision": {
         "blackArtist": true,
@@ -79425,6 +80071,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "The Last Poets",
@@ -79438,6 +80085,34 @@
           "decided_at": "2026-12-12T17:24:22Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "The Last Poets",
+          "variants": [
+            "The Last Poets"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American poetry and music collective from Harlem.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:22Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Black American poetry and music collective from Harlem.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "The Last Poets, Harlem poetry collective (This Is Madness 1971); group-level context only",
+            "note": "Wikipedia describes the group's African-American civil rights context, not member ancestry.",
+            "checked_at": "2026-12-12T19:33:44Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:42Z"
         }
       ]
     },
@@ -79711,9 +80386,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "The Memphis Horns, duo Andrew Love and Wayne Jackson (Get Up & Dance 1977)",
-        "note": "Co-founder Andrew Love categorized African-American saxophonists on his own page (category only); Jackson is white.",
-        "checked_at": "2026-12-15T03:32:29Z",
+        "researched": "Andrew Love (Black) and Wayne Jackson (white), Get Up & Dance 1977",
+        "note": "Downgraded: mixed-race group (Wayne Jackson white / \"biracial makeup\"); no Black-group source.",
+        "checked_at": "2026-12-21T20:09:42Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -79730,6 +80405,34 @@
           "decided_at": "2026-12-12T17:25:44Z",
           "verified": false,
           "replaced_at": "2026-12-15T03:32:34Z"
+        },
+        {
+          "artist": "The Memphis Horns",
+          "variants": [
+            "The Memphis Horns"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Memphis Horns are a session horn section led by Andrew Love, who is Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The Memphis Horns are a session horn section led by Andrew Love, who is Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "The Memphis Horns, duo Andrew Love and Wayne Jackson (Get Up & Dance 1977)",
+            "note": "Co-founder Andrew Love categorized African-American saxophonists on his own page (category only); Jackson is white.",
+            "checked_at": "2026-12-15T03:32:29Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:42Z"
         }
       ]
     },
@@ -80487,7 +81190,7 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: The Salsoul Orchestra was a New York disco group whose members were largely Black and Latino.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:20:53Z",
       "verified": false,
       "prior_evidence": "claude-haiku-5-5: The Salsoul Orchestra was a New York disco group whose members were largely Black and Latino.",
@@ -80499,13 +81202,42 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Salsoul Orchestra, Philadelphia studio group led by Vincent Montana Jr. (Italian-American); mixed session players",
-        "note": "No statement of members ancestry as a group; leader Italian-American, not enough for negative",
-        "checked_at": "2026-12-12T18:43:47Z",
+        "researched": "Vincent Montana Jr.'s studio orchestra on Salsoul",
+        "note": "Large mixed studio orchestra; no group-level source.",
+        "checked_at": "2026-12-21T20:09:42Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
-      "history": []
+      "history": [
+        {
+          "artist": "The Salsoul Orchestra",
+          "variants": [
+            "The Salsoul Orchestra"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Salsoul Orchestra was a New York disco group whose members were largely Black and Latino.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:20:53Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The Salsoul Orchestra was a New York disco group whose members were largely Black and Latino.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Salsoul Orchestra, Philadelphia studio group led by Vincent Montana Jr. (Italian-American); mixed session players",
+            "note": "No statement of members ancestry as a group; leader Italian-American, not enough for negative",
+            "checked_at": "2026-12-12T18:43:47Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:42Z"
+        }
+      ]
     },
     "the samps": {
       "artist": "The Samps",
@@ -80784,11 +81516,22 @@
         "The Sweet Inspirations"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American gospel and soul vocal group.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Sweet_Inspirations",
+          "quote": "African-American girl groups Stax Records artists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Cissy Houston, Myrna Smith, Estelle Brown, Sylvia Shemwell; 1967 album",
+        "note": "Category African-American girl groups; lead Cissy Houston also categorized African-American.",
+        "checked_at": "2026-12-21T20:09:42Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:22Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:42Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Black American gospel and soul vocal group.",
       "prior_decision": {
         "blackArtist": true,
@@ -80804,6 +81547,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "The Sweet Inspirations",
@@ -80817,6 +81561,34 @@
           "decided_at": "2026-12-12T17:24:22Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "The Sweet Inspirations",
+          "variants": [
+            "The Sweet Inspirations"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American gospel and soul vocal group.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:22Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Black American gospel and soul vocal group.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "The Sweet Inspirations, vocal group (1967 album); Wikipedia body has no member ancestry sentence",
+            "note": "No verbatim ancestry sentence for members found.",
+            "checked_at": "2026-12-12T19:33:44Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:42Z"
         }
       ]
     },
@@ -85758,9 +86530,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Wendy & Lisa: the Wikipedia/Black-identity match for the given albums and genre (Wendy and Lisa (album)).",
-        "note": "No ancestry source found; no negative documentation found.",
-        "checked_at": "2026-12-12T19:33:36Z",
+        "researched": "Wendy Melvoin and Lisa Coleman, Prince's Revolution; self-titled 1987 album",
+        "note": "No ancestry or negative source found.",
+        "checked_at": "2026-12-21T20:09:40Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -85777,6 +86549,34 @@
           "decided_at": "2026-12-12T17:39:13Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:37Z"
+        },
+        {
+          "artist": "Wendy & Lisa",
+          "variants": [
+            "Wendy & Lisa"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Wendy Melvoin and Lisa Coleman are white American musicians.; first pass: False (claude-haiku-5-5: Wendy & Lisa are Wendy Melvoin and Lisa Coleman, both white American musicians.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:39:13Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Wendy Melvoin and Lisa Coleman are white American musicians.; first pass: False (claude-haiku-5-5: Wendy & Lisa are Wendy Melvoin and Lisa Coleman, both white American musicians.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Wendy & Lisa: the Wikipedia/Black-identity match for the given albums and genre (Wendy and Lisa (album)).",
+            "note": "No ancestry source found; no negative documentation found.",
+            "checked_at": "2026-12-12T19:33:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:42Z"
         }
       ]
     },
@@ -87636,11 +88436,22 @@
         "Young-Holt Unlimited"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Young-Holt Unlimited was a Chicago soul-jazz trio with Black members such as Eldee Young and Isaac Redd Holt.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Redd_Holt",
+          "quote": "1932 births 2023 deaths African-American drummers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Chicago duo Eldee Young and Redd Holt; Soulful Strut 1968",
+        "note": "Co-founder Redd Holt is categorized African-American; category only.",
+        "checked_at": "2026-12-21T20:09:41Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:58Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:09:41Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Young-Holt Unlimited was a Chicago soul-jazz trio with Black members such as Eldee Young and Isaac Redd Holt.",
       "prior_decision": {
         "blackArtist": true,
@@ -87656,6 +88467,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Young-Holt Unlimited",
@@ -87669,6 +88481,34 @@
           "decided_at": "2026-12-12T17:24:58Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:34:19Z"
+        },
+        {
+          "artist": "Young-Holt Unlimited",
+          "variants": [
+            "Young-Holt Unlimited"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Young-Holt Unlimited was a Chicago soul-jazz trio with Black members such as Eldee Young and Isaac Redd Holt.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:58Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Young-Holt Unlimited was a Chicago soul-jazz trio with Black members such as Eldee Young and Isaac Redd Holt.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Young-Holt Unlimited (Chicago soul/jazz ensemble); co-founder Redd Holt, Brunswick Top 40 R&B / Soulful Strut matches",
+            "note": "Ancestry shown for co-founder Redd Holt (drummer); Eldee Young page has no ancestry category; no own-words claim found",
+            "checked_at": "2026-12-12T19:34:17Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:09:42Z"
         }
       ]
     },
