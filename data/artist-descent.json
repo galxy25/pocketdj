@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-21T20:23:11Z",
+  "updated_at": "2026-12-21T20:23:36Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -25,7 +25,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "No quotable descent source found in browser pass.",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:36Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -98,6 +98,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "100 Proof Aged In Soul",
+          "variants": [
+            "100 Proof Aged In Soul"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: 100 Proof Aged In Soul was an American soul group whose members were Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:58Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: 100 Proof Aged In Soul was an American soul group whose members were Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
@@ -6470,7 +6498,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "Founding member Kashif; Wikipedia category African-American Muslims (member per Pitchfork cite).",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:36Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -6626,6 +6654,43 @@
             "basis": "model"
           },
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "B.T. Express",
+          "variants": [
+            "B.T. Express"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "B.T. Express, the 1970s–80s Brooklyn funk/disco band (Do It ('Til You're Satisfied) 1974, Non-Stop 1975, Keep It Up 1982)",
+            "note": "The search tool limit ran out before any quotable source on the members' heritage was found.",
+            "checked_at": "2026-12-12T18:12:19Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T18:12:19Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: B.T. Express is a Black American funk band from Brooklyn.",
+          "claims_identity": false,
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "Founding member Kashif; Wikipedia category African-American Muslims (member per Pitchfork cite).",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
@@ -9427,7 +9492,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "No quotable descent source found in browser pass.",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:36Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -9472,6 +9537,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "Big Twist & The Mellow Fellows",
+          "variants": [
+            "Big Twist & The Mellow Fellows"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Big Twist & The Mellow Fellows were a Black American blues group from Oklahoma led by Big Twist (Elbert Walker).",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:18Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Big Twist & The Mellow Fellows were a Black American blues group from Oklahoma led by Big Twist (Elbert Walker).",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
@@ -16551,7 +16644,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "No quotable descent source found in browser pass.",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:36Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -16652,6 +16745,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "Champaign",
+          "variants": [
+            "Champaign"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Champaign was an American R&B group whose members were Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:11Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Champaign was an American R&B group whose members were Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
@@ -16818,7 +16939,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "No quotable descent source found in browser pass.",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:36Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -16891,6 +17012,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "Change",
+          "variants": [
+            "Change"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Change is a New Orleans R&B/funk band with Black members.; first pass: unknown (claude-haiku-5-5: American R&B group with a mostly Black membership, but I am not certain of its lineup.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Change is a New Orleans R&B/funk band with Black members.; first pass: unknown (claude-haiku-5-5: American R&B group with a mostly Black membership, but I am not certain of its lineup.)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
@@ -20840,7 +20989,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "No quotable descent source found in browser pass.",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:36Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -20996,6 +21145,43 @@
             "basis": "model"
           },
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "Crown Heights Affair",
+          "variants": [
+            "Crown Heights Affair"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Crown Heights Affair, the Brooklyn disco/funk band (formed as New Day Express, lead singer Phil Thomas) behind Do It Your Way and Dream World. No other act uses this name.",
+            "note": "The pages I checked (Wikipedia, Apple Music, search results) never state the members' ancestry or Black identity, so I have no quotable evidence.",
+            "checked_at": "2026-12-12T18:14:07Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T18:14:07Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Crown Heights Affair, a Black American band from Brooklyn.",
+          "claims_identity": false,
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
@@ -22199,7 +22385,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "No quotable descent source found in browser pass.",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:36Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -22244,6 +22430,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "\"D\" Train",
+          "variants": [
+            "\"D\" Train"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: D Train was led by James Williams and Hubert Eaves III, both Black American musicians from Brooklyn.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: D Train was led by James Williams and Hubert Eaves III, both Black American musicians from Brooklyn.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
@@ -23856,7 +24070,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "No quotable descent source found in browser pass.",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:36Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -23901,6 +24115,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "Deborah Washington",
+          "variants": [
+            "Deborah Washington"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Deborah Washington is an American jazz/soul vocalist with a Black American background.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:26:04Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Deborah Washington is an American jazz/soul vocalist with a Black American background.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
@@ -31955,7 +32197,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "No quotable descent source found in browser pass.",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:36Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -32056,6 +32298,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "Fantastic Four",
+          "variants": [
+            "Fantastic Four"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Fantastic Four was a Black American disco/funk/soul vocal group.; first pass: unknown (claude-haiku-5-5: Name is shared by several acts, so I cannot identify this one.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Fantastic Four was a Black American disco/funk/soul vocal group.; first pass: unknown (claude-haiku-5-5: Name is shared by several acts, so I cannot identify this one.)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
@@ -38359,7 +38629,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "No quotable descent source found in browser pass.",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:35Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -38460,6 +38730,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "High Inergy",
+          "variants": [
+            "High Inergy"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: High Inergy is a Black American female vocal group.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:23:47Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: High Inergy is a Black American female vocal group.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
@@ -52420,7 +52718,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "No quotable descent source found in browser pass.",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:36Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -52521,6 +52819,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "Lakeside",
+          "variants": [
+            "Lakeside"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lakeside is an American funk band from Los Angeles whose members are African American.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:18:03Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Lakeside is an American funk band from Los Angeles whose members are African American.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
@@ -59411,7 +59737,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "No quotable descent source found in browser pass.",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:36Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -59456,6 +59782,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "Marlon McClain",
+          "variants": [
+            "Marlon McClain"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Marlon McClain's boogie/funk/soul album Changes is by a Black American soul artist.; first pass: unknown (claude-haiku-5-5: I do not recognise Marlon McClain well enough to judge.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:36:50Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Marlon McClain's boogie/funk/soul album Changes is by a Black American soul artist.; first pass: unknown (claude-haiku-5-5: I do not recognise Marlon McClain well enough to judge.)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
@@ -59941,7 +60295,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "No quotable descent source found in browser pass.",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:36Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -60098,6 +60452,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "Mass Production",
+          "variants": [
+            "Mass Production"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Mass Production is a Chicago funk band with predominantly Black members.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:26:04Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Mass Production is a Chicago funk band with predominantly Black members.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
@@ -67239,7 +67621,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "No quotable descent source found in browser pass.",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:36Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -67340,6 +67722,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "Odyssey",
+          "variants": [
+            "Odyssey"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Odyssey was an American R&B/disco group whose members were predominantly Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:11Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Odyssey was an American R&B/disco group whose members were predominantly Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
@@ -80484,7 +80894,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "No quotable descent source found in browser pass.",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:36Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -80529,6 +80939,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "Skyy",
+          "variants": [
+            "Skyy"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Skyy is an American R&B/funk group whose members are Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Skyy is an American R&B/funk group whose members are Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
@@ -85882,7 +86320,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "No quotable descent source found in browser pass.",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:36Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -85955,6 +86393,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "Terry Callier",
+          "variants": [
+            "Terry Callier"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Terry Callier was a Black American folk-soul singer from Chicago.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Terry Callier was a Black American folk-soul singer from Chicago.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
@@ -87311,7 +87777,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "No quotable descent source found in browser pass.",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:36Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -87384,6 +87850,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "The Choirs Of Mount Zion Baptist Church",
+          "variants": [
+            "The Choirs Of Mount Zion Baptist Church"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Choirs of Mount Zion Baptist Church are a Black church choir.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The Choirs of Mount Zion Baptist Church are a Black church choir.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
@@ -88289,7 +88783,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "No quotable descent source found in browser pass.",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:36Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -88334,6 +88828,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "The Eleventh Hour",
+          "variants": [
+            "The Eleventh Hour"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: 1970s Funk/Soul group whose recordings are associated with Black American funk.; first pass: unknown (claude-haiku-5-5: I do not recognise this act with confidence.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:38:47Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: 1970s Funk/Soul group whose recordings are associated with Black American funk.; first pass: unknown (claude-haiku-5-5: I do not recognise this act with confidence.)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
@@ -91229,7 +91751,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "No quotable descent source found in browser pass.",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:36Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -91289,6 +91811,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "The Salsoul Orchestra",
+          "variants": [
+            "The Salsoul Orchestra"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Salsoul Orchestra was a New York disco group whose members were largely Black and Latino.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:20:53Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The Salsoul Orchestra was a New York disco group whose members were largely Black and Latino.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
@@ -91737,7 +92287,7 @@
         "negative": null,
         "researched": "Matched by row context albums/genres/era",
         "note": "No quotable descent source found in browser pass.",
-        "checked_at": "2026-12-21T20:23:10Z",
+        "checked_at": "2026-12-21T20:23:36Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -91853,6 +92403,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:11Z"
+        },
+        {
+          "artist": "The Temprees",
+          "variants": [
+            "The Temprees"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Temprees were a 1970s American soul/R&B vocal group whose members are Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:18:56Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The Temprees were a 1970s American soul/R&B vocal group whose members are Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:10Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:23:36Z"
         }
       ]
     },
