@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-21T20:03:09Z",
+  "updated_at": "2026-12-21T20:03:22Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -6877,12 +6877,43 @@
         "Bay City Rollers"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Bay City Rollers are a white Scottish band.; first pass: False (claude-haiku-5-5: Scottish pop group whose members are white.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:53Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Bay_City_Rollers",
+          "quote": "these wonderful Scottish fair complexions with rosy cheeks"
+        },
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "Scottish white teen-pop band",
+        "checked_at": "2026-12-21T20:03:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-21T20:03:21Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Bay City Rollers are a white Scottish band.; first pass: False (claude-haiku-5-5: Scottish pop group whose members are white.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bay City Rollers",
+          "variants": [
+            "Bay City Rollers"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Bay City Rollers are a white Scottish band.; first pass: False (claude-haiku-5-5: Scottish pop group whose members are white.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:22Z"
+        }
+      ]
     },
     "bbymutha": {
       "artist": "Bbymutha",
@@ -10550,10 +10581,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Booga Bradshaw is not a name I can place, so I cannot judge the artist's background.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Booga Bradshaw.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:07Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Booga Bradshaw is not a name I can place, so I cannot judge the artist's background.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Booga Bradshaw.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:21Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Booga Bradshaw",
+          "variants": [
+            "Booga Bradshaw"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Booga Bradshaw is not a name I can place, so I cannot judge the artist's background.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Booga Bradshaw.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:07Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:22Z"
+        }
+      ]
     },
     "boogie down productions": {
       "artist": "Boogie Down Productions",
@@ -16318,10 +16378,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Lead artist Claptone is a masked DJ whose identity is undisclosed, so the lead's background cannot be established.; first pass: unknown (claude-haiku-5-5: Claptone is a masked DJ whose identity is undisclosed, so race cannot be determined.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:37Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Lead artist Claptone is a masked DJ whose identity is undisclosed, so the lead's background cannot be established.; first pass: unknown (claude-haiku-5-5: Claptone is a masked DJ whose identity is undisclosed, so race cannot be determined.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:21Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Claptone & Mylo",
+          "variants": [
+            "Claptone & Mylo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lead artist Claptone is a masked DJ whose identity is undisclosed, so the lead's background cannot be established.; first pass: unknown (claude-haiku-5-5: Claptone is a masked DJ whose identity is undisclosed, so race cannot be determined.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:37Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:22Z"
+        }
+      ]
     },
     "clarence gatemouth brown": {
       "artist": "Clarence \"Gatemouth\" Brown",
@@ -23133,10 +23222,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Double Exposure was a Washington, D.C. disco group with Black members.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:50Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Double Exposure was a Washington, D.C. disco group with Black members.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:21Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Double Exposure",
+          "variants": [
+            "Double Exposure"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Double Exposure was a Washington, D.C. disco group with Black members.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:22Z"
+        }
+      ]
     },
     "doug e fresh": {
       "artist": "Doug E. Fresh",
@@ -35633,10 +35751,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Jakki is a 1977 disco/funk act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Jakki is not an artist I can identify with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:50Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Jakki is a 1977 disco/funk act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Jakki is not an artist I can identify with confidence.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:21Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Jakki",
+          "variants": [
+            "Jakki"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Jakki is a 1977 disco/funk act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: Jakki is not an artist I can identify with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:22Z"
+        }
+      ]
     },
     "jalen ngonda": {
       "artist": "Jalen Ngonda",
@@ -62783,10 +62930,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Quinnipiac College's gospel festival record is a college gospel event, and the performers' backgrounds are not confirmed.; first pass: unknown (claude-haiku-5-5: Quinnipiac College is a university, not a music artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:34Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Quinnipiac College's gospel festival record is a college gospel event, and the performers' backgrounds are not confirmed.; first pass: unknown (claude-haiku-5-5: Quinnipiac College is a university, not a music artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:21Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Quinnipiac College",
+          "variants": [
+            "Quinnipiac College"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Quinnipiac College's gospel festival record is a college gospel event, and the performers' backgrounds are not confirmed.; first pass: unknown (claude-haiku-5-5: Quinnipiac College is a university, not a music artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:22Z"
+        }
+      ]
     },
     "quintango": {
       "artist": "Quintango",
@@ -71989,10 +72165,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: A 1977 funk/soul disco album, but I cannot identify the group's members.; first pass: False (claude-haiku-5-5: Stratavarious (Stratovarius) is a Finnish power metal band.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:33Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: A 1977 funk/soul disco album, but I cannot identify the group's members.; first pass: False (claude-haiku-5-5: Stratavarious (Stratovarius) is a Finnish power metal band.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:21Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Stratavarious",
+          "variants": [
+            "Stratavarious"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: A 1977 funk/soul disco album, but I cannot identify the group's members.; first pass: False (claude-haiku-5-5: Stratavarious (Stratovarius) is a Finnish power metal band.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:33Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:22Z"
+        }
+      ]
     },
     "street tracks": {
       "artist": "Street Tracks",
@@ -81456,10 +81661,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Morehead State gospel trio; members' identities not confirmable from the name.; first pass: unknown (claude-haiku-5-5: This is a student trio with no identifiable members or background I can judge.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:39:01Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Morehead State gospel trio; members' identities not confirmable from the name.; first pass: unknown (claude-haiku-5-5: This is a student trio with no identifiable members or background I can judge.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:21Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Trio From Morehead State University",
+          "variants": [
+            "Trio From Morehead State University"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Morehead State gospel trio; members' identities not confirmable from the name.; first pass: unknown (claude-haiku-5-5: This is a student trio with no identifiable members or background I can judge.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:01Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:22Z"
+        }
+      ]
     },
     "trippie redd": {
       "artist": "Trippie Redd",
@@ -82470,10 +82704,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Gospel festival credit under University of Kentucky; identity of performers not confirmable.; first pass: unknown (claude-haiku-5-5: University of Kentucky is an institution, not an artist or group with Black lead members.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:39:01Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Gospel festival credit under University of Kentucky; identity of performers not confirmable.; first pass: unknown (claude-haiku-5-5: University of Kentucky is an institution, not an artist or group with Black lead members.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:03:21Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "University Of Kentucky",
+          "variants": [
+            "University Of Kentucky"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Gospel festival credit under University of Kentucky; identity of performers not confirmable.; first pass: unknown (claude-haiku-5-5: University of Kentucky is an institution, not an artist or group with Black lead members.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:01Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:03:22Z"
+        }
+      ]
     },
     "unknown artist": {
       "artist": "Unknown Artist",
