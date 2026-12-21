@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-21T20:12:12Z",
+  "updated_at": "2026-12-21T20:12:16Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -6924,9 +6924,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Baron Zen: Wikipedia checked; no verifiable ancestry evidence found for this artist.",
-        "note": "No verified ancestry or negative evidence found.",
-        "checked_at": "2026-12-12T19:33:17Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:14Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -6943,6 +6943,34 @@
           "decided_at": "2026-12-12T17:33:53Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "Baron Zen",
+          "variants": [
+            "Baron Zen"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I don't reliably recognise Baron Zen's background.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Baron Zen or their background.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: I don't reliably recognise Baron Zen's background.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Baron Zen or their background.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Baron Zen: Wikipedia checked; no verifiable ancestry evidence found for this artist.",
+            "note": "No verified ancestry or negative evidence found.",
+            "checked_at": "2026-12-12T19:33:17Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:16Z"
         }
       ]
     },
@@ -11162,9 +11190,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Booker T. Jones (b. 1944, Memphis, Try And Love Again 1978 match, Booker T. & the MG's)",
-        "note": "Wikipedia category only.",
-        "checked_at": "2026-12-13T03:38:29Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "Wikipedia category African-American pianists.",
+        "checked_at": "2026-12-21T20:12:15Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -11181,6 +11209,34 @@
           "decided_at": "2026-12-12T17:14:54Z",
           "verified": false,
           "replaced_at": "2026-12-13T03:38:32Z"
+        },
+        {
+          "artist": "Booker T. Jones",
+          "variants": [
+            "Booker T. Jones"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q703767: ethnic group African Americans (https://www.wikidata.org/wiki/Q703767)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:54Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q703767: ethnic group African Americans (https://www.wikidata.org/wiki/Q703767)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Booker T. Jones (b. 1944, Memphis, Try And Love Again 1978 match, Booker T. & the MG's)",
+            "note": "Wikipedia category only.",
+            "checked_at": "2026-12-13T03:38:29Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:16Z"
         }
       ]
     },
@@ -11628,9 +11684,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Brass Construction (Brooklyn funk group, Randy Muller), Brass Construction 6 1980",
-        "note": "No source found stating members' ancestry",
-        "checked_at": "2026-12-12T19:33:28Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:15Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -11647,6 +11703,34 @@
           "decided_at": "2026-12-12T17:18:56Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:37Z"
+        },
+        {
+          "artist": "Brass Construction",
+          "variants": [
+            "Brass Construction"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Brass Construction is an American funk band from New York whose members are Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:18:56Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Brass Construction is an American funk band from New York whose members are Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Brass Construction (Brooklyn funk group, Randy Muller), Brass Construction 6 1980",
+            "note": "No source found stating members' ancestry",
+            "checked_at": "2026-12-12T19:33:28Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:16Z"
         }
       ]
     },
@@ -20859,11 +20943,22 @@
         "David Oliver"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: American soul/funk artist David Oliver, a Black American musician.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/David_Oliver_(singer)",
+          "quote": "American musicians of Jamaican descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "Wikipedia: born in Florida to Jamaican parents; category Jamaican descent.",
+        "checked_at": "2026-12-21T20:12:14Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:34:49Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:12:14Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5 with library context: American soul/funk artist David Oliver, a Black American musician.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
       "prior_decision": {
         "blackArtist": true,
@@ -20879,6 +20974,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "David Oliver",
@@ -20892,6 +20988,34 @@
           "decided_at": "2026-12-12T17:34:49Z",
           "verified": false,
           "replaced_at": "2026-12-13T22:39:16Z"
+        },
+        {
+          "artist": "David Oliver",
+          "variants": [
+            "David Oliver"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: American soul/funk artist David Oliver, a Black American musician.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:34:49Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: American soul/funk artist David Oliver, a Black American musician.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Wikipedia page matched by albums/genre in context",
+            "note": "Nationality/parentage of predominantly Black country or Black diaspora per Wikipedia; no source found describing artist as white/European/Asian.",
+            "checked_at": "2026-12-13T22:39:13Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:16Z"
         }
       ]
     },
@@ -22627,9 +22751,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "DIDAFLO: the Wikipedia/Black-identity match for the given albums and genre (Rachel's Suffering At The Hands Of The Sentinels...).",
-        "note": "Search found no source for DIDAFLO or this album; Wikipedia page not found.",
-        "checked_at": "2026-12-12T19:33:35Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:15Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -22646,6 +22770,34 @@
           "decided_at": "2026-12-12T17:34:49Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:37Z"
+        },
+        {
+          "artist": "DIDAFLO",
+          "variants": [
+            "DIDAFLO"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Hip-hop artist not recognised with confidence.; first pass: unknown (claude-haiku-5-5: I am not sure of the background of an artist called DIDAFLO.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:34:49Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Hip-hop artist not recognised with confidence.; first pass: unknown (claude-haiku-5-5: I am not sure of the background of an artist called DIDAFLO.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "DIDAFLO: the Wikipedia/Black-identity match for the given albums and genre (Rachel's Suffering At The Hands Of The Sentinels...).",
+            "note": "Search found no source for DIDAFLO or this album; Wikipedia page not found.",
+            "checked_at": "2026-12-12T19:33:35Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:16Z"
         }
       ]
     },
@@ -24381,10 +24533,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Dr. Buzzard's Original Savannah Band is a group with mostly Black members.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:25:44Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Dr. Buzzard's Original Savannah Band is a group with mostly Black members.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:14Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Dr. Buzzard's Original Savannah Band",
+          "variants": [
+            "Dr. Buzzard's Original Savannah Band"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Dr. Buzzard's Original Savannah Band is a group with mostly Black members.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:16Z"
+        }
+      ]
     },
     "dr dre": {
       "artist": "Dr. Dre",
@@ -31169,10 +31350,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Gary Toms Empire is a Black American funk and soul band, as I understand it.; first pass: unknown (claude-haiku-5-5: I am not sure of the background of Gary Toms Empire.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:24Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Gary Toms Empire is a Black American funk and soul band, as I understand it.; first pass: unknown (claude-haiku-5-5: I am not sure of the background of Gary Toms Empire.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:14Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Gary Toms Empire",
+          "variants": [
+            "Gary Toms Empire"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Gary Toms Empire is a Black American funk and soul band, as I understand it.; first pass: unknown (claude-haiku-5-5: I am not sure of the background of Gary Toms Empire.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:24Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:16Z"
+        }
+      ]
     },
     "gayathri krishnan": {
       "artist": "Gayathri Krishnan",
@@ -32422,10 +32632,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: GQ is an American R&B vocal group whose members are Black.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:25:30Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: GQ is an American R&B vocal group whose members are Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:15Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "GQ",
+          "variants": [
+            "GQ"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: GQ is an American R&B vocal group whose members are Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:30Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:16Z"
+        }
+      ]
     },
     "graham central station": {
       "artist": "Graham Central Station",
@@ -43442,9 +43681,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Kashif (Michael Jones / Kashif Saleem, 1956-2016, Harlem R&B producer; Kashif album 1983)",
-        "note": "Wikipedia category; no own-words quote verified.",
-        "checked_at": "2026-12-12T19:33:04Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "Wikipedia category African-American Muslims; born Michael Jones in Harlem.",
+        "checked_at": "2026-12-21T20:12:14Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -43476,6 +43715,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "Kashif",
+          "variants": [
+            "Kashif"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Kashif is an American R&B singer-songwriter and producer who is Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:17:29Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Kashif is an American R&B singer-songwriter and producer who is Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Kashif (Michael Jones / Kashif Saleem, 1956-2016, Harlem R&B producer; Kashif album 1983)",
+            "note": "Wikipedia category; no own-words quote verified.",
+            "checked_at": "2026-12-12T19:33:04Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:16Z"
         }
       ]
     },
@@ -48067,9 +48334,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Lee Oskar Levitin, Copenhagen-born harmonica player, War (Before the Rain, Lee Oskar matches)",
-        "note": "Wikipedia categories show Danish and Jewish Danish; no African-descent or clear non-African statement in body.",
-        "checked_at": "2026-12-12T19:33:24Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "Born Lee Oskar Levitin in Copenhagen; Wikipedia category Jewish Danish musicians.",
+        "checked_at": "2026-12-21T20:12:14Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -48086,6 +48353,34 @@
           "decided_at": "2026-12-12T17:36:21Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:37Z"
+        },
+        {
+          "artist": "Lee Oskar",
+          "variants": [
+            "Lee Oskar"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lee Oskar is a Danish-born harmonica player, white, of the group War.; first pass: False (claude-haiku-5-5: Lee Oskar is a Danish-born harmonica player, not Black, known from War.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:36:21Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Lee Oskar is a Danish-born harmonica player, white, of the group War.; first pass: False (claude-haiku-5-5: Lee Oskar is a Danish-born harmonica player, not Black, known from War.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Lee Oskar Levitin, Copenhagen-born harmonica player, War (Before the Rain, Lee Oskar matches)",
+            "note": "Wikipedia categories show Danish and Jewish Danish; no African-descent or clear non-African statement in body.",
+            "checked_at": "2026-12-12T19:33:24Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:16Z"
         }
       ]
     },
@@ -50596,11 +50891,22 @@
         "LL Cool J"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q52440: ethnic group African Americans (https://www.wikidata.org/wiki/Q52440)",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/LL_Cool_J",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "Wikipedia category African-American rappers.",
+        "checked_at": "2026-12-21T20:12:15Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:14:16Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:12:15Z",
+      "verified": true,
       "prior_evidence": "Wikidata Q52440: ethnic group African Americans (https://www.wikidata.org/wiki/Q52440)",
       "prior_decision": {
         "blackArtist": true,
@@ -50616,6 +50922,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "LL Cool J",
@@ -50630,6 +50937,35 @@
           "decided_at": "2026-12-12T17:14:16Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "LL Cool J",
+          "variants": [
+            "LL COOL J",
+            "LL Cool J"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q52440: ethnic group African Americans (https://www.wikidata.org/wiki/Q52440)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:16Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q52440: ethnic group African Americans (https://www.wikidata.org/wiki/Q52440)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context albums checked; no matching verifiable evidence found in Wikipedia pages or search",
+            "note": "No verifiable ancestry, identity or negative quote found on fetched pages.",
+            "checked_at": "2026-12-12T19:33:18Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:16Z"
         }
       ]
     },
@@ -51416,9 +51752,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Lowell Fulson (1921-1999), blues guitarist, Now! (1967)",
-        "note": "Ancestry from Wikipedia category only; article also says he stated Cherokee ancestry through his father, so confidence is medium",
-        "checked_at": "2026-12-12T19:34:16Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "Wikipedia category African-American guitarists (also claimed Native ancestry).",
+        "checked_at": "2026-12-21T20:12:15Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -51435,6 +51771,34 @@
           "decided_at": "2026-12-12T17:14:41Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:34:19Z"
+        },
+        {
+          "artist": "Lowell Fulson",
+          "variants": [
+            "Lowell Fulson"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q322465: ethnic group African Americans (https://www.wikidata.org/wiki/Q322465)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:41Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q322465: ethnic group African Americans (https://www.wikidata.org/wiki/Q322465)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Lowell Fulson (1921-1999), blues guitarist, Now! (1967)",
+            "note": "Ancestry from Wikipedia category only; article also says he stated Cherokee ancestry through his father, so confidence is medium",
+            "checked_at": "2026-12-12T19:34:16Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:16Z"
         }
       ]
     },
@@ -54108,10 +54472,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Mass Production is a Chicago funk band with predominantly Black members.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:04Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Mass Production is a Chicago funk band with predominantly Black members.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:14Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Mass Production",
+          "variants": [
+            "Mass Production"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Mass Production is a Chicago funk band with predominantly Black members.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:04Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:16Z"
+        }
+      ]
     },
     "mastermindz": {
       "artist": "Mastermindz",
@@ -56012,11 +56405,22 @@
         "Michael Henderson"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Michael Henderson is an African American bassist.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Michael_Henderson",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "Wikipedia category African-American singers; Yazoo City/Detroit bassist.",
+        "checked_at": "2026-12-21T20:12:15Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:26:04Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:12:15Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Michael Henderson is an African American bassist.",
       "prior_decision": {
         "blackArtist": true,
@@ -56032,6 +56436,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Michael Henderson",
@@ -56045,6 +56450,34 @@
           "decided_at": "2026-12-12T17:26:04Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:34:34Z"
+        },
+        {
+          "artist": "Michael Henderson",
+          "variants": [
+            "Michael Henderson"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Michael Henderson is an African American bassist.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:26:04Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Michael Henderson is an African American bassist.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Michael Earl Henderson (1951-2022), bassist with Miles Davis; Slingshot (1981) matches.",
+            "note": "Ancestry via Wikipedia categories (also 20th-century African-American male singers); no own-words claim found.",
+            "checked_at": "2026-12-12T19:34:34Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:16Z"
         }
       ]
     },
@@ -57930,9 +58363,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Munich Machine, German disco project (A Whiter Shade Of Pale, Body Shine).",
-        "note": "Nationality only; no ancestry evidence.",
-        "checked_at": "2026-12-12T19:33:56Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:15Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -57949,6 +58382,34 @@
           "decided_at": "2026-12-12T17:37:05Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Munich Machine",
+          "variants": [
+            "Munich Machine"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Munich Machine is a disco project associated with Giorgio Moroder's circle, which is not a Black act.; first pass: False (claude-haiku-5-5: Munich Machine is a German disco studio project with white European musicians.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Munich Machine is a disco project associated with Giorgio Moroder's circle, which is not a Black act.; first pass: False (claude-haiku-5-5: Munich Machine is a German disco studio project with white European musicians.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Munich Machine, German disco project (A Whiter Shade Of Pale, Body Shine).",
+            "note": "Nationality only; no ancestry evidence.",
+            "checked_at": "2026-12-12T19:33:56Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:16Z"
         }
       ]
     },
@@ -63253,9 +63714,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Phoenix Orion, hip hop producer/rapper (Zimulated Experiencez, 1998-99 era); the 1998 Zimulated Instrumentalz title did not match a source",
-        "note": "No verified ancestry or identity source found in the search results.",
-        "checked_at": "2026-12-12T19:33:57Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:15Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -63272,6 +63733,34 @@
           "decided_at": "2026-12-12T17:37:34Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Phoenix Orion",
+          "variants": [
+            "Phoenix Orion"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Phoenix Orion, a hip-hop artist, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: Phoenix Orion is not a name I can confidently place.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:37:34Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Phoenix Orion, a hip-hop artist, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: Phoenix Orion is not a name I can confidently place.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Phoenix Orion, hip hop producer/rapper (Zimulated Experiencez, 1998-99 era); the 1998 Zimulated Instrumentalz title did not match a source",
+            "note": "No verified ancestry or identity source found in the search results.",
+            "checked_at": "2026-12-12T19:33:57Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:16Z"
         }
       ]
     },
@@ -65490,9 +65979,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Ralph MacDonald, 1944-2011 (Wikipedia).",
-        "note": "Percussionist/songwriter (Trinidadian father); decision rests on Wikipedia category text.",
-        "checked_at": "2026-12-13T03:38:31Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "Wikipedia category African-American songwriters; Harlem-raised, Trinidadian father.",
+        "checked_at": "2026-12-21T20:12:16Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -65509,6 +65998,34 @@
           "decided_at": "2026-12-12T17:26:27Z",
           "verified": false,
           "replaced_at": "2026-12-13T03:38:32Z"
+        },
+        {
+          "artist": "Ralph MacDonald",
+          "variants": [
+            "Ralph MacDonald"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Ralph MacDonald was a Trinidad-born Black percussionist and songwriter.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:26:27Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Ralph MacDonald was a Trinidad-born Black percussionist and songwriter.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Ralph MacDonald, 1944-2011 (Wikipedia).",
+            "note": "Percussionist/songwriter (Trinidadian father); decision rests on Wikipedia category text.",
+            "checked_at": "2026-12-13T03:38:31Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:16Z"
         }
       ]
     },
@@ -66837,9 +67354,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Rhythm Heritage, LA funk/disco band on ABC (Sky's the Limit 1978 match)",
-        "note": "No member ancestry evidence found in the Wikipedia article.",
-        "checked_at": "2026-12-12T19:33:24Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:15Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -66856,6 +67373,34 @@
           "decided_at": "2026-12-12T17:37:48Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:37Z"
+        },
+        {
+          "artist": "Rhythm Heritage",
+          "variants": [
+            "Rhythm Heritage"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Rhythm Heritage, disco group with uncertain lead member.; first pass: unknown (claude-haiku-5-5: Rhythm Heritage is a disco group whose members' backgrounds I cannot confirm.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Rhythm Heritage, disco group with uncertain lead member.; first pass: unknown (claude-haiku-5-5: Rhythm Heritage is a disco group whose members' backgrounds I cannot confirm.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Rhythm Heritage, LA funk/disco band on ABC (Sky's the Limit 1978 match)",
+            "note": "No member ancestry evidence found in the Wikipedia article.",
+            "checked_at": "2026-12-12T19:33:24Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:16Z"
         }
       ]
     },
@@ -77385,11 +77930,22 @@
         "The 5th Dimension"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The 5th Dimension is a Los Angeles vocal group with predominantly Black members, led by Marilyn McCoo and Florence LaRue.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_5th_Dimension",
+          "quote": "African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "Wikipedia category African-American musical groups; members McCoo/Davis described African American.",
+        "checked_at": "2026-12-21T20:12:14Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:23:47Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:12:14Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: The 5th Dimension is a Los Angeles vocal group with predominantly Black members, led by Marilyn McCoo and Florence LaRue.",
       "prior_decision": {
         "blackArtist": true,
@@ -77405,6 +77961,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "The 5th Dimension",
@@ -77418,6 +77975,34 @@
           "decided_at": "2026-12-12T17:23:47Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "The 5th Dimension",
+          "variants": [
+            "The 5th Dimension"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The 5th Dimension is a Los Angeles vocal group with predominantly Black members, led by Marilyn McCoo and Florence LaRue.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:23:47Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The 5th Dimension is a Los Angeles vocal group with predominantly Black members, led by Marilyn McCoo and Florence LaRue.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context albums checked; no matching verifiable evidence found in Wikipedia pages or search",
+            "note": "No verifiable ancestry, identity or negative quote found on fetched pages.",
+            "checked_at": "2026-12-12T19:33:18Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:16Z"
         }
       ]
     },
@@ -77755,9 +78340,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "The Blackbyrds: the Wikipedia/Black-identity match for the given albums and genre (Greatest Hits, Unfinished Business).",
-        "note": "Howard University jazz-funk group; no ancestry source found in Wikipedia or search.",
-        "checked_at": "2026-12-12T19:33:36Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:14Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -77774,6 +78359,34 @@
           "decided_at": "2026-12-12T17:19:29Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:37Z"
+        },
+        {
+          "artist": "The Blackbyrds",
+          "variants": [
+            "The Blackbyrds"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: American jazz-funk band whose members are Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:19:29Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: American jazz-funk band whose members are Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "The Blackbyrds: the Wikipedia/Black-identity match for the given albums and genre (Greatest Hits, Unfinished Business).",
+            "note": "Howard University jazz-funk group; no ancestry source found in Wikipedia or search.",
+            "checked_at": "2026-12-12T19:33:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:16Z"
         }
       ]
     },
@@ -80195,9 +80808,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "The Human League, English synth-pop band (Dare)",
-        "note": "English band; no documented ancestry and no negative source found",
-        "checked_at": "2026-12-12T19:33:02Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:15Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -80215,6 +80828,35 @@
           "decided_at": "2026-12-12T17:38:47Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "the Human League",
+          "variants": [
+            "The Human League",
+            "the Human League"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: British synth-pop band with white members.; first pass: False (claude-haiku-5-5: The Human League is a British synth-pop band with white members.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:38:47Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: British synth-pop band with white members.; first pass: False (claude-haiku-5-5: The Human League is a British synth-pop band with white members.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "The Human League, English synth-pop band (Dare)",
+            "note": "English band; no documented ancestry and no negative source found",
+            "checked_at": "2026-12-12T19:33:02Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:16Z"
         }
       ]
     },
@@ -80448,10 +81090,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: James Cotton is a Black blues harmonica player and leader of his band.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:25:44Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: James Cotton is a Black blues harmonica player and leader of his band.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:14Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "The James Cotton Band",
+          "variants": [
+            "The James Cotton Band"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: James Cotton is a Black blues harmonica player and leader of his band.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:16Z"
+        }
+      ]
     },
     "the jaz the": {
       "artist": "The Jaz The",
@@ -85066,10 +85737,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Trouble Funk is a Black go-go band from Washington, D.C.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:25:44Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Trouble Funk is a Black go-go band from Washington, D.C.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:14Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Trouble Funk",
+          "variants": [
+            "Trouble Funk"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Trouble Funk is a Black go-go band from Washington, D.C.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:16Z"
+        }
+      ]
     },
     "troy shondell": {
       "artist": "Troy Shondell",
@@ -85649,9 +86349,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Collaborative recording Together Again (gospel); no individual artist page found",
-        "note": "Oakwood is a historically Black institution, but no documented ancestry of the performers found.",
-        "checked_at": "2026-12-12T19:33:59Z",
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:15Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -85668,6 +86368,34 @@
           "decided_at": "2026-12-12T17:39:01Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "UAH Wind Ensemble & Oakwood College Choir",
+          "variants": [
+            "UAH Wind Ensemble & Oakwood College Choir"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lead is the UAH Wind Ensemble, whose members' backgrounds I can't confirm; Oakwood choir is an HBCU ensemble but is secondary.; first pass: unknown (claude-haiku-5-5: This is a university ensemble credit led by a University of Alabama in Huntsville wind ensemble, whose)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:39:01Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Lead is the UAH Wind Ensemble, whose members' backgrounds I can't confirm; Oakwood choir is an HBCU ensemble but is secondary.; first pass: unknown (claude-haiku-5-5: This is a university ensemble credit led by a University of Alabama in Huntsville wind ensemble, whose)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Collaborative recording Together Again (gospel); no individual artist page found",
+            "note": "Oakwood is a historically Black institution, but no documented ancestry of the performers found.",
+            "checked_at": "2026-12-12T19:33:59Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:16Z"
         }
       ]
     },
@@ -88159,10 +88887,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: XL Middleton is a funk musician I recall as a Black American artist, though not with full certainty.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise XL Middleton.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:39:23Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: XL Middleton is a funk musician I recall as a Black American artist, though not with full certainty.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise XL Middleton.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by row albums/genres in collection context.",
+        "note": "No fetched page with a verbatim ancestry statement found.",
+        "checked_at": "2026-12-21T20:12:16Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "XL Middleton",
+          "variants": [
+            "XL Middleton"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: XL Middleton is a funk musician I recall as a Black American artist, though not with full certainty.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise XL Middleton.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:12:16Z"
+        }
+      ]
     },
     "xscape": {
       "artist": "Xscape",
