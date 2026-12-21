@@ -1,10 +1,10 @@
 {
  "v": 1,
- "generatedAt": "2026-12-20T12:01:04.570Z",
+ "generatedAt": "2026-12-21T12:01:03.598Z",
  "counts": {
-  "audioBearing": 16809,
-  "candidates": 94899,
-  "aliases": 3672,
+  "audioBearing": 16877,
+  "candidates": 94841,
+  "aliases": 3680,
   "rejectedLane1": 0
  },
  "rejectedLane1": [],
@@ -2174,6 +2174,10 @@
    "to": "sng_3eef6f947aa5",
    "dLenMs": 0
   },
+  "sng_2479ec76d1e1": {
+   "to": "sng_6101860e18a6",
+   "dLenMs": 0
+  },
   "sng_2499932c31ba": {
    "to": "sng_637a4fe6a8b9",
    "dLenMs": 13
@@ -3324,6 +3328,10 @@
   },
   "sng_37174b9487bf": {
    "to": "sng_e2b71a27aec7",
+   "dLenMs": 0
+  },
+  "sng_3721de4ab022": {
+   "to": "sng_3d7184ed5f1c",
    "dLenMs": 0
   },
   "sng_372ebeb6ab60": {
@@ -4666,13 +4674,6 @@
    "to": "sng_1de58405e887",
    "dLenMs": 1483
   },
-  "sng_4e53e972425c": {
-   "to": "sng_669e50d43836",
-   "dLenMs": 2266,
-   "alternatives": [
-    "sng_d035a0483766"
-   ]
-  },
   "sng_4e5ca1970170": {
    "to": "sng_dff65d86d583",
    "dLenMs": 0
@@ -5227,6 +5228,10 @@
    "to": "sng_7c14ceb45386",
    "dLenMs": 13
   },
+  "sng_574587860c28": {
+   "to": "sng_427c1543bf72",
+   "dLenMs": 0
+  },
   "sng_5751fb9a79a4": {
    "to": "sng_decfbc0f1dac",
    "dLenMs": 0
@@ -5761,10 +5766,6 @@
   "sng_6191817d96bb": {
    "to": "sng_3abfb821681a",
    "dLenMs": 1
-  },
-  "sng_61a95d871871": {
-   "to": "sng_c08bf7a6d4b1",
-   "dLenMs": 0
   },
   "sng_61ac9f4cc2ec": {
    "to": "sng_f9d601469503",
@@ -8753,6 +8754,10 @@
    "to": "sng_4858f1c511bc",
    "dLenMs": 39
   },
+  "sng_94372e1c91f9": {
+   "to": "sng_96fb58a6aa2e",
+   "dLenMs": 160
+  },
   "sng_9442100261bf": {
    "to": "sng_ff0b4ced399c",
    "dLenMs": 0
@@ -9282,6 +9287,10 @@
    "to": "sng_79681655addc",
    "dLenMs": 64
   },
+  "sng_9c5b7cce6a22": {
+   "to": "sng_299aec438cc6",
+   "dLenMs": 1
+  },
   "sng_9c60d9b338df": {
    "to": "sng_4f059ab65bef",
    "dLenMs": 0
@@ -9551,6 +9560,10 @@
   "sng_a034d697cb41": {
    "to": "sng_8940493c91b0",
    "dLenMs": 74
+  },
+  "sng_a03ba706de43": {
+   "to": "sng_edda04f54b3a",
+   "dLenMs": 3693
   },
   "sng_a03c82ef0896": {
    "to": "sng_320b86fffd1a",
@@ -10362,10 +10375,6 @@
   },
   "sng_ae5a6d8ac281": {
    "to": "sng_2cf86bded37d",
-   "dLenMs": 0
-  },
-  "sng_ae5b4dd78bc3": {
-   "to": "sng_677d3ffad755",
    "dLenMs": 0
   },
   "sng_ae74ae785898": {
@@ -11785,6 +11794,10 @@
    "to": "sng_2d20caf039f3",
    "dLenMs": null
   },
+  "sng_c70ce8e13168": {
+   "to": "sng_c40da8fd0e34",
+   "dLenMs": 0
+  },
   "sng_c727a1f95c20": {
    "to": "sng_0f3227553c53",
    "dLenMs": 1560
@@ -12352,6 +12365,10 @@
    "to": "sng_21d0c7bc6f5e",
    "dLenMs": 0
   },
+  "sng_d0f5d83e5d86": {
+   "to": "sng_4da4cdf95a31",
+   "dLenMs": 0
+  },
   "sng_d10819a3d201": {
    "to": "sng_93abd7d01603",
    "dLenMs": 1
@@ -12570,6 +12587,10 @@
    "to": "sng_cfa4f930287c",
    "dLenMs": 0
   },
+  "sng_d49508f7d48f": {
+   "to": "sng_7fadf3a27ef1",
+   "dLenMs": 57
+  },
   "sng_d4a67cc5a21b": {
    "to": "sng_3b0e35019935",
    "dLenMs": 1,
@@ -12699,6 +12720,10 @@
   },
   "sng_d6a36059240d": {
    "to": "sng_22264628cda4",
+   "dLenMs": 0
+  },
+  "sng_d6a4b727f37e": {
+   "to": "sng_0d1c3320e592",
    "dLenMs": 0
   },
   "sng_d6b5679058c2": {
@@ -13129,7 +13154,8 @@
    "to": "sng_669e50d43836",
    "dLenMs": 0,
    "alternatives": [
-    "sng_d035a0483766"
+    "sng_d035a0483766",
+    "sng_4e53e972425c"
    ]
   },
   "sng_dcfc71dd5a5b": {
@@ -13167,10 +13193,6 @@
   "sng_dd450343b2bf": {
    "to": "sng_e58bd5990fed",
    "dLenMs": 0
-  },
-  "sng_dd552fb3289a": {
-   "to": "sng_5e001ab2479d",
-   "dLenMs": 73
   },
   "sng_dd5e3d768cc3": {
    "to": "sng_0c2b9030a785",
@@ -13518,6 +13540,10 @@
   },
   "sng_e2f5a5c79203": {
    "to": "sng_cba6094540d0",
+   "dLenMs": 0
+  },
+  "sng_e2f900baf22a": {
+   "to": "sng_550b5ad3efa1",
    "dLenMs": 0
   },
   "sng_e2fb23943e20": {
@@ -14224,8 +14250,11 @@
    "dLenMs": 0
   },
   "sng_ef1226b825fb": {
-   "to": "sng_c08bf7a6d4b1",
-   "dLenMs": 9177
+   "to": "sng_61a95d871871",
+   "dLenMs": 9177,
+   "alternatives": [
+    "sng_c08bf7a6d4b1"
+   ]
   },
   "sng_ef21ab25b2dd": {
    "to": "sng_46707ebeb8ab",
@@ -14579,6 +14608,10 @@
   "sng_f4a8d04cd269": {
    "to": "sng_ad81819ae134",
    "dLenMs": 4371
+  },
+  "sng_f4aba537ef17": {
+   "to": "sng_e1ffd5ce73c4",
+   "dLenMs": 0
   },
   "sng_f4d9a108bb98": {
    "to": "sng_ec3861677686",
