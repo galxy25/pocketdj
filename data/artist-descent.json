@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-21T20:18:49Z",
+  "updated_at": "2026-12-21T20:19:11Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -206,7 +206,7 @@
         "negative": null,
         "researched": "Context: Tribal Dance",
         "note": "No verifiable source found in this pass",
-        "checked_at": "2026-12-21T20:18:48Z",
+        "checked_at": "2026-12-21T20:19:10Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -251,6 +251,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:18:49Z"
+        },
+        {
+          "artist": "2 Unlimited",
+          "variants": [
+            "2 Unlimited"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Dutch Eurodance duo Ray Slijngaard and Anita Doth, both white Dutch.; first pass: False (claude-haiku-5-5: 2 Unlimited is a Dutch dance duo with white members.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:33:26Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Dutch Eurodance duo Ray Slijngaard and Anita Doth, both white Dutch.; first pass: False (claude-haiku-5-5: 2 Unlimited is a Dutch dance duo with white members.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context: Tribal Dance",
+            "note": "No verifiable source found in this pass",
+            "checked_at": "2026-12-21T20:18:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:19:11Z"
         }
       ]
     },
@@ -9888,7 +9916,7 @@
         "negative": null,
         "researched": "Context: Bionic Boogie",
         "note": "No verifiable source found in this pass",
-        "checked_at": "2026-12-21T20:18:48Z",
+        "checked_at": "2026-12-21T20:19:10Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -9933,6 +9961,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:18:49Z"
+        },
+        {
+          "artist": "Bionic Boogie",
+          "variants": [
+            "Bionic Boogie"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I don't reliably recognise Bionic Boogie's members.; first pass: unknown (claude-haiku-5-5: Bionic Boogie was a disco project led by Michael Hardy and Peter Brewis, whose backgrounds I cannot co)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: I don't reliably recognise Bionic Boogie's members.; first pass: unknown (claude-haiku-5-5: Bionic Boogie was a disco project led by Michael Hardy and Peter Brewis, whose backgrounds I cannot co)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context: Bionic Boogie",
+            "note": "No verifiable source found in this pass",
+            "checked_at": "2026-12-21T20:18:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:19:11Z"
         }
       ]
     },
@@ -11108,7 +11164,7 @@
         "negative": null,
         "researched": "Context: Two, Sign Of The Times",
         "note": "No verifiable source found in this pass",
-        "checked_at": "2026-12-21T20:18:48Z",
+        "checked_at": "2026-12-21T20:19:10Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -11153,6 +11209,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:18:49Z"
+        },
+        {
+          "artist": "Bob James",
+          "variants": [
+            "Bob James"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Bob James is a white American jazz and funk musician.; first pass: False (claude-haiku-5-5: Bob James is a white American jazz pianist.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Bob James is a white American jazz and funk musician.; first pass: False (claude-haiku-5-5: Bob James is a white American jazz pianist.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context: Two, Sign Of The Times",
+            "note": "No verifiable source found in this pass",
+            "checked_at": "2026-12-21T20:18:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:19:11Z"
         }
       ]
     },
@@ -13900,7 +13984,7 @@
         "negative": null,
         "researched": "Philadelphia soul singer/producer",
         "note": "Wikipedia category African-American",
-        "checked_at": "2026-12-21T20:18:48Z",
+        "checked_at": "2026-12-21T20:19:10Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -13973,6 +14057,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:18:49Z"
+        },
+        {
+          "artist": "Bunny Sigler",
+          "variants": [
+            "Bunny Sigler"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Bunny Sigler was an African American Philadelphia soul singer and songwriter.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:26:16Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Bunny Sigler was an African American Philadelphia soul singer and songwriter.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Philadelphia soul singer/producer",
+            "note": "Wikipedia category African-American",
+            "checked_at": "2026-12-21T20:18:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:19:11Z"
         }
       ]
     },
@@ -16933,7 +17045,7 @@
         "negative": null,
         "researched": "Context: Let It In",
         "note": "No verifiable source found in this pass",
-        "checked_at": "2026-12-21T20:18:48Z",
+        "checked_at": "2026-12-21T20:19:10Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -16978,6 +17090,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:18:49Z"
+        },
+        {
+          "artist": "Charme",
+          "variants": [
+            "Charme"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Charme is a disco/funk act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I do not recognise Charme well enough to judge.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:34:22Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Charme is a disco/funk act I cannot identify with confidence.; first pass: unknown (claude-haiku-5-5: I do not recognise Charme well enough to judge.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context: Let It In",
+            "note": "No verifiable source found in this pass",
+            "checked_at": "2026-12-21T20:18:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:19:11Z"
         }
       ]
     },
@@ -20507,7 +20647,7 @@
         "negative": null,
         "researched": "Context: Déjà Vu - It's '82",
         "note": "No verifiable source found in this pass",
-        "checked_at": "2026-12-21T20:18:48Z",
+        "checked_at": "2026-12-21T20:19:10Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -20580,6 +20720,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:18:49Z"
+        },
+        {
+          "artist": "Crusaders For Real Hip-Hop",
+          "variants": [
+            "Crusaders For Real Hip-Hop"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Crusaders For Real Hip-Hop is an unrecognised hip-hop group whose members I cannot confirm.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this hip-hop collective's membership.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:34:37Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Crusaders For Real Hip-Hop is an unrecognised hip-hop group whose members I cannot confirm.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise this hip-hop collective's membership.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context: Déjà Vu - It's '82",
+            "note": "No verifiable source found in this pass",
+            "checked_at": "2026-12-21T20:18:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:19:11Z"
         }
       ]
     },
@@ -30995,7 +31163,7 @@
         "negative": null,
         "researched": "Context: New Jack City (Music from the Motion Picture), So Deep It's Bottomless",
         "note": "No verifiable source found in this pass",
-        "checked_at": "2026-12-21T20:18:48Z",
+        "checked_at": "2026-12-21T20:19:10Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -31040,6 +31208,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:18:49Z"
+        },
+        {
+          "artist": "F.S. Effect",
+          "variants": [
+            "F.S. Effect"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: F.S. Effect is a Black American hip-hop group from New Jack City, and the credits and black pride mood support this.; first pass: unknown (claude-haiku-5-5: I do not recognise F.S. Effect.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: F.S. Effect is a Black American hip-hop group from New Jack City, and the credits and black pride mood support this.; first pass: unknown (claude-haiku-5-5: I do not recognise F.S. Effect.)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context: New Jack City (Music from the Motion Picture), So Deep It's Bottomless",
+            "note": "No verifiable source found in this pass",
+            "checked_at": "2026-12-21T20:18:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:19:11Z"
         }
       ]
     },
@@ -47215,7 +47411,7 @@
         "negative": null,
         "researched": "Context: Celebration, For Everybody",
         "note": "No verifiable source found in this pass",
-        "checked_at": "2026-12-21T20:18:48Z",
+        "checked_at": "2026-12-21T20:19:10Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -47288,6 +47484,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:18:49Z"
+        },
+        {
+          "artist": "Karma",
+          "variants": [
+            "Karma"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Karma is a 1970s US funk/soul group, but I cannot confirm its members' backgrounds.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise an artist named Karma.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:36:12Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Karma is a 1970s US funk/soul group, but I cannot confirm its members' backgrounds.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise an artist named Karma.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context: Celebration, For Everybody",
+            "note": "No verifiable source found in this pass",
+            "checked_at": "2026-12-21T20:18:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:19:11Z"
         }
       ]
     },
@@ -49816,7 +50040,7 @@
         "negative": null,
         "researched": "Context: Kiss the Sky",
         "note": "No verifiable source found in this pass",
-        "checked_at": "2026-12-21T20:18:48Z",
+        "checked_at": "2026-12-21T20:19:10Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -49863,6 +50087,35 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:18:49Z"
+        },
+        {
+          "artist": "Kiss the Sky",
+          "variants": [
+            "Kiss The Sky",
+            "Kiss the Sky"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Not confident of Kiss the Sky's members' backgrounds. (in Levi's playlist(s) Cadillac); first pass: unknown (claude-haiku-5-5: I do not recognise Kiss the Sky. (in Levi's playlist(s) Cadillac))",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:36:12Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Not confident of Kiss the Sky's members' backgrounds. (in Levi's playlist(s) Cadillac); first pass: unknown (claude-haiku-5-5: I do not recognise Kiss the Sky. (in Levi's playlist(s) Cadillac))",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context: Kiss the Sky",
+            "note": "No verifiable source found in this pass",
+            "checked_at": "2026-12-21T20:18:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:19:11Z"
         }
       ]
     },
@@ -54904,7 +55157,7 @@
         "negative": null,
         "researched": "Context: The Voice In The Mirror",
         "note": "No verifiable source found in this pass",
-        "checked_at": "2026-12-21T20:18:48Z",
+        "checked_at": "2026-12-21T20:19:10Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -54977,6 +55230,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:18:49Z"
+        },
+        {
+          "artist": "Little Shawn",
+          "variants": [
+            "Little Shawn"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Little Shawn is an American hip hop artist from the Black hip hop scene of the early 1990s.; first pass: unknown (claude-haiku-5-5: Little Shawn is not a name I can confidently place.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:36:37Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Little Shawn is an American hip hop artist from the Black hip hop scene of the early 1990s.; first pass: unknown (claude-haiku-5-5: Little Shawn is not a name I can confidently place.)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context: The Voice In The Mirror",
+            "note": "No verifiable source found in this pass",
+            "checked_at": "2026-12-21T20:18:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:19:11Z"
         }
       ]
     },
@@ -57473,7 +57754,7 @@
         "negative": null,
         "researched": "Context: Magic Lady",
         "note": "No verifiable source found in this pass",
-        "checked_at": "2026-12-21T20:18:48Z",
+        "checked_at": "2026-12-21T20:19:10Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -57518,6 +57799,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:18:49Z"
+        },
+        {
+          "artist": "Magic Lady",
+          "variants": [
+            "Magic Lady"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Magic Lady is a funk and soul act, but I cannot confirm the members' ancestry.; first pass: unknown (claude-haiku-5-5: I do not recognise Magic Lady.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:36:37Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Magic Lady is a funk and soul act, but I cannot confirm the members' ancestry.; first pass: unknown (claude-haiku-5-5: I do not recognise Magic Lady.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context: Magic Lady",
+            "note": "No verifiable source found in this pass",
+            "checked_at": "2026-12-21T20:18:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:19:11Z"
         }
       ]
     },
@@ -66885,7 +67194,7 @@
         "negative": null,
         "researched": "Context: Out of the Woods",
         "note": "No verifiable source found in this pass",
-        "checked_at": "2026-12-21T20:18:48Z",
+        "checked_at": "2026-12-21T20:19:10Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -66930,6 +67239,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:18:49Z"
+        },
+        {
+          "artist": "Oregon",
+          "variants": [
+            "Oregon"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Oregon is a jazz group of white American musicians.; first pass: False (claude-haiku-5-5: Oregon is a jazz group of white American and Brazilian musicians led by Ralph Towner and Paul McCandle)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:37:18Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Oregon is a jazz group of white American musicians.; first pass: False (claude-haiku-5-5: Oregon is a jazz group of white American and Brazilian musicians led by Ralph Towner and Paul McCandle)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context: Out of the Woods",
+            "note": "No verifiable source found in this pass",
+            "checked_at": "2026-12-21T20:18:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:19:11Z"
         }
       ]
     },
@@ -67489,7 +67826,7 @@
         "negative": null,
         "researched": "Context: Timeless",
         "note": "No verifiable source found in this pass",
-        "checked_at": "2026-12-21T20:18:49Z",
+        "checked_at": "2026-12-21T20:19:11Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -67534,6 +67871,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:18:49Z"
+        },
+        {
+          "artist": "Pacific Standard",
+          "variants": [
+            "Pacific Standard"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not recognise Pacific Standard.; first pass: unknown (claude-haiku-5-5: Pacific Standard's membership is not something I can reliably recall.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:37:18Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: I do not recognise Pacific Standard.; first pass: unknown (claude-haiku-5-5: Pacific Standard's membership is not something I can reliably recall.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context: Timeless",
+            "note": "No verifiable source found in this pass",
+            "checked_at": "2026-12-21T20:18:49Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:19:11Z"
         }
       ]
     },
@@ -71664,7 +72029,7 @@
         "negative": null,
         "researched": "Chicago singer/guitarist, Miles Davis collaborator",
         "note": "Wikipedia category African-American",
-        "checked_at": "2026-12-21T20:18:49Z",
+        "checked_at": "2026-12-21T20:19:11Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -71737,6 +72102,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:18:49Z"
+        },
+        {
+          "artist": "Randy Hall",
+          "variants": [
+            "Randy Hall"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Funk/soul singer Randy Hall; background not confidently known.; first pass: unknown (claude-haiku-5-5: Randy Hall is a Black American soul/disco singer and songwriter from Chicago area, though I am not ful)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Funk/soul singer Randy Hall; background not confidently known.; first pass: unknown (claude-haiku-5-5: Randy Hall is a Black American soul/disco singer and songwriter from Chicago area, though I am not ful)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Chicago singer/guitarist, Miles Davis collaborator",
+            "note": "Wikipedia category African-American",
+            "checked_at": "2026-12-21T20:18:49Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:19:11Z"
         }
       ]
     },
@@ -74413,7 +74806,7 @@
         "negative": null,
         "researched": "Context: Connecting Flight",
         "note": "No verifiable source found in this pass",
-        "checked_at": "2026-12-21T20:18:49Z",
+        "checked_at": "2026-12-21T20:19:11Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -74458,6 +74851,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:18:49Z"
+        },
+        {
+          "artist": "Romanelli",
+          "variants": [
+            "Romanelli"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Romanelli is an Italian-disco project.; first pass: unknown (claude-haiku-5-5: I do not recognise Romanelli well enough to judge.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Romanelli is an Italian-disco project.; first pass: unknown (claude-haiku-5-5: I do not recognise Romanelli well enough to judge.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context: Connecting Flight",
+            "note": "No verifiable source found in this pass",
+            "checked_at": "2026-12-21T20:18:49Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:19:11Z"
         }
       ]
     },
@@ -74899,7 +75320,7 @@
         "negative": null,
         "researched": "Context: You're Not Alone",
         "note": "No verifiable source found in this pass",
-        "checked_at": "2026-12-21T20:18:49Z",
+        "checked_at": "2026-12-21T20:19:11Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -74944,6 +75365,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:18:49Z"
+        },
+        {
+          "artist": "Roy Buchanan",
+          "variants": [
+            "Roy Buchanan"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Roy Buchanan was a white American blues guitarist.; first pass: False (claude-haiku-5-5: Roy Buchanan was a white American guitarist.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Roy Buchanan was a white American blues guitarist.; first pass: False (claude-haiku-5-5: Roy Buchanan was a white American guitarist.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context: You're Not Alone",
+            "note": "No verifiable source found in this pass",
+            "checked_at": "2026-12-21T20:18:49Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:19:11Z"
         }
       ]
     },
@@ -75449,7 +75898,7 @@
         "negative": null,
         "researched": "Context: Tonight's The Night",
         "note": "No verifiable source found in this pass",
-        "checked_at": "2026-12-21T20:18:48Z",
+        "checked_at": "2026-12-21T20:19:10Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -75494,6 +75943,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:18:49Z"
+        },
+        {
+          "artist": "S.S.O.",
+          "variants": [
+            "S.S.O."
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: S.S.O. is a disco act whose members I can't identify.; first pass: unknown (claude-haiku-5-5: S.S.O. is an acronym for a group whose members I do not recognise.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:38:00Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: S.S.O. is a disco act whose members I can't identify.; first pass: unknown (claude-haiku-5-5: S.S.O. is an acronym for a group whose members I do not recognise.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context: Tonight's The Night",
+            "note": "No verifiable source found in this pass",
+            "checked_at": "2026-12-21T20:18:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:19:11Z"
         }
       ]
     },
@@ -88314,7 +88791,7 @@
         "negative": null,
         "researched": "Context: All The Way",
         "note": "No verifiable source found in this pass",
-        "checked_at": "2026-12-21T20:18:48Z",
+        "checked_at": "2026-12-21T20:19:10Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -88359,6 +88836,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:18:49Z"
+        },
+        {
+          "artist": "The Main Attraction",
+          "variants": [
+            "The Main Attraction"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Funk/soul group from the Black American funk tradition.; first pass: unknown (claude-haiku-5-5: The Main Attraction was a Black American group from Chicago/New York led by Ronald Wilson and others.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:38:47Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Funk/soul group from the Black American funk tradition.; first pass: unknown (claude-haiku-5-5: The Main Attraction was a Black American group from Chicago/New York led by Ronald Wilson and others.)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context: All The Way",
+            "note": "No verifiable source found in this pass",
+            "checked_at": "2026-12-21T20:18:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:19:11Z"
         }
       ]
     },
@@ -90689,7 +91194,7 @@
         "negative": null,
         "researched": "Context: A Fifth Of Beethoven",
         "note": "No verifiable source found in this pass",
-        "checked_at": "2026-12-21T20:18:48Z",
+        "checked_at": "2026-12-21T20:19:10Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -90734,6 +91239,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:18:49Z"
+        },
+        {
+          "artist": "The Walter Murphy Band",
+          "variants": [
+            "The Walter Murphy Band"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Walter Murphy is a white American arranger and bandleader.; first pass: False (claude-haiku-5-5: Walter Murphy is a white American pianist and bandleader.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:39:01Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Walter Murphy is a white American arranger and bandleader.; first pass: False (claude-haiku-5-5: Walter Murphy is a white American pianist and bandleader.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Context: A Fifth Of Beethoven",
+            "note": "No verifiable source found in this pass",
+            "checked_at": "2026-12-21T20:18:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:19:11Z"
         }
       ]
     },
