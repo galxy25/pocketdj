@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-21T20:11:47Z",
+  "updated_at": "2026-12-21T20:12:12Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -25,7 +25,7 @@
         "negative": null,
         "researched": "Detroit Hot Wax funk/soul group; Somebody's Been Sleeping",
         "note": "No ancestry source with quotable text found.",
-        "checked_at": "2026-12-21T20:09:23Z",
+        "checked_at": "2026-12-21T20:12:07Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -42,6 +42,34 @@
           "decided_at": "2026-12-12T17:24:58Z",
           "verified": false,
           "replaced_at": "2026-12-21T20:09:29Z"
+        },
+        {
+          "artist": "100 Proof Aged In Soul",
+          "variants": [
+            "100 Proof Aged In Soul"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: 100 Proof Aged In Soul was an American soul group whose members were Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:58Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: 100 Proof Aged In Soul was an American soul group whose members were Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Detroit Hot Wax funk/soul group; Somebody's Been Sleeping",
+            "note": "No ancestry source with quotable text found.",
+            "checked_at": "2026-12-21T20:09:23Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:12Z"
         }
       ]
     },
@@ -9547,7 +9575,7 @@
         "negative": null,
         "researched": "Bronx hip-hop duo Dres and Mista Lawnge; A Wolf in Sheep's Clothing 1991 (not the anarcho-folk band)",
         "note": "Wikipedia category for Dres (lead rapper); weak.",
-        "checked_at": "2026-12-21T20:09:28Z",
+        "checked_at": "2026-12-21T20:12:12Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -9592,6 +9620,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:09:29Z"
+        },
+        {
+          "artist": "Black Sheep",
+          "variants": [
+            "Black Sheep"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black Sheep is a Black American hip hop group.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:23:33Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Black Sheep is a Black American hip hop group.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Bronx hip-hop duo Dres and Mista Lawnge; A Wolf in Sheep's Clothing 1991 (not the anarcho-folk band)",
+            "note": "Wikipedia category for Dres (lead rapper); weak.",
+            "checked_at": "2026-12-21T20:09:28Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:12Z"
         }
       ]
     },
@@ -15083,11 +15139,22 @@
         "Charles Brown"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Charles Brown was a Black American blues and R&B singer.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Charles_Brown_(musician)",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Texas-born West Coast blues pianist-singer (1922-1999)",
+        "note": "Wikipedia category only (weak).",
+        "checked_at": "2026-12-21T20:12:12Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:36Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:12:12Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Charles Brown was a Black American blues and R&B singer.",
       "prior_decision": {
         "blackArtist": true,
@@ -15103,6 +15170,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Charles Brown",
@@ -15144,6 +15212,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:09:29Z"
+        },
+        {
+          "artist": "Charles Brown",
+          "variants": [
+            "Charles Brown"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Charles Brown was a Black American blues and R&B singer.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:36Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Charles Brown was a Black American blues and R&B singer.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Texas-born West Coast blues pianist-singer (1922-1999)",
+            "note": "Wikipedia category only (weak).",
+            "checked_at": "2026-12-21T20:09:28Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:12Z"
         }
       ]
     },
@@ -17096,7 +17192,7 @@
         "negative": null,
         "researched": "Texas/Louisiana blues guitarist (1924-2005)",
         "note": "Wikipedia category only (weak).",
-        "checked_at": "2026-12-21T20:09:28Z",
+        "checked_at": "2026-12-21T20:12:12Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -17141,6 +17237,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:09:29Z"
+        },
+        {
+          "artist": "Clarence \"Gatemouth\" Brown",
+          "variants": [
+            "Clarence \"Gatemouth\" Brown"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Clarence 'Gatemouth' Brown was a Black American blues and country guitarist from Louisiana.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:18Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Clarence 'Gatemouth' Brown was a Black American blues and country guitarist from Louisiana.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Texas/Louisiana blues guitarist (1924-2005)",
+            "note": "Wikipedia category only (weak).",
+            "checked_at": "2026-12-21T20:09:28Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:12Z"
         }
       ]
     },
@@ -28385,7 +28509,7 @@
         "negative": null,
         "researched": "Detroit soul group (Ric-Tic/Westbound)",
         "note": "No ancestry source with quotable text found.",
-        "checked_at": "2026-12-21T20:09:28Z",
+        "checked_at": "2026-12-21T20:12:12Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -28430,6 +28554,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:09:29Z"
+        },
+        {
+          "artist": "Fantastic Four",
+          "variants": [
+            "Fantastic Four"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Fantastic Four was a Black American disco/funk/soul vocal group.; first pass: unknown (claude-haiku-5-5: Name is shared by several acts, so I cannot identify this one.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Fantastic Four was a Black American disco/funk/soul vocal group.; first pass: unknown (claude-haiku-5-5: Name is shared by several acts, so I cannot identify this one.)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Detroit soul group (Ric-Tic/Westbound)",
+            "note": "No ancestry source with quotable text found.",
+            "checked_at": "2026-12-21T20:09:28Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:12Z"
         }
       ]
     },
@@ -51816,7 +51968,7 @@
         "negative": null,
         "researched": "Could not identify artist behind Laid In Full (1999)",
         "note": "Artist not identifiable; no sources.",
-        "checked_at": "2026-12-21T20:09:23Z",
+        "checked_at": "2026-12-21T20:12:07Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -51861,6 +52013,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:09:29Z"
+        },
+        {
+          "artist": "M-Boogie",
+          "variants": [
+            "M-Boogie"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not recognise M-Boogie well enough to judge the artist.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise M-Boogie or their background.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:36:37Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: I do not recognise M-Boogie well enough to judge the artist.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise M-Boogie or their background.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Could not identify artist behind Laid In Full (1999)",
+            "note": "Artist not identifiable; no sources.",
+            "checked_at": "2026-12-21T20:09:23Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:12Z"
         }
       ]
     },
@@ -76047,7 +76227,7 @@
         "negative": null,
         "researched": "Kevin Parker's Australian psychedelic project; Currents/Lonerism",
         "note": "Wikipedia: Parker's father from Zimbabwe, mother from South Africa, born Sydney; nationality only, no descent source either way.",
-        "checked_at": "2026-12-21T20:09:23Z",
+        "checked_at": "2026-12-21T20:12:07Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -76092,6 +76272,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:09:29Z"
+        },
+        {
+          "artist": "Tame Impala",
+          "variants": [
+            "Tame Impala"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Australian psychedelic rock project led by Kevin Parker, who is white.; first pass: False (claude-haiku-5-5: Tame Impala is the Australian project of white musician Kevin Parker.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:38:33Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Australian psychedelic rock project led by Kevin Parker, who is white.; first pass: False (claude-haiku-5-5: Tame Impala is the Australian project of white musician Kevin Parker.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Kevin Parker's Australian psychedelic project; Currents/Lonerism",
+            "note": "Wikipedia: Parker's father from Zimbabwe, mother from South Africa, born Sydney; nationality only, no descent source either way.",
+            "checked_at": "2026-12-21T20:09:23Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:12Z"
         }
       ]
     },
@@ -77071,7 +77279,7 @@
         "negative": null,
         "researched": "Chicago soul/folk singer (1945-2012); Fire on Ice 1978",
         "note": "Obits and Wikipedia do not state race; no quotable source found.",
-        "checked_at": "2026-12-21T20:09:29Z",
+        "checked_at": "2026-12-21T20:12:12Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -77088,6 +77296,34 @@
           "decided_at": "2026-12-12T17:25:53Z",
           "verified": false,
           "replaced_at": "2026-12-21T20:09:29Z"
+        },
+        {
+          "artist": "Terry Callier",
+          "variants": [
+            "Terry Callier"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Terry Callier was a Black American folk-soul singer from Chicago.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Terry Callier was a Black American folk-soul singer from Chicago.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Chicago soul/folk singer (1945-2012); Fire on Ice 1978",
+            "note": "Obits and Wikipedia do not state race; no quotable source found.",
+            "checked_at": "2026-12-21T20:09:29Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:12Z"
         }
       ]
     },
@@ -78195,7 +78431,7 @@
         "negative": null,
         "researched": "Could not identify the specific choir/church behind Let Mount Zion Rejoice!",
         "note": "Unidentifiable; no source.",
-        "checked_at": "2026-12-21T20:09:28Z",
+        "checked_at": "2026-12-21T20:12:12Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -78212,6 +78448,34 @@
           "decided_at": "2026-12-12T17:25:44Z",
           "verified": false,
           "replaced_at": "2026-12-21T20:09:29Z"
+        },
+        {
+          "artist": "The Choirs Of Mount Zion Baptist Church",
+          "variants": [
+            "The Choirs Of Mount Zion Baptist Church"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Choirs of Mount Zion Baptist Church are a Black church choir.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The Choirs of Mount Zion Baptist Church are a Black church choir.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Could not identify the specific choir/church behind Let Mount Zion Rejoice!",
+            "note": "Unidentifiable; no source.",
+            "checked_at": "2026-12-21T20:09:28Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:12Z"
         }
       ]
     },
@@ -81881,7 +82145,7 @@
         "negative": null,
         "researched": "Memphis Stax-associated soul trio; Best of the Temprees",
         "note": "No ancestry source found with quotable text.",
-        "checked_at": "2026-12-21T20:09:23Z",
+        "checked_at": "2026-12-21T20:12:07Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -81941,6 +82205,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:09:29Z"
+        },
+        {
+          "artist": "The Temprees",
+          "variants": [
+            "The Temprees"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Temprees were a 1970s American soul/R&B vocal group whose members are Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:18:56Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The Temprees were a 1970s American soul/R&B vocal group whose members are Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Memphis Stax-associated soul trio; Best of the Temprees",
+            "note": "No ancestry source found with quotable text.",
+            "checked_at": "2026-12-21T20:09:23Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:12:12Z"
         }
       ]
     },
