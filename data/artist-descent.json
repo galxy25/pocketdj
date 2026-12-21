@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-18T02:19:51Z",
+  "updated_at": "2026-12-21T20:02:40Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -1625,11 +1625,22 @@
         "Afrika Bambaataa & Soulsonic Force"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q316872: ethnic group African Americans (https://www.wikidata.org/wiki/Q316872)",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Afrika_Bambaataa",
+          "quote": "Born Lance Taylor on April 17, 1957, in the Bronx, New York City, to Jamaican and Barbadian immigrants"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "Bambaataa (group lead) born to Jamaican and Barbadian immigrants; Afro-Caribbean diaspora",
+        "checked_at": "2026-12-21T20:02:39Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:15:09Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:02:39Z",
+      "verified": true,
       "prior_evidence": "Wikidata Q316872: ethnic group African Americans (https://www.wikidata.org/wiki/Q316872)",
       "prior_decision": {
         "blackArtist": true,
@@ -1645,6 +1656,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Afrika Bambaataa & Soulsonic Force",
@@ -1658,6 +1670,34 @@
           "decided_at": "2026-12-12T17:15:09Z",
           "verified": false,
           "replaced_at": "2026-12-12T20:35:14Z"
+        },
+        {
+          "artist": "Afrika Bambaataa & Soulsonic Force",
+          "variants": [
+            "Afrika Bambaataa & Soulsonic Force"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q316872: ethnic group African Americans (https://www.wikidata.org/wiki/Q316872)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:15:09Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q316872: ethnic group African Americans (https://www.wikidata.org/wiki/Q316872)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Afrika Bambaataa (Soulsonic Force), Bronx hip hop pioneer (Looking for the Perfect Beat)",
+            "note": "Wikipedia category African-American DJs and 20th-century African-American male rappers; no own-words quote",
+            "checked_at": "2026-12-12T20:35:02Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:02:40Z"
         }
       ]
     },
@@ -3119,10 +3159,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Alton McClain is a Black American singer leading the group Destiny.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:27:03Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Alton McClain is a Black American singer leading the group Destiny.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Alton McClain & Destiny",
+          "variants": [
+            "Alton McClain & Destiny"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Alton McClain is a Black American singer leading the group Destiny.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:02:40Z"
+        }
+      ]
     },
     "aluna and jayda g": {
       "artist": "Aluna & Jayda G",
@@ -3915,10 +3984,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Andrea Vereen is a Black American singer.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:27:03Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Andrea Vereen is a Black American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Andrea Vereen & The St. Marks Choir",
+          "variants": [
+            "Andrea Vereen & The St. Marks Choir"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Andrea Vereen is a Black American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:02:40Z"
+        }
+      ]
     },
     "andrew lloyd webber and minnie driver": {
       "artist": "Andrew Lloyd Webber & Minnie Driver",
@@ -8489,10 +8587,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: I don't recognise Billy Joe Young well enough to judge.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Billy Joe Young' well enough to judge.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:33:53Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: I don't recognise Billy Joe Young well enough to judge.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Billy Joe Young' well enough to judge.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Billy Joe Young",
+          "variants": [
+            "Billy Joe Young"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I don't recognise Billy Joe Young well enough to judge.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Billy Joe Young' well enough to judge.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:02:40Z"
+        }
+      ]
     },
     "billy joel": {
       "artist": "Billy Joel",
@@ -8737,10 +8864,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: I don't recognise Black Devil well enough to judge.; first pass: unknown (claude-haiku-5-5: I do not recognise Black Devil well enough to judge.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:33:53Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: I don't recognise Black Devil well enough to judge.; first pass: unknown (claude-haiku-5-5: I do not recognise Black Devil well enough to judge.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:34Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Black Devil",
+          "variants": [
+            "Black Devil"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I don't recognise Black Devil well enough to judge.; first pass: unknown (claude-haiku-5-5: I do not recognise Black Devil well enough to judge.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:02:40Z"
+        }
+      ]
     },
     "black eyed peas": {
       "artist": "Black Eyed Peas",
@@ -9928,10 +10084,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: American soul singer Bobby Patterson is Black.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:39Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: American soul singer Bobby Patterson is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Bobby Patterson",
+          "variants": [
+            "Bobby Patterson"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: American soul singer Bobby Patterson is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:02:40Z"
+        }
+      ]
     },
     "bobby v": {
       "artist": "Bobby V",
@@ -16693,11 +16878,25 @@
         "Common"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Common is a Black American rapper and actor.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.nme.com/features/music-interviews/common-let-love-soulquarians-nas-unlearn-black-person-2545038",
+          "quote": "Where I grew up it’s very segregated and being a figure in the black community you do have a lot of responsibility."
+        },
+        "self_id": {
+          "url": "https://www.nme.com/features/music-interviews/common-let-love-soulquarians-nas-unlearn-black-person-2545038",
+          "quote": "Where I grew up it’s very segregated and being a figure in the black community you do have a lot of responsibility."
+        },
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "Common's own words in NME place him in the Black community",
+        "checked_at": "2026-12-21T20:02:35Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:23:33Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:02:35Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Common is a Black American rapper and actor.",
       "prior_decision": {
         "blackArtist": true,
@@ -16713,6 +16912,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": true,
       "history": [
         {
           "artist": "Common",
@@ -16726,6 +16926,34 @@
           "decided_at": "2026-12-12T17:23:33Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "Common",
+          "variants": [
+            "Common"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Common is a Black American rapper and actor.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:23:33Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Common is a Black American rapper and actor.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Common (Lonnie Rashid Lynn), rapper (Like Water for Chocolate, Be)",
+            "note": "Wikipedia category; no own-words quote located",
+            "checked_at": "2026-12-12T19:33:01Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:02:40Z"
         }
       ]
     },
@@ -18375,10 +18603,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: D-Tek is a hard house act whose background I do not know.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise D-Tek's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:37Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: D-Tek is a hard house act whose background I do not know.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise D-Tek's background.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:40Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "D-Tek",
+          "variants": [
+            "D-Tek"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: D-Tek is a hard house act whose background I do not know.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise D-Tek's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:37Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:02:40Z"
+        }
+      ]
     },
     "d train": {
       "artist": "\"D\" Train",
@@ -26433,10 +26690,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Evelyn Thomas was a Black American singer.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:27Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Evelyn Thomas was a Black American singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:35Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Evelyn Thomas",
+          "variants": [
+            "Evelyn Thomas"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Evelyn Thomas was a Black American singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:27Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:02:40Z"
+        }
+      ]
     },
     "evil needle": {
       "artist": "Evil Needle",
@@ -26849,9 +27135,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Fat Boys, Brooklyn hip-hop trio (Street Mix 1984 compilation)",
-        "note": "Member Buff Love (Darren Robinson), beatboxer/vocalist, category African-American rappers on his own page",
-        "checked_at": "2026-12-15T04:32:57Z",
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:39Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -26868,6 +27154,34 @@
           "decided_at": "2026-12-12T17:27:26Z",
           "verified": false,
           "replaced_at": "2026-12-15T04:32:58Z"
+        },
+        {
+          "artist": "Fat Boys",
+          "variants": [
+            "Fat Boys"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Fat Boys were an African American hip hop trio from Brooklyn.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:27:26Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Fat Boys were an African American hip hop trio from Brooklyn.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Fat Boys, Brooklyn hip-hop trio (Street Mix 1984 compilation)",
+            "note": "Member Buff Love (Darren Robinson), beatboxer/vocalist, category African-American rappers on his own page",
+            "checked_at": "2026-12-15T04:32:57Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:02:40Z"
         }
       ]
     },
@@ -29545,10 +29859,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Georgia State College hosted a National Black College Gospel Festival, so it is a Black institution.; first pass: unknown (claude-haiku-5-5: Georgia State College is an institution, not an identifiable artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:24Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Georgia State College hosted a National Black College Gospel Festival, so it is a Black institution.; first pass: unknown (claude-haiku-5-5: Georgia State College is an institution, not an identifiable artist.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Georgia State College",
+          "variants": [
+            "Georgia State College"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Georgia State College hosted a National Black College Gospel Festival, so it is a Black institution.; first pass: unknown (claude-haiku-5-5: Georgia State College is an institution, not an identifiable artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:24Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:02:40Z"
+        }
+      ]
     },
     "gerald lee": {
       "artist": "Gerald Lee",
@@ -37513,10 +37856,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Joe Perkins, a Funk/Soul artist on Soul Jewels compilation, is not a well-documented figure whose race I can confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise Joe Perkins well enough to judge.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:58Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Joe Perkins, a Funk/Soul artist on Soul Jewels compilation, is not a well-documented figure whose race I can confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise Joe Perkins well enough to judge.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Joe Perkins",
+          "variants": [
+            "Joe Perkins"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Joe Perkins, a Funk/Soul artist on Soul Jewels compilation, is not a well-documented figure whose race I can confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise Joe Perkins well enough to judge.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:58Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:02:40Z"
+        }
+      ]
     },
     "joe south": {
       "artist": "Joe South",
@@ -37878,9 +38250,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "John Klemmer, Chicago saxophonist (b. 1946); Chess Is Back! 1982",
-        "note": "No verified ancestry or negative evidence in Wikipedia text; unresolved.",
-        "checked_at": "2026-12-12T19:33:43Z",
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:34Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -37897,6 +38269,34 @@
           "decided_at": "2026-12-12T17:35:58Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "John Klemmer",
+          "variants": [
+            "John Klemmer"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: John Klemmer is a white American jazz saxophonist.; first pass: False (claude-haiku-5-5: White American jazz saxophonist.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:35:58Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: John Klemmer is a white American jazz saxophonist.; first pass: False (claude-haiku-5-5: White American jazz saxophonist.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "John Klemmer, Chicago saxophonist (b. 1946); Chess Is Back! 1982",
+            "note": "No verified ancestry or negative evidence in Wikipedia text; unresolved.",
+            "checked_at": "2026-12-12T19:33:43Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:02:40Z"
         }
       ]
     },
@@ -44243,10 +44643,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: L Da Headtoucha is a Black Canadian hip hop artist from Toronto.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise L Da Headtoucha's background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:21Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: L Da Headtoucha is a Black Canadian hip hop artist from Toronto.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise L Da Headtoucha's background.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "L Da Headtoucha",
+          "variants": [
+            "L Da Headtoucha"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: L Da Headtoucha is a Black Canadian hip hop artist from Toronto.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise L Da Headtoucha's background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:21Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:02:40Z"
+        }
+      ]
     },
     "l t d": {
       "artist": "L.T.D.",
@@ -50922,11 +51351,22 @@
         "Mase"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Mase is a Black American rapper.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mase",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "Wikipedia categorizes Mase as African-American; Contemporary Black Biography entry",
+        "checked_at": "2026-12-21T20:02:40Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:17:29Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:02:40Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Mase is a Black American rapper.",
       "prior_decision": {
         "blackArtist": true,
@@ -50942,6 +51382,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Mase",
@@ -50971,6 +51412,35 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-12T19:33:18Z"
+        },
+        {
+          "artist": "Mase",
+          "variants": [
+            "Ma$e",
+            "Mase"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Mase is a Black American rapper.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:17:29Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Mase is a Black American rapper.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Mase (Mason Betha), Harlem rapper; albums match",
+            "note": "Wikipedia category only; prior note also cites category. No own-words source checked.",
+            "checked_at": "2026-12-12T19:33:09Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:02:40Z"
         }
       ]
     },
@@ -51083,10 +51553,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Mass Choir on a Black College Gospel Festival recording, a Black gospel ensemble context.; first pass: unknown (claude-haiku-5-5: Mass Choir is a generic gospel name with no identifiable lead artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:50Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Mass Choir on a Black College Gospel Festival recording, a Black gospel ensemble context.; first pass: unknown (claude-haiku-5-5: Mass Choir is a generic gospel name with no identifiable lead artist.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Mass Choir",
+          "variants": [
+            "Mass Choir"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Mass Choir on a Black College Gospel Festival recording, a Black gospel ensemble context.; first pass: unknown (claude-haiku-5-5: Mass Choir is a generic gospel name with no identifiable lead artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:02:40Z"
+        }
+      ]
     },
     "mass production": {
       "artist": "Mass Production",
@@ -53512,10 +54011,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Mildred Clark & The Melodyaires are a Black gospel group.; first pass: unknown (claude-haiku-5-5: Mildred Clark leads The Melodyaires, a group I do not reliably recognise; ethnicity cannot be confirme)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:50Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Mildred Clark & The Melodyaires are a Black gospel group.; first pass: unknown (claude-haiku-5-5: Mildred Clark leads The Melodyaires, a group I do not reliably recognise; ethnicity cannot be confirme)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Mildred Clark & The Melodyaires",
+          "variants": [
+            "Mildred Clark & The Melodyaires"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Mildred Clark & The Melodyaires are a Black gospel group.; first pass: unknown (claude-haiku-5-5: Mildred Clark leads The Melodyaires, a group I do not reliably recognise; ethnicity cannot be confirme)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:02:40Z"
+        }
+      ]
     },
     "miles college": {
       "artist": "Miles College",
@@ -56939,10 +57467,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: American jazz drummer and producer Norman Connors is Black.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:39Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: American jazz drummer and producer Norman Connors is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Norman Connors",
+          "variants": [
+            "Norman Connors"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: American jazz drummer and producer Norman Connors is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:02:40Z"
+        }
+      ]
     },
     "ntaaapae": {
       "artist": "Ntaaapae",
@@ -69800,10 +70357,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: South Central Cartel is a Los Angeles rap group whose members are predominantly Black.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:27:57Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: South Central Cartel is a Los Angeles rap group whose members are predominantly Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:35Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "South Central Cartel",
+          "variants": [
+            "South Central Cartel"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: South Central Cartel is a Los Angeles rap group whose members are predominantly Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:57Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:02:40Z"
+        }
+      ]
     },
     "space ghost": {
       "artist": "Space Ghost",
@@ -70282,10 +70868,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Starpoint is an American R&B group from Ohio with Black members.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:27:57Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Starpoint is an American R&B group from Ohio with Black members.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Starpoint",
+          "variants": [
+            "Starpoint"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Starpoint is an American R&B group from Ohio with Black members.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:27:57Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:02:40Z"
+        }
+      ]
     },
     "starship": {
       "artist": "Starship",
@@ -72281,10 +72896,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Tall Paul, the lead, is a white British DJ.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:50Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Tall Paul, the lead, is a white British DJ.",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:35Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Tall Paul, Dave Audé",
+          "variants": [
+            "Tall Paul, Dave Audé"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Tall Paul, the lead, is a white British DJ.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:02:40Z"
+        }
+      ]
     },
     "tamba trio": {
       "artist": "Tamba Trio",
@@ -77113,10 +77757,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Disco/funk group; members not confidently known.; first pass: unknown (claude-haiku-5-5: Obscure group I cannot identify with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:47Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Disco/funk group; members not confidently known.; first pass: unknown (claude-haiku-5-5: Obscure group I cannot identify with confidence.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "The Rimshots",
+          "variants": [
+            "The Rimshots"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Disco/funk group; members not confidently known.; first pass: unknown (claude-haiku-5-5: Obscure group I cannot identify with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:02:40Z"
+        }
+      ]
     },
     "the ritchie family": {
       "artist": "the Ritchie Family",
@@ -77902,11 +78575,22 @@
         "The Tymes"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Philadelphia soul vocal group whose members are Black.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.blackpast.org/african-american-history/the-tymes-1956-1976/",
+          "quote": "the group had more success with non-black audiences than with African Americans"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "BlackPast entry on African American history treats group as African American",
+        "checked_at": "2026-12-21T20:02:39Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:27:03Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:02:39Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Philadelphia soul vocal group whose members are Black.",
       "prior_decision": {
         "blackArtist": true,
@@ -77922,6 +78606,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "The Tymes",
@@ -77935,6 +78620,34 @@
           "decided_at": "2026-12-12T17:27:03Z",
           "verified": false,
           "replaced_at": "2026-12-12T20:35:14Z"
+        },
+        {
+          "artist": "The Tymes",
+          "variants": [
+            "The Tymes"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Philadelphia soul vocal group whose members are Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:27:03Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Philadelphia soul vocal group whose members are Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "The Tymes, Philadelphia vocal group formed 1956 (Latineers); matched to 1960s/70s soul albums",
+            "note": "BlackPast entry filed under African American Groups & Organizations and African American History; no first-person quote",
+            "checked_at": "2026-12-12T20:35:12Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:02:40Z"
         }
       ]
     },
@@ -82020,10 +82733,39 @@
       "blackArtist": false,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Walter Murphy is a white American musician and bandleader.; first pass: False (claude-haiku-5-5: Walter Murphy is a white American pianist and arranger leading this group.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:39:13Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Walter Murphy is a white American musician and bandleader.; first pass: False (claude-haiku-5-5: Walter Murphy is a white American pianist and arranger leading this group.)",
+      "prior_decision": {
+        "blackArtist": false,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Walter Murphy & The Big Apple Band",
+          "variants": [
+            "Walter Murphy & The Big Apple Band"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Walter Murphy is a white American musician and bandleader.; first pass: False (claude-haiku-5-5: Walter Murphy is a white American pianist and arranger leading this group.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:02:40Z"
+        }
+      ]
     },
     "wang chung": {
       "artist": "Wang Chung",
@@ -82471,10 +83213,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Funk and soul group Whirlwind, membership not confidently known.; first pass: unknown (claude-haiku-5-5: Name too generic to identify the artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:39:13Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Funk and soul group Whirlwind, membership not confidently known.; first pass: unknown (claude-haiku-5-5: Name too generic to identify the artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Matched by name and collection context (albums/genres); second pass.",
+        "note": "No verifiable quote-level source of descent found.",
+        "checked_at": "2026-12-21T20:02:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Whirlwind",
+          "variants": [
+            "Whirlwind"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Funk and soul group Whirlwind, membership not confidently known.; first pass: unknown (claude-haiku-5-5: Name too generic to identify the artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:02:40Z"
+        }
+      ]
     },
     "white knight instrumental": {
       "artist": "White Knight Instrumental",
