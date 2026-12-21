@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-21T20:09:42Z",
+  "updated_at": "2026-12-21T20:11:47Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -6022,7 +6022,7 @@
         "negative": null,
         "researched": "B.T. Express (Do It Till You're Satisfied); founding member Kashif",
         "note": "Founding member Kashif categorized African-American; group-level not separately sourced (weak).",
-        "checked_at": "2026-12-21T20:09:00Z",
+        "checked_at": "2026-12-21T20:11:44Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -6104,6 +6104,43 @@
             "basis": "model"
           },
           "replaced_at": "2026-12-21T20:09:02Z"
+        },
+        {
+          "artist": "B.T. Express",
+          "variants": [
+            "B.T. Express"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "B.T. Express, the 1970s–80s Brooklyn funk/disco band (Do It ('Til You're Satisfied) 1974, Non-Stop 1975, Keep It Up 1982)",
+            "note": "The search tool limit ran out before any quotable source on the members' heritage was found.",
+            "checked_at": "2026-12-12T18:12:19Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T18:12:19Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: B.T. Express is a Black American funk band from Brooklyn.",
+          "claims_identity": false,
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "B.T. Express (Do It Till You're Satisfied); founding member Kashif",
+            "note": "Founding member Kashif categorized African-American; group-level not separately sourced (weak).",
+            "checked_at": "2026-12-21T20:09:00Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "replaced_at": "2026-12-21T20:11:47Z"
         }
       ]
     },
@@ -14665,7 +14702,7 @@
         "negative": null,
         "researched": "Champaign (How 'Bout Us), Champaign IL R&B band",
         "note": "No source found stating ancestry.",
-        "checked_at": "2026-12-21T20:09:01Z",
+        "checked_at": "2026-12-21T20:11:46Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -14710,6 +14747,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:09:02Z"
+        },
+        {
+          "artist": "Champaign",
+          "variants": [
+            "Champaign"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Champaign was an American R&B group whose members were Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:11Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Champaign was an American R&B group whose members were Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Champaign (How 'Bout Us), Champaign IL R&B band",
+            "note": "No source found stating ancestry.",
+            "checked_at": "2026-12-21T20:09:01Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:11:47Z"
         }
       ]
     },
@@ -18536,7 +18601,7 @@
         "negative": null,
         "researched": "Crown Heights Affair, Brooklyn disco/funk band",
         "note": "Wikipedia, SoulTracks, search results give origin only; no ancestry statement found.",
-        "checked_at": "2026-12-21T20:09:00Z",
+        "checked_at": "2026-12-21T20:11:44Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -18618,6 +18683,43 @@
             "basis": "model"
           },
           "replaced_at": "2026-12-21T20:09:02Z"
+        },
+        {
+          "artist": "Crown Heights Affair",
+          "variants": [
+            "Crown Heights Affair"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Crown Heights Affair, the Brooklyn disco/funk band (formed as New Day Express, lead singer Phil Thomas) behind Do It Your Way and Dream World. No other act uses this name.",
+            "note": "The pages I checked (Wikipedia, Apple Music, search results) never state the members' ancestry or Black identity, so I have no quotable evidence.",
+            "checked_at": "2026-12-12T18:14:07Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T18:14:07Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Crown Heights Affair, a Black American band from Brooklyn.",
+          "claims_identity": false,
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Crown Heights Affair, Brooklyn disco/funk band",
+            "note": "Wikipedia, SoulTracks, search results give origin only; no ancestry statement found.",
+            "checked_at": "2026-12-21T20:09:00Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "replaced_at": "2026-12-21T20:11:47Z"
         }
       ]
     },
@@ -33851,7 +33953,7 @@
         "negative": null,
         "researched": "High Inergy, Pasadena Motown girl group",
         "note": "No source found stating ancestry; Wikipedia and SoulTracks silent.",
-        "checked_at": "2026-12-21T20:08:55Z",
+        "checked_at": "2026-12-21T20:11:39Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -33896,6 +33998,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:09:02Z"
+        },
+        {
+          "artist": "High Inergy",
+          "variants": [
+            "High Inergy"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: High Inergy is a Black American female vocal group.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:23:47Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: High Inergy is a Black American female vocal group.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "High Inergy, Pasadena Motown girl group",
+            "note": "No source found stating ancestry; Wikipedia and SoulTracks silent.",
+            "checked_at": "2026-12-21T20:08:55Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:11:47Z"
         }
       ]
     },
@@ -47029,7 +47159,7 @@
         "negative": null,
         "researched": "Lakeside, Dayton funk band (Fantastic Voyage)",
         "note": "No source found stating ancestry.",
-        "checked_at": "2026-12-21T20:09:02Z",
+        "checked_at": "2026-12-21T20:11:47Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -47074,6 +47204,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:09:02Z"
+        },
+        {
+          "artist": "Lakeside",
+          "variants": [
+            "Lakeside"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lakeside is an American funk band from Los Angeles whose members are African American.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:18:03Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Lakeside is an American funk band from Los Angeles whose members are African American.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Lakeside, Dayton funk band (Fantastic Voyage)",
+            "note": "No source found stating ancestry.",
+            "checked_at": "2026-12-21T20:09:02Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:11:47Z"
         }
       ]
     },
@@ -55061,7 +55219,7 @@
         "negative": null,
         "researched": "Memphis Slim (Peter/John Chatman), blues pianist",
         "note": "Wikipedia, Amsterdam News etc. contain no ancestry statement found; no source with race wording.",
-        "checked_at": "2026-12-21T20:09:02Z",
+        "checked_at": "2026-12-21T20:11:46Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -55106,6 +55264,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:09:02Z"
+        },
+        {
+          "artist": "Memphis Slim",
+          "variants": [
+            "Memphis Slim"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q1068404: ethnic group African Americans (https://www.wikidata.org/wiki/Q1068404)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:19Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q1068404: ethnic group African Americans (https://www.wikidata.org/wiki/Q1068404)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Memphis Slim (Peter/John Chatman), blues pianist",
+            "note": "Wikipedia, Amsterdam News etc. contain no ancestry statement found; no source with race wording.",
+            "checked_at": "2026-12-21T20:09:02Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:11:47Z"
         }
       ]
     },
@@ -57381,11 +57567,22 @@
         "Muddy Waters"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q220707: ethnic group African Americans (https://www.wikidata.org/wiki/Q220707)",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Muddy_Waters",
+          "quote": "His sound reflected the optimism of postwar African Americans."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Muddy Waters, Chicago blues (Chess)",
+        "note": "Wikipedia category only (weak).",
+        "checked_at": "2026-12-21T20:11:47Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:13:04Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:11:47Z",
+      "verified": true,
       "prior_evidence": "Wikidata Q220707: ethnic group African Americans (https://www.wikidata.org/wiki/Q220707)",
       "prior_decision": {
         "blackArtist": true,
@@ -57401,6 +57598,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Muddy Waters",
@@ -57457,6 +57655,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:09:02Z"
+        },
+        {
+          "artist": "Muddy Waters",
+          "variants": [
+            "Muddy Waters"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q220707: ethnic group African Americans (https://www.wikidata.org/wiki/Q220707)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:13:04Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q220707: ethnic group African Americans (https://www.wikidata.org/wiki/Q220707)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Muddy Waters, Chicago blues (Chess)",
+            "note": "Wikipedia category only (weak).",
+            "checked_at": "2026-12-21T20:09:02Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:11:47Z"
         }
       ]
     },
@@ -60340,7 +60566,7 @@
         "negative": null,
         "researched": "Odyssey (Native New Yorker), NYC disco trio",
         "note": "Lopez sisters plus Filipino bassist Tony Reynolds; no ancestry source for lead members.",
-        "checked_at": "2026-12-21T20:09:02Z",
+        "checked_at": "2026-12-21T20:11:47Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -60385,6 +60611,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:09:02Z"
+        },
+        {
+          "artist": "Odyssey",
+          "variants": [
+            "Odyssey"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Odyssey was an American R&B/disco group whose members were predominantly Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:11Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Odyssey was an American R&B/disco group whose members were predominantly Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Odyssey (Native New Yorker), NYC disco trio",
+            "note": "Lopez sisters plus Filipino bassist Tony Reynolds; no ancestry source for lead members.",
+            "checked_at": "2026-12-21T20:09:02Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:11:47Z"
         }
       ]
     },
@@ -81851,7 +82105,7 @@
         "negative": null,
         "researched": "The Trammps, Philadelphia disco group",
         "note": "No source found stating ancestry.",
-        "checked_at": "2026-12-21T20:09:02Z",
+        "checked_at": "2026-12-21T20:11:47Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -81896,6 +82150,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:09:02Z"
+        },
+        {
+          "artist": "The Trammps",
+          "variants": [
+            "The Trammps"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Philadelphia soul vocal group of Black American musicians.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:22Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Philadelphia soul vocal group of Black American musicians.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "The Trammps, Philadelphia disco group",
+            "note": "No source found stating ancestry.",
+            "checked_at": "2026-12-21T20:09:02Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:11:47Z"
         }
       ]
     },
