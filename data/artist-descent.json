@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-21T20:18:11Z",
+  "updated_at": "2026-12-21T20:18:28Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -1949,10 +1949,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Hip hop act Afro-Plane whose members I can't identify.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Afro-Plane' well enough to judge.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:33:26Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Hip hop act Afro-Plane whose members I can't identify.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Afro-Plane' well enough to judge.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: Shine",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Afro-Plane",
+          "variants": [
+            "Afro-Plane"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Hip hop act Afro-Plane whose members I can't identify.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Afro-Plane' well enough to judge.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "afro rican": {
       "artist": "Afro-Rican",
@@ -7136,10 +7165,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: I don't recognise Barbara Law well enough to judge.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Barbara Law' well enough to judge.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:33:53Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: I don't recognise Barbara Law well enough to judge.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Barbara Law' well enough to judge.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: Take All Of Me",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Barbara Law",
+          "variants": [
+            "Barbara Law"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I don't recognise Barbara Law well enough to judge.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Barbara Law' well enough to judge.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:53Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "barbara mandrell": {
       "artist": "Barbara Mandrell",
@@ -13989,10 +14047,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: C.D. Band is not a name I can place with confidence, so I cannot judge the members' background.; first pass: unknown (claude-haiku-5-5: I do not recognise C.D. Band well enough to judge.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:07Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: C.D. Band is not a name I can place with confidence, so I cannot judge the members' background.; first pass: unknown (claude-haiku-5-5: I do not recognise C.D. Band well enough to judge.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: HooDoo VooDoo",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "C.D. Band",
+          "variants": [
+            "C.D. Band"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: C.D. Band is not a name I can place with confidence, so I cannot judge the members' background.; first pass: unknown (claude-haiku-5-5: I do not recognise C.D. Band well enough to judge.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:07Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "c2c": {
       "artist": "C2C",
@@ -22360,10 +22447,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Blues and soul artist whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: David Dee is a name I do not recognise with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:34:49Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Blues and soul artist whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: David Dee is a name I do not recognise with confidence.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: Sheer Pleasure",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "David Dee",
+          "variants": [
+            "David Dee"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Blues and soul artist whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: David Dee is a name I do not recognise with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:34:49Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "david lewin": {
       "artist": "David Lewin",
@@ -24444,9 +24560,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Dilated Peoples, LA trio (2001: A Rhyme Odyssey / Platform era)",
-        "note": "Lead member Rakaa Iriscience page categorised African-American rappers",
-        "checked_at": "2026-12-15T04:32:56Z",
+        "researched": "Context: 2001: A Rhyme Odyssey",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -24463,6 +24579,34 @@
           "decided_at": "2026-12-12T17:27:15Z",
           "verified": false,
           "replaced_at": "2026-12-15T04:32:58Z"
+        },
+        {
+          "artist": "Dilated Peoples",
+          "variants": [
+            "Dilated Peoples"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Dilated Peoples' members, including Evidence and Rakaa, are Black American rappers.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:27:15Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Dilated Peoples' members, including Evidence and Rakaa, are Black American rappers.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Dilated Peoples, LA trio (2001: A Rhyme Odyssey / Platform era)",
+            "note": "Lead member Rakaa Iriscience page categorised African-American rappers",
+            "checked_at": "2026-12-15T04:32:56Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:18:28Z"
         }
       ]
     },
@@ -25513,10 +25657,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Don Covay was a Black American soul singer and songwriter.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:50Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Don Covay was a Black American soul singer and songwriter.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: Hits A Go-Go With The Stars",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Don Covay",
+          "variants": [
+            "Don Covay"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Don Covay was a Black American soul singer and songwriter.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "don omar": {
       "artist": "Don Omar",
@@ -31513,10 +31686,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Five Harmaniacs is a jazz group I do not recognise well enough to confirm.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Five Harmaniacs.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:10Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Five Harmaniacs is a jazz group I do not recognise well enough to confirm.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Five Harmaniacs.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: Jugs, Washboards & Kazoos",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Five Harmaniacs",
+          "variants": [
+            "Five Harmaniacs"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Five Harmaniacs is a jazz group I do not recognise well enough to confirm.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Five Harmaniacs.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "five star": {
       "artist": "Five Star",
@@ -35002,10 +35204,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Gospel group from the National Black College Gospel Festival, a context strongly associated with Black college choirs and ensembles.; first pass: unknown (claude-haiku-5-5: I do not recognise Gods Ambassadors.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:38Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Gospel group from the National Black College Gospel Festival, a context strongly associated with Black college choirs and ensembles.; first pass: unknown (claude-haiku-5-5: I do not recognise Gods Ambassadors.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: The Third Annual National Black College Gospel Festival Volume 1",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Gods Ambassadors",
+          "variants": [
+            "Gods Ambassadors"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Gospel group from the National Black College Gospel Festival, a context strongly associated with Black college choirs and ensembles.; first pass: unknown (claude-haiku-5-5: I do not recognise Gods Ambassadors.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:38Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "goldfrapp": {
       "artist": "Goldfrapp",
@@ -35089,10 +35320,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Disco act whose 1979 record's members I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Gonzalez is a British group whose membership I cannot confidently determine.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:38Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Disco act whose 1979 record's members I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Gonzalez is a British group whose membership I cannot confidently determine.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: Haven't Stopped Dancin'",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Gonzalez",
+          "variants": [
+            "Gonzalez"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Disco act whose 1979 record's members I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Gonzalez is a British group whose membership I cannot confidently determine.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:38Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "good question": {
       "artist": "Good Question",
@@ -35620,10 +35880,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Funk/soul artist whose background I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Greg Green is not a name I can confidently place.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:38Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Funk/soul artist whose background I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Greg Green is not a name I can confidently place.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: To Love By",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Greg Green",
+          "variants": [
+            "Greg Green"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Funk/soul artist whose background I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Greg Green is not a name I can confidently place.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:38Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "gregg diamond bionic boogie": {
       "artist": "Gregg Diamond, Bionic Boogie",
@@ -42830,10 +43119,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Jimmy Maelen is a funk/disco name whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise Jimmy Maelen well enough to judge.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:50Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Jimmy Maelen is a funk/disco name whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise Jimmy Maelen well enough to judge.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: Beats Workin'",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Jimmy Maelen",
+          "variants": [
+            "Jimmy Maelen"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Jimmy Maelen is a funk/disco name whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: I do not recognise Jimmy Maelen well enough to judge.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "jimmy mccracklin": {
       "artist": "Jimmy McCracklin",
@@ -45516,11 +45834,22 @@
         "Jurassic 5"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Jurassic 5 is a Black American hip hop group.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Chali_2na",
+          "quote": "21st-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "LA group; lead MC Chali 2na's page used",
+        "note": "Chali 2na (member) categorised African-American; whole-group makeup not verified",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:23:33Z",
-      "verified": false,
+      "decided_at": "2026-12-21T20:18:27Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Jurassic 5 is a Black American hip hop group.",
       "prior_decision": {
         "blackArtist": true,
@@ -45536,6 +45865,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Jurassic 5",
@@ -45549,6 +45879,34 @@
           "decided_at": "2026-12-12T17:23:33Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:04Z"
+        },
+        {
+          "artist": "Jurassic 5",
+          "variants": [
+            "Jurassic 5"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Jurassic 5 is a Black American hip hop group.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:23:33Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Jurassic 5 is a Black American hip hop group.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Jurassic 5 (LA hip-hop group, Akil, Chali 2na, Cut Chemist; Power In Numbers)",
+            "note": "Wikipedia gives members and group description; no member ancestry statement found in fetched text.",
+            "checked_at": "2026-12-12T19:33:03Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-21T20:18:28Z"
         }
       ]
     },
@@ -60426,10 +60784,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Michele is a disco act whose background is not reliably known.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Michele.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:50Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Michele is a disco act whose background is not reliably known.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Michele.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: Magic Love",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Michele",
+          "variants": [
+            "Michele"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Michele is a disco act whose background is not reliably known.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Michele.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "michelle branch": {
       "artist": "Michelle Branch",
@@ -60519,10 +60906,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Midas Hutch is not reliably identified from these releases.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Midas Hutch.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:50Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Midas Hutch is not reliably identified from these releases.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Midas Hutch.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: The High - EP, The High (Remixes)",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Midas Hutch",
+          "variants": [
+            "Midas Hutch"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Midas Hutch is not reliably identified from these releases.; first pass: unknown (claude-haiku-5-5: I do not reliably recognise Midas Hutch.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "midge ure": {
       "artist": "Midge Ure",
@@ -60948,10 +61364,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Miles College is a historically Black college, and this choir is from the Black College Gospel Festival.; first pass: unknown (claude-haiku-5-5: Miles College is an educational institution, not a recognised artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:50Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Miles College is a historically Black college, and this choir is from the Black College Gospel Festival.; first pass: unknown (claude-haiku-5-5: Miles College is an educational institution, not a recognised artist.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: The Third Annual National Black College Gospel Festival Volume 1",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Miles College",
+          "variants": [
+            "Miles College"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Miles College is a historically Black college, and this choir is from the Black College Gospel Festival.; first pass: unknown (claude-haiku-5-5: Miles College is an educational institution, not a recognised artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "miles davis": {
       "artist": "Miles Davis",
@@ -65838,10 +66283,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: I do not recognise Ollie Baba.; first pass: unknown (claude-haiku-5-5: Ollie Baba is not a name I can confidently place.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:18Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: I do not recognise Ollie Baba.; first pass: unknown (claude-haiku-5-5: Ollie Baba is not a name I can confidently place.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: Ollie Baba",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Ollie Baba",
+          "variants": [
+            "Ollie Baba"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not recognise Ollie Baba.; first pass: unknown (claude-haiku-5-5: Ollie Baba is not a name I can confidently place.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "olympia vitalis": {
       "artist": "Olympia Vitalis",
@@ -67815,10 +68289,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: American R&B singer Peter Brown is Black.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:39Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: American R&B singer Peter Brown is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: Full Tilt Boogie - Early Disco and Funk Treasures of the 70's Like for the Love of Money, Dance with Me, Crank It up, Tailgunner, And More!, Do Ya Wanna Get Funky with Me",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Peter Brown",
+          "variants": [
+            "Peter Brown"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: American R&B singer Peter Brown is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "peter hunnigale": {
       "artist": "Peter Hunnigale",
@@ -67916,10 +68419,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Pharaohs, a disco and house act, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: I cannot reliably identify which 'Pharaohs' act is meant.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:34Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Pharaohs, a disco and house act, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: I cannot reliably identify which 'Pharaohs' act is meant.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: Uhh Uhh",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Pharaohs",
+          "variants": [
+            "Pharaohs"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Pharaohs, a disco and house act, is not a name I can confirm.; first pass: unknown (claude-haiku-5-5: I cannot reliably identify which 'Pharaohs' act is meant.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "pharoahe monch": {
       "artist": "Pharoahe Monch",
@@ -71979,10 +72511,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Rev. Nat Townsley, Jr., the lead, is a Black gospel musician.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:26:50Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Rev. Nat Townsley, Jr., the lead, is a Black gospel musician.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: Hallelujah Disco",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Rev. Nat Townsley, Jr. & The Lighthouse Ensemble",
+          "variants": [
+            "Rev. Nat Townsley, Jr. & The Lighthouse Ensemble"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Rev. Nat Townsley, Jr., the lead, is a Black gospel musician.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:26:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "rhye": {
       "artist": "Rhye",
@@ -76640,10 +77201,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Egyptian Lover remix electro release, but I cannot place Shahara-Ja's background with confidence.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Shahara-Ja' well enough to judge.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:16Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Egyptian Lover remix electro release, but I cannot place Shahara-Ja's background with confidence.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Shahara-Ja' well enough to judge.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: I'm An Arabian Knight (Egyptian Lover Remixes)",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Shahara-Ja",
+          "variants": [
+            "Shahara-Ja"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Egyptian Lover remix electro release, but I cannot place Shahara-Ja's background with confidence.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Shahara-Ja' well enough to judge.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "shalamar": {
       "artist": "Shalamar",
@@ -83502,10 +84092,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Disco/funk group, but I cannot identify its members.; first pass: unknown (claude-haiku-5-5: I do not recognise The Afternoon Delights.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:33Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Disco/funk group, but I cannot identify its members.; first pass: unknown (claude-haiku-5-5: I do not recognise The Afternoon Delights.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: Dancing For Pennies",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "The Afternoon Delights",
+          "variants": [
+            "The Afternoon Delights"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Disco/funk group, but I cannot identify its members.; first pass: unknown (claude-haiku-5-5: I do not recognise The Afternoon Delights.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:33Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "the alan parsons project": {
       "artist": "The Alan Parsons Project",
@@ -88166,10 +88785,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Chicago soul group, The Romanceers, in the Black soul tradition.; first pass: unknown (claude-haiku-5-5: Obscure doo-wop-era name I cannot identify with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:47Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Chicago soul group, The Romanceers, in the Black soul tradition.; first pass: unknown (claude-haiku-5-5: Obscure doo-wop-era name I cannot identify with confidence.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: The Chi-Lites / The Romanceers",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "The Romanceers",
+          "variants": [
+            "The Romanceers"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Chicago soul group, The Romanceers, in the Black soul tradition.; first pass: unknown (claude-haiku-5-5: Obscure doo-wop-era name I cannot identify with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "the romantics": {
       "artist": "the Romantics",
@@ -88234,10 +88882,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Gospel group in the Black American gospel tradition.; first pass: unknown (claude-haiku-5-5: Obscure name I cannot identify with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:38:47Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Gospel group in the Black American gospel tradition.; first pass: unknown (claude-haiku-5-5: Obscure name I cannot identify with confidence.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: Hallelujah Disco",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "The Salem Travelers",
+          "variants": [
+            "The Salem Travelers"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Gospel group in the Black American gospel tradition.; first pass: unknown (claude-haiku-5-5: Obscure name I cannot identify with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:47Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "the salsa 78 orchestra": {
       "artist": "The Salsa '78 Orchestra",
@@ -90827,10 +91504,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Blues artist Tony Mathews whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Tony Mathews is a name I do not recognise with confidence.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:39:01Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Blues artist Tony Mathews whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Tony Mathews is a name I do not recognise with confidence.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: Condition: Blue",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Tony Mathews",
+          "variants": [
+            "Tony Mathews"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Blues artist Tony Mathews whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Tony Mathews is a name I do not recognise with confidence.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:01Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "tony russ": {
       "artist": "TONY RUSS",
@@ -94350,10 +95056,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Disco group Westside Strutters, membership not confidently known.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Westside Strutters' well enough to judge.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:39:13Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Disco group Westside Strutters, membership not confidently known.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Westside Strutters' well enough to judge.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Context: Gershwin '79",
+        "note": "No verifiable source found in this pass",
+        "checked_at": "2026-12-21T20:18:27Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Westside Strutters",
+          "variants": [
+            "Westside Strutters"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Disco group Westside Strutters, membership not confidently known.; first pass: unknown (claude-haiku-5-5: I do not recognise 'Westside Strutters' well enough to judge.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:39:13Z",
+          "verified": false,
+          "replaced_at": "2026-12-21T20:18:28Z"
+        }
+      ]
     },
     "wet": {
       "artist": "Wet",
