@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-22T02:08:21Z",
+  "updated_at": "2026-12-22T02:08:35Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -39593,10 +39593,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Electronic and R&B artist Ian Ewing whose background I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:38Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Electronic and R&B artist Ian Ewing whose background I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Ian Ewing (best match by albums)",
+        "note": "SoCal lofi producer; no ancestry source",
+        "checked_at": "2026-12-22T02:08:26Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Ian Ewing",
+          "variants": [
+            "Ian Ewing"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Electronic and R&B artist Ian Ewing whose background I cannot confidently identify.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:38Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:35Z"
+        }
+      ]
     },
     "ice spice": {
       "artist": "Ice Spice",
@@ -41819,10 +41848,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Jahdai is an R&B/Soul name whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:35:50Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Jahdai is an R&B/Soul name whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Jahdai (best match by albums)",
+        "note": "Atlanta R&B; only Viberate stub, no ancestry",
+        "checked_at": "2026-12-22T02:08:28Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Jahdai",
+          "variants": [
+            "Jahdai"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Jahdai is an R&B/Soul name whose background I cannot confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:35:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:35Z"
+        }
+      ]
     },
     "jahmiel and yohan marley": {
       "artist": "Jahmiel & Yohan Marley",
@@ -47903,10 +47961,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Kaleem Taylor is a Black American contemporary R&B singer.; first pass: unknown (claude-haiku-5-5: Not confidently recognised with known ancestry.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:12Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Kaleem Taylor is a Black American contemporary R&B singer.; first pass: unknown (claude-haiku-5-5: Not confidently recognised with known ancestry.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Kaleem Taylor (Surface, 2019, Contemporary R&B)",
+        "note": "British R&B singer; no heritage statement found in interviews.",
+        "checked_at": "2026-12-22T02:08:30Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Kaleem Taylor",
+          "variants": [
+            "Kaleem Taylor"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Kaleem Taylor is a Black American contemporary R&B singer.; first pass: unknown (claude-haiku-5-5: Not confidently recognised with known ancestry.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:12Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:35Z"
+        }
+      ]
     },
     "kali uchis": {
       "artist": "Kali Uchis",
@@ -48064,10 +48151,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Not confident of Kansado's background. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) G-Riding))",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:12Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Not confident of Kansado's background. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) G-Riding))",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Kansado (Futuro Tumbao, 2018, IDM/Experimental)",
+        "note": "Dominican American producer; no explicit Afro-descent source.",
+        "checked_at": "2026-12-22T02:08:30Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Kansado",
+          "variants": [
+            "Kansado"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Not confident of Kansado's background. (in Levi's playlist(s) G-Riding); first pass: unknown (claude-haiku-5-5: Not confidently recognised as an artist with known ancestry. (in Levi's playlist(s) G-Riding))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:12Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:35Z"
+        }
+      ]
     },
     "kanye west": {
       "artist": "Kanye West",
@@ -110670,13 +110786,47 @@
       "variants": [
         "Khaliyah X"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://mysticsons.com/node/16005",
+          "quote": "black girls passionately pursuing their dreams had a profound influence on me as a young girl, as it made me believe that I, too"
+        },
+        "self_id": {
+          "url": "https://mysticsons.com/node/16005",
+          "quote": "black girls passionately pursuing their dreams had a profound influence on me as a young girl, as it made me believe that I, too"
+        },
+        "negative": null,
+        "researched": "Khaliyah X (Impulses - Single, 2020, R&B/Soul)",
+        "note": "Chicago R&B singer; own words identify with black girls ('I, too'), indirect self-identification.",
+        "checked_at": "2026-12-22T02:08:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Khaliyah X",
+          "variants": [
+            "Khaliyah X"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-22T02:08:35Z"
+        }
+      ]
     },
     "akil": {
       "artist": "Akil",
@@ -130785,13 +130935,44 @@
       "variants": [
         "Madison McFerrin"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Madison_McFerrin",
+          "quote": "the first black man to sing at the Metropolitan Opera in New York City"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Madison McFerrin (You + I - EP, 2019, Contemporary R&B)",
+        "note": "Daughter of Bobby McFerrin; Wikipedia: paternal grandfather first black man at the Met; categories African-American women singer-songwriters.",
+        "checked_at": "2026-12-22T02:08:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Madison McFerrin",
+          "variants": [
+            "Madison McFerrin"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-22T02:08:35Z"
+        }
+      ]
     },
     "the s o s band": {
       "artist": "The S.O.S. Band",
@@ -164075,13 +164256,47 @@
       "variants": [
         "Ivy Sole"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.vice.com/en/article/ivy-sole-overgrown-interview",
+          "quote": "I’m a black person who has inextricable ties to the university"
+        },
+        "self_id": {
+          "url": "https://www.vice.com/en/article/ivy-sole-overgrown-interview",
+          "quote": "I’m a black person who has inextricable ties to the university"
+        },
+        "negative": null,
+        "researched": "Ivy Sole (Taylor McLendon), Philadelphia rapper; East EP/Eden match",
+        "note": "Own interview words identify as black",
+        "checked_at": "2026-12-22T02:08:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Ivy Sole",
+          "variants": [
+            "Ivy Sole"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-22T02:08:35Z"
+        }
+      ]
     },
     "nico segal": {
       "artist": "Nico Segal",
@@ -183555,13 +183770,47 @@
       "variants": [
         "KIRBY"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://atwoodmagazine.com/kirby-sis-interview-2020-feature/",
+          "quote": "The more and more I sing about loving myself as a Black woman, the more I see it becoming my truth."
+        },
+        "self_id": {
+          "url": "https://atwoodmagazine.com/kirby-sis-interview-2020-feature/",
+          "quote": "The more and more I sing about loving myself as a Black woman, the more I see it becoming my truth."
+        },
+        "negative": null,
+        "researched": "KIRBY (Sis., 2020, R&B/Soul)",
+        "note": "KIRBY (Kirby Lauryen, Southaven MS, Sis. 2020) states she is a Black woman.",
+        "checked_at": "2026-12-22T02:08:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "KIRBY",
+          "variants": [
+            "KIRBY"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-22T02:08:35Z"
+        }
+      ]
     },
     "tuxedo": {
       "artist": "Tuxedo",
@@ -233764,13 +234013,47 @@
       "variants": [
         "Joy Postell"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.baltimoremagazine.com/2018/11/19/joy-postell-drops-powerful-new-album-diaspora",
+          "quote": "I’m African-American, or American-African."
+        },
+        "self_id": {
+          "url": "https://www.baltimoremagazine.com/2018/11/19/joy-postell-drops-powerful-new-album-diaspora",
+          "quote": "I’m African-American, or American-African."
+        },
+        "negative": null,
+        "researched": "Joy Postell (loyal to love., 2025, R&B/Soul)",
+        "note": "Her own words in Baltimore Magazine interview on Diaspora album; Baltimore soul singer.",
+        "checked_at": "2026-12-22T02:08:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Joy Postell",
+          "variants": [
+            "Joy Postell"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-22T02:08:35Z"
+        }
+      ]
     },
     "reggie becton": {
       "artist": "Reggie Becton",
@@ -236696,13 +236979,44 @@
       "variants": [
         "Larry June & Cardo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Larry_June",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Larry June & Cardo (Into The Late Night, 2021, Hip-Hop/Rap)",
+        "note": "Larry June (Leonard Hendricks III, SF) Wikipedia category African-American male rappers; Cardo co-billed producer not a vocal lead.",
+        "checked_at": "2026-12-22T02:08:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Larry June & Cardo",
+          "variants": [
+            "Larry June & Cardo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-22T02:08:35Z"
+        }
+      ]
     },
     "rapper school instrumentales oficiales canserbero instrumentales oficiales seven mafia beats black mafia beats 4 20 instrumentales oficiales black mafia family trap mafia capo young rich nigga geramx instrumentales oficiales dior mane enrique fl": {
       "artist": "rapper school instrumentales oficiales, Canserbero Instrumentales Oficiales, Seven Mafia Beats, Black Mafia Beats, 4:20 Instrumentales Oficiales, Black Mafia Family, Trap Mafia Capo, Young Rich Nigga, GeraMx Instrumentales oficiales, Dior Mane, Enrique Fl",
