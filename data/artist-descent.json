@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-21T20:23:36Z",
+  "updated_at": "2026-12-22T02:08:21Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -129487,13 +129487,44 @@
       "variants": [
         "The Strokes"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Julian_Casablancas",
+          "quote": "American people of Danish descent"
+        },
+        "researched": "NY rock band, Is This It 2001; frontman Julian Casablancas",
+        "note": "Frontman Casablancas: Danish mother, American-Spanish father (category).",
+        "checked_at": "2026-12-22T02:08:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Strokes",
+          "variants": [
+            "The Strokes"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-22T02:08:21Z"
+        }
+      ]
     },
     "natalie imbruglia": {
       "artist": "Natalie Imbruglia",
@@ -161365,13 +161396,44 @@
       "variants": [
         "Terrace Martin Presents The Pollyseeds & Terrace Martin"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Terrace_Martin",
+          "quote": "African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Terrace Martin, LA musician/producer, Sounds of Crenshaw Vol. 1 (2017)",
+        "note": "Wikipedia category on Terrace Martin's own page (leader of the project).",
+        "checked_at": "2026-12-22T02:08:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Terrace Martin Presents The Pollyseeds & Terrace Martin",
+          "variants": [
+            "Terrace Martin Presents The Pollyseeds & Terrace Martin"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-22T02:08:21Z"
+        }
+      ]
     },
     "koryn hawthorne": {
       "artist": "Koryn Hawthorne",
@@ -161879,13 +161941,44 @@
       "variants": [
         "Tony Bennett & Lady Gaga"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Lady_Gaga",
+          "quote": "both have Italian ancestry"
+        },
+        "researched": "Duo, Cheek to Cheek 2014",
+        "note": "Gaga: parents both Italian ancestry; Bennett: category 'American people of Italian descent' on Tony_Bennett page.",
+        "checked_at": "2026-12-22T02:08:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:21Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tony Bennett & Lady Gaga",
+          "variants": [
+            "Tony Bennett & Lady Gaga"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-22T02:08:21Z"
+        }
+      ]
     },
     "tony bennett": {
       "artist": "Tony Bennett",
@@ -177947,13 +178040,44 @@
       "variants": [
         "Ya Tseen"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://www.subpop.com/artists/ya_tseen",
+          "quote": "Born into the Sitka Tribe of Alaska (Tlingit)"
+        },
+        "researched": "Ya Tseen, project of Nicholas Galanin, Sitka, Alaska (Indian Yard 2021)",
+        "note": "Lead Galanin is Tlingit and Unangax, Indigenous Alaskan; no African descent.",
+        "checked_at": "2026-12-22T02:08:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:21Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ya Tseen",
+          "variants": [
+            "Ya Tseen"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-22T02:08:21Z"
+        }
+      ]
     },
     "maeta": {
       "artist": "Maeta",
@@ -237341,13 +237465,44 @@
       "variants": [
         "The Wallflowers"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Bob_Dylan",
+          "quote": "emigrated from Odessa in the Russian Empire (now Ukraine) to the United States after the 1905 pogroms against Jews"
+        },
+        "researched": "US rock band, Bringing Down the Horse 1996; frontman Jakob Dylan (not the British band)",
+        "note": "Jakob Dylan is Bob Dylan's son; Dylan's grandparents from Ukraine/Lithuania.",
+        "checked_at": "2026-12-22T02:08:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Wallflowers",
+          "variants": [
+            "The Wallflowers"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-22T02:08:21Z"
+        }
+      ]
     },
     "joni mitchell": {
       "artist": "Joni Mitchell",
