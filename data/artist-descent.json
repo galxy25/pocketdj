@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-22T02:08:35Z",
+  "updated_at": "2026-12-22T02:08:41Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -47908,10 +47908,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Not confident of Kailee Morgue's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:12Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Not confident of Kailee Morgue's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Kailee Nicole Moore, Phoenix pop singer, Medusa EP 2017",
+        "note": "Wikipedia and interviews silent on ancestry.",
+        "checked_at": "2026-12-22T02:08:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Kailee Morgue",
+          "variants": [
+            "Kailee Morgue"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Not confident of Kailee Morgue's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:12Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:41Z"
+        }
+      ]
     },
     "kaiya crawford": {
       "artist": "Kaiya Crawford",
@@ -49617,10 +49646,39 @@
       "blackArtist": "unknown",
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Not confident of Kelsey Bulkin's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:36:12Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Not confident of Kelsey Bulkin's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Kelsey Bulkin, Encinitas CA singer of Made in Heights, Leucadia EP",
+        "note": "Wikipedia silent on ancestry.",
+        "checked_at": "2026-12-22T02:08:39Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Kelsey Bulkin",
+          "variants": [
+            "Kelsey Bulkin"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Not confident of Kelsey Bulkin's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:12Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:41Z"
+        }
+      ]
     },
     "kelvyn boy": {
       "artist": "Kelvyn Boy",
@@ -58375,9 +58433,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Searched name plus biography terms; matched by album/genre context.",
-        "note": "No verifiable ancestry source found.",
-        "checked_at": "2026-12-17T05:56:48Z",
+        "researched": "Anastasia Vtorova, Russian-born Berlin producer",
+        "note": "No ancestry source found in search; needs requeue.",
+        "checked_at": "2026-12-22T02:08:40Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -58394,6 +58452,34 @@
           "decided_at": "2026-12-12T17:36:37Z",
           "verified": false,
           "replaced_at": "2026-12-17T05:56:48Z"
+        },
+        {
+          "artist": "Machine Woman",
+          "variants": [
+            "Machine Woman"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not recognise Machine Woman well enough to judge the artist.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:36:37Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: I do not recognise Machine Woman well enough to judge the artist.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Searched name plus biography terms; matched by album/genre context.",
+            "note": "No verifiable ancestry source found.",
+            "checked_at": "2026-12-17T05:56:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-22T02:08:41Z"
         }
       ]
     },
@@ -113457,13 +113543,44 @@
       "variants": [
         "Matiu"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Matiu_(musician)",
+          "quote": "an Innu singer-songwriter from Uashat-Maliotenam"
+        },
+        "researched": "Matthew Vachon, Innu singer from Quebec; Petikat 2018",
+        "note": "Solo artist documented as Innu (Indigenous Canadian), no African descent claimed.",
+        "checked_at": "2026-12-22T02:08:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:40Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Matiu",
+          "variants": [
+            "Matiu"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-22T02:08:41Z"
+        }
+      ]
     },
     "the selecter": {
       "artist": "The Selecter",
@@ -116745,13 +116862,44 @@
       "variants": [
         "Kode9 & the Spaceape"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Spaceape",
+          "quote": "Black British male rappers Black British rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kode9 (Steve Goodman, Glasgow) and The Spaceape (Stephen Gordon, London MC), Hyperdub",
+        "note": "Any-lead rule: lead MC The Spaceape has Wikipedia categories Black British rappers (category evidence only).",
+        "checked_at": "2026-12-22T02:08:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:40Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kode9 & the Spaceape",
+          "variants": [
+            "Kode9 & the Spaceape"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-22T02:08:41Z"
+        }
+      ]
     },
     "darkstar": {
       "artist": "Darkstar",
@@ -160865,13 +161013,44 @@
       "variants": [
         "Kaiit"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Kaiit",
+          "quote": "Papua New Guinean father and Indigenous Australian mother of Gunditjmara and Torres Strait Islander heritage."
+        },
+        "researched": "Kaiit Bellamia Waup, Melbourne neo-soul singer, Live From Her Room EP",
+        "note": "Wikipedia: Papua New Guinean father, Indigenous Australian mother; not African descent.",
+        "checked_at": "2026-12-22T02:08:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:39Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kaiit",
+          "variants": [
+            "Kaiit"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-22T02:08:41Z"
+        }
+      ]
     },
     "rich the kid and tory lanez": {
       "artist": "Rich The Kid & Tory Lanez",
@@ -196990,13 +197169,44 @@
       "variants": [
         "Monifah"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Monifah",
+          "quote": "Monifah on being black, gay and an R&B Diva"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Monifa Carter, NYC R&B singer; Testify 2024",
+        "note": "Wikipedia cites 'Monifah on being black, gay and an R&B Diva'.",
+        "checked_at": "2026-12-22T02:08:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:40Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Monifah",
+          "variants": [
+            "Monifah"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-22T02:08:41Z"
+        }
+      ]
     },
     "camila cabello and playboi carti": {
       "artist": "Camila Cabello & Playboi Carti",
@@ -203970,13 +204180,44 @@
       "variants": [
         "Lupe Fiasco & Kaelin Ellis"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lupe_Fiasco",
+          "quote": "African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Chicago rapper Lupe Fiasco with Orlando producer Kaelin Ellis; HOUSE EP 2020",
+        "note": "Lupe Fiasco's Wikipedia category African-American male rappers; any-lead rule.",
+        "checked_at": "2026-12-22T02:08:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:40Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lupe Fiasco & Kaelin Ellis",
+          "variants": [
+            "Lupe Fiasco & Kaelin Ellis"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-22T02:08:41Z"
+        }
+      ]
     },
     "victoria monet khalid and sg lewis": {
       "artist": "Victoria Monét, Khalid & SG Lewis",
