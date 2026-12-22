@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-22T02:08:48Z",
+  "updated_at": "2026-12-22T02:08:59Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -62391,12 +62391,43 @@
         "Metro Boomin, Don Toliver & Lil Uzi Vert"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Metro Boomin is a Black American producer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:00Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Metro_Boomin",
+          "quote": "African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Metro Boomin (Leland Wayne), Atlanta/St. Louis producer; albums match Spider-Verse soundtrack lead credit",
+        "note": "Wikipedia categories list him as African-American record producer; lead artist rule; tried Wikipedia only (category label)",
+        "checked_at": "2026-12-22T02:08:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:52Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Metro Boomin is a Black American producer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Metro Boomin, Don Toliver & Lil Uzi Vert",
+          "variants": [
+            "Metro Boomin, Don Toliver & Lil Uzi Vert"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Metro Boomin is a Black American producer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "metro boomin don toliver and wizkid": {
       "artist": "Metro Boomin, Don Toliver & Wizkid",
@@ -62500,12 +62531,43 @@
         "Metro Boomin, Swae Lee & NAV"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Metro Boomin is a Black American producer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:00Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Metro_Boomin",
+          "quote": "African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Metro Boomin (Leland Wayne), lead credit on Spider-Verse soundtrack",
+        "note": "Wikipedia category African-American record producers; lead artist decides",
+        "checked_at": "2026-12-22T02:08:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:52Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Metro Boomin is a Black American producer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Metro Boomin, Swae Lee & NAV",
+          "variants": [
+            "Metro Boomin, Swae Lee & NAV"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Metro Boomin is a Black American producer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "metro boomin swae lee lil wayne and offset": {
       "artist": "Metro Boomin, Swae Lee, Lil Wayne & Offset",
@@ -63760,12 +63822,43 @@
         "Missy Elliott & Missy Elliott / Ginuwine"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Missy Elliott is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:00Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Missy_Elliott",
+          "quote": "The Guardian and The Observer considered her America's first Black female music mogul"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Missy Elliott, Portsmouth VA rapper; Supa Dupa Fly 1997 matches",
+        "note": "Wikipedia citing Guardian/Observer: America's first Black female music mogul",
+        "checked_at": "2026-12-22T02:08:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:53Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Missy Elliott is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Missy Elliott & Missy Elliott / Ginuwine",
+          "variants": [
+            "Missy Elliott & Missy Elliott / Ginuwine"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Missy Elliott is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:00Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "missy higgins": {
       "artist": "Missy Higgins",
@@ -66066,12 +66159,43 @@
         "Never Broke Again & YoungBoy Never Broke Again"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: YoungBoy Never Broke Again is a Black American rapper and the lead artist.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:12Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/YoungBoy_Never_Broke_Again",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "YoungBoy Never Broke Again (Kentrell Gaulden), Baton Rouge rapper; ML2 2026 is his release",
+        "note": "Wikipedia category African-American; lead artist is NBA YoungBoy/Never Broke Again label",
+        "checked_at": "2026-12-22T02:08:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:53Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: YoungBoy Never Broke Again is a Black American rapper and the lead artist.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Never Broke Again & YoungBoy Never Broke Again",
+          "variants": [
+            "Never Broke Again & YoungBoy Never Broke Again"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: YoungBoy Never Broke Again is a Black American rapper and the lead artist.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:12Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "new birth": {
       "artist": "New Birth",
@@ -72654,10 +72778,39 @@
       "blackArtist": true,
       "basis": "playlist",
       "evidence": "in Levi's playlist(s) Bad Bitch Radio, Trenches; claude-haiku-5-5: Quando Rondo is a Black American rapper and the lead artist.",
-      "decided_by": "playlist + claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:23:12Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "in Levi's playlist(s) Bad Bitch Radio, Trenches; claude-haiku-5-5: Quando Rondo is a Black American rapper and the lead artist.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Quando Rondo (Tyquian Bowman), Savannah GA rapper, Never Broke Again; Until I Return 2025",
+        "note": "Wikipedia category African-American Muslims / African-American rappers",
+        "checked_at": "2026-12-22T02:08:53Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Quando Rondo & Lil Poppa",
+          "variants": [
+            "Quando Rondo & Lil Poppa"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Bad Bitch Radio, Trenches; claude-haiku-5-5: Quando Rondo is a Black American rapper and the lead artist.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:12Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "quannum mcs": {
       "artist": "Quannum MCs",
@@ -72667,10 +72820,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5 with library context: Quannum MCs are a Bay Area hip-hop collective whose MCs, such as Lateef and Gift of Gab, are mostly Black.; first pass: unknown (claude-haiku-5-5: Quannum MCs is a collective whose membership and leadership I'm not sure of.)",
-      "decided_by": "claude-haiku-5-5 (context)",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:37:34Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5 with library context: Quannum MCs are a Bay Area hip-hop collective whose MCs, such as Lateef and Gift of Gab, are mostly Black.; first pass: unknown (claude-haiku-5-5: Quannum MCs is a collective whose membership and leadership I'm not sure of.)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Quannum MCs: Bay Area collective (Lyrics Born, Lateef, Gift of Gab, Chief Xcel, others)",
+        "note": "Mixed collective with no single lead; Lateef is African American and Puerto Rican but Lyrics Born is Japanese American; tried Wikipedia, last.fm, search; no group-level source",
+        "checked_at": "2026-12-22T02:08:53Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Quannum MCs",
+          "variants": [
+            "Quannum MCs"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Quannum MCs are a Bay Area hip-hop collective whose MCs, such as Lateef and Gift of Gab, are mostly Black.; first pass: unknown (claude-haiku-5-5: Quannum MCs is a collective whose membership and leadership I'm not sure of.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:34Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "queen": {
       "artist": "Queen",
@@ -72857,12 +73039,46 @@
         "Queen Naija & Mariah the Scientist"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Queen Naija is a Black American R&B singer and the lead artist.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:12Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Queen_Naija",
+          "quote": "I'm half Arab, and then the other part is Black and Italian."
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/Queen_Naija",
+          "quote": "I'm half Arab, and then the other part is Black and Italian."
+        },
+        "negative": null,
+        "researched": "Queen Naija (Queen Naija Bulls), Ypsilanti MI R&B singer; lead credit",
+        "note": "Her own words in a cited Q&A: Arab, Black and Italian heritage",
+        "checked_at": "2026-12-22T02:08:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:54Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Queen Naija is a Black American R&B singer and the lead artist.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Queen Naija & Mariah the Scientist",
+          "variants": [
+            "Queen Naija & Mariah the Scientist"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Queen Naija is a Black American R&B singer and the lead artist.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:12Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "quiet riot": {
       "artist": "Quiet Riot",
@@ -73306,12 +73522,43 @@
         "Rafael Cortijo y Su Bonche"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Rafael Cortijo was an Afro-Puerto Rican bandleader, so of African descent.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:12Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Rafael_Cortijo",
+          "quote": "first Afroboricua (Black Puerto Rican) band to appear on Puerto Rican television"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rafael Cortijo, Puerto Rican bandleader; Fania DJ Series Gilles Peterson comp matches his Bonche",
+        "note": "Wikipedia: Afroboricua (Black Puerto Rican) band",
+        "checked_at": "2026-12-22T02:08:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:54Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Rafael Cortijo was an Afro-Puerto Rican bandleader, so of African descent.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rafael Cortijo y Su Bonche",
+          "variants": [
+            "Rafael Cortijo y Su Bonche"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Rafael Cortijo was an Afro-Puerto Rican bandleader, so of African descent.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:12Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "raheem devaughn and vandell andrew": {
       "artist": "Raheem DeVaughn & Vandell Andrew",
@@ -75191,12 +75438,43 @@
         "Rich Homie Quan"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Rich Homie Quan is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:12Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.ajc.com/uatl/rich-homie-quans-death-continues-a-sad-trend-for-atlanta/SXSVRIJP4RFAXMNOO52J4VEM44",
+          "quote": "losses of several young Black artists before their time"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rich Homie Quan (Dequantes Lamar), Atlanta rapper d. 2024; Special to Me w/ Jacquees matches",
+        "note": "AJC column places Quan among young Black Atlanta artists lost; Wikipedia has no category; weaker evidence; tried Wikipedia, NPR(403), AJC",
+        "checked_at": "2026-12-22T02:08:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:55Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Rich Homie Quan is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rich Homie Quan",
+          "variants": [
+            "Rich Homie Quan"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Rich Homie Quan is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:12Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "rick james": {
       "artist": "Rick James",
@@ -76193,12 +76471,43 @@
         "Rod Wave & Sadie Jean"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Rod Wave is a Black American rapper and the lead artist.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:12Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Rod_Wave",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rod Wave (Rodarius Green), St. Petersburg FL; Nostalgia 2023",
+        "note": "Wikipedia category African-American; lead Rod Wave",
+        "checked_at": "2026-12-22T02:08:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:56Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Rod Wave is a Black American rapper and the lead artist.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rod Wave & Sadie Jean",
+          "variants": [
+            "Rod Wave & Sadie Jean"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) We The People; claude-haiku-5-5: Rod Wave is a Black American rapper and the lead artist.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:12Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "rod wave and wet": {
       "artist": "Rod Wave & Wet",
@@ -76206,12 +76515,43 @@
         "Rod Wave & Wet"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Rod Wave is a Black American rapper and the lead artist.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:12Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Rod_Wave",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rod Wave (Rodarius Green), Nostalgia 2023",
+        "note": "Wikipedia category African-American; lead Rod Wave",
+        "checked_at": "2026-12-22T02:08:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:56Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Rod Wave is a Black American rapper and the lead artist.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rod Wave & Wet",
+          "variants": [
+            "Rod Wave & Wet"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Rod Wave is a Black American rapper and the lead artist.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:12Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "rodney franklin": {
       "artist": "Rodney Franklin",
@@ -79826,12 +80166,46 @@
         "Shaboozey & Leon Bridges"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q125295750: ethnic group Nigerian Americans (https://www.wikidata.org/wiki/Q125295750)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Shaboozey",
+          "quote": "His parents are Igbo Nigerians"
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/Shaboozey",
+          "quote": "To be clear, I know and believe that we—Black people, have also built this country."
+        },
+        "negative": null,
+        "researched": "Shaboozey (Collins Chibueze), Virginia country artist; lead credit",
+        "note": "Igbo Nigerian parents; own statement identifying as Black",
+        "checked_at": "2026-12-22T02:08:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:56Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q125295750: ethnic group Nigerian Americans (https://www.wikidata.org/wiki/Q125295750)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Shaboozey & Leon Bridges",
+          "variants": [
+            "Shaboozey & Leon Bridges"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q125295750: ethnic group Nigerian Americans (https://www.wikidata.org/wiki/Q125295750)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "shaggy": {
       "artist": "Shaggy",
@@ -84150,12 +84524,43 @@
         "Sun Ra and His Arkestra"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q354508: ethnic group African Americans (https://www.wikidata.org/wiki/Q354508)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:14:03Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sun_Ra",
+          "quote": "Black Masonic Lodge as one of the few places in Birmingham where African Americans had unlimited access to books"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sun Ra (Herman Blount), Birmingham AL jazz bandleader; Jazz in Silhouette 1959",
+        "note": "Wikipedia: African American from Birmingham AL, Afrofuturism pioneer",
+        "checked_at": "2026-12-22T02:08:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:56Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q354508: ethnic group African Americans (https://www.wikidata.org/wiki/Q354508)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sun Ra and His Arkestra",
+          "variants": [
+            "Sun Ra and His Arkestra"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q354508: ethnic group African Americans (https://www.wikidata.org/wiki/Q354508)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:14:03Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "sunday service choir": {
       "artist": "Sunday Service Choir",
@@ -86762,10 +87167,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: THAMI is a South African singer.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:23:23Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: THAMI is a South African singer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "THAMI, Brazilian R&B/MPB singer (Relevuras 2026 with Luedji Luna)",
+        "note": "Billboard Brasil calls her R&B/MPB/black music artist but no race or family heritage source; Brazilian national only; tried Billboard Brasil x2, Band (403), searches",
+        "checked_at": "2026-12-22T02:08:56Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "THAMI & Luedji Luna",
+          "variants": [
+            "THAMI & Luedji Luna"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: THAMI is a South African singer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "the 1975": {
       "artist": "The 1975",
@@ -88915,12 +89349,43 @@
         "The-Dream & USHER"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The-Dream is a Black American R&B singer and songwriter.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:23Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The-Dream",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lead The-Dream (Terius Nash, American R&B; Love/Hate II).",
+        "note": "Only Wikipedia category labels (African-American record producers); no body quote; Andscape, Rolling Stone searched without self-identification.",
+        "checked_at": "2026-12-22T02:08:57Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:57Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: The-Dream is a Black American R&B singer and songwriter.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The-Dream & USHER",
+          "variants": [
+            "The-Dream & USHER"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The-Dream is a Black American R&B singer and songwriter.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "the drifters": {
       "artist": "The Drifters",
@@ -94385,12 +94850,46 @@
         "Tink & Muni Long"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Tink & Muni Long: lead artist Tink is a Black American R&B singer from Chicago.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:25:18Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.rollingstone.com/music/music-features/tink-heat-moment-interview-1226916/",
+          "quote": "Just being a black woman myself, I know the challenges we face"
+        },
+        "self_id": {
+          "url": "https://www.rollingstone.com/music/music-features/tink-heat-moment-interview-1226916/",
+          "quote": "Just being a black woman myself, I know the challenges we face"
+        },
+        "negative": null,
+        "researched": "Tink (Trinity Home), Calumet City IL R&B singer; Pillow Talk 2022",
+        "note": "Her own Rolling Stone interview words",
+        "checked_at": "2026-12-22T02:08:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:58Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Tink & Muni Long: lead artist Tink is a Black American R&B singer from Chicago.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Tink & Muni Long",
+          "variants": [
+            "Tink & Muni Long"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Tink & Muni Long: lead artist Tink is a Black American R&B singer from Chicago.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:25:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "tiny parham and his musicians": {
       "artist": "Tiny Parham And His Musicians",
@@ -95013,12 +95512,43 @@
         "Toosii & Khalid"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Toosii is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:23Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Toosii",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Toosii (Nau'Jour Grainger), Syracuse NY; NAUJOUR 2023",
+        "note": "Wikipedia category African-American",
+        "checked_at": "2026-12-22T02:08:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:58Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Toosii is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Toosii & Khalid",
+          "variants": [
+            "Toosii & Khalid"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Toosii is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "top quality": {
       "artist": "Top Quality",
@@ -95587,12 +96117,43 @@
         "Trippie Redd & Bryson Tiller"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Trippie Redd is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:23Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Trippie_Redd",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Trippie Redd (Michael White), Canton OH; A Love Letter To You 5 2017",
+        "note": "Wikipedia category African-American; lead Trippie Redd",
+        "checked_at": "2026-12-22T02:08:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:58Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Trippie Redd is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Trippie Redd & Bryson Tiller",
+          "variants": [
+            "Trippie Redd & Bryson Tiller"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Trippie Redd is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "trippie redd and corbin": {
       "artist": "Trippie Redd & Corbin",
@@ -95789,12 +96350,43 @@
         "Trippie Redd & Tory Lanez"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lead artist Trippie Redd is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:23Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Trippie_Redd",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Trippie Redd, NDA 2024 with Tory Lanez",
+        "note": "Wikipedia category African-American; lead Trippie Redd",
+        "checked_at": "2026-12-22T02:08:59Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:59Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Lead artist Trippie Redd is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Trippie Redd & Tory Lanez",
+          "variants": [
+            "Trippie Redd & Tory Lanez"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Trippie Redd is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "trisha covington": {
       "artist": "Trisha Covington",
@@ -96393,10 +96985,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Lead artist Tyga is a Black American rapper.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:23:23Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Lead artist Tyga is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Lead Tyga (Hit Me When U Leave The Klub is Tyga/YG/Busta collab).",
+        "note": "Sources say Jamaican and Vietnamese descent (Asian descent also documented); no source documenting African descent in body text; Wikipedia, Biography.com, Sportskeeda tried.",
+        "checked_at": "2026-12-22T02:08:59Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Tyga, YG & Busta Rhymes",
+          "variants": [
+            "Tyga, YG & Busta Rhymes"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Tyga is a Black American rapper.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "tyla": {
       "artist": "Tyla",
@@ -101053,10 +101674,39 @@
       "blackArtist": true,
       "basis": "model",
       "evidence": "claude-haiku-5-5: Lead artist Zae France is an American R&B singer who is Black.",
-      "decided_by": "claude-haiku-5-5",
+      "decided_by": "cto",
       "decided_at": "2026-12-12T17:23:33Z",
       "verified": false,
-      "history": []
+      "prior_evidence": "claude-haiku-5-5: Lead artist Zae France is an American R&B singer who is Black.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "research": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": null,
+        "researched": "Zae France, NC-born LA R&B singer (Rhythm n Backwoods Szn II 2023)",
+        "note": "No source found stating race or heritage; tried Qobuz(403), Audiomack, Ultimate Ears, Essence(403), Knokr, search",
+        "checked_at": "2026-12-22T02:08:59Z",
+        "method": "web-two-test"
+      },
+      "inconclusive": true,
+      "history": [
+        {
+          "artist": "Zae France & Fridayy",
+          "variants": [
+            "Zae France & Fridayy"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lead artist Zae France is an American R&B singer who is Black.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:33Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:59Z"
+        }
+      ]
     },
     "zapp": {
       "artist": "Zapp",
