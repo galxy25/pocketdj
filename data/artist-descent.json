@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-22T02:08:41Z",
+  "updated_at": "2026-12-22T02:08:48Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -6730,12 +6730,43 @@
         "Baby Keem & Kendrick Lamar"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Lead artist Baby Keem is a Black American rapper.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:36Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kendrick_Lamar",
+          "quote": "Both of his parents are African-Americans from South Side, Chicago."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Melodic Blue (2021) by Baby Keem (Hykeem Carter) with Kendrick Lamar, who is Keem's cousin; both Compton rappers.",
+        "note": "Co-lead Kendrick Lamar documented as African American (Wikipedia); Baby Keem's own ancestry not separately quoted.",
+        "checked_at": "2026-12-22T02:08:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:47Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Lead artist Baby Keem is a Black American rapper.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Baby Keem & Kendrick Lamar",
+          "variants": [
+            "Baby Keem & Kendrick Lamar"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Trenches; claude-haiku-5-5: Lead artist Baby Keem is a Black American rapper.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:36Z",
+          "verified": false,
+          "replaced_at": "2026-12-22T02:08:48Z"
+        }
+      ]
     },
     "baby osamaa": {
       "artist": "Baby Osamaa",
@@ -20415,9 +20446,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Contours on Shall Not Fade (Bristol house label); could not match to a documented person",
-        "note": "Tried web search, Bandcamp/label listings: no bio or ancestry found.",
-        "checked_at": "2026-12-17T19:48:38Z",
+        "researched": "Searched; could not identify a documented person matching the albums/years.",
+        "note": "No usable ancestry or identity source found.",
+        "checked_at": "2026-12-22T02:08:47Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -20434,6 +20465,34 @@
           "decided_at": "2026-12-12T17:21:46Z",
           "verified": false,
           "replaced_at": "2026-12-17T19:48:41Z"
+        },
+        {
+          "artist": "Contours",
+          "variants": [
+            "Contours"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Contours were a Detroit R&B vocal group whose members were Black American.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:21:46Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Contours were a Detroit R&B vocal group whose members were Black American.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Contours on Shall Not Fade (Bristol house label); could not match to a documented person",
+            "note": "Tried web search, Bandcamp/label listings: no bio or ancestry found.",
+            "checked_at": "2026-12-17T19:48:38Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-22T02:08:48Z"
         }
       ]
     },
@@ -66596,9 +66655,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "English Spanglish singer from Leeds/Manchester; only a declined Wikipedia draft and a blog found",
-        "note": "No ancestry source found.",
-        "checked_at": "2026-12-17T05:56:48Z",
+        "researched": "Searched; could not identify a documented person matching the albums/years.",
+        "note": "No usable ancestry or identity source found.",
+        "checked_at": "2026-12-22T02:08:45Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -66615,6 +66674,34 @@
           "decided_at": "2026-12-12T17:37:05Z",
           "verified": false,
           "replaced_at": "2026-12-17T05:56:48Z"
+        },
+        {
+          "artist": "Nina Cobham",
+          "variants": [
+            "Nina Cobham"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Nina Cobham is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Nina Cobham is an artist whose background I can't confirm.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "English Spanglish singer from Leeds/Manchester; only a declined Wikipedia draft and a blog found",
+            "note": "No ancestry source found.",
+            "checked_at": "2026-12-17T05:56:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-22T02:08:48Z"
         }
       ]
     },
@@ -82994,9 +83081,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "not researched, search budget exhausted",
-        "note": "no ancestry evidence found",
-        "checked_at": "2026-12-17T05:56:52Z",
+        "researched": "Searched; could not identify a documented person matching the albums/years.",
+        "note": "No usable ancestry or identity source found.",
+        "checked_at": "2026-12-22T02:08:47Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -83013,6 +83100,34 @@
           "decided_at": "2026-12-12T17:38:16Z",
           "verified": false,
           "replaced_at": "2026-12-17T05:56:53Z"
+        },
+        {
+          "artist": "Stanzah!",
+          "variants": [
+            "Stanzah!"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Electronic artist Stanzah!, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Electronic artist Stanzah!, but I cannot confirm the artist's background.; first pass: unknown (claude-haiku-5-5: Not confidently recognised as a specific artist.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "not researched, search budget exhausted",
+            "note": "no ancestry evidence found",
+            "checked_at": "2026-12-17T05:56:52Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-22T02:08:48Z"
         }
       ]
     },
@@ -99830,9 +99945,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "not confirmed",
-        "note": "no ancestry source found; web search budget exhausted",
-        "checked_at": "2026-12-17T05:56:53Z",
+        "researched": "Searched; could not identify a documented person matching the albums/years.",
+        "note": "No usable ancestry or identity source found.",
+        "checked_at": "2026-12-22T02:08:47Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -99849,6 +99964,34 @@
           "decided_at": "2026-12-12T17:39:23Z",
           "verified": false,
           "replaced_at": "2026-12-17T05:56:53Z"
+        },
+        {
+          "artist": "yej",
+          "variants": [
+            "yej"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Funk/indie act yej with no confirmable background.; first pass: False (claude-haiku-5-5: yej is a Korean artist (member of ITZY), so not Black.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:39:23Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Funk/indie act yej with no confirmable background.; first pass: False (claude-haiku-5-5: yej is a Korean artist (member of ITZY), so not Black.)",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "not confirmed",
+            "note": "no ancestry source found; web search budget exhausted",
+            "checked_at": "2026-12-17T05:56:53Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-22T02:08:48Z"
         }
       ]
     },
@@ -101315,9 +101458,9 @@
         "ancestry": null,
         "self_id": null,
         "negative": null,
-        "researched": "Bahraini duo Zone+ & Usif (Zeyad Mohsen, Yousif Sanad), Balkan 2016 deep house matches",
-        "note": "Tried web search, When We Dip, Scenenoise: Bahraini nationality only, no African ancestry source.",
-        "checked_at": "2026-12-17T19:48:38Z",
+        "researched": "Searched; could not identify a documented person matching the albums/years.",
+        "note": "No usable ancestry or identity source found.",
+        "checked_at": "2026-12-22T02:08:47Z",
         "method": "web-two-test"
       },
       "inconclusive": true,
@@ -101334,6 +101477,34 @@
           "decided_at": "2026-12-12T17:39:23Z",
           "verified": false,
           "replaced_at": "2026-12-17T19:48:41Z"
+        },
+        {
+          "artist": "Zone+ & Usif",
+          "variants": [
+            "Zone+ & Usif"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Lead Zone+ with a Balkan-titled album suggests a Balkan, not African or Afro-diaspora, artist.; first pass: unknown (claude-haiku-5-5: Lead artist Zone+ is not confidently recognised.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:39:23Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Lead Zone+ with a Balkan-titled album suggests a Balkan, not African or Afro-diaspora, artist.; first pass: unknown (claude-haiku-5-5: Lead artist Zone+ is not confidently recognised.)",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Bahraini duo Zone+ & Usif (Zeyad Mohsen, Yousif Sanad), Balkan 2016 deep house matches",
+            "note": "Tried web search, When We Dip, Scenenoise: Bahraini nationality only, no African ancestry source.",
+            "checked_at": "2026-12-17T19:48:38Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-22T02:08:48Z"
         }
       ]
     },
@@ -125203,13 +125374,44 @@
       "variants": [
         "Oscar Jerome"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://schonmagazine.com/?p=75631",
+          "quote": "as a white artist, you have to be very careful about how you tread around that"
+        },
+        "researched": "Oscar Jerome, Norfolk-born London jazz guitarist (Kokoroko); 2018 EP matches.",
+        "note": "Describes himself as a white artist (own words); self-identification only.",
+        "checked_at": "2026-12-22T02:08:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-22T02:08:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Oscar Jerome",
+          "variants": [
+            "Oscar Jerome"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-22T02:08:48Z"
+        }
+      ]
     },
     "tay iwar le mav and gold": {
       "artist": "Tay Iwar, Le Mav & GOLD",
