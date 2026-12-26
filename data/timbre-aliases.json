@@ -1,10 +1,10 @@
 {
  "v": 1,
- "generatedAt": "2026-12-25T12:01:00.295Z",
+ "generatedAt": "2026-12-26T12:01:05.113Z",
  "counts": {
-  "audioBearing": 16892,
-  "candidates": 94826,
-  "aliases": 3682,
+  "audioBearing": 16900,
+  "candidates": 94818,
+  "aliases": 3681,
   "rejectedLane1": 0
  },
  "rejectedLane1": [],
@@ -4520,13 +4520,12 @@
    "to": "sng_3161f51c2f33",
    "dLenMs": 289
   },
-  "sng_4b71ea1ffd51": {
-   "to": "sng_1ccc2b73db3b",
-   "dLenMs": 0
-  },
   "sng_4b7574847863": {
-   "to": "sng_a975dcdcccd5",
-   "dLenMs": 1
+   "to": "sng_80b2dab73725",
+   "dLenMs": 1,
+   "alternatives": [
+    "sng_a975dcdcccd5"
+   ]
   },
   "sng_4b760fe226c5": {
    "to": "sng_e1de219a7443",
@@ -7598,10 +7597,6 @@
   },
   "sng_80a6d26782b9": {
    "to": "sng_7fe56c1f7f44",
-   "dLenMs": 0
-  },
-  "sng_80b2dab73725": {
-   "to": "sng_a975dcdcccd5",
    "dLenMs": 0
   },
   "sng_80bda92005cd": {
@@ -14941,6 +14936,10 @@
    "to": "sng_54325415d913",
    "dLenMs": 0
   },
+  "sng_fab13a2dfb16": {
+   "to": "sng_ff4395185c35",
+   "dLenMs": 668
+  },
   "sng_fab207e9048e": {
    "to": "sng_085cb75b84cd",
    "dLenMs": 0
@@ -15074,7 +15073,10 @@
   },
   "sng_fccbb6729d0e": {
    "to": "sng_1ccc2b73db3b",
-   "dLenMs": 13
+   "dLenMs": 13,
+   "alternatives": [
+    "sng_4b71ea1ffd51"
+   ]
   },
   "sng_fcd8bfb4f3cb": {
    "to": "sng_f7863ca906c1",
