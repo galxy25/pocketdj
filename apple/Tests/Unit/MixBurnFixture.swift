@@ -22,6 +22,7 @@ enum MixBurnFixture {
     static func burnStore(ids: [String] = standardIds, rips: RipsStore? = nil,
                           transfers: TransferCoordinator? = nil,
                           lengths: [String: Double] = [:], shaped: Bool = false) throws -> BurnStore {
+        sweepStale()
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("pdj-mixburns-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -51,6 +52,22 @@ enum MixBurnFixture {
             transfers: transfers, fileURL: indexURL)
         store.appBurnsDirOverride = dir
         return store
+    }
+
+    /// Removes `pdj-mixburns-*` temp dirs and index files left by earlier runs. Every
+    /// `burnStore()` call used to leave one ~16 MB dir behind (29k of them, 65 GB, on the test
+    /// sim). Only entries untouched for an hour are removed, so a suite still in flight keeps
+    /// its own burns.
+    static func sweepStale(olderThan age: TimeInterval = 3600) {
+        let fm = FileManager.default
+        let tmp = fm.temporaryDirectory
+        let cutoff = Date().addingTimeInterval(-age)
+        let entries = (try? fm.contentsOfDirectory(at: tmp, includingPropertiesForKeys: [.contentModificationDateKey],
+                                                   options: [])) ?? []
+        for url in entries where url.lastPathComponent.hasPrefix("pdj-mixburns-") {
+            let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+            if let modified, modified < cutoff { try? fm.removeItem(at: url) }
+        }
     }
 
     /// A stereo sine WAV at `url` (the burned "audio body" the decks actually open). When
