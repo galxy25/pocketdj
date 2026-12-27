@@ -19,12 +19,7 @@ struct BlackOnlyCollectionItems: View {
     @Environment(RipsStore.self) private var rips
     @State private var researchNote: String?
 
-    private var isOn: Bool {
-        switch scope {
-        case .pocket(let id): return collections.pocket(id)?.blackOnly == true
-        case .playlist(let id): return collections.playlist(id)?.blackOnly == true
-        }
-    }
+    private var isOn: Bool { scope.isOn(collections) }
 
     private var songIds: [String] {
         switch scope {
@@ -34,12 +29,7 @@ struct BlackOnlyCollectionItems: View {
     }
 
     var body: some View {
-        Toggle(isOn: Binding(get: { isOn }, set: { on in
-            switch scope {
-            case .pocket(let id): collections.setBlackOnly(on, forPocket: id)
-            case .playlist(let id): collections.setBlackOnly(on, forPlaylist: id)
-            }
-        })) { Label("Black artists only", systemImage: "person.fill") }
+        Toggle(isOn: scope.binding(collections)) { Label("Black artists only", systemImage: "person.fill") }
             .accessibilityIdentifier("\(idPrefix)-black-only")
         if isOn, !credits.loaded {
             Text("Black-artist list not loaded")
@@ -76,6 +66,32 @@ struct BlackOnlyCollectionItems: View {
                 researchNote = "Research request failed"
             }
         }
+    }
+}
+
+@MainActor
+extension BlackOnlyCollectionItems.Scope {
+    /// Reads the collection's Black-only flag. The one read both the ⋯ menu switch and the
+    /// toolbar toggle use, so the two can never disagree about what "on" means.
+    func isOn(_ collections: CollectionsStore) -> Bool {
+        switch self {
+        case .pocket(let id): return collections.pocket(id)?.blackOnly == true
+        case .playlist(let id): return collections.playlist(id)?.blackOnly == true
+        }
+    }
+
+    /// Writes the flag through the store's setters. Nothing else runs on toggle (no credit load,
+    /// no research), so the menu switch and the toolbar toggle share this exact path.
+    func setOn(_ on: Bool, _ collections: CollectionsStore) {
+        switch self {
+        case .pocket(let id): collections.setBlackOnly(on, forPocket: id)
+        case .playlist(let id): collections.setBlackOnly(on, forPlaylist: id)
+        }
+    }
+
+    /// A two-way binding over `isOn` / `setOn`, for any control that flips the flag.
+    func binding(_ collections: CollectionsStore) -> Binding<Bool> {
+        Binding(get: { isOn(collections) }, set: { setOn($0, collections) })
     }
 }
 

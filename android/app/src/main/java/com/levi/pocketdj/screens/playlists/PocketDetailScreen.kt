@@ -23,12 +23,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
@@ -211,6 +214,19 @@ fun PocketDetailScreen(
                         modifier = Modifier.testTag("pocket-smartshuffle"),
                     ) {
                         Icon(Icons.Filled.AutoAwesome, contentDescription = "Smart Shuffle", modifier = Modifier.size(18.dp))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    // Black artists only, beside Smart Shuffle. Same store write as the overflow menu switch.
+                    IconToggleButton(
+                        checked = pocket.blackOnly == true,
+                        onCheckedChange = { store.setBlackOnlyForPocket(it, pocketId) },
+                        modifier = Modifier.testTag("pocket-black-only-button"),
+                    ) {
+                        Icon(
+                            if (pocket.blackOnly == true) Icons.Filled.Person else Icons.Outlined.Person,
+                            contentDescription = "Black artists only",
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
                     OverflowMenu { dismiss ->
                         com.levi.pocketdj.shell.PinToHomeMenuItem(com.levi.pocketdj.shell.PlayKind.Pocket, pocketId, pocket.name, dismiss)
