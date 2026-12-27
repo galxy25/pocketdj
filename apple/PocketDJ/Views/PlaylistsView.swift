@@ -1250,6 +1250,7 @@ struct PlaylistDetailView: View {
         // All, which the owner removed — see `CollectionToolbar`.)
         .collectionToolbar(idPrefix: "playlist", noun: "playlist", canPlay: itemCount > 0,
                            play: { play(shuffle: $0) },
+                           blackOnly: BlackOnlyCollectionItems.Scope.playlist(playlistId).binding(collections),
                            menuItems: { overflowMenu })
         .modifier(playlistAlerts)
         .removeDuplicatesAlert($duplicatesRemoved)

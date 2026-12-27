@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Button
@@ -31,6 +33,7 @@ import androidx.compose.material3.DropdownMenuItem
 import kotlinx.coroutines.launch
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
@@ -228,6 +231,19 @@ fun PlaylistDetailScreen(
                         modifier = Modifier.testTag("playlist-smartshuffle"),
                     ) {
                         Icon(Icons.Filled.AutoAwesome, contentDescription = "Smart Shuffle", modifier = Modifier.size(18.dp))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    // Black artists only, beside Smart Shuffle. Same store write as the overflow menu switch.
+                    IconToggleButton(
+                        checked = playlist.blackOnly == true,
+                        onCheckedChange = { store.setBlackOnlyForPlaylist(it, playlistId) },
+                        modifier = Modifier.testTag("playlist-black-only-button"),
+                    ) {
+                        Icon(
+                            if (playlist.blackOnly == true) Icons.Filled.Person else Icons.Outlined.Person,
+                            contentDescription = "Black artists only",
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
                     OverflowMenu { dismiss ->
                         com.levi.pocketdj.shell.PinToHomeMenuItem(com.levi.pocketdj.shell.PlayKind.Playlist, playlistId, playlist.name, dismiss)

@@ -306,6 +306,7 @@ struct PocketDetailView: View {
         // differ from each other OR from the tile screens.
         .collectionToolbar(idPrefix: "pocket", noun: "pocket", canPlay: hasSongs,
                            play: { play(shuffle: $0) },
+                           blackOnly: BlackOnlyCollectionItems.Scope.pocket(pocketId).binding(collections),
                            menuItems: { overflowMenu })
         .alert("Add note", isPresented: $addingNote) {
             TextField("Note (a line of poetry, a cue…)", text: $noteDraft)
