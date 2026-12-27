@@ -113,6 +113,32 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertEqual(credits.snapshot, BlackArtistCredits.Snapshot(names: credits.names, loaded: true))
     }
 
+    // MARK: Toolbar toggle binding (the same path as the ⋯ menu switch)
+
+    func testToolbarBindingFlipsTheStoredFlagForPlaylistAndPocket() {
+        let s = store()
+        let pl = s.createPlaylist("Set")
+        let pk = s.createPocket("Crate")
+        let plScope = BlackOnlyCollectionItems.Scope.playlist(pl.id)
+        let pkScope = BlackOnlyCollectionItems.Scope.pocket(pk.id)
+
+        let plBinding = plScope.binding(s)
+        XCTAssertFalse(plBinding.wrappedValue)
+        plBinding.wrappedValue = true                          // the toolbar toggle flips it on
+        XCTAssertEqual(s.playlist(pl.id)?.blackOnly, true)
+        XCTAssertTrue(plScope.isOn(s))
+        plBinding.wrappedValue = false                         // and off again: nil, never false
+        XCTAssertNil(s.playlist(pl.id)?.blackOnly)
+        XCTAssertFalse(plScope.isOn(s))
+
+        let pkBinding = pkScope.binding(s)
+        pkBinding.wrappedValue = true
+        XCTAssertEqual(s.pocket(pk.id)?.blackOnly, true)
+        XCTAssertTrue(pkScope.isOn(s))
+        // The menu switch and the toolbar toggle read the same flag.
+        XCTAssertEqual(pkScope.isOn(s), pkBinding.wrappedValue)
+    }
+
     // MARK: Schema (additive-optional, no version bump)
 
     func testSchemaRoundTripAndOldDocDecodesNil() throws {

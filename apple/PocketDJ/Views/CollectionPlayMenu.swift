@@ -89,6 +89,9 @@ struct CollectionToolbar<MenuItems: View>: ViewModifier {
     var showsMenu: Bool = true
     /// `.off` = in order, `.shuffle` = shuffled, `.smart` = Smart Shuffle (spacing / flow / fresh).
     var play: (ShuffleMode) -> Void = { _ in }
+    /// The collection's "Black artists only" flag, shown as a toggle beside Shuffle. nil (the default,
+    /// and every For You tile) hides it, so only the playlist and pocket detail screens wear it.
+    var blackOnly: Binding<Bool>? = nil
     /// The context actions. Everything beyond the transport belongs here. (Built by the
     /// `collectionToolbar` modifier below, which is where the `@ViewBuilder` lives — a stored
     /// builder property would re-apply the transform to an already-built closure.)
@@ -100,6 +103,23 @@ struct CollectionToolbar<MenuItems: View>: ViewModifier {
             Button { play(.smart) } label: { Label("Smart Shuffle", systemImage: "sparkles") }
                 .accessibilityIdentifier("\(idPrefix)-smartshuffle")
         }
+    }
+
+    /// 👤 **Black artists only**, beside Shuffle. A real switch (`.button` style) on Apple platforms.
+    /// tvOS has no button toggle style, so it is a Button that flips the binding and shows the
+    /// filled icon while on.
+    @ViewBuilder private func blackOnlyButton(_ binding: Binding<Bool>) -> some View {
+        #if os(tvOS)
+        Button { binding.wrappedValue.toggle() } label: {
+            Label("Black artists only", systemImage: binding.wrappedValue ? "person.fill" : "person")
+        }
+        .accessibilityIdentifier("\(idPrefix)-blackonly")
+        #else
+        Toggle(isOn: binding) { Label("Black artists only", systemImage: "person.fill") }
+            .toggleStyle(.button)
+            .help("Only play songs by researched Black artists")
+            .accessibilityIdentifier("\(idPrefix)-blackonly")
+        #endif
     }
 
     func body(content: Content) -> some View {
@@ -122,7 +142,9 @@ struct CollectionToolbar<MenuItems: View>: ViewModifier {
                     .contextMenu {
                         Button { play(.smart) } label: { Label("Smart Shuffle", systemImage: "sparkles") }
                             .accessibilityIdentifier("\(idPrefix)-smartshuffle")
+                        if let blackOnly { blackOnlyButton(blackOnly) }
                     }
+                if let blackOnly { blackOnlyButton(blackOnly) }
                 if showsMenu {
                     Menu { smartItem; menuItems() } label: { Image(systemName: "ellipsis.circle") }
                         .accessibilityIdentifier("\(idPrefix)-menu")
@@ -148,7 +170,11 @@ struct CollectionToolbar<MenuItems: View>: ViewModifier {
                     .contextMenu {
                         Button { play(.smart) } label: { Label("Smart Shuffle", systemImage: "sparkles") }
                             .accessibilityIdentifier("\(idPrefix)-smartshuffle")
+                        if let blackOnly { blackOnlyButton(blackOnly) }
                     }
+            }
+            if let blackOnly {
+                ToolbarItem(placement: .primaryAction) { blackOnlyButton(blackOnly) }
             }
             if showsMenu {
                 ToolbarItem(placement: .primaryAction) {
@@ -167,10 +193,12 @@ extension View {
         idPrefix: String, noun: String,
         canPlay: Bool = true, showsMenu: Bool = true,
         play: @escaping (ShuffleMode) -> Void = { _ in },
+        blackOnly: Binding<Bool>? = nil,
         @ViewBuilder menuItems: @escaping () -> MenuItems
     ) -> some View {
         modifier(CollectionToolbar(idPrefix: idPrefix, noun: noun, canPlay: canPlay,
-                                   showsMenu: showsMenu, play: play, menuItems: menuItems))
+                                   showsMenu: showsMenu, play: play, blackOnly: blackOnly,
+                                   menuItems: menuItems))
     }
 }
 
