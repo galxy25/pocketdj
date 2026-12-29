@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T12:31:46Z",
+  "updated_at": "2026-12-29T12:33:28Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -317321,6 +317321,19 @@
           "replaced_at": "2026-12-29T12:31:46Z"
         }
       ]
+    },
+    "samuel nebyu": {
+      "artist": "Samuel Nebyu",
+      "variants": [
+        "Samuel Nebyu"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T12:33:28Z",
+      "history": []
     }
   }
 }
