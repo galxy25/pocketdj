@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T09:19:00Z",
+  "updated_at": "2026-12-29T09:27:48Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -313839,6 +313839,123 @@
           "replaced_at": "2026-12-29T09:19:00Z"
         }
       ]
+    },
+    "ady suleiman": {
+      "artist": "Ady Suleiman",
+      "variants": [
+        "Ady Suleiman"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T09:27:48Z",
+      "history": []
+    },
+    "calid b": {
+      "artist": "Calid B.",
+      "variants": [
+        "Calid B."
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T09:27:48Z",
+      "history": []
+    },
+    "jonah christian": {
+      "artist": "Jonah Christian",
+      "variants": [
+        "Jonah Christian"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T09:27:48Z",
+      "history": []
+    },
+    "quamina mp": {
+      "artist": "Quamina Mp",
+      "variants": [
+        "Quamina Mp"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T09:27:48Z",
+      "history": []
+    },
+    "apex village": {
+      "artist": "Apex Village",
+      "variants": [
+        "Apex Village"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T09:27:48Z",
+      "history": []
+    },
+    "aguero banks": {
+      "artist": "Aguero Banks",
+      "variants": [
+        "Aguero Banks"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T09:27:48Z",
+      "history": []
+    },
+    "pdstrn": {
+      "artist": "PDSTRN",
+      "variants": [
+        "PDSTRN"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T09:27:48Z",
+      "history": []
+    },
+    "mojo af": {
+      "artist": "MOJO AF",
+      "variants": [
+        "MOJO AF"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T09:27:48Z",
+      "history": []
+    },
+    "jordache grant": {
+      "artist": "Jordache Grant",
+      "variants": [
+        "Jordache Grant"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T09:27:48Z",
+      "history": []
     }
   }
 }
