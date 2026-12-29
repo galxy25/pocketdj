@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:03:50Z",
+  "updated_at": "2026-12-29T08:04:28Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -202393,13 +202393,44 @@
       "variants": [
         "Yo-Yo Ma"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Yo-Yo_Ma",
+          "quote": "Born to Chinese parents in Paris, he was regarded as a child prodigy"
+        },
+        "researched": "Yo-Yo Ma (credits: Yo-Yo Ma; Yo-Yo Ma, Mashrou' Leila & NARCY)",
+        "note": "Chinese parents; ancestry excludes African descent.",
+        "checked_at": "2026-12-29T08:04:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:04:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yo-Yo Ma",
+          "variants": [
+            "Yo-Yo Ma"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:04:28Z"
+        }
+      ]
     },
     "camelphat and ali love": {
       "artist": "CamelPhat & Ali Love",
@@ -228571,13 +228602,44 @@
       "variants": [
         "Rachid Taha"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Rachid_Taha",
+          "quote": "due to most of their music being sung in Arabic and Taha's Algerian heritage."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rachid Taha (credits: Rachid Taha; Rachid Taha & Gaëtan Roussel)",
+        "note": "Documented Algerian heritage (North Africa counts)",
+        "checked_at": "2026-12-29T08:04:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:04:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rachid Taha",
+          "variants": [
+            "Rachid Taha"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:04:28Z"
+        }
+      ]
     },
     "ali hassan kuban": {
       "artist": "Ali Hassan Kuban",
