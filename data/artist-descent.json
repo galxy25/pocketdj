@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T10:36:34Z",
+  "updated_at": "2026-12-29T11:26:14Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -316390,6 +316390,84 @@
           "replaced_at": "2026-12-29T10:35:16Z"
         }
       ]
+    },
+    "wayne snow": {
+      "artist": "Wayne Snow",
+      "variants": [
+        "Wayne Snow"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T11:26:14Z",
+      "history": []
+    },
+    "eliza shaddad": {
+      "artist": "Eliza Shaddad",
+      "variants": [
+        "Eliza Shaddad"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T11:26:14Z",
+      "history": []
+    },
+    "john santos": {
+      "artist": "John Santos",
+      "variants": [
+        "John Santos"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T11:26:14Z",
+      "history": []
+    },
+    "sir victor uwaifo": {
+      "artist": "Sir Victor Uwaifo",
+      "variants": [
+        "Sir Victor Uwaifo"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T11:26:14Z",
+      "history": []
+    },
+    "t p orchestre poly rythmo": {
+      "artist": "T.p. Orchestre Poly-rythmo",
+      "variants": [
+        "T.p. Orchestre Poly-rythmo"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T11:26:14Z",
+      "history": []
+    },
+    "love ssega": {
+      "artist": "Love Ssega",
+      "variants": [
+        "Love Ssega"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T11:26:14Z",
+      "history": []
     }
   }
 }
