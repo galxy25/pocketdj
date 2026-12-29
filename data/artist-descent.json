@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:12:30Z",
+  "updated_at": "2026-12-29T08:12:36Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -307644,6 +307644,71 @@
       "evidence": "",
       "decided_by": "cao-seed",
       "decided_at": "2026-12-29T08:12:30Z",
+      "history": []
+    },
+    "di meh": {
+      "artist": "Di-Meh",
+      "variants": [
+        "Di-Meh"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T08:12:36Z",
+      "history": []
+    },
+    "asal hazel": {
+      "artist": "Asal Hazel",
+      "variants": [
+        "Asal Hazel"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T08:12:36Z",
+      "history": []
+    },
+    "rjz": {
+      "artist": "Rjz",
+      "variants": [
+        "Rjz"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T08:12:36Z",
+      "history": []
+    },
+    "nxwrth": {
+      "artist": "Nxwrth",
+      "variants": [
+        "Nxwrth"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T08:12:36Z",
+      "history": []
+    },
+    "g migos": {
+      "artist": "G-Migos",
+      "variants": [
+        "G-Migos"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T08:12:36Z",
       "history": []
     }
   }
