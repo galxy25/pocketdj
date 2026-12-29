@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:23:26Z",
+  "updated_at": "2026-12-29T08:33:34Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -130816,13 +130816,44 @@
       "variants": [
         "Jai Paul"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Jai_Paul",
+          "quote": "He is of Indian descent."
+        },
+        "researched": "Jai Paul (credits: Jai Paul)",
+        "note": "Explicit statement of Indian descent, no African ancestry.",
+        "checked_at": "2026-12-29T08:33:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jai Paul",
+          "variants": [
+            "Jai Paul"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:33:34Z"
+        }
+      ]
     },
     "shaydee": {
       "artist": "Shaydee",
@@ -176708,13 +176739,44 @@
       "variants": [
         "Kevin Rudolf"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Kevin_Rudolf",
+          "quote": "both his parents are of British descent"
+        },
+        "researched": "Kevin Rudolf (credits: Kevin Rudolf)",
+        "note": "Both parents stated British descent",
+        "checked_at": "2026-12-29T08:33:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kevin Rudolf",
+          "variants": [
+            "Kevin Rudolf"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:33:34Z"
+        }
+      ]
     },
     "lauriana mae": {
       "artist": "Lauriana Mae",
@@ -181854,13 +181916,44 @@
       "variants": [
         "Tommy Chong"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Tommy_Chong",
+          "quote": "His mother was a Canadian of Scottish and Irish ancestry, while his father was a Canadian"
+        },
+        "researched": "Tommy Chong (credits: Tommy Chong)",
+        "note": "Scottish-Irish mother; father Chinese per categories; no African ancestry.",
+        "checked_at": "2026-12-29T08:33:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tommy Chong",
+          "variants": [
+            "Tommy Chong"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:33:34Z"
+        }
+      ]
     },
     "the neighbourhood": {
       "artist": "The Neighbourhood",
@@ -206261,13 +206354,44 @@
       "variants": [
         "Shungudzo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Shungudzo",
+          "quote": "Govere was the first black female artistic gymnast to represent Zimbabwe at the 1999 All-Africa Games in Johannesburg."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Shungudzo (credits: Shungudzo)",
+        "note": "Body text calls her Black; Zimbabwean-American",
+        "checked_at": "2026-12-29T08:33:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Shungudzo",
+          "variants": [
+            "Shungudzo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:33:34Z"
+        }
+      ]
     },
     "luh kel and iv jay": {
       "artist": "Luh Kel & IV JAY",
@@ -255047,13 +255171,44 @@
       "variants": [
         "Kings Elliot"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Kings_Elliot",
+          "quote": "Born to an English mother and a Swiss father"
+        },
+        "researched": "Kings Elliot (credits: Kings Elliot)",
+        "note": "Swiss-English singer; parents English and Swiss, no African ancestry",
+        "checked_at": "2026-12-29T08:33:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kings Elliot",
+          "variants": [
+            "Kings Elliot"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:33:34Z"
+        }
+      ]
     },
     "olivia rodrigo": {
       "artist": "Olivia Rodrigo",
@@ -255888,13 +256043,44 @@
       "variants": [
         "Ricky Martin"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Ricky_Martin",
+          "quote": "Martin has Spanish heritage of Basque and Canarian descent."
+        },
+        "researched": "Ricky Martin (credits: Ricky Martin)",
+        "note": "Puerto Rican; stated Spanish Basque and Canarian heritage",
+        "checked_at": "2026-12-29T08:33:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ricky Martin",
+          "variants": [
+            "Ricky Martin"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:33:34Z"
+        }
+      ]
     },
     "alexandra burke": {
       "artist": "Alexandra Burke",
@@ -310641,13 +310827,44 @@
       "variants": [
         "Daniel Hope"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:23:18Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Daniel_Hope",
+          "quote": "Hope was born in Durban, South Africa, and is of Irish and Jewish German descent"
+        },
+        "researched": "Daniel Hope (credits: Daniel Hope & Sebastian Knauer; City of Birmingham Symphony Orchestra, Daniel Hope & Sakari Oramo)",
+        "note": "Explicitly Irish and Jewish German descent, not African",
+        "checked_at": "2026-12-29T08:33:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Daniel Hope",
+          "variants": [
+            "Daniel Hope"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:23:18Z",
+          "replaced_at": "2026-12-29T08:33:34Z"
+        }
+      ]
     },
     "mr mitch": {
       "artist": "Mr. Mitch",
@@ -310680,13 +310897,44 @@
       "variants": [
         "Mark Ronson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:23:18Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Mark_Ronson",
+          "quote": "His Ashkenazi Jewish ancestors emigrated from Austria, Lithuania, and Russia."
+        },
+        "researched": "Mark Ronson (credits: Mark Ronson & Phantom Planet)",
+        "note": "Ancestry stated as Ashkenazi Jewish from Europe; excludes African descent.",
+        "checked_at": "2026-12-29T08:33:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mark Ronson",
+          "variants": [
+            "Mark Ronson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:23:18Z",
+          "replaced_at": "2026-12-29T08:33:34Z"
+        }
+      ]
     },
     "willy william": {
       "artist": "Willy William",
@@ -310719,52 +310967,176 @@
       "variants": [
         "Simon Callow"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:23:18Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Simon_Callow",
+          "quote": "His father was of French descent and his mother was of Danish and German ancestry."
+        },
+        "researched": "Simon Callow (credits: Andrew Lloyd Webber, Patrick Wilson, Miranda Richardson, Simon Callow, Ciarán Hinds, Victor McGuire, Jennifer Ellison & Emmy Rossum)",
+        "note": "French, Danish and German ancestry stated",
+        "checked_at": "2026-12-29T08:33:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Simon Callow",
+          "variants": [
+            "Simon Callow"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:23:18Z",
+          "replaced_at": "2026-12-29T08:33:34Z"
+        }
+      ]
     },
     "tynomi banks": {
       "artist": "Tynomi Banks",
       "variants": [
         "Tynomi Banks"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:23:18Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tynomi_Banks",
+          "quote": "McIntosh is Black Canadian and queer, and is based in Toronto."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tynomi Banks (credits: Nelly Furtado, Williane 108, Charmie, Taborah Johnson & Tynomi Banks)",
+        "note": "Body text says Black Canadian; Jamaican heritage also noted",
+        "checked_at": "2026-12-29T08:33:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tynomi Banks",
+          "variants": [
+            "Tynomi Banks"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:23:18Z",
+          "replaced_at": "2026-12-29T08:33:34Z"
+        }
+      ]
     },
     "eartheater": {
       "artist": "Eartheater",
       "variants": [
         "Eartheater"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:23:18Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Eartheater_(musician)",
+          "quote": "Born in Pennsylvania to a Russian father and an English mother"
+        },
+        "researched": "Eartheater (credits: Sevdaliza & Eartheater)",
+        "note": "Russian father and English mother stated",
+        "checked_at": "2026-12-29T08:33:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Eartheater",
+          "variants": [
+            "Eartheater"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:23:18Z",
+          "replaced_at": "2026-12-29T08:33:34Z"
+        }
+      ]
     },
     "helena gao": {
       "artist": "Helena Gao",
       "variants": [
         "Helena Gao"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:23:18Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Helena_Gao",
+          "quote": "born in Aarhus, Denmark to a Danish father and Chinese mother"
+        },
+        "researched": "Helena Gao (credits: Zara Larsson, Malibu & Helena Gao)",
+        "note": "Danish father and Chinese mother stated",
+        "checked_at": "2026-12-29T08:33:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Helena Gao",
+          "variants": [
+            "Helena Gao"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:23:18Z",
+          "replaced_at": "2026-12-29T08:33:34Z"
+        }
+      ]
     },
     "killertunes": {
       "artist": "Killertunes",
