@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T09:18:55Z",
+  "updated_at": "2026-12-29T09:19:00Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -157577,13 +157577,44 @@
       "variants": [
         "Sugar Bear"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Experience_Unlimited",
+          "quote": "African-American musical groups American funk musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sugar Bear (credits: Sugar Bear)",
+        "note": "Lead singer Gregory Sugar Bear Elliot of E.U.; group category.",
+        "checked_at": "2026-12-29T09:18:59Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:59Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sugar Bear",
+          "variants": [
+            "Sugar Bear"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:19:00Z"
+        }
+      ]
     },
     "pleasure": {
       "artist": "Pleasure",
@@ -182404,13 +182435,44 @@
       "variants": [
         "Krept & Konan"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Krept_and_Konan",
+          "quote": "Black British musical groups Rappers from London Hip-hop duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Krept & Konan (credits: Krept & Konan)",
+        "note": "Whole act Krept & Konan; Wikipedia category Black British musical groups",
+        "checked_at": "2026-12-29T09:19:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:19:00Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Krept & Konan",
+          "variants": [
+            "Krept & Konan"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:19:00Z"
+        }
+      ]
     },
     "j c": {
       "artist": "J.C.",
@@ -313739,13 +313801,44 @@
       "variants": [
         "Trillville"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T09:08:27Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Trillville",
+          "quote": "African-American musical groups American crunk groups Hip-hop groups from Georgia (U.S. state)"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Trillville (credits: Jazze Pha, Lil Jon & The East Side Boyz, Pimpin Ken & Trillville)",
+        "note": "Wikipedia category African-American musical groups",
+        "checked_at": "2026-12-29T09:18:59Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:59Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Trillville",
+          "variants": [
+            "Trillville"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T09:08:27Z",
+          "replaced_at": "2026-12-29T09:19:00Z"
+        }
+      ]
     }
   }
 }
