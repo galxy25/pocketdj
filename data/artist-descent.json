@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:20:32Z",
+  "updated_at": "2026-12-29T08:20:37Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -10899,11 +10899,22 @@
         "Black Sherif"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q107740983: citizenship/origin Ghana + genre highlife (https://www.wikidata.org/wiki/Q107740983)",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Black_Sherif",
+          "quote": "is a Ghanaian singer, rapper and fashion model."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Black Sherif (credits: Juls, Black Sherif & Projexx; Black Sherif)",
+        "note": "Ghanaian national, born Konongo Ghana; predominantly Black country.",
+        "checked_at": "2026-12-29T08:20:36Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:13:29Z",
-      "verified": false,
+      "decided_at": "2026-12-29T08:20:36Z",
+      "verified": true,
       "prior_evidence": "Wikidata Q107740983: citizenship/origin Ghana + genre highlife (https://www.wikidata.org/wiki/Q107740983)",
       "prior_decision": {
         "blackArtist": true,
@@ -10919,6 +10930,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Black Sherif",
@@ -10932,6 +10944,34 @@
           "decided_at": "2026-12-12T17:13:29Z",
           "verified": false,
           "replaced_at": "2026-12-13T22:39:44Z"
+        },
+        {
+          "artist": "Black Sherif",
+          "variants": [
+            "Black Sherif"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q107740983: citizenship/origin Ghana + genre highlife (https://www.wikidata.org/wiki/Q107740983)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:13:29Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q107740983: citizenship/origin Ghana + genre highlife (https://www.wikidata.org/wiki/Q107740983)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Wikipedia page https://en.wikipedia.org/wiki/Black_Sherif; matched by albums/genre context",
+            "note": "Nationality/parentage/category evidence; searched page text, no source describes artist as white or European/Asian.",
+            "checked_at": "2026-12-13T22:39:42Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T08:20:37Z"
         }
       ]
     },
@@ -51982,12 +52022,43 @@
         "Koffee"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q60926853: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q60926853)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:33Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Original_Koffee",
+          "quote": "is a Jamaican singer, songwriter, rapper, and guitarist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Koffee (credits: Koffee; Sam Smith, Koffee & Jessie Reyez)",
+        "note": "Jamaican singer from Spanish Town; Jamaica predominantly Black.",
+        "checked_at": "2026-12-29T08:20:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:36Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q60926853: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q60926853)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Koffee",
+          "variants": [
+            "Koffee"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q60926853: citizenship/origin Jamaica + genre reggae (https://www.wikidata.org/wiki/Q60926853)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:33Z",
+          "verified": false,
+          "replaced_at": "2026-12-29T08:20:37Z"
+        }
+      ]
     },
     "kofi mole": {
       "artist": "Kofi Mole",
