@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:04:37Z",
+  "updated_at": "2026-12-29T08:06:30Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -108016,13 +108016,44 @@
       "variants": [
         "Tessanne"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tessanne_Chin",
+          "quote": "her mother, Christine Chin, also a Jamaican national, is of English and African descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tessanne (credits: Tessanne)",
+        "note": "Kingston-born Jamaican singer; mother of African descent per Wikipedia.",
+        "checked_at": "2026-12-29T08:06:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tessanne",
+          "variants": [
+            "Tessanne"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:06:30Z"
+        }
+      ]
     },
     "pressure": {
       "artist": "Pressure",
@@ -137687,13 +137718,44 @@
       "variants": [
         "2Baba"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/2Baba",
+          "quote": "2Baba was born on 18 September 1975, in Jos, Plateau State , Nigeria, from Idoma descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "2Baba (credits: 2Baba)",
+        "note": "Innocent Idibia; born in Nigeria. Nationality only, no ancestry statement.",
+        "checked_at": "2026-12-29T08:06:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "2Baba",
+          "variants": [
+            "2Baba"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:06:30Z"
+        }
+      ]
     },
     "harrysong": {
       "artist": "Harrysong",
@@ -155308,13 +155370,44 @@
       "variants": [
         "Carol Thompson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Carroll_Thompson",
+          "quote": "Thompson was born in England and is of Jamaican descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Carol Thompson (credits: Carol Thompson)",
+        "note": "Carroll Thompson, 1981 Hopelessly in Love; Wikipedia says Jamaican descent.",
+        "checked_at": "2026-12-29T08:06:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Carol Thompson",
+          "variants": [
+            "Carol Thompson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:06:30Z"
+        }
+      ]
     },
     "janet kay": {
       "artist": "Janet Kay",
@@ -292321,13 +292414,44 @@
       "variants": [
         "OSÁ"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://guardian.ng/?p=2915204",
+          "quote": "bringing together his rich Nigerian heritage and the urban, fast-paced atmosphere of New York"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "OSÁ (credits: DAP The Contract & OSÁ; OSÁ & MAUIMØON)",
+        "note": "Guardian Nigeria profile: born and raised in Benin City, Nigeria. Same artist (Bounce, Roll Bounce).",
+        "checked_at": "2026-12-29T08:06:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "OSÁ",
+          "variants": [
+            "OSÁ"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:06:30Z"
+        }
+      ]
     },
     "angelique kidjo": {
       "artist": "Angélique Kidjo",
@@ -292360,13 +292484,44 @@
       "variants": [
         "Midas the Jagaban"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.wonderlandmagazine.com/?p=251110",
+          "quote": "We connect with the elusive Afro-pop artist to discuss the influence of her Nigerian heritage, and the thought behind her magnificent new EP."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Midas the Jagaban (credits: Midas the Jagaban & 255)",
+        "note": "Interview: Nigerian parents, UK-born artist; family heritage from Nigeria.",
+        "checked_at": "2026-12-29T08:06:29Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:29Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Midas the Jagaban",
+          "variants": [
+            "Midas the Jagaban"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:06:30Z"
+        }
+      ]
     },
     "tomi tribe": {
       "artist": "Tomi Tribe",
