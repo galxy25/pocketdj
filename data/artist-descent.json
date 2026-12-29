@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T13:31:36Z",
+  "updated_at": "2026-12-29T13:32:49Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -172189,13 +172189,44 @@
       "variants": [
         "Johnny London"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Johnny+London/+wiki",
+          "quote": "a sixteen year old black saxophone player"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Johnny London (credits: Johnny London)",
+        "note": "1952 Sun Records Drivin' Slow artist described as a Black saxophonist.",
+        "checked_at": "2026-12-29T13:32:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T13:32:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Johnny London",
+          "variants": [
+            "Johnny London"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T13:32:49Z"
+        }
+      ]
     },
     "charlie feathers": {
       "artist": "Charlie Feathers",
@@ -283048,13 +283079,44 @@
       "variants": [
         "MRCY"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/MRCY/+wiki",
+          "quote": "a propulsive Afrobeat energy nodding to Kojo’s Ghanian heritage"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "MRCY (credits: MRCY)",
+        "note": "Lead vocalist Kojo Degraft-Johnson has documented Ghanaian heritage.",
+        "checked_at": "2026-12-29T13:32:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T13:32:48Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "MRCY",
+          "variants": [
+            "MRCY"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T13:32:49Z"
+        }
+      ]
     },
     "boj and anais cardot": {
       "artist": "Boj & Anais Cardot",
@@ -317759,26 +317821,88 @@
       "variants": [
         "Maleigh Zan"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T13:30:26Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Maleigh+Zan/+wiki",
+          "quote": "She openly embraces her Burmese, Black, and Native heritage"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Maleigh Zan (credits: Saràh Phenom, Maleigh Zan & Brazy)",
+        "note": "Bio states she embraces Black heritage; Savannah-born, Atlanta-raised",
+        "checked_at": "2026-12-29T13:32:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T13:32:48Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Maleigh Zan",
+          "variants": [
+            "Maleigh Zan"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T13:30:26Z",
+          "replaced_at": "2026-12-29T13:32:49Z"
+        }
+      ]
     },
     "deyaz": {
       "artist": "Deyaz",
       "variants": [
         "Deyaz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T13:30:26Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Deyaz/+wiki",
+          "quote": "Raised in East Ham, London, and of Jamaican/Syrian heritage"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Deyaz (credits: Jessie Reyez & Deyaz)",
+        "note": "Family heritage from Jamaica stated on artist bio",
+        "checked_at": "2026-12-29T13:32:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T13:32:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Deyaz",
+          "variants": [
+            "Deyaz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T13:30:26Z",
+          "replaced_at": "2026-12-29T13:32:49Z"
+        }
+      ]
     },
     "spinall": {
       "artist": "SPINALL",
