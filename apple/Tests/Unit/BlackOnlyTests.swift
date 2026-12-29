@@ -1058,20 +1058,77 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertEqual(BlackCreditsStub.hits, 2)
         XCTAssertEqual(fired, 1, "a refresh that changes nothing must not fire onLoaded")
     }
+
+    // MARK: 304 keeps the cached list; a future generatedAt is ignored
+
+    func testNotModifiedKeepsTheCachedListAcrossARelaunch() async {
+        BlackCreditsStub.reset()
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [BlackCreditsStub.self]
+        let url = URL(string: "https://credits-\(UUID().uuidString).test/black-artist-credits.json")!
+        let session = URLSession(configuration: config)
+        let t = Date(timeIntervalSince1970: 1_800_000_000)
+        let first = BlackArtistCredits(url: url, session: session, now: { t })
+        BlackCreditsStub.body = Self.creditsDoc
+        await first.load()                                     // 200: installs and writes the cache
+        XCTAssertEqual(first.names, ["Jill Scott", "Kendrick Lamar & SZA"])
+
+        // A new session (a relaunch) with the server answering 304: the cached list must stay installed.
+        BlackCreditsStub.status = 304
+        BlackCreditsStub.body = Data()
+        var fired = 0
+        let relaunched = BlackArtistCredits(url: url, session: session, now: { t })
+        relaunched.onLoaded = { fired += 1 }
+        await relaunched.load()
+        XCTAssertEqual(BlackCreditsStub.hits, 2)
+        XCTAssertTrue(relaunched.loaded, "a 304 must keep the cached list loaded")
+        XCTAssertEqual(relaunched.names, ["Jill Scott", "Kendrick Lamar & SZA"], "a 304 must not clear the names")
+        XCTAssertEqual(fired, 1, "the cached list installs once at launch; the 304 itself fires nothing")
+    }
+
+    func testFutureGeneratedAtOnTheNewListIsIgnored() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)      // 2027-01-15T08:00:00Z
+        let credits = BlackArtistCredits(now: { now })
+        let future = Data(#"{"schema":1,"generatedAt":"2027-01-15T08:30:00Z","credits":["Jill Scott"]}"#.utf8)
+        XCTAssertTrue(credits.apply(data: future), "a fast-clock list must still install")
+        XCTAssertTrue(credits.loaded)
+        XCTAssertNil(credits.generatedAt, "a future generatedAt is ignored, not stored")
+        // The installed list must not block a correct, older list: the future date was never stored.
+        let correct = Data(#"{"schema":1,"generatedAt":"2027-01-14T00:00:00Z","credits":["Jill Scott","Erykah Badu"]}"#.utf8)
+        XCTAssertTrue(credits.apply(data: correct), "a correct list must not be locked out by a future date")
+        XCTAssertEqual(credits.names, ["Jill Scott", "Erykah Badu"])
+    }
+
+    func testFutureGeneratedAtOnTheCachedListDoesNotLockOutTheNewOne() async {
+        BlackCreditsStub.reset()
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [BlackCreditsStub.self]
+        let url = URL(string: "https://credits-\(UUID().uuidString).test/black-artist-credits.json")!
+        let now = Date(timeIntervalSince1970: 1_800_000_000)      // 2027-01-15T08:00:00Z
+        // The cache holds a list stamped 30 minutes in the future (a device whose clock ran fast when it was written).
+        CatalogService.writeCache(Data(#"{"schema":1,"generatedAt":"2027-01-15T08:30:00Z","credits":["Jill Scott"]}"#.utf8),
+                                  for: url)
+        BlackCreditsStub.body = Data(#"{"schema":1,"generatedAt":"2027-01-14T00:00:00Z","credits":["Erykah Badu"]}"#.utf8)
+        let credits = BlackArtistCredits(url: url, session: URLSession(configuration: config), now: { now })
+        await credits.load()
+        XCTAssertEqual(credits.names, ["Erykah Badu"], "an older-but-valid list must replace a cached future-stamped list")
+    }
 }
 
 /// Scripted server for the credit list: a fixed status/body per test and a hit counter.
 private final class BlackCreditsStub: URLProtocol {
     nonisolated(unsafe) static var body = Data()
     nonisolated(unsafe) static var hits = 0
-    static func reset() { body = Data(); hits = 0 }
+    nonisolated(unsafe) static var status = 200
+    static func reset() { body = Data(); hits = 0; status = 200 }
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
         BlackCreditsStub.hits += 1
-        let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        let response = HTTPURLResponse(url: request.url!, statusCode: BlackCreditsStub.status, httpVersion: nil,
+                                       headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: BlackCreditsStub.body)
+        if BlackCreditsStub.status != 304 { client?.urlProtocol(self, didLoad: BlackCreditsStub.body) }
         client?.urlProtocolDidFinishLoading(self)
     }
     override func stopLoading() {}

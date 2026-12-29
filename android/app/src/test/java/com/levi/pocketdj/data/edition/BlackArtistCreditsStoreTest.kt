@@ -159,4 +159,33 @@ class BlackArtistCreditsStoreTest {
         assertEquals("2026-12-20T00:00:00Z", store.state.value.generatedAt)
         assertEquals(2, saves.size)
     }
+
+    // MARK: a generatedAt more than 10 minutes in the future is ignored (fast clock), on the new list and the cached one
+
+    private val nowMs = 1_800_000_000_000L                 // 2027-01-15T08:00:00Z
+
+    @Test
+    fun aFutureGeneratedAt_onTheNewList_isIgnored_andAnOlderCorrectListStillInstalls() = runTest {
+        var body = """{"generatedAt":"2027-01-15T08:30:00Z","credits":["Jill Scott"]}""".toByteArray()
+        val store = BlackArtistCreditsStore(cached = { null }, fetch = { _ -> body },
+            io = kotlinx.coroutines.Dispatchers.Unconfined, now = { nowMs })
+        store.refresh()
+        assertEquals("a fast-clock list still installs", setOf("Jill Scott"), store.state.value.credits)
+        assertEquals("the future date is not stored", null, store.state.value.generatedAt)
+        body = """{"generatedAt":"2027-01-14T00:00:00Z","credits":["Erykah Badu"]}""".toByteArray()
+        store.refresh()
+        assertEquals("a correct list must not be locked out by a future date", setOf("Erykah Badu"), store.state.value.credits)
+    }
+
+    @Test
+    fun aFutureGeneratedAt_onTheCachedList_doesNotLockOutTheNewerDownload() = runTest {
+        val cachedFuture = """{"generatedAt":"2027-01-15T08:30:00Z","credits":["Jill Scott"]}""".toByteArray()
+        val fresh = """{"generatedAt":"2027-01-14T00:00:00Z","credits":["Erykah Badu"]}""".toByteArray()
+        val store = BlackArtistCreditsStore(cached = { cachedFuture }, fetch = { _ -> fresh },
+            io = kotlinx.coroutines.Dispatchers.Unconfined, now = { nowMs })
+        store.loadCached()
+        assertEquals(setOf("Jill Scott"), store.state.value.credits)
+        store.refresh()
+        assertEquals("an older-but-valid download replaces a future-stamped cache", setOf("Erykah Badu"), store.state.value.credits)
+    }
 }

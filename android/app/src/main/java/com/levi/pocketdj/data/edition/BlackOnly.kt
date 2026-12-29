@@ -3,6 +3,7 @@ package com.levi.pocketdj.data.edition
 import com.levi.pocketdj.data.catalog.IndexSong
 import com.levi.pocketdj.playback.sequencer.BLACK_ONLY_NOT_LOADED_NOTICE
 import com.levi.pocketdj.playback.sequencer.BLACK_ONLY_SKIP_NOTICE
+import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -131,7 +132,10 @@ class BlackArtistCreditsStore(
         if (_state.value.loaded) return _state.value
         val bytes = runCatching { withContext(io) { cached() } }.getOrNull()
         bytes?.let { BlackOnly.decodeDocument(it) }?.let { d ->
-            if (!_state.value.loaded) _state.value = BlackArtistCredits(d.credits, loaded = true, generatedAt = d.generatedAt)
+            if (!_state.value.loaded) {
+                _state.value = BlackArtistCredits(d.credits, loaded = true,
+                    generatedAt = usableGeneratedAt(d.generatedAt, now()))
+            }
         }
         return _state.value
     }
@@ -172,18 +176,22 @@ class BlackArtistCreditsStore(
             null
         }
         val decoded = bytes?.let { BlackOnly.decodeDocument(it) }
+        val nowMs = now()
         // A stale copy (an older generatedAt than the installed list) is refused, so it never rolls a decision back.
-        if (bytes != null && decoded != null && !isOlder(decoded.generatedAt, _state.value.generatedAt)) {
+        // A generatedAt far in the future (a fast clock) is ignored on both sides; see [usableGeneratedAt].
+        val incoming = decoded?.let { usableGeneratedAt(it.generatedAt, nowMs) }
+        val installed = usableGeneratedAt(_state.value.generatedAt, nowMs)
+        if (bytes != null && decoded != null && !isOlder(incoming, installed)) {
             _state.value = BlackArtistCredits(decoded.credits, loaded = true,
-                generatedAt = decoded.generatedAt ?: _state.value.generatedAt)
+                generatedAt = incoming ?: _state.value.generatedAt)
             runCatching { save(bytes) }
         }
         return _state.value
     }
 
-    /** True only when both timestamps are well-formed ISO-8601 UTC and [incoming] is strictly earlier. */
+    /** True only when both timestamps are usable and [incoming] is strictly earlier. */
     private fun isOlder(incoming: String?, installed: String?): Boolean =
-        incoming != null && installed != null && ISO_UTC.matches(incoming) && ISO_UTC.matches(installed) && incoming < installed
+        incoming != null && installed != null && Instant.parse(incoming) < Instant.parse(installed)
 
     /**
      * Credits for a decision that cannot wait: cache first, then the network for at most [timeoutMs] (default 3 s).
@@ -197,8 +205,20 @@ class BlackArtistCreditsStore(
         return _state.value
     }
 
+    /**
+     * The `generatedAt` as usable for ordering: null when absent, malformed (not ISO-8601 UTC), or more than
+     * [FUTURE_SKEW_MS] ahead of [nowMs]. A fast clock must not lock out correct lists, so a future date is ignored.
+     */
+    private fun usableGeneratedAt(generatedAt: String?, nowMs: Long): String? {
+        if (generatedAt == null || !ISO_UTC.matches(generatedAt)) return null
+        val at = runCatching { Instant.parse(generatedAt).toEpochMilli() }.getOrNull() ?: return null
+        return generatedAt.takeIf { at <= nowMs + FUTURE_SKEW_MS }
+    }
+
     companion object {
         private val ISO_UTC = Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z""")
+        /** How far a `generatedAt` may run ahead of this device's clock before it is ignored. */
+        const val FUTURE_SKEW_MS: Long = 10 * 60 * 1000L
         const val ENSURE_TIMEOUT_MS: Long = 3_000
         const val LAUNCH_TIMEOUT_MS: Long = 20_000
         /** Minimum gap between foreground refreshes (the nightly is the backstop). Matches the iOS value. */

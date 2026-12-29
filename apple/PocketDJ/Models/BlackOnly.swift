@@ -84,25 +84,38 @@ final class BlackArtistCredits {
     /// body (such as the SPA-HTML-200 a missing object can return), an EMPTY list (it would unblock every
     /// song), or a list whose `generatedAt` is older than the installed one (a stale copy must not roll a
     /// decision back). `onLoaded` fires only when the list is new to this session or its names differ.
+    /// A `generatedAt` more than `futureSkew` ahead of this device's clock is ignored, on the new list and on the
+    /// installed one, so a fast clock can't lock out a correct list. Such a list still installs.
     @discardableResult
     func apply(data: Data) -> Bool {
         guard let doc = try? JSONDecoder().decode(Document.self, from: data), !doc.credits.isEmpty else { return false }
-        if let incoming = Self.instant(doc.generatedAt), let installed = Self.instant(generatedAt), incoming < installed {
+        let current = now()
+        let incoming = Self.trustedInstant(doc.generatedAt, now: current)
+        if let incoming, let installed = Self.trustedInstant(generatedAt, now: current), incoming < installed {
             return false
         }
         let next = Set(doc.credits)
         let changed = !loaded || next != names
         names = next
-        generatedAt = doc.generatedAt ?? generatedAt
+        if incoming != nil { generatedAt = doc.generatedAt }
         loaded = true
         if changed { onLoaded?() }
         return true
     }
 
+    /// Seconds a document's `generatedAt` may run ahead of this device's clock before it is ignored.
+    static let futureSkew: TimeInterval = 10 * 60
+
     /// The document's ISO-8601 `generatedAt` as a Date (nil when absent or malformed).
     static func instant(_ text: String?) -> Date? {
         guard let text else { return nil }
         return ISO8601DateFormatter().date(from: text)
+    }
+
+    /// The `generatedAt` as a usable Date: nil when absent, malformed, or more than `futureSkew` ahead of `now`.
+    static func trustedInstant(_ text: String?, now: Date) -> Date? {
+        guard let date = instant(text), date <= now.addingTimeInterval(futureSkew) else { return nil }
+        return date
     }
 
     /// Bounded wait for the list (cache first, then network). True iff loaded before `timeout` seconds.

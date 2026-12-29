@@ -100,6 +100,11 @@ A decision should reach the apps in minutes, not at the next nightly. Three laye
      (Android) when any entry is not a string. A document whose `generatedAt` is OLDER than the installed one is also
      refused, so a stale copy cannot roll a decision back. A refused document is never cached. Android writes the
      cache to a temp file and renames it.
+   - A `generatedAt` more than 10 minutes AHEAD of the device clock is ignored as if absent, on the new list and on
+     the cached one. A fast clock therefore cannot lock out a correct list (an older-but-valid list still installs and
+     replaces it). A missing or malformed date stays accepted. Apple: `BlackArtistCredits.trustedInstant`, tests
+     `testFutureGeneratedAt*`. Android: `BlackArtistCreditsStore.usableGeneratedAt`, tests `aFutureGeneratedAt*`.
+   - Apple's conditional GET: a 304 keeps the cached list installed (`testNotModifiedKeepsTheCachedListAcrossARelaunch`).
    - A new list that lands (first install or changed names) re-decides the running queue, the Mix decks, and the crate
      downloads and auto-mix membership (Apple `onLoaded` calls `catalogDidChange()`; Android collects the credits state
      and calls `catalogDidChange()`).
