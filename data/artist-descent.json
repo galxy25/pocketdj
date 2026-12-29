@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:07:20Z",
+  "updated_at": "2026-12-29T08:07:31Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -108148,13 +108148,44 @@
       "variants": [
         "Alaine"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Alaine_Laughton",
+          "quote": "Both her parents are Jamaican"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Alaine (credits: Alaine)",
+        "note": "Jamaican-American singer; both parents Jamaican, raised in Jamaica from age three.",
+        "checked_at": "2026-12-29T08:07:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Alaine",
+          "variants": [
+            "Alaine"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:31Z"
+        }
+      ]
     },
     "tarrus riley": {
       "artist": "Tarrus Riley",
@@ -156801,39 +156832,132 @@
       "variants": [
         "Glen Ricks"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://info-jamaica.com/?p=25361",
+          "quote": "Born Glen Ricketts in Kingston, Ricks migrated with his family to Toronto, Canada in 1966"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Glen Ricks (credits: Glen Ricks)",
+        "note": "Jamaica-born, moved to Toronto as a teen; no ancestry statement.",
+        "checked_at": "2026-12-29T08:07:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Glen Ricks",
+          "variants": [
+            "Glen Ricks"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:31Z"
+        }
+      ]
     },
     "fragga ranks": {
       "artist": "Fragga Ranks",
       "variants": [
         "Fragga Ranks"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://last.fm/music/Fragga+Ranks",
+          "quote": "born Anthony Thomas hailing from Red Hills Road in Kingston Jamaica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Fragga Ranks (credits: Fragga Ranks)",
+        "note": "Jamaican singer from Kingston; no explicit ancestry statement.",
+        "checked_at": "2026-12-29T08:07:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Fragga Ranks",
+          "variants": [
+            "Fragga Ranks"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:31Z"
+        }
+      ]
     },
     "jack radics": {
       "artist": "Jack Radics",
       "variants": [
         "Jack Radics"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://reggaereport.com/jack-radics-the-man-with-the-golden-voice/",
+          "quote": "Born on December 31 in Kingston, Jamaica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jack Radics (credits: Jack Radics)",
+        "note": "Kingston-born Jamaican singer; no explicit ancestry statement.",
+        "checked_at": "2026-12-29T08:07:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jack Radics",
+          "variants": [
+            "Jack Radics"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:31Z"
+        }
+      ]
     },
     "singing sweet": {
       "artist": "Singing Sweet",
@@ -210976,13 +211100,44 @@
       "variants": [
         "Toyé"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://guardian.ng/art/toye-im-making-music-to-appease-my-inner-child/",
+          "quote": "On the EP, the Nigerian-American singer unfurls his most tedious early adulthood experiences"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Toyé (credits: Toyé)",
+        "note": "Nigerian-American, raised around Lagos and Nigeria; nationality only",
+        "checked_at": "2026-12-29T08:07:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Toyé",
+          "variants": [
+            "Toyé"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:31Z"
+        }
+      ]
     },
     "timi kei": {
       "artist": "Timi Kei",
@@ -220601,13 +220756,44 @@
       "variants": [
         "BLNDE"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://harmattanrain.com/afropop-sensation-blnde-reaches-a-new-height-with-her-promisiing-track-omo-to-sexy",
+          "quote": "Combining American and Nigerian origins, Her talent perfectly blends these two cultures"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "BLNDE (credits: BLNDE)",
+        "note": "Article states American and Nigerian origins, so African family heritage.",
+        "checked_at": "2026-12-29T08:07:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "BLNDE",
+          "variants": [
+            "BLNDE"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:31Z"
+        }
+      ]
     },
     "yimeeka and black culture": {
       "artist": "Yimeeka & Black Culture",
@@ -221146,13 +221332,47 @@
       "variants": [
         "M3LON"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://culturecustodian.com/m3lon-is-heralding-an-untrammeled-version-of-modern-romance/",
+          "quote": "My dad is from Ogun State but I was born and raised in Lagos."
+        },
+        "self_id": {
+          "url": "https://culturecustodian.com/m3lon-is-heralding-an-untrammeled-version-of-modern-romance/",
+          "quote": "My dad is from Ogun State but I was born and raised in Lagos."
+        },
+        "negative": null,
+        "researched": "M3LON (credits: M3LON & Minz; M3LON)",
+        "note": "Born and raised in Lagos, Nigeria; nationality only",
+        "checked_at": "2026-12-29T08:07:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "M3LON",
+          "variants": [
+            "M3LON"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:31Z"
+        }
+      ]
     },
     "spacely and ess thee legend": {
       "artist": "$pacely & Ess thee Legend",
@@ -221608,13 +221828,44 @@
       "variants": [
         "June Freedom"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thecityceleb.com/biography/celebrity/musician/june-freedom-biography-nationality-albums-age-girlfriend-songs-net-worth-parents/",
+          "quote": "Pedro Fontes Veiga Jr. , popularly known as June Freedom , is a Cape Verdean-American singer-songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "June Freedom (credits: June Freedom)",
+        "note": "Cape Verdean-American heritage; celebrity-news source, moderate reliability.",
+        "checked_at": "2026-12-29T08:07:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "June Freedom",
+          "variants": [
+            "June Freedom"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:31Z"
+        }
+      ]
     },
     "kesha slayyyter and rose gray": {
       "artist": "Kesha, Slayyyter & Rose Gray",
@@ -274419,13 +274670,44 @@
       "variants": [
         "Amanya"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://musicinafrica.net/directory/amanya/",
+          "quote": "Amanya is an Ugandan born and raised artist whose sound echoes a desire for connection."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Amanya (credits: Amanya)",
+        "note": "Ugandan born and raised; Uganda is predominantly Black, nationality only.",
+        "checked_at": "2026-12-29T08:07:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Amanya",
+          "variants": [
+            "Amanya"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:31Z"
+        }
+      ]
     },
     "owelu dreamhouse": {
       "artist": "Owelu Dreamhouse",
@@ -274837,13 +275119,44 @@
       "variants": [
         "Boj"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://Www.Wikipedia.org/wiki/BOJ_(musician)",
+          "quote": "is an English-Nigerian singer, songwriter and record producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Boj (credits: Tim Lyre & Boj; Boj & Minz)",
+        "note": "Born London, raised in UK and Nigeria; Nigerian heritage; nationality evidence only.",
+        "checked_at": "2026-12-29T08:07:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Boj",
+          "variants": [
+            "Boj"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:31Z"
+        }
+      ]
     },
     "sarkodie and kweku flick": {
       "artist": "Sarkodie & Kweku Flick",
@@ -294814,26 +295127,88 @@
       "variants": [
         "Angélique Kidjo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ang%C3%A9lique_Kidjo",
+          "quote": "Her father is from the Fon people of Ouidah and her mother from the Yoruba people"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Angélique Kidjo (credits: Yo-Yo Ma & Angélique Kidjo; Kizz Daniel, Angélique Kidjo & Johnny Drille)",
+        "note": "Born and raised in Benin, a predominantly Black country; no ancestry statement",
+        "checked_at": "2026-12-29T08:07:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Angélique Kidjo",
+          "variants": [
+            "Angélique Kidjo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:31Z"
+        }
+      ]
     },
     "nana fofie": {
       "artist": "Nana Fofie",
       "variants": [
         "Nana Fofie"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://afrocritik.com/life-is-better-now-review-nana-fofie-tells-an-emotive-story-with-her-ep/",
+          "quote": "Born and raised in Rotterdam, Netherlands, to Ghanaian and Dutch parents"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nana Fofie (credits: Nana Fofie & Zuchu)",
+        "note": "Ghanaian parents documented; Netherlands-raised; Life Is Better Now EP matches.",
+        "checked_at": "2026-12-29T08:07:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:31Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nana Fofie",
+          "variants": [
+            "Nana Fofie"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:31Z"
+        }
+      ]
     },
     "midas the jagaban": {
       "artist": "Midas the Jagaban",
@@ -294884,13 +295259,44 @@
       "variants": [
         "Tomi Tribe"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://audiomack.com/tomitribe",
+          "quote": "Nigerian-American Dj/Producer Oluwatomi Atolagbe (Tomi Tribe) is directly responsible"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tomi Tribe (credits: Tomi Tribe, Gimba & DJ Tunez)",
+        "note": "Audiomack profile: Nigerian-American, heritage from Nigeria.",
+        "checked_at": "2026-12-29T08:07:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:31Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tomi Tribe",
+          "variants": [
+            "Tomi Tribe"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:31Z"
+        }
+      ]
     },
     "jess eta": {
       "artist": "Jess ETA",
@@ -295878,39 +296284,132 @@
       "variants": [
         "Jubed"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.adomonline.com/jubed-releases-two-new-singles-garden-and-fall/",
+          "quote": "Ghanaian artiste Jubed has released two new songs"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jubed (credits: Jubed & Not3s)",
+        "note": "Described as Ghanaian artiste; nationality only. Not3s ancestry not used.",
+        "checked_at": "2026-12-29T08:07:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jubed",
+          "variants": [
+            "Jubed"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:31Z"
+        }
+      ]
     },
     "simaro": {
       "artist": "Simaro",
       "variants": [
         "Simaro"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Simaro_Lutumba",
+          "quote": "Congolese musical artist (1938–2019)"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Simaro (credits: Franco, Simaro, Jolie Detta & Le T.P.O.K. Jazz)",
+        "note": "Congolese (DRC) national; no ancestry statement. Wikipedia birthplace conflicts (Angola line).",
+        "checked_at": "2026-12-29T08:07:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Simaro",
+          "variants": [
+            "Simaro"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:31Z"
+        }
+      ]
     },
     "pliers": {
       "artist": "Pliers",
       "variants": [
         "Pliers"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Pliers_(singer)",
+          "quote": "is a Jamaican reggae singer best known for his collaborations"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Pliers (credits: Chaka Demus & Pliers)",
+        "note": "Jamaican reggae singer, born Kingston; nationality evidence only.",
+        "checked_at": "2026-12-29T08:07:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pliers",
+          "variants": [
+            "Pliers"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:31Z"
+        }
+      ]
     }
   }
 }
