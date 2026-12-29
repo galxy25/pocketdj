@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:07:46Z",
+  "updated_at": "2026-12-29T08:08:28Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -172592,13 +172592,44 @@
       "variants": [
         "Zonke"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Zonke",
+          "quote": "Xhosa-language South African singers Xhosa people"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Zonke (credits: Zonke)",
+        "note": "Category says Xhosa people, an African ethnic group.",
+        "checked_at": "2026-12-29T08:08:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:08:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Zonke",
+          "variants": [
+            "Zonke"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:08:28Z"
+        }
+      ]
     },
     "strictly bk": {
       "artist": "Strictly BK",
@@ -284690,13 +284721,44 @@
       "variants": [
         "Lucky Dube"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lucky_Dube",
+          "quote": "Zulu people English-language South African singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lucky Dube (credits: Lucky Dube)",
+        "note": "Only category evidence (Zulu people); no body text on ancestry.",
+        "checked_at": "2026-12-29T08:08:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:08:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lucky Dube",
+          "variants": [
+            "Lucky Dube"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T08:08:28Z"
+        }
+      ]
     },
     "mampi": {
       "artist": "Mampi",
@@ -289235,13 +289297,44 @@
       "variants": [
         "Moonchild Sanelly"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:09Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Moonchild_Sanelly",
+          "quote": "Xhosa people 21st-century South African women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Moonchild Sanelly (credits: Teno Afrika, Stiff Pap & Moonchild Sanelly; Stiff Pap, Moonchild Sanelly, bbno$ & lentra)",
+        "note": "Xhosa people category only; South Africa nationality insufficient",
+        "checked_at": "2026-12-29T08:08:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:08:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Moonchild Sanelly",
+          "variants": [
+            "Moonchild Sanelly"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:09Z",
+          "replaced_at": "2026-12-29T08:08:28Z"
+        }
+      ]
     },
     "babyface ray": {
       "artist": "Babyface Ray",
@@ -294334,13 +294427,44 @@
       "variants": [
         "Ami Faku"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ami_Faku",
+          "quote": "Xhosa people South African women pop singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ami Faku (credits: Sun-El Musician, Fka Mash & Ami Faku)",
+        "note": "Category only: Xhosa ethnicity; South Africa alone insufficient.",
+        "checked_at": "2026-12-29T08:08:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:08:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ami Faku",
+          "variants": [
+            "Ami Faku"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:08:28Z"
+        }
+      ]
     },
     "stove god cooks": {
       "artist": "Stove God Cooks",
