@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T11:28:36Z",
+  "updated_at": "2026-12-29T12:29:06Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -316967,6 +316967,19 @@
           "replaced_at": "2026-12-29T11:27:26Z"
         }
       ]
+    },
+    "denzel washington": {
+      "artist": "Denzel Washington",
+      "variants": [
+        "Denzel Washington"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T12:29:06Z",
+      "history": []
     }
   }
 }
