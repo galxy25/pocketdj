@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T12:34:34Z",
+  "updated_at": "2026-12-29T12:35:37Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -146610,13 +146610,44 @@
       "variants": [
         "James Earl Jones"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/James_Earl_Jones",
+          "quote": "He said in interviews that his parents were of mixed African-American, Irish, and Native American ancestry."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "James Earl Jones (credits: James Earl Jones; James Earl Jones, Alfre Woodard & Donald Glover)",
+        "note": "Wikipedia: parents of mixed African-American ancestry, per his own interviews.",
+        "checked_at": "2026-12-29T12:35:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T12:35:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "James Earl Jones",
+          "variants": [
+            "James Earl Jones"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T12:35:37Z"
+        }
+      ]
     },
     "jd mccrary and shahadi wright joseph": {
       "artist": "JD McCrary & Shahadi Wright Joseph",
@@ -159936,13 +159967,44 @@
       "variants": [
         "Barbara Jean Wong"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Barbara_Jean_Wong",
+          "quote": "Wong was a fourth-generation Chinese American born in Los Angeles, California"
+        },
+        "researched": "Barbara Jean Wong (credits: Barbara Jean Wong)",
+        "note": "Radio and film actress; explicit Chinese American ancestry excludes African descent.",
+        "checked_at": "2026-12-29T12:35:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T12:35:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Barbara Jean Wong",
+          "variants": [
+            "Barbara Jean Wong"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T12:35:37Z"
+        }
+      ]
     },
     "joseph kearns": {
       "artist": "Joseph Kearns",
@@ -270740,13 +270802,47 @@
       "variants": [
         "Ash Lauryn"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://direct.djmag.com/features/ash-lauryn-detroit-born-dj-preserving-house-and-technos-black-roots",
+          "quote": "It’s up to us as Black people to get involved and make sure that we’re visible"
+        },
+        "self_id": {
+          "url": "https://direct.djmag.com/features/ash-lauryn-detroit-born-dj-preserving-house-and-technos-black-roots",
+          "quote": "It’s up to us as Black people to get involved and make sure that we’re visible"
+        },
+        "negative": null,
+        "researched": "Ash Lauryn (credits: Ash Lauryn)",
+        "note": "Her own quoted words speak as Black people; DJ Mag profile.",
+        "checked_at": "2026-12-29T12:35:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T12:35:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Ash Lauryn",
+          "variants": [
+            "Ash Lauryn"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T12:35:37Z"
+        }
+      ]
     },
     "qrion": {
       "artist": "Qrion",
@@ -317358,13 +317454,44 @@
       "variants": [
         "Samuel Nebyu"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T12:33:28Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.wrti.org/arts-desk/2018-06-19/classical-album-of-the-week-music-by-composers-of-african-descent-with-violinist-samuel-nebyu",
+          "quote": "a celebration of his Ethiopian-Hungarian heritage"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Samuel Nebyu (credits: Anne-Sophie Mutter, Mohamed Hiber, Hwayoon Lee, Lionel Martin, Elias David Moncado, Samuel Nebyu, Matthew Lipman, Margarita Balanas & Dominik Wagner)",
+        "note": "Ethiopian heritage documented in WRTI album review; nonet member.",
+        "checked_at": "2026-12-29T12:35:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T12:35:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Samuel Nebyu",
+          "variants": [
+            "Samuel Nebyu"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T12:33:28Z",
+          "replaced_at": "2026-12-29T12:35:37Z"
+        }
+      ]
     }
   }
 }
