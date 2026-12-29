@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T11:27:26Z",
+  "updated_at": "2026-12-29T11:28:36Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -110706,13 +110706,44 @@
       "variants": [
         "Hot Totti"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Hot+Totti/+wiki",
+          "quote": "La'Vita G. Raynor, better known by her stage name Vita, (born September 26, 1981) is a black female rapper."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Hot Totti (credits: Hot Totti)",
+        "note": "Hot Totti is Vita, the Belly (1998) role; page says black female rapper.",
+        "checked_at": "2026-12-29T11:28:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T11:28:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Hot Totti",
+          "variants": [
+            "Hot Totti"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T11:28:36Z"
+        }
+      ]
     },
     "dmx sean paul and mr vegas": {
       "artist": "DMX, Sean Paul & Mr. Vegas",
