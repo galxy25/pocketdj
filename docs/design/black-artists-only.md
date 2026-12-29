@@ -55,27 +55,39 @@ A decision should reach the apps in minutes, not at the next nightly. Three laye
    published. It uploads and invalidates `/black-artist-credits.json` on PROD only when the normalized content
    (generatedAt ignored) differs. Same bucket, `application/json`, `no-cache`, as the nightly. `--dry-run` reads the
    live object and writes nothing, takes no lock, and uploads nothing.
-   **Removal rule:** a credit the live list has that the new list drops is EXPLAINED when either the master now
-   resolves it to something other than black (a decision reversal, however old), or it no longer occurs in the freshly
-   read song indexes (a song was removed or retagged). Any other removal is UNEXPLAINED: it is logged credit by credit
-   and tolerated up to `max(25, 1% of the live list)`. Above that the builder refuses (exit 2, nothing written).
-   `--allow-removals` overrides the cap. Because the fresh indexes are the same ones the list is built from, the two
-   explanations cover every removal the builder can see, so the cap is a backstop for a list the builder itself
-   computes wrongly, not a check on the catalog (see the open item below).
+   **Removal rule:** a credit the live list has that the new list drops is judged this way. If the credit no longer
+   occurs in the freshly read song indexes (a song was removed or retagged), the removal is EXPLAINED. If it still occurs,
+   it is EXPLAINED only when the master has an entry behind it that explicitly makes it ineligible: decided not black, or
+   reset to undecided. A credit that is still in the indexes with NO such entry (the master is missing it) is
+   UNEXPLAINED. Every UNEXPLAINED removal is logged credit by credit and tolerated up to `max(25, 1% of the live list)`.
+   Above that the builder refuses (exit 2, nothing written). `--allow-removals` overrides the cap. A master with most of
+   its entries missing is therefore refused, while a real reversal of many credits (explicit entries) is published.
    **Lock and coalescing:** one publish at a time under a kernel `flock` on `~/.pocketdj/black-credits-publish.flock`.
-   A small Python launcher holds the lock and runs the publish script as a CHILD that never receives the lock's file
-   descriptor, so no git, aws or builder process can keep the lock after the launcher dies. The kernel drops it when
-   the launcher exits or is killed, so no pid file or lock directory can wedge later publishes. Callers wait on the
-   lock for at most `BLACK_CREDITS_LOCK_WAIT` seconds (default 1800) and then exit 1. Each caller publishes the master
-   as it stands when it gets the lock. A decision written before a call is therefore always covered by a publish that
-   starts after it: the last change is never lost.
-   **Timeouts:** every git, aws and builder call runs under a Python subprocess timeout (macOS has no `timeout`): git
-   fetch 120 s, S3 reads and writes 300 s, CloudFront 120 s, builder 600 s, with aws CLI connect and read timeouts. A
-   timed-out call is a failure.
-   A failing publish exits non-zero (1 for S3, CloudFront, fetch or timeout, 2 when the builder refuses).
+   The publish script takes the lock itself: a small Python launcher opens the lock file, waits for `flock` (at most
+   `BLACK_CREDITS_LOCK_WAIT` seconds, default 1800, then exit 1), leaves the descriptor open as fd 9 and execs the bash
+   script, so the publisher IS the lock holder. Every child (git, aws, the builder, the gate) runs with fd 9 closed
+   (`9>&-`, and `close_fds` for Python children), so no child can keep the lock after the publisher dies. The kernel
+   drops the lock when the holder exits or is killed, including SIGKILL, so no pid file or lock directory can wedge
+   later publishes. Each caller publishes the master as it stands when it gets the lock. A decision written before a
+   call is therefore always covered by a publish that starts after it: the last change is never lost.
+   **Timeouts:** every git, aws and builder call runs through `timed SECS CMD...` (macOS has no `timeout`). Each call
+   runs in its own process group, and on the limit the whole group is killed (exit 124), so a grandchild such as an ssh
+   helper cannot outlive the publish. Limits: git fetch 120 s, S3 reads and writes 300 s, CloudFront 120 s, builder 600 s,
+   the gate 60 s, with aws CLI connect and read timeouts. A timed-out call is a failure.
+   **Index size check (truncated-catalog guard):** before the builder runs, `scripts/black_credits_index_gate.py check`
+   checks each fetched index (`current-index.json`, `apple-music-index.json`, `digital-index.json`). Each must parse and
+   hold a `songs` array, and its song count must be at least 90% of the same index's count at the last successful
+   publish. Those counts are kept in `~/.pocketdj/black-credits-publish-counts.json`, written by `record` only after a
+   successful publish or an unchanged list. With no state file yet, the reference is the committed copy in the clone.
+   A failing index publishes nothing, logs the index and both counts, and exits 2. The override is
+   `--allow-index-shrink`, given by hand only: the automatic path (the nightly and the writers) never passes it.
+   A failing publish exits non-zero (1 for S3, CloudFront, fetch or timeout, 2 when the builder or the gate refuses).
    Tests: `tests/py/test_publish_black_credits_coalesce.py` (lock, coalescing, exit codes, with fake `aws` and builder);
    `tests/py/test_publish_black_credits_fetch_and_lock.py` (the origin/main fetch path with no `--public-dir`, against a
-   local bare origin with a dirty working tree; a child process does not keep the lock; the lock wait is bounded);
+   local bare origin with a dirty working tree; a child process does not keep the lock; the lock wait is bounded;
+   `timed()` kills a grandchild on timeout and returns its own status inside the limit);
+   `tests/py/test_black_credits_index_gate.py` (a truncated index is refused, with both counts named; a small normal
+   shrink is published; `--allow-index-shrink` overrides only when given; end to end through the publish script);
    `tests/py/test_black_credits_publish_trigger.py` (each writer path, `set`, `upsert`, `import` and the ExportFailed path
    after a pushed commit, fires the detached publish, and a failed or absent push does not).
 2. **Nightly as backstop.** `scripts/streaming-links-nightly.sh` stage 1b rebuilds the file every night and commits it as
@@ -83,8 +95,14 @@ A decision should reach the apps in minutes, not at the next nightly. Three laye
    or not any index changed and whether or not an earlier stage failed. It runs under the same lock as a decision publish
    (the file is NOT in the plain upload loop, so an upload from hours earlier can never land over a newer decision).
    If the build or the publish fails, the rest of the run still finishes and the run then exits non-zero.
+   The EXIT trap also reports failure for an exit that never reached the script's normal end: `NIGHTLY_DONE` is set on
+   the last line and before each deliberate skip exit (branch, dirty tree, failed pull, dry run), and a status of 0 with
+   the flag unset becomes 1. A failed nightly therefore cannot look successful, even under bash 3.2's unbound-variable
+   behaviour.
    `tests/py/test_streaming_links_nightly_credits.py` covers the no-change publish, a failed publish (non-zero, and the
-   run still reaches `shipped.`), and a failed build (the publish is still attempted, the run exits non-zero).
+   run still reaches `shipped.`), a build-only failure (only stage 1b fails, the publish succeeds, the run exits
+   non-zero), a changed index (committed and uploaded, the credits file committed but never uploaded by this loop), an
+   unexpected stage failure (the credits publish still runs, the run exits non-zero), and the trap itself.
    `scripts/deploy.sh` never uploads this file: it is excluded from both syncs and from `--delete`. The nightly exports
    `PYTHONDONTWRITEBYTECODE=1` and `.gitignore` covers `__pycache__/`, so the builder can no longer dirty the sync
    clone (the cause of the "working tree dirty" skips from 12-14).
@@ -193,8 +211,5 @@ No collections clean-only exists in the PWA; out of scope.
 
 ## Open items
 
-- **The removal cap cannot catch a bad catalog.** As specified, a credit that disappears from the fresh indexes is
-  always explained, and so is a credit the master no longer resolves to black. Every removal the builder can see falls
-  into one of the two, so the cap guards only a builder bug. A truncated but valid index that drops artists would
-  publish. The next step is to cap ALL removals (explained or not) at `max(25, 1%)`, or to compare the new list's size
-  with the live one. Decide with Levi before changing it.
+None for this change. The removal cap and the truncated-index risk are covered by the explicit-decision removal rule
+and the index size check described above.

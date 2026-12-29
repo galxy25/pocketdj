@@ -20,6 +20,17 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 SCRIPTS = REPO / "scripts"
+
+
+def seed_indexes(public_dir, state_file, songs=10):
+    """Three indexes of `songs` songs each, plus a state file with the same counts, so the publish's size check
+    compares against this fixture and never against the real repo's committed indexes."""
+    names = ("current-index.json", "apple-music-index.json", "digital-index.json")
+    public_dir.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        (public_dir / name).write_text(json.dumps({"songs": [{"artist": f"A{i}"} for i in range(songs)]}),
+                                       encoding="utf-8")
+    state_file.write_text(json.dumps({"counts": {n: songs for n in names}}), encoding="utf-8")
 FAKE_NORM = None  # set in setUpModule
 
 FAKE_AWS = """#!/bin/sh
@@ -80,7 +91,8 @@ class FetchPathTest(unittest.TestCase):
         (self.bin / "aws").chmod(0o755)
         # a copy of the real scripts in a repo of their own, so REPO (derived from the script path) is this repo
         (self.work / "scripts" / "lib").mkdir(parents=True)
-        for name in ("publish_black_artist_credits.sh", "build_black_artist_credits.py", "artist_descent.py"):
+        for name in ("publish_black_artist_credits.sh", "build_black_artist_credits.py", "artist_descent.py",
+                     "black_credits_index_gate.py"):
             shutil.copy(SCRIPTS / name, self.work / "scripts" / name)
         shutil.copy(SCRIPTS / "lib" / "aws-env.sh", self.work / "scripts" / "lib" / "aws-env.sh")
         public = self.work / "public"
@@ -114,7 +126,8 @@ class FetchPathTest(unittest.TestCase):
         r = subprocess.run(["/bin/bash", str(self.work / "scripts" / "publish_black_artist_credits.sh"),
                             "--master", str(self.master)],
                            env=self.env, capture_output=True, text=True, timeout=120)
-        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.returncode, 0, r.stderr + (Path(self.env["BLACK_CREDITS_PUBLISH_LOG"]).read_text()
+                                                    if Path(self.env["BLACK_CREDITS_PUBLISH_LOG"]).exists() else ""))
         credits = json.loads(self.live.read_text(encoding="utf-8"))["credits"]
         self.assertEqual(credits, ["Jill Scott"], "the dirty working-tree credit must not be published")
 
@@ -138,12 +151,13 @@ class LockTest(unittest.TestCase):
         self.live = root / "live.json"
         self.lock = root / "publish.flock"
         self.public = root / "public"
-        self.public.mkdir()
+        seed_indexes(self.public, root / "black-credits-publish-counts.json")
         # a fake builder that holds for FAKE_BUILD_SLEEP seconds, through a child `sleep` (a child process)
         fake_py = """#!/bin/sh
 case "$*" in
   *build_black_artist_credits.py*)
     out=""; while [ $# -gt 0 ]; do case "$1" in --out) out="$2"; shift ;; esac; shift; done
+    echo "building" >> "$FAKE_LOG"
     sleep "${FAKE_BUILD_SLEEP:-0}"
     printf '{"schema":1,"credits":["v1"]}' > "$out"; exit 0 ;;
   *) exec "$REAL_PY" "$@" ;;
@@ -171,12 +185,11 @@ esac
                                 stderr=subprocess.DEVNULL, start_new_session=new_session)
 
     def wait_for_build(self, timeout=20):
+        """Wait for THIS test's fake builder to log that it started (no machine-wide process match)."""
         log = Path(self.env["FAKE_LOG"])
         deadline = time.time() + timeout
-        # the fake aws is only called after the build; the holder is "building" while the sleep runs
         while time.time() < deadline:
-            ps = subprocess.run(["pgrep", "-f", "build_black_artist_credits.py"], capture_output=True, text=True)
-            if ps.stdout.strip() or log.exists():
+            if log.exists() and "building" in log.read_text(encoding="utf-8").splitlines():
                 return
             time.sleep(0.05)
         self.fail("the holder never started building")
@@ -193,24 +206,21 @@ esac
             os.close(fd)
 
     def test_child_processes_do_not_hold_the_lock(self):
-        # Kill ONLY the launcher while its builder child (which sleeps) is still running. If the child had
-        # inherited the lock descriptor, the lock would stay held; it must be free at once.
+        # The publisher IS the lock holder. Kill it while its builder child (a sleep) is still running. The child
+        # runs with the lock descriptor closed, so the lock must be free at once; if it had been inherited, it
+        # would stay held by the orphaned child.
         a = self.start({"FAKE_BUILD_SLEEP": "30"}, new_session=True)
         try:
             self.wait_for_build()
-            self.assertFalse(self.lock_is_free(), "the holder must have the lock while it builds")
-            # a.pid is the outer script; its child is the Python launcher that holds the flock
-            kids = subprocess.run(["pgrep", "-P", str(a.pid)], capture_output=True, text=True).stdout.split()
-            self.assertEqual(len(kids), 1, f"expected one launcher under the script, got {kids}")
-            os.kill(int(kids[0]), signal.SIGKILL)
-            # the kernel releases the flock as the launcher exits, which is a moment after kill() returns
-            deadline = time.time() + 5
+            self.assertFalse(self.lock_is_free(), "the publisher must hold the lock while it builds")
+            os.kill(a.pid, signal.SIGKILL)               # the holder only, not its group
+            deadline = time.time() + 5                    # the kernel releases the flock as the process exits
             while not self.lock_is_free() and time.time() < deadline:
                 time.sleep(0.05)
-            self.assertTrue(self.lock_is_free(), "a child process kept the lock after its launcher died")
+            self.assertTrue(self.lock_is_free(), "a child process kept the lock after the publisher died")
         finally:
             try:
-                os.killpg(a.pid, signal.SIGKILL)   # the group: outer script, locked script, builder, sleep
+                os.killpg(a.pid, signal.SIGKILL)         # the orphaned builder child, if it is still there
             except OSError:
                 pass
             a.wait(timeout=10)
@@ -228,6 +238,52 @@ esac
         finally:
             os.killpg(holder.pid, signal.SIGKILL)
             holder.wait(timeout=10)
+
+
+class TimedWrapperTest(unittest.TestCase):
+    """timed() runs a command in its own process group and kills the whole group on the time limit (exit 124),
+    so a grandchild (an ssh helper, a stuck aws) cannot outlive the publish."""
+
+    def timed_function(self):
+        text = (SCRIPTS / "publish_black_artist_credits.sh").read_text(encoding="utf-8")
+        start = text.index("timed() {")
+        end = text.index("\n}\n", start) + 3
+        return text[start:end]
+
+    def test_a_timeout_exits_124_and_kills_the_grandchild(self):
+        import signal as _signal
+        root = Path(tempfile.mkdtemp())
+        pidfile = root / "grandchild.pid"
+        script = self.timed_function() + (
+            f"timed 1 /bin/sh -c 'sleep 60 & echo $! > {pidfile}; sleep 60'\n"
+            "echo rc=$?\n")
+        r = subprocess.run(["/bin/bash", "-c", script], env={**os.environ, "PY": sys.executable},
+                           capture_output=True, text=True, timeout=60)
+        self.assertIn("rc=124", r.stdout, r.stderr)
+        self.assertIn("timed out after 1s", r.stderr)
+        grandchild = int(pidfile.read_text().strip())
+        try:
+            deadline = time.time() + 5
+            alive = True
+            while alive and time.time() < deadline:
+                try:
+                    os.kill(grandchild, 0)
+                    time.sleep(0.1)
+                except ProcessLookupError:
+                    alive = False
+            self.assertFalse(alive, "the grandchild outlived the timeout: the whole process group was not killed")
+        finally:
+            try:
+                os.kill(grandchild, _signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        shutil.rmtree(root, ignore_errors=True)
+
+    def test_a_command_inside_the_limit_returns_its_own_status(self):
+        script = self.timed_function() + "timed 30 /bin/sh -c 'exit 7'\necho rc=$?\n"
+        r = subprocess.run(["/bin/bash", "-c", script], env={**os.environ, "PY": sys.executable},
+                           capture_output=True, text=True, timeout=60)
+        self.assertIn("rc=7", r.stdout, r.stderr)
 
 
 if __name__ == "__main__":

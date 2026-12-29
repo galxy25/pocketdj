@@ -100,6 +100,10 @@ acquire_lock() {
 # ship_black_credits, which runs from the EXIT trap so every exit path reaches it).
 NIGHTLY_RC=0
 BLACK_SHIPPED=0
+# Set only when the script reaches a deliberate end: the normal last line, or one of the skip exits below. Any
+# other exit (a crash, an unbound variable on bash 3.2, a stray failure) leaves it 0, and cleanup then reports
+# failure instead of letting the run look successful.
+NIGHTLY_DONE=0
 
 # Publish the black-artist credits list via the publish script (shared lock, fresh origin/main). Runs on EVERY
 # run, whether or not any index changed and whether or not an earlier stage failed: the publish builds from the
@@ -122,6 +126,10 @@ ship_black_credits() {
 cleanup() {
   local rc=$?
   ship_black_credits
+  if [ "$NIGHTLY_DONE" != 1 ] && [ "$rc" = 0 ]; then
+    log "⚠ the run ended before its normal end — exiting non-zero"
+    rc=1
+  fi
   if [ "$NIGHTLY_RC" != 0 ] && [ "$rc" = 0 ]; then rc="$NIGHTLY_RC"; fi
   if [ -n "${TMP:-}" ]; then rm -rf "$TMP"; fi
   if [ "$(cat "$LOCK_DIR/pid" 2>/dev/null || true)" = "$$" ]; then rm -rf "$LOCK_DIR"; fi
@@ -174,9 +182,9 @@ cd "$REPO"
 
 # SAFE-BY-GUARD: never touch git unless pristine on main (trivially true in clone mode).
 BRANCH="$("$GIT" rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
-if [ "$BRANCH" != "main" ]; then log "repo on '$BRANCH' (not main) — skipping this run"; exit 0; fi
-if [ -n "$("$GIT" status --porcelain)" ]; then log "working tree dirty — skipping this run"; exit 0; fi
-run "$GIT" pull --ff-only origin main || { log "git pull failed — skipping this run"; exit 0; }
+if [ "$BRANCH" != "main" ]; then log "repo on '$BRANCH' (not main) — skipping this run"; NIGHTLY_DONE=1; exit 0; fi
+if [ -n "$("$GIT" status --porcelain)" ]; then log "working tree dirty — skipping this run"; NIGHTLY_DONE=1; exit 0; fi
+run "$GIT" pull --ff-only origin main || { log "git pull failed — skipping this run"; NIGHTLY_DONE=1; exit 0; }
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/streaming-links-nightly.XXXXXX")"   # removed by cleanup EXIT trap
 mkdir -p "$(dirname "$CACHE")"
@@ -220,7 +228,7 @@ log "stage 4: regenerate public/rec-features.json (rec-engine feature file)"
 run "$NODE" "$REPO/scripts/build-rec-features.mjs" 2>&1 | tee -a "$LOG" \
   || log "⚠ rec-features regeneration failed — keeping the committed copy"
 
-if [ "$DRY_RUN" = 1 ]; then log "(dry-run) stop before change detection / commit / publish"; exit 0; fi
+if [ "$DRY_RUN" = 1 ]; then log "(dry-run) stop before change detection / commit / publish"; NIGHTLY_DONE=1; exit 0; fi
 
 # ---- change detection → commit (GitHub) → publish (S3) ----------------------------
 # Collect the indexes that actually changed (generatedAt-independent), commit them, push the
@@ -287,3 +295,4 @@ if ! ship_indexes; then
   NIGHTLY_RC=1
 fi
 log "shipped."
+NIGHTLY_DONE=1

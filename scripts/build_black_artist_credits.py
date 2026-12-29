@@ -24,8 +24,10 @@ master has no eligible entries; the credit list comes out empty; or a credit tha
 dropped beyond the removal cap (unless --allow-removals).
 
 Removal rule. A credit the published file has and the new list drops is EXPLAINED when either
-  (a) the master resolves it to something other than "black" (a decision reversal, however old), or
-  (b) the credit no longer occurs in the freshly read song indexes (a song was removed or retagged).
+  (a) the credit no longer occurs in the freshly read song indexes (a song was removed or retagged), or
+  (b) the master holds an entry behind it (the whole credit or one of its lead parts) that EXPLICITLY makes it
+      ineligible: decided not black (blackArtist false) or reset to undecided (blackArtist "unknown").
+      A missing entry is not a decision: a stale or partial master must not explain a removal.
 Every other removal is UNEXPLAINED. Unexplained removals are logged one by one and tolerated up to
 max(25, 1% of the live list). Above that the builder refuses (exit 2, nothing written). The write is
 temp file + fsync + os.replace.
@@ -92,6 +94,21 @@ def removal_cap(live_count):
     return max(REMOVAL_FLOOR, math.ceil(REMOVAL_PERCENT * live_count))
 
 
+def _explicit_ineligible_behind(credit, artists):
+    """True when a master entry behind `credit` (whole credit, or any span of its lead) is decided not black or
+    reset to undecided. Spans are over-included on purpose: any explicit decision behind the credit counts."""
+    lead = ad.primary(credit)
+    if not lead:
+        return False
+    segs = ad._segments(lead)
+    keys = {ad.norm(lead)}
+    for a, _ in segs:
+        for _, b in segs:
+            if b > a:
+                keys.add(ad.norm(lead[a:b]))
+    return any(artists.get(k) and artists[k].get("blackArtist") in (False, "unknown") for k in keys)
+
+
 def unexplained_removals(cur, credits, artists, present):
     """Credits the published document has that the new list drops and that no reason explains.
 
@@ -104,9 +121,9 @@ def unexplained_removals(cur, credits, artists, present):
     out = []
     for c in removed:
         if c not in present:
-            continue  # explained (b): no longer in the fresh indexes
-        if ad.resolve(c, artists) != "black":
-            continue  # explained (a): the master says it is not eligible
+            continue  # explained (a): no longer in the fresh indexes
+        if _explicit_ineligible_behind(c, artists):
+            continue  # explained (b): the master explicitly says not eligible (or undecided again)
         out.append(c)
     return out
 

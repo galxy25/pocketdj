@@ -15,6 +15,17 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "publish_black_artist_credits.sh"
 
+
+def seed_indexes(public_dir, state_file, songs=10):
+    """Three indexes of `songs` songs each, plus a state file with the same counts, so the publish's size check
+    compares against this fixture and never against the real repo's committed indexes."""
+    names = ("current-index.json", "apple-music-index.json", "digital-index.json")
+    public_dir.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        (public_dir / name).write_text(json.dumps({"songs": [{"artist": f"A{i}"} for i in range(songs)]}),
+                                       encoding="utf-8")
+    state_file.write_text(json.dumps({"counts": {n: songs for n in names}}), encoding="utf-8")
+
 FAKE_PY = """#!/bin/sh
 case "$*" in
   *build_black_artist_credits.py*)
@@ -60,7 +71,7 @@ class PublishCoalesceTest(unittest.TestCase):
         self.log = root / "publish.log"
         self.lock = root / "publish.flock"
         self.public = root / "public"
-        self.public.mkdir()
+        seed_indexes(self.public, root / "black-credits-publish-counts.json")
         for name, body in (("python-fake", FAKE_PY), ("aws", FAKE_AWS)):
             p = self.bin / name
             p.write_text(body, encoding="utf-8")

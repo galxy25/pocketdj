@@ -196,63 +196,48 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertNotIn("Jill Scott", self.credits())
 
-    def test_small_unexplained_removal_is_tolerated_and_logged(self):
-        # A removal the rules cannot explain (credit still present, master still black) is tolerated up to the cap.
-        live = ["Jill Scott", "Kendrick Lamar"]
-        out = self.root / "tolerated.json"
-        r = self.run_publish_with_unexplained(["Kendrick Lamar"], out, live)
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(r.stdout.strip(), "wrote")
-        self.assertIn("unexplained removal (tolerated): 'Kendrick Lamar'", r.stderr)
-
-    def run_publish_with_unexplained(self, names, out, live):
-        """Run the module's publish() in a child process with a live file, a builder list that drops `names`
-        (which are still present in the indexes and still black in the master)."""
-        code = f"""
-import importlib.util, json, sys
-spec = importlib.util.spec_from_file_location("b", {str(BUILDER)!r})
-b = importlib.util.module_from_spec(spec); spec.loader.exec_module(b)
-artists = b.ad.load_master({str(self.master)!r})["artists"]
-live = {live!r}
-json.dump({{"schema": 1, "generatedAt": "2026-01-01T00:00:00Z", "source": b.SOURCE, "rule": b.RULE,
-           "credits": live}}, open({str(out)!r}, "w"))
-new = [c for c in live if c not in {names!r}]
-present = set(live)
-print(b.publish({str(out)!r}, new, artists=artists, present=present))
-"""
-        return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120,
-                              env={**os.environ, "ARTIST_DESCENT_NORM_PY": str(FAKE_NORM)})
-
-    def test_removals_above_the_cap_are_refused(self):
-        # 26 black credits that are still present and still black, dropped by a (buggy) list: 26 > max(25, 1%).
-        names = [f"Artist {i:02d}" for i in range(26)]
+    def seed_many(self, n):
+        """n black credits in every index and in the master; publish them. Returns the names."""
+        names = [f"Artist {i:02d}" for i in range(n)]
         artists = base_artists()
-        for n in names:
-            artists[key(n)] = ent(n, True)
+        for name in names:
+            artists[key(name)] = ent(name, True)
         self.write_master(artists)
-        out = self.root / "cap.json"
-        r = self.run_publish_with_unexplained(names, out, names)
-        self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("above the cap of 25", r.stderr)
-        # the helper writes the live file before publish() runs; a refusal must leave it exactly as it was
-        self.assertEqual(json.loads(out.read_text(encoding="utf-8"))["credits"], names)
-
-    def test_removals_at_the_cap_are_tolerated(self):
-        names = [f"Artist {i:02d}" for i in range(25)]
-        artists = base_artists()
-        for n in names:
-            artists[key(n)] = ent(n, True)
-        self.write_master(artists)
-        r = self.run_publish_with_unexplained(names, self.root / "cap25.json", names)
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(r.stdout.strip(), "wrote")
-
-    def test_allow_removals_writes_an_unexplained_drop(self):
+        songs = [{"artist": name} for name in names] + [{"artist": "Jill Scott"}]  # keeps the list non-empty
+        self.write_indexes({"current-index.json": {"songs": songs}, "apple-music-index.json": {"songs": songs},
+                            "digital-index.json": {"songs": songs}})
         self.assertEqual(self.run_builder().returncode, 0)
-        self.drop_kendrick_from_indexes()
-        r = self.run_builder("--allow-removals")
+        self.assertEqual(sorted(self.credits()), sorted(names + ["Jill Scott"]))
+        return names
+
+    def test_stale_master_with_most_entries_missing_is_refused_end_to_end(self):
+        # The indexes still name 30 black artists, but the master has lost their entries (a stale or partial
+        # master). Each resolves to unknown with no explicit decision behind it: 30 unexplained > cap 25.
+        self.seed_many(30)
+        before = self.out.read_bytes()
+        self.write_master(base_artists())   # entries for the 30 are gone
+        r = self.run_builder()
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertIn("above the cap of 25", r.stderr)
+        self.assertEqual(self.out.read_bytes(), before)
+
+    def test_missing_entries_up_to_the_cap_are_tolerated_end_to_end(self):
+        self.seed_many(25)
+        self.write_master(base_artists())   # 25 unexplained removals: at the cap, so tolerated and logged
+        r = self.run_builder()
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertNotIn("Kendrick Lamar", self.credits())
+        self.assertEqual(self.credits(), ["Jill Scott"])
+        self.assertIn("unexplained removal (tolerated)", r.stderr)
+
+    def test_real_reversal_of_many_credits_is_published_end_to_end(self):
+        names = self.seed_many(30)
+        artists = base_artists()
+        for name in names:
+            artists[key(name)] = ent(name, False)   # a real decision: not black
+        self.write_master(artists)
+        r = self.run_builder()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("Artist 00", self.credits())
 
     def test_old_black_to_not_black_reversal_still_publishes(self):
         # The evidence date is older than the published file, but the master now says not black: explained.
