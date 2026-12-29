@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:20:58Z",
+  "updated_at": "2026-12-29T08:21:12Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -64448,13 +64448,44 @@
       "variants": [
         "Mikelyn Roderick"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Mikelyn Roderick is not reliably identified.; first pass: unknown (claude-haiku-5-5: I do not recognise Mikelyn Roderick well enough to judge their background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:50Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://soultracks.com/artist/mikelyn_roderick/",
+          "quote": "both sets of grandparents hail from the Fogo and Brava Islands of Cape Verde"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mikelyn Roderick (credits: Mikelyn Roderick)",
+        "note": "Both sets of grandparents from Cape Verde, an African country.",
+        "checked_at": "2026-12-29T08:21:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:21:11Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Mikelyn Roderick is not reliably identified.; first pass: unknown (claude-haiku-5-5: I do not recognise Mikelyn Roderick well enough to judge their background.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mikelyn Roderick",
+          "variants": [
+            "Mikelyn Roderick"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Mikelyn Roderick is not reliably identified.; first pass: unknown (claude-haiku-5-5: I do not recognise Mikelyn Roderick well enough to judge their background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-29T08:21:12Z"
+        }
+      ]
     },
     "mikey spice": {
       "artist": "Mikey Spice",
@@ -81884,13 +81915,47 @@
       "variants": [
         "Shenie Fogo"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: R&B/soul singles, but I do not recognise the artist.; first pass: unknown (claude-haiku-5-5: Shenie Fogo is not a name I can confidently place.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:38:16Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://schonmagazine.com/?p=138697",
+          "quote": "My mum played a lot of Swedish music and my dad is Jamaican"
+        },
+        "self_id": {
+          "url": "https://schonmagazine.com/?p=138697",
+          "quote": "My mum played a lot of Swedish music and my dad is Jamaican"
+        },
+        "negative": null,
+        "researched": "Shenie Fogo (credits: Shenie Fogo)",
+        "note": "Artist says her father is Jamaican; Jamaica is predominantly Black.",
+        "checked_at": "2026-12-29T08:21:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:21:11Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: R&B/soul singles, but I do not recognise the artist.; first pass: unknown (claude-haiku-5-5: Shenie Fogo is not a name I can confidently place.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Shenie Fogo",
+          "variants": [
+            "Shenie Fogo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: R&B/soul singles, but I do not recognise the artist.; first pass: unknown (claude-haiku-5-5: Shenie Fogo is not a name I can confidently place.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:38:16Z",
+          "verified": false,
+          "replaced_at": "2026-12-29T08:21:12Z"
+        }
+      ]
     },
     "sherry bryce": {
       "artist": "Sherry Bryce",
@@ -107910,13 +107975,44 @@
       "variants": [
         "Kendrick Lamar/Ab-Soul"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kendrick_Lamar",
+          "quote": "Both of his parents are African-Americans from South Side"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kendrick Lamar/Ab-Soul (credits: Kendrick Lamar/Ab-Soul)",
+        "note": "Lead Kendrick Lamar's parents African-American; Ab-Soul also has category evidence.",
+        "checked_at": "2026-12-29T08:21:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:21:11Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kendrick Lamar/Ab-Soul",
+          "variants": [
+            "Kendrick Lamar/Ab-Soul"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:21:12Z"
+        }
+      ]
     },
     "deadmau5": {
       "artist": "Deadmau5",
@@ -127183,13 +127279,44 @@
       "variants": [
         "Freese Cola"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.miaminewtimes.com/uncategorized/interview-with-miami-rapper-freese-cola-12327022/",
+          "quote": "New Times sat with the Haitian rapper in his favorite studio"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Freese Cola (credits: Freese Cola)",
+        "note": "Described as Haitian rapper from Little Haiti; Haiti predominantly Black. Nationality-type.",
+        "checked_at": "2026-12-29T08:21:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:21:11Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Freese Cola",
+          "variants": [
+            "Freese Cola"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:21:12Z"
+        }
+      ]
     },
     "bushy b": {
       "artist": "Bushy B",
@@ -130881,26 +131008,88 @@
       "variants": [
         "Kendrick Lamar/Ashtro Bot"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kendrick_Lamar",
+          "quote": "Both of his parents are African-Americans from South Side, Chicago"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kendrick Lamar/Ashtro Bot (credits: Kendrick Lamar/Ashtro Bot)",
+        "note": "Kendrick Lamar lead credit; parents African-American per Wikipedia.",
+        "checked_at": "2026-12-29T08:21:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:21:11Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kendrick Lamar/Ashtro Bot",
+          "variants": [
+            "Kendrick Lamar/Ashtro Bot"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:21:12Z"
+        }
+      ]
     },
     "kendrick lamar bj": {
       "artist": "Kendrick Lamar/BJ",
       "variants": [
         "Kendrick Lamar/BJ"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kendrick_Lamar",
+          "quote": "Both of his parents are African-Americans from South Side, Chicago"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kendrick Lamar/BJ (credits: Kendrick Lamar/BJ)",
+        "note": "Kendrick Lamar lead credit; parents African-American per Wikipedia.",
+        "checked_at": "2026-12-29T08:21:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:21:12Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kendrick Lamar/BJ",
+          "variants": [
+            "Kendrick Lamar/BJ"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:21:12Z"
+        }
+      ]
     },
     "naughty boy": {
       "artist": "Naughty Boy",
@@ -148820,13 +149009,44 @@
       "variants": [
         "Alex Mali"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://codamusic.me/artists/alex-mali",
+          "quote": "A Brooklyn native raised in a Caribbean-American home by a Jamaican mother and Trinidadian father."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Alex Mali (credits: Alex Mali)",
+        "note": "Bio: Jamaican mother and Trinidadian father, Caribbean-American home.",
+        "checked_at": "2026-12-29T08:21:06Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:21:06Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Alex Mali",
+          "variants": [
+            "Alex Mali"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:21:12Z"
+        }
+      ]
     },
     "lou val": {
       "artist": "Lou Val",
@@ -222737,13 +222957,44 @@
       "variants": [
         "DETO BLACK"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://africanmusiclibrary.org/artist/Deto%20Black",
+          "quote": "is a multi-talented artist, rapper, songwriter, actress, model, and photographer from Nigeria"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "DETO BLACK (credits: DETO BLACK)",
+        "note": "Nigerian rapper; nationality only, no ancestry statement.",
+        "checked_at": "2026-12-29T08:21:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:21:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DETO BLACK",
+          "variants": [
+            "DETO BLACK"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:21:12Z"
+        }
+      ]
     },
     "tano jackson": {
       "artist": "Tano Jackson",
@@ -223051,13 +223302,44 @@
       "variants": [
         "MiDi KwaKwa"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.musicboard-berlin.de/en/midi-kwakwa/",
+          "quote": "grew up in two contrasting cultures: with her Ghanaian parents in a small West German town"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "MiDi KwaKwa (credits: MiDi KwaKwa)",
+        "note": "Ghanaian parents stated in Musicboard Berlin bio.",
+        "checked_at": "2026-12-29T08:21:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:21:08Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "MiDi KwaKwa",
+          "variants": [
+            "MiDi KwaKwa"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:21:12Z"
+        }
+      ]
     },
     "hermez": {
       "artist": "Hermez",
@@ -238081,13 +238363,44 @@
       "variants": [
         "Tobii WTW"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.deezer.com/ro/artist/118671102",
+          "quote": "Hailing from the vibrant musical landscape of Nigeria, Tobii WTW is an independent artist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tobii WTW (credits: Tobii WTW & FeyoTheGenius; Tobii WTW)",
+        "note": "Nigerian origin stated via Deezer bio; wording is origin, not birth.",
+        "checked_at": "2026-12-29T08:21:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:21:05Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tobii WTW",
+          "variants": [
+            "Tobii WTW"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:21:12Z"
+        }
+      ]
     },
     "jinmi abduls": {
       "artist": "Jinmi Abduls",
@@ -284317,13 +284630,44 @@
       "variants": [
         "EKENE"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://nataal.com/ekene",
+          "quote": "You were raised in Lagos. What was that like for you?"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "EKENE (credits: EKENE)",
+        "note": "Raised in Lagos, Nigeria; Nigerian national; no contrary ancestry statement.",
+        "checked_at": "2026-12-29T08:21:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:21:05Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "EKENE",
+          "variants": [
+            "EKENE"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:21:12Z"
+        }
+      ]
     },
     "chico buarque": {
       "artist": "Chico Buarque",
@@ -294547,13 +294891,44 @@
       "variants": [
         "Kleptomaniax"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kleptomaniax",
+          "quote": "Kleptomaniax is a rap group from Nairobi , Kenya"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kleptomaniax (credits: Kleptomaniax)",
+        "note": "Nairobi-formed Kenyan trio; Kenya is predominantly Black. Wikipedia lists Kenyan hip-hop groups.",
+        "checked_at": "2026-12-29T08:21:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:21:05Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kleptomaniax",
+          "variants": [
+            "Kleptomaniax"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T08:21:12Z"
+        }
+      ]
     },
     "koffi olomide": {
       "artist": "Koffi Olomidé",
@@ -294850,13 +295225,44 @@
       "variants": [
         "The Mith"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://interspacemusic.com/blog/navio-and-the-miths-godlvl-album-a-challenge-to-keep-growing/",
+          "quote": "Ugandan hip-hop veterans Navio and The Mith have released their first full-length collaborative album"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Mith (credits: The Mith)",
+        "note": "Described as Ugandan hip-hop veteran; nationality only, Uganda predominantly Black.",
+        "checked_at": "2026-12-29T08:21:06Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:21:06Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Mith",
+          "variants": [
+            "The Mith"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T08:21:12Z"
+        }
+      ]
     },
     "nameless": {
       "artist": "Nameless",
@@ -295363,13 +295769,44 @@
       "variants": [
         "Sipho 'Hotstix' Mabuse"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sipho_Mabuse",
+          "quote": "His mother was Zulu and his father was Tswana"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sipho 'Hotstix' Mabuse (credits: Sipho 'Hotstix' Mabuse)",
+        "note": "Both parents from African ethnic groups (Zulu, Tswana) per Wikipedia.",
+        "checked_at": "2026-12-29T08:21:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:21:11Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sipho 'Hotstix' Mabuse",
+          "variants": [
+            "Sipho 'Hotstix' Mabuse"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T08:21:12Z"
+        }
+      ]
     },
     "steve jean": {
       "artist": "Steve Jean",
@@ -310033,39 +310470,132 @@
       "variants": [
         "Rjz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:12:36Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.viberate.com/artist/rjz",
+          "quote": "RJZ is a Hip Hop artist from Ghana with 15.7K Spotify monthly listeners"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rjz (credits: Nxwrth, $pacely, Rjz & G-Migos; $pacely & Rjz)",
+        "note": "Ghanaian rapper; nationality only, auto-generated stats-site source.",
+        "checked_at": "2026-12-29T08:21:04Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:21:04Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rjz",
+          "variants": [
+            "Rjz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:12:36Z",
+          "replaced_at": "2026-12-29T08:21:12Z"
+        }
+      ]
     },
     "nxwrth": {
       "artist": "Nxwrth",
       "variants": [
         "Nxwrth"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:12:36Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.wikipedia.org/wiki/Nxwrth",
+          "quote": "Nxwrth is a Ghanaian record producer , musician and DJ who hails from Wa in the Upper West Region of Ghana"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nxwrth (credits: Nxwrth, $pacely, Rjz & G-Migos)",
+        "note": "Ghanaian producer and rapper; born Cape Coast, nationality only.",
+        "checked_at": "2026-12-29T08:21:04Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:21:04Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nxwrth",
+          "variants": [
+            "Nxwrth"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:12:36Z",
+          "replaced_at": "2026-12-29T08:21:12Z"
+        }
+      ]
     },
     "g migos": {
       "artist": "G-Migos",
       "variants": [
         "G-Migos"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:12:36Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.viberate.com/artist/g-migos",
+          "quote": "G-Migos is an African artist from Ghana with 13.2K Spotify monthly listeners"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "G-Migos (credits: Nxwrth, $pacely, Rjz & G-Migos)",
+        "note": "Ghana nationality only; weak auto-generated stats-site source.",
+        "checked_at": "2026-12-29T08:21:04Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:21:04Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "G-Migos",
+          "variants": [
+            "G-Migos"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:12:36Z",
+          "replaced_at": "2026-12-29T08:21:12Z"
+        }
+      ]
     }
   }
 }
