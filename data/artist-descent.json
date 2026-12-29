@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T07:57:30Z",
+  "updated_at": "2026-12-29T07:57:36Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -107928,13 +107928,44 @@
       "variants": [
         "Morgan Heritage"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Morgan_Heritage",
+          "quote": "Morgan Heritage is a Grammy-winning Jamaican reggae band formed in 1994"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Morgan Heritage (credits: Morgan Heritage)",
+        "note": "Band described as Jamaican; Jamaica predominantly Black, no contrary text.",
+        "checked_at": "2026-12-29T07:57:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Morgan Heritage",
+          "variants": [
+            "Morgan Heritage"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:57:36Z"
+        }
+      ]
     },
     "jah cure": {
       "artist": "Jah Cure",
@@ -132938,13 +132969,44 @@
       "variants": [
         "Shabba Ranks"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Shabba_Ranks",
+          "quote": "is a Jamaican dancehall musician"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Shabba Ranks (credits: Krystal & Shabba Ranks; Shabba Ranks)",
+        "note": "Jamaican national; born Saint Ann, Jamaica.",
+        "checked_at": "2026-12-29T07:57:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Shabba Ranks",
+          "variants": [
+            "Shabba Ranks"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:57:36Z"
+        }
+      ]
     },
     "little john": {
       "artist": "Little John",
@@ -137926,13 +137988,44 @@
       "variants": [
         "Wande Coal"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Wande_Coal",
+          "quote": "Wande Coal was born on 18 October 1985 in Lagos Island, Lagos state, Nigeria"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wande Coal (credits: Wande Coal; Wande Coal & Fido)",
+        "note": "Nigerian singer born and raised in Lagos; nationality only",
+        "checked_at": "2026-12-29T07:57:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Wande Coal",
+          "variants": [
+            "Wande Coal"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:57:36Z"
+        }
+      ]
     },
     "zlatan": {
       "artist": "Zlatan",
@@ -156185,13 +156278,44 @@
       "variants": [
         "Jain"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jain_(singer)",
+          "quote": "the title is a tribute to her mother who is of Franco-Malagasy origin"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jain (credits: Jain)",
+        "note": "Mother of Franco-Malagasy origin, documented African (Madagascar) family heritage.",
+        "checked_at": "2026-12-29T07:57:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jain",
+          "variants": [
+            "Jain"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:57:36Z"
+        }
+      ]
     },
     "king princess": {
       "artist": "King Princess",
@@ -194324,13 +194448,44 @@
       "variants": [
         "Fireboy DML"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Fireboy_DML",
+          "quote": "known professionally as Fireboy DML, is a Nigerian singer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Fireboy DML (credits: Fireboy DML; SPINALL & Fireboy DML)",
+        "note": "Nigerian national; Nigeria predominantly Black, no contrary text.",
+        "checked_at": "2026-12-29T07:57:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Fireboy DML",
+          "variants": [
+            "Fireboy DML"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:57:36Z"
+        }
+      ]
     },
     "tobe nwigwe and fat nwigwe": {
       "artist": "Tobe Nwigwe & Fat Nwigwe",
@@ -280465,13 +280620,44 @@
       "variants": [
         "Jose Chameleone"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jose_Chameleone",
+          "quote": "was a Ugandan recording artist, singer, songwriter and music producer."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jose Chameleone (credits: Jose Chameleone)",
+        "note": "Ugandan national, born and raised in Uganda; nationality only.",
+        "checked_at": "2026-12-29T07:57:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jose Chameleone",
+          "variants": [
+            "Jose Chameleone"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T07:57:36Z"
+        }
+      ]
     },
     "afrigo band": {
       "artist": "Afrigo Band",
