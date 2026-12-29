@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:20:37Z",
+  "updated_at": "2026-12-29T08:20:52Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -2247,12 +2247,43 @@
         "After 7"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: After 7 was a Black American R&B vocal group.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:21:46Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/After_7",
+          "quote": "American soul musical groups African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "After 7 (credits: After 7)",
+        "note": "Group; category-only evidence, no prose ancestry statement.",
+        "checked_at": "2026-12-29T08:20:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:42Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: After 7 was a Black American R&B vocal group.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "After 7",
+          "variants": [
+            "After 7"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: After 7 was a Black American R&B vocal group.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:21:46Z",
+          "verified": false,
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "afterschool": {
       "artist": "Afterschool",
@@ -10299,12 +10330,43 @@
         "Billy Preston"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q311450: ethnic group African Americans (https://www.wikidata.org/wiki/Q311450)",
-      "decided_by": "wikidata-sparql",
-      "decided_at": "2026-12-12T17:13:39Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Billy_Preston",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Billy Preston (credits: The Beatles & Billy Preston; Billy Preston)",
+        "note": "Category only; gospel tradition is not ancestry.",
+        "checked_at": "2026-12-29T08:20:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:42Z",
+      "verified": true,
+      "prior_evidence": "Wikidata Q311450: ethnic group African Americans (https://www.wikidata.org/wiki/Q311450)",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "wikidata"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Billy Preston",
+          "variants": [
+            "Billy Preston"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q311450: ethnic group African Americans (https://www.wikidata.org/wiki/Q311450)",
+          "decided_by": "wikidata-sparql",
+          "decided_at": "2026-12-12T17:13:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "bionic boogie": {
       "artist": "Bionic Boogie",
@@ -12698,11 +12760,22 @@
         "Booker T. Jones"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q703767: ethnic group African Americans (https://www.wikidata.org/wiki/Q703767)",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Booker_T._Jones",
+          "quote": "African-American pianists American male organists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Booker T. Jones (credits: Booker T. Jones)",
+        "note": "No body ancestry sentence; category list only.",
+        "checked_at": "2026-12-29T08:20:47Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:14:54Z",
-      "verified": false,
+      "decided_at": "2026-12-29T08:20:47Z",
+      "verified": true,
       "prior_evidence": "Wikidata Q703767: ethnic group African Americans (https://www.wikidata.org/wiki/Q703767)",
       "prior_decision": {
         "blackArtist": true,
@@ -12718,6 +12791,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Booker T. Jones",
@@ -12871,6 +12945,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:14:38Z"
+        },
+        {
+          "artist": "Booker T. Jones",
+          "variants": [
+            "Booker T. Jones"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q703767: ethnic group African Americans (https://www.wikidata.org/wiki/Q703767)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:54Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q703767: ethnic group African Americans (https://www.wikidata.org/wiki/Q703767)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row albums/genres in collection context.",
+            "note": "Wikipedia category quote could not be verified by plain fetch; no other source.",
+            "checked_at": "2026-12-21T20:14:37Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T08:20:52Z"
         }
       ]
     },
@@ -17705,11 +17807,22 @@
         "Charlie Wilson"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Charlie Wilson, of The Gap Band, is a Black American singer.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Charlie_Wilson_(singer)",
+          "quote": "African-American male singer-songwriters American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Charlie Wilson (credits: Charlie Wilson)",
+        "note": "Category only: African-American male singer-songwriters.",
+        "checked_at": "2026-12-29T08:20:48Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:21:57Z",
-      "verified": false,
+      "decided_at": "2026-12-29T08:20:48Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Charlie Wilson, of The Gap Band, is a Black American singer.",
       "prior_decision": {
         "blackArtist": true,
@@ -17725,6 +17838,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Charlie Wilson",
@@ -17738,6 +17852,34 @@
           "decided_at": "2026-12-12T17:21:57Z",
           "verified": false,
           "replaced_at": "2026-12-18T02:19:51Z"
+        },
+        {
+          "artist": "Charlie Wilson",
+          "variants": [
+            "Charlie Wilson"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Charlie Wilson, of The Gap Band, is a Black American singer.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:21:57Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Charlie Wilson, of The Gap Band, is a Black American singer.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Charlie Wilson (b. 1953 Tulsa, Gap Band lead vocalist, R&B/soul solo singer) per Wikipedia. Solo albums match genre; The United States vs. Billie Holiday soundtrack and 2010 single not on page.",
+            "note": "Tulsa birth alone is not enough; no body sentence on his ancestry found; his Soul Survivors remark is about the Greenwood neighborhood, not himself; no negative found.",
+            "checked_at": "2026-12-18T02:19:51Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T08:20:52Z"
         }
       ]
     },
@@ -25525,11 +25667,22 @@
         "Devin the Dude"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Devin the Dude is a Black American rapper.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Devin_the_Dude",
+          "quote": "20th-century African-American musicians American male songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Devin the Dude (credits: Devin the Dude)",
+        "note": "No body ancestry sentence; category list only.",
+        "checked_at": "2026-12-29T08:20:45Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:11Z",
-      "verified": false,
+      "decided_at": "2026-12-29T08:20:45Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Devin the Dude is a Black American rapper.",
       "prior_decision": {
         "blackArtist": true,
@@ -25545,6 +25698,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Devin the Dude",
@@ -25559,6 +25713,35 @@
           "decided_at": "2026-12-12T17:24:11Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:37Z"
+        },
+        {
+          "artist": "Devin the Dude",
+          "variants": [
+            "Devin The Dude",
+            "Devin the Dude"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Devin the Dude is a Black American rapper.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:11Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Devin the Dude is a Black American rapper.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Devin the Dude: the Wikipedia/Black-identity match for the given albums and genre (Acoustic Levitation, Right Now).",
+            "note": "Wikipedia categorises as African-American songwriter/rapper (Houston). No verified own-word identity quote found.",
+            "checked_at": "2026-12-12T19:33:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T08:20:52Z"
         }
       ]
     },
@@ -37458,11 +37641,22 @@
         "Grandmaster Flash and the Furious Five"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American hip-hop group from the Bronx.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Grandmaster_Flash_and_the_Furious_Five",
+          "quote": "African-American musical groups American electro musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Grandmaster Flash and the Furious Five (credits: Grandmaster Flash and the Furious Five)",
+        "note": "Group page; category list only.",
+        "checked_at": "2026-12-29T08:20:46Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:22Z",
-      "verified": false,
+      "decided_at": "2026-12-29T08:20:46Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Black American hip-hop group from the Bronx.",
       "prior_decision": {
         "blackArtist": true,
@@ -37478,6 +37672,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Grandmaster Flash and the Furious Five",
@@ -37491,6 +37686,34 @@
           "decided_at": "2026-12-12T17:24:22Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Grandmaster Flash and the Furious Five",
+          "variants": [
+            "Grandmaster Flash and the Furious Five"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American hip-hop group from the Bronx.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:22Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Black American hip-hop group from the Bronx.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Grandmaster Flash and the Furious Five (The Message, 1982); the group article was checked.",
+            "note": "Wikipedia page for the group gives no member ancestry; the Barbados-birth claim for Joseph Saddler was not verified on a fetched page.",
+            "checked_at": "2026-12-12T19:33:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T08:20:52Z"
         }
       ]
     },
@@ -41394,11 +41617,22 @@
         "Ivory Joe Hunter"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q11877: ethnic group African Americans (https://www.wikidata.org/wiki/Q11877)",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ivory_Joe_Hunter",
+          "quote": "African-American country musicians 20th-century American pianists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ivory Joe Hunter (credits: Ivory Joe Hunter)",
+        "note": "No body ancestry sentence; category list only.",
+        "checked_at": "2026-12-29T08:20:47Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:14:48Z",
-      "verified": false,
+      "decided_at": "2026-12-29T08:20:47Z",
+      "verified": true,
       "prior_evidence": "Wikidata Q11877: ethnic group African Americans (https://www.wikidata.org/wiki/Q11877)",
       "prior_decision": {
         "blackArtist": true,
@@ -41414,6 +41648,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Ivory Joe Hunter",
@@ -41427,6 +41662,34 @@
           "decided_at": "2026-12-12T17:14:48Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:34:27Z"
+        },
+        {
+          "artist": "Ivory Joe Hunter",
+          "variants": [
+            "Ivory Joe Hunter"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q11877: ethnic group African Americans (https://www.wikidata.org/wiki/Q11877)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:48Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q11877: ethnic group African Americans (https://www.wikidata.org/wiki/Q11877)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Ivory Joe Hunter (1914-1974), Texas-born R&B and country singer (I've Always Been Country 1974) matched",
+            "note": "Ancestry evidence is only the Wikipedia category African-American pianists.",
+            "checked_at": "2026-12-12T19:34:25Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T08:20:52Z"
         }
       ]
     },
@@ -45811,11 +46074,22 @@
         "John Forté"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: John Forte is a Black American rapper, known from the Fugees.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/John_Fort%C3%A9",
+          "quote": "21st-century African-American rappers 20th-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "John Forté (credits: John Forté)",
+        "note": "Category only: African-American rappers; no body evidence.",
+        "checked_at": "2026-12-29T08:20:49Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:19:53Z",
-      "verified": false,
+      "decided_at": "2026-12-29T08:20:49Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: John Forte is a Black American rapper, known from the Fugees.",
       "prior_decision": {
         "blackArtist": true,
@@ -45831,6 +46105,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "John Forte",
@@ -45860,6 +46135,35 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "John Forte",
+          "variants": [
+            "John Forte",
+            "John Forté"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: John Forte is a Black American rapper, known from the Fugees.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:19:53Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: John Forte is a Black American rapper, known from the Fugees.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "John Forte, rapper (Ruffhouse, Poly Sci); Wikipedia categorised African-American, no body sentence",
+            "note": "Wikipedia category only; no verbatim body evidence.",
+            "checked_at": "2026-12-12T19:33:44Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T08:20:52Z"
         }
       ]
     },
@@ -47156,11 +47460,22 @@
         "Josh White"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q956275: ethnic group African Americans (https://www.wikidata.org/wiki/Q956275)",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Josh_White",
+          "quote": "African-American guitarists African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Josh White (credits: Josh White)",
+        "note": "Prose only says Black neighborhood; category list says African-American.",
+        "checked_at": "2026-12-29T08:20:47Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:14:56Z",
-      "verified": false,
+      "decided_at": "2026-12-29T08:20:47Z",
+      "verified": true,
       "prior_evidence": "Wikidata Q956275: ethnic group African Americans (https://www.wikidata.org/wiki/Q956275)",
       "prior_decision": {
         "blackArtist": true,
@@ -47176,6 +47491,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Josh White",
@@ -47189,6 +47505,34 @@
           "decided_at": "2026-12-12T17:14:56Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:34:34Z"
+        },
+        {
+          "artist": "Josh White",
+          "variants": [
+            "Josh White"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q956275: ethnic group African Americans (https://www.wikidata.org/wiki/Q956275)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:14:56Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q956275: ethnic group African Americans (https://www.wikidata.org/wiki/Q956275)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Joshua Daniel White (1914-1969), Greenville SC folk-blues singer; matches the Archive of Folk Music LP.",
+            "note": "Ancestry via Wikipedia category; body says he was born in the black section of Greenville. No own-words claim found.",
+            "checked_at": "2026-12-12T19:34:33Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T08:20:52Z"
         }
       ]
     },
@@ -52352,11 +52696,22 @@
         "Kool Keith"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Kool Keith is a Black American rapper.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kool_Keith",
+          "quote": "African-American songwriters American hip-hop record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kool Keith (credits: Kool Keith)",
+        "note": "Category only: African-American songwriters; no body evidence.",
+        "checked_at": "2026-12-29T08:20:48Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:26:50Z",
-      "verified": false,
+      "decided_at": "2026-12-29T08:20:48Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Kool Keith is a Black American rapper.",
       "prior_decision": {
         "blackArtist": true,
@@ -52372,6 +52727,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Kool Keith",
@@ -52385,6 +52741,34 @@
           "decided_at": "2026-12-12T17:26:50Z",
           "verified": false,
           "replaced_at": "2026-12-15T03:32:41Z"
+        },
+        {
+          "artist": "Kool Keith",
+          "variants": [
+            "Kool Keith"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Kool Keith is a Black American rapper.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:26:50Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Kool Keith is a Black American rapper.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Kool Keith, Bronx rapper; Sex Style 1997",
+            "note": "Wikipedia category African-American songwriters; Afro-Surrealists",
+            "checked_at": "2026-12-15T03:32:40Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T08:20:52Z"
         }
       ]
     },
@@ -58439,11 +58823,22 @@
         "Luniz"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Luniz is a Black American hip hop duo.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Luniz",
+          "quote": "Music of California African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Luniz (credits: Luniz)",
+        "note": "Duo; category only, African-American musical groups; no member ancestry in prose.",
+        "checked_at": "2026-12-29T08:20:48Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:23:00Z",
-      "verified": false,
+      "decided_at": "2026-12-29T08:20:48Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Luniz is a Black American hip hop duo.",
       "prior_decision": {
         "blackArtist": true,
@@ -58459,6 +58854,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Luniz",
@@ -58472,6 +58868,34 @@
           "decided_at": "2026-12-12T17:23:00Z",
           "verified": false,
           "replaced_at": "2026-12-18T02:19:51Z"
+        },
+        {
+          "artist": "Luniz",
+          "variants": [
+            "Luniz"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Luniz is a Black American hip hop duo.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:23:00Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Luniz is a Black American hip hop duo.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Luniz, the Oakland CA hip-hop duo of Numskull and Yukmouth (Wikipedia). Operation Stackola (1995) is on the page; The Good Old Days (1995) is not listed.",
+            "note": "Wikipedia and interviews checked (Yukmouth, Numskull, Uproxx, Bay View) give no body sentence on the members' ancestry or Black identity; only the 'African-American musical groups' category tag, which is not used.",
+            "checked_at": "2026-12-18T02:19:51Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T08:20:52Z"
         }
       ]
     },
@@ -60412,11 +60836,22 @@
         "Mario Winans"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Mario Winans is a Black American singer.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mario_Winans",
+          "quote": "20th-century African-American male singers 20th-century American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mario Winans (credits: Mario Winans)",
+        "note": "Category only: African-American male singers; no body evidence.",
+        "checked_at": "2026-12-29T08:20:48Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:23:00Z",
-      "verified": false,
+      "decided_at": "2026-12-29T08:20:48Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Mario Winans is a Black American singer.",
       "prior_decision": {
         "blackArtist": true,
@@ -60432,6 +60867,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Mario Winans",
@@ -60445,6 +60881,34 @@
           "decided_at": "2026-12-12T17:23:00Z",
           "verified": false,
           "replaced_at": "2026-12-18T02:19:51Z"
+        },
+        {
+          "artist": "Mario Winans",
+          "variants": [
+            "Mario Winans"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Mario Winans is a Black American singer.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:23:00Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Mario Winans is a Black American singer.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Mario Winans (R&B singer, b. 1974, Bad Boy Records and Hitmen producer) per Wikipedia. Bad Boy Records and R&B match; the Bad Boy 20th Anniversary box set is not mentioned on the page.",
+            "note": "Wikipedia and Winans family page give no body sentence on his ancestry; family-of-Black-gospel-group and parentage sources conflict (stepson vs son); no negative found.",
+            "checked_at": "2026-12-18T02:19:51Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T08:20:52Z"
         }
       ]
     },
@@ -76217,11 +76681,22 @@
         "Rick Ross"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Rick Ross is a Black American rapper.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Rick_Ross",
+          "quote": "African-American Christians 20th-century American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rick Ross (credits: Rick Ross; Rick Ross featuring Dre)",
+        "note": "No ancestry sentence in prose; category list says African-American.",
+        "checked_at": "2026-12-29T08:20:45Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:16:53Z",
-      "verified": false,
+      "decided_at": "2026-12-29T08:20:45Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Rick Ross is a Black American rapper.",
       "prior_decision": {
         "blackArtist": true,
@@ -76237,6 +76712,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Rick Ross",
@@ -76250,6 +76726,34 @@
           "decided_at": "2026-12-12T17:16:53Z",
           "verified": false,
           "replaced_at": "2026-12-13T05:39:41Z"
+        },
+        {
+          "artist": "Rick Ross",
+          "variants": [
+            "Rick Ross"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Rick Ross is a Black American rapper.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:16:53Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Rick Ross is a Black American rapper.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Rick Ross (William Leonard Roberts II, rapper, Teflon Don)",
+            "note": "Wikipedia category only; body does not state ancestry",
+            "checked_at": "2026-12-13T05:39:38Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T08:20:52Z"
         }
       ]
     },
@@ -80181,11 +80685,22 @@
         "Schoolly D"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Schoolly D is an American rapper from Philadelphia, a Black artist.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Schoolly_D",
+          "quote": "21st-century African-American musicians 20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Schoolly D (credits: Schoolly D)",
+        "note": "Afrocentric style and album titles are not ancestry; category only.",
+        "checked_at": "2026-12-29T08:20:46Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:36Z",
-      "verified": false,
+      "decided_at": "2026-12-29T08:20:46Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Schoolly D is an American rapper from Philadelphia, a Black artist.",
       "prior_decision": {
         "blackArtist": true,
@@ -80201,6 +80716,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Schoolly D",
@@ -80214,6 +80730,34 @@
           "decided_at": "2026-12-12T17:24:36Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Schoolly D",
+          "variants": [
+            "Schoolly D"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Schoolly D is an American rapper from Philadelphia, a Black artist.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:36Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Schoolly D is an American rapper from Philadelphia, a Black artist.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Schoolly D (Jesse Bonds Weaver Jr., Philadelphia rapper, Smoke Some Kill 1988).",
+            "note": "Wikipedia and Philadelphia Magazine profile give Afrocentric and Black-themed albums but no explicit statement of ancestry; no own-words quote verified.",
+            "checked_at": "2026-12-12T19:33:48Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T08:20:52Z"
         }
       ]
     },
@@ -81090,11 +81634,22 @@
         "Shannon"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Black American R&B singer.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Shannon_(American_singer)",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Shannon (credits: Shannon)",
+        "note": "US freestyle singer page; category list only.",
+        "checked_at": "2026-12-29T08:20:45Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:22Z",
-      "verified": false,
+      "decided_at": "2026-12-29T08:20:45Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Black American R&B singer.",
       "prior_decision": {
         "blackArtist": true,
@@ -81110,6 +81665,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Shannon",
@@ -81123,6 +81679,34 @@
           "decided_at": "2026-12-12T17:24:22Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:33:59Z"
+        },
+        {
+          "artist": "Shannon",
+          "variants": [
+            "Shannon"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Black American R&B singer.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:22Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Black American R&B singer.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Shannon, freestyle/hi-NRG act (Let the Music Play 1984); no article found",
+            "note": "No source found.",
+            "checked_at": "2026-12-12T19:33:44Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T08:20:52Z"
         }
       ]
     },
@@ -86088,11 +86672,22 @@
         "T-Bone Walker"
       ],
       "blackArtist": true,
-      "basis": "wikidata",
-      "evidence": "Wikidata Q358538: ethnic group African Americans (https://www.wikidata.org/wiki/Q358538)",
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/T-Bone_Walker",
+          "quote": "African-American guitarists African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "T-Bone Walker (credits: T-Bone Walker)",
+        "note": "Category only: African-American guitarists and singer-songwriters.",
+        "checked_at": "2026-12-29T08:20:48Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:15:05Z",
-      "verified": false,
+      "decided_at": "2026-12-29T08:20:48Z",
+      "verified": true,
       "prior_evidence": "Wikidata Q358538: ethnic group African Americans (https://www.wikidata.org/wiki/Q358538)",
       "prior_decision": {
         "blackArtist": true,
@@ -86108,6 +86703,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "T-Bone Walker",
@@ -86121,6 +86717,34 @@
           "decided_at": "2026-12-12T17:15:05Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:34:42Z"
+        },
+        {
+          "artist": "T-Bone Walker",
+          "variants": [
+            "T-Bone Walker"
+          ],
+          "blackArtist": true,
+          "basis": "wikidata",
+          "evidence": "Wikidata Q358538: ethnic group African Americans (https://www.wikidata.org/wiki/Q358538)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:15:05Z",
+          "verified": false,
+          "prior_evidence": "Wikidata Q358538: ethnic group African Americans (https://www.wikidata.org/wiki/Q358538)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "wikidata"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "T-Bone Walker matched to the collection context (genre, era); category-level Wikipedia evidence",
+            "note": "Wikipedia category tag only (African-American guitarists); no self-claim found",
+            "checked_at": "2026-12-12T19:34:41Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T08:20:52Z"
         }
       ]
     },
@@ -87947,12 +88571,43 @@
         "Tha Dogg Pound"
       ],
       "blackArtist": true,
-      "basis": "playlist",
-      "evidence": "in Levi's playlist(s) Cadillac, G-Riding, Trenches; claude-haiku-5-5: Tha Dogg Pound (Kurupt and Daz) are Black American rappers.",
-      "decided_by": "playlist + claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:23Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tha_Dogg_Pound",
+          "quote": "American hip-hop duos African-American musical duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tha Dogg Pound (credits: Tha Dogg Pound)",
+        "note": "Duo category only; members' ancestry not stated in prose.",
+        "checked_at": "2026-12-29T08:20:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:43Z",
+      "verified": true,
+      "prior_evidence": "in Levi's playlist(s) Cadillac, G-Riding, Trenches; claude-haiku-5-5: Tha Dogg Pound (Kurupt and Daz) are Black American rappers.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "playlist"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tha Dogg Pound",
+          "variants": [
+            "Tha Dogg Pound"
+          ],
+          "blackArtist": true,
+          "basis": "playlist",
+          "evidence": "in Levi's playlist(s) Cadillac, G-Riding, Trenches; claude-haiku-5-5: Tha Dogg Pound (Kurupt and Daz) are Black American rappers.",
+          "decided_by": "playlist + claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "thami and luedji luna": {
       "artist": "THAMI & Luedji Luna",
@@ -111614,13 +112269,44 @@
       "variants": [
         "Dai Burger"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dai_Burger",
+          "quote": "Queer rappers African-American LGBTQ people 21st-century American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dai Burger (credits: Dai Burger)",
+        "note": "Wikipedia categories list 21st-century African-American rappers; no body statement found.",
+        "checked_at": "2026-12-29T08:20:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dai Burger",
+          "variants": [
+            "Dai Burger"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "rac": {
       "artist": "RAC",
@@ -114850,13 +115536,44 @@
       "variants": [
         "Isley Jasper Isley"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Chris_Jasper",
+          "quote": "African-American Christians African-American male singers American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Isley Jasper Isley (credits: Isley Jasper Isley)",
+        "note": "Lead singer Chris Jasper; Wikipedia category African-American male singers.",
+        "checked_at": "2026-12-29T08:20:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Isley Jasper Isley",
+          "variants": [
+            "Isley Jasper Isley"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "wolfe de mchls": {
       "artist": "WOLFE de MÇHLS",
@@ -136135,13 +136852,44 @@
       "variants": [
         "Bunny Debarge"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bunny_DeBarge",
+          "quote": "1955 births Living people DeBarge members 20th-century American singer-songwriters American women singer-songwriters 20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bunny Debarge (credits: Bunny Debarge)",
+        "note": "Wikipedia category lists 20th-century African-American women singers.",
+        "checked_at": "2026-12-29T08:20:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bunny Debarge",
+          "variants": [
+            "Bunny Debarge"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "tinie tempah": {
       "artist": "Tinie Tempah",
@@ -156164,13 +156912,44 @@
       "variants": [
         "Little Benny"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Little_Benny_%26_the_Masters",
+          "quote": "Washington, D.C. African-American musical groups American funk musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Little Benny (credits: Little Benny; Little Benny & The Masters)",
+        "note": "Go-go group; Wikipedia category African-American musical groups",
+        "checked_at": "2026-12-29T08:20:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Little Benny",
+          "variants": [
+            "Little Benny"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "all n 1": {
       "artist": "All-N-1",
@@ -157589,13 +158368,44 @@
       "variants": [
         "Cassandra Wilson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Cassandra_Wilson",
+          "quote": "African-American jazz musicians African-American women singer-songwriters American blues singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Cassandra Wilson (credits: Cassandra Wilson)",
+        "note": "Wikipedia categories list African-American jazz musicians",
+        "checked_at": "2026-12-29T08:20:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cassandra Wilson",
+          "variants": [
+            "Cassandra Wilson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "marcus miller and meshell ndegeocello": {
       "artist": "Marcus Miller & Meshell Ndegeocello",
@@ -169382,13 +170192,44 @@
       "variants": [
         "David \"Honeyboy\" Edwards"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/David_%22Honeyboy%22_Edwards",
+          "quote": "Earwig Music artists African-American guitarists 20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "David \"Honeyboy\" Edwards (credits: David \"Honeyboy\" Edwards)",
+        "note": "Wikipedia categories: African-American guitarists, African-American male singers",
+        "checked_at": "2026-12-29T08:20:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "David \"Honeyboy\" Edwards",
+          "variants": [
+            "David \"Honeyboy\" Edwards"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "big walter horton": {
       "artist": "Big Walter Horton",
@@ -174890,13 +175731,44 @@
       "variants": [
         "The Neptunes"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Pharrell_Williams",
+          "quote": "20th-century African-American male singers 20th-century American rappers African-American Christians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Neptunes (credits: The Neptunes)",
+        "note": "Lead member Pharrell Williams; categories say African-American; Hugo unknown",
+        "checked_at": "2026-12-29T08:20:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Neptunes",
+          "variants": [
+            "The Neptunes"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "pharrell": {
       "artist": "Pharrell",
@@ -193096,13 +193968,44 @@
       "variants": [
         "Shelley FKA DRAM"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Shelley_FKA_DRAM",
+          "quote": "21st-century African-American male rappers 21st-century African-American rappers 21st-century American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Shelley FKA DRAM (credits: Shelley FKA DRAM)",
+        "note": "Wikipedia category only; no body or self statement found.",
+        "checked_at": "2026-12-29T08:20:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Shelley FKA DRAM",
+          "variants": [
+            "Shelley FKA DRAM"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "static major": {
       "artist": "Static Major",
@@ -214733,13 +215636,44 @@
       "variants": [
         "We Are KING"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/We_Are_King",
+          "quote": "African-American girl groups American contemporary R&B musical groups American musical trios"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "We Are KING (credits: Devin Morrison & We Are KING; We Are KING)",
+        "note": "Wikipedia categories list group as African-American girl group",
+        "checked_at": "2026-12-29T08:20:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "We Are KING",
+          "variants": [
+            "We Are KING"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "the hics": {
       "artist": "The Hics",
@@ -223948,13 +224882,44 @@
       "variants": [
         "John Coltrane Quartet"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/John_Coltrane",
+          "quote": "African-American jazz composers African-American United States Navy personnel"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "John Coltrane Quartet (credits: John Coltrane Quartet)",
+        "note": "Lead John Coltrane; Wikipedia categories list African-American jazz composers.",
+        "checked_at": "2026-12-29T08:20:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "John Coltrane Quartet",
+          "variants": [
+            "John Coltrane Quartet"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "petey pablo and rasheeda": {
       "artist": "Petey Pablo & Rasheeda",
@@ -230739,13 +231704,44 @@
       "variants": [
         "Thelonious Monk Orchestra"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Thelonious_Monk",
+          "quote": "20th-century African-American musicians 20th-century American male composers 20th-century American jazz composers African-American jazz composers African-American jazz pianists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Thelonious Monk Orchestra (credits: Thelonious Monk Orchestra)",
+        "note": "Led by Monk; category evidence is on Monk's Wikipedia page.",
+        "checked_at": "2026-12-29T08:20:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Thelonious Monk Orchestra",
+          "variants": [
+            "Thelonious Monk Orchestra"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "lady london": {
       "artist": "Lady London",
@@ -246594,13 +247590,44 @@
       "variants": [
         "Elijah Boothe"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Elijah_Boothe",
+          "quote": "21st-century African-American male singers 21st-century American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Elijah Boothe (credits: Elijah Boothe)",
+        "note": "Wikipedia category lists him as African-American male actor and singer.",
+        "checked_at": "2026-12-29T08:20:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Elijah Boothe",
+          "variants": [
+            "Elijah Boothe"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "adekunle gold and olayinka ehi": {
       "artist": "Adekunle Gold & Olayinka Ehi",
@@ -270390,13 +271417,44 @@
       "variants": [
         "Terrace Martin Presents The Pollyseeds"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Terrace_Martin",
+          "quote": "21st-century African-American musicians American male songwriters American jazz multi-instrumentalists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Terrace Martin Presents The Pollyseeds (credits: Terrace Martin Presents The Pollyseeds)",
+        "note": "Martin is the Pollyseeds' founder and lead; Wikipedia categories list him African-American.",
+        "checked_at": "2026-12-29T08:20:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Terrace Martin Presents The Pollyseeds",
+          "variants": [
+            "Terrace Martin Presents The Pollyseeds"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "charli xcx and christine and the queens": {
       "artist": "Charli xcx & Christine and the Queens",
@@ -284404,13 +285462,44 @@
       "variants": [
         "THEHONESTGUY"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/TheHonestGuy",
+          "quote": "Canadian people of Nigerian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "THEHONESTGUY (credits: THEHONESTGUY)",
+        "note": "Wikipedia category: Canadian people of Nigerian descent; also Black Canadian.",
+        "checked_at": "2026-12-29T08:20:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "THEHONESTGUY",
+          "variants": [
+            "THEHONESTGUY"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "juls projexx and valiant": {
       "artist": "Juls, Projexx & Valiant",
@@ -308424,91 +309513,308 @@
       "variants": [
         "8Ball"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:12:30Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/8Ball_%26_MJG",
+          "quote": "Suave House Records artists African-American musical duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "8Ball (credits: 8Ball, Lil Jon & The East Side Boyz & MJG)",
+        "note": "Wikipedia category African-American musical duos for 8Ball & MJG.",
+        "checked_at": "2026-12-29T08:20:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "8Ball",
+          "variants": [
+            "8Ball"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:12:30Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "est gee": {
       "artist": "EST Gee",
       "variants": [
         "EST Gee"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:12:30Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.wikipedia.org/wiki/EST_Gee",
+          "quote": "21st-century African-American male rappers 21st-century American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "EST Gee (credits: Yo Gotti, EST Gee & CMG The Label)",
+        "note": "Wikipedia category lists African-American male rappers.",
+        "checked_at": "2026-12-29T08:20:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "EST Gee",
+          "variants": [
+            "EST Gee"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:12:30Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "ykniece": {
       "artist": "YKNIECE",
       "variants": [
         "YKNIECE"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:12:30Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/YKNiece",
+          "quote": "21st-century African-American rappers Rappers from Atlanta"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "YKNIECE (credits: Metro Boomin, Quavo, Breskii, YKNIECE & DJ Spinz)",
+        "note": "Wikipedia category list says African-American rapper and songwriter.",
+        "checked_at": "2026-12-29T08:20:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "YKNIECE",
+          "variants": [
+            "YKNIECE"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:12:30Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "kenny gamble": {
       "artist": "Kenny Gamble",
       "variants": [
         "Kenny Gamble"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:12:30Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Gamble_and_Huff",
+          "quote": "African-American songwriters American organization founders Record producers from Pennsylvania"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kenny Gamble (credits: Kenny Gamble & The Romeos)",
+        "note": "Gamble and Huff Wikipedia category list includes African-American songwriters.",
+        "checked_at": "2026-12-29T08:20:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kenny Gamble",
+          "variants": [
+            "Kenny Gamble"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:12:30Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "bobby digital": {
       "artist": "Bobby Digital",
       "variants": [
         "Bobby Digital"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:12:30Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/RZA",
+          "quote": "20th-century African-American male rappers 20th-century African-American rappers 21st-century"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bobby Digital (credits: Bobby Digital, Killarmy & Method Man; Method Man & Bobby Digital)",
+        "note": "RZA's Bobby Digital alias; Wikipedia category African-American male rappers.",
+        "checked_at": "2026-12-29T08:20:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bobby Digital",
+          "variants": [
+            "Bobby Digital"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:12:30Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "jericho jackson": {
       "artist": "Jericho Jackson",
       "variants": [
         "Jericho Jackson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:12:30Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/ELZhi",
+          "quote": "21st-century African-American rappers 20th-century African-American musicians 21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jericho Jackson (credits: Jericho Jackson & Conway)",
+        "note": "Duo; lead rapper eLZhi is in African-American categories.",
+        "checked_at": "2026-12-29T08:20:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jericho Jackson",
+          "variants": [
+            "Jericho Jackson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:12:30Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "his honeydrippers": {
       "artist": "His Honeydrippers",
       "variants": [
         "His Honeydrippers"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:12:30Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Joe_Liggins",
+          "quote": "Rhythm and blues pianists American blues pianists African-American pianists Jump blues musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "His Honeydrippers (credits: Joe Liggins & His Honeydrippers)",
+        "note": "Lead Joe Liggins; Wikipedia category African-American pianists.",
+        "checked_at": "2026-12-29T08:20:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "His Honeydrippers",
+          "variants": [
+            "His Honeydrippers"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:12:30Z",
+          "replaced_at": "2026-12-29T08:20:52Z"
+        }
+      ]
     },
     "di meh": {
       "artist": "Di-Meh",
