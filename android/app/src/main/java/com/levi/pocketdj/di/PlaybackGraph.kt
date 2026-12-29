@@ -204,11 +204,9 @@ class PlaybackGraph(private val app: AppGraph) : FeatureModule {
             val origin = app.collections.originCollection(id)?.second
             origin != null && (app.collections.pocket(origin)?.cleanOnly ?: app.collections.playlist(origin)?.cleanOnly) == true
         }
-        // Black-artists-only: the origin collection's flag (the session flag is added by the sequencer itself).
-        seq.blackOnlyProvider = { id ->
-            val origin = app.collections.originCollection(id)?.second
-            origin != null && (app.collections.pocket(origin)?.blackOnly ?: app.collections.playlist(origin)?.blackOnly) == true
-        }
+        // Black-artists-only: the origin collection's flag, a saved take resolving to its parent playlist
+        // (the session flag is added by the sequencer itself).
+        seq.blackOnlyProvider = { id -> app.collections.isBlackOnlySource(id) }
         seq.editionDecider = com.levi.pocketdj.data.edition.PolicyEditionDecider(
             preferExplicit = { preferExplicitMirror },
             song = { id -> app.catalogRepository.state.value.catalog?.songsById?.get(id) },

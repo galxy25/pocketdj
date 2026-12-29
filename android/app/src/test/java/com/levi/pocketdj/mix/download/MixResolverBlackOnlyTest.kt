@@ -15,7 +15,8 @@ class MixResolverBlackOnlyTest {
         val disk = HashSet<String>()
         override fun pocketSongIds(pocketId: String) = pockets[pocketId].orEmpty()
         override fun playlistSongIds(playlistId: String) = emptyList<String>()
-        override fun setlist(setlistId: String): com.levi.pocketdj.data.collections.Setlist? = null
+        val takes = HashMap<String, com.levi.pocketdj.data.collections.Setlist>()
+        override fun setlist(setlistId: String): com.levi.pocketdj.data.collections.Setlist? = takes[setlistId]
         override fun song(songId: String) = songs[songId]
         override fun isOnDisk(songId: String) = songId in disk
         override fun songsById(): Map<String, IndexSong> = songs
@@ -66,6 +67,33 @@ class MixResolverBlackOnlyTest {
         assertEquals(listOf("a", "c"), MixResolver(f).memberIds(src))
         f.session = false
         assertEquals("switch OFF: no effect, never an inverse", listOf("a", "x", "c"), MixResolver(f).loadables(src).map { it.songId })
+    }
+
+    @Test
+    fun setlistSource_followsTheTakesParentFlag_andTheSwitch() {
+        val f = Fake(BlackArtistCredits(setOf("Jill Scott"), loaded = true))
+        f.add("a", "Jill Scott"); f.add("x", "Nobody"); f.add("c", "Jill Scott")
+        f.takes["take1"] = com.levi.pocketdj.data.collections.Setlist(id = "take1", playlistId = "p1", tracks = listOf(
+            com.levi.pocketdj.data.collections.SetlistTrack(songId = "a", artist = "Jill Scott", name = "a"),
+            com.levi.pocketdj.data.collections.SetlistTrack(songId = "x", artist = "Nobody", name = "x"),
+            com.levi.pocketdj.data.collections.SetlistTrack(songId = "c", artist = "Jill Scott", name = "c"),
+        ))
+        val src = MixSource.Setlist("take1")
+        // The take keeps every track while its parent is not black-only (the save-time drop is gone).
+        assertEquals(listOf("a", "x", "c"), MixResolver(f).loadables(src).map { it.songId })
+        assertEquals(listOf("a", "x", "c"), MixResolver(f).memberIds(src))
+        // The parent flag narrows the take at play/mix time.
+        f.black += src
+        assertEquals(listOf("a", "c"), MixResolver(f).loadables(src).map { it.songId })
+        assertEquals(listOf("a", "c"), MixResolver(f).memberIds(src))
+        // The session switch narrows it too, and a not-loaded list keeps nothing.
+        f.black.clear()
+        f.session = true
+        assertEquals(listOf("a", "c"), MixResolver(f).loadables(src).map { it.songId })
+        val unloaded = Fake(BlackArtistCredits.NOT_LOADED)
+        unloaded.takes["take1"] = f.takes["take1"]!!
+        unloaded.session = true
+        assertEquals(emptyList<String>(), MixResolver(unloaded).loadables(src).map { it.songId })
     }
 
     @Test

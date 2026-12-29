@@ -9,6 +9,7 @@ import com.levi.pocketdj.mix.engine.onAirTrack
 import com.levi.pocketdj.mix.engine.onAirBuffering
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -1094,6 +1095,12 @@ class MixGraph(private val app: AppGraph) : FeatureModule {
                 app.catalogRepository.state.map { it.catalog }.distinctUntilChanged { x, y -> x === y }
                     .collect { if (it != null) d.catalogDidChange() }
             }
+            // A new credits list changes which songs a crate (and a running auto-mix) may use: re-decide the crate
+            // membership. The first emission is the list as it stands when this starts, so it is skipped.
+            app.appScope.launch(Dispatchers.Main.immediate) {
+                app.blackArtistCredits.state.map { it.credits }.distinctUntilChanged().drop(1)
+                    .collect { d.catalogDidChange() }
+            }
         }
     }
 
@@ -1365,7 +1372,7 @@ class CatalogResolverSources(private val app: AppGraph) : MixResolverSources {
     override fun blackOnly(source: com.levi.pocketdj.mix.model.MixSource): Boolean = when (source) {
         is com.levi.pocketdj.mix.model.MixSource.Pocket -> app.collections.pocket(source.value)?.blackOnly == true
         is com.levi.pocketdj.mix.model.MixSource.Playlist -> app.collections.playlist(source.value)?.blackOnly == true
-        is com.levi.pocketdj.mix.model.MixSource.Setlist -> false
+        is com.levi.pocketdj.mix.model.MixSource.Setlist -> app.collections.isCollectionBlack(source.value)
     }
     override fun blackCredits(): com.levi.pocketdj.data.edition.BlackArtistCredits = app.blackArtistCredits.state.value
     override fun blackOnlySession(): Boolean = app.playbackGraph.sequencer.blackOnlySession

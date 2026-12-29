@@ -22,6 +22,7 @@ FAKE_NORM = Path(_tmp_norm.name) / "fake-norm.py"
 FAKE_NORM.write_text('def norm(s):\n    return " ".join((s or "").lower().split())\n', encoding="utf-8")
 os.environ["ARTIST_DESCENT_NORM_PY"] = str(FAKE_NORM)
 os.environ.pop("ARTIST_DESCENT_ALLOW_FALLBACK_NORM", None)
+os.environ["ARTIST_DESCENT_NO_PUBLISH"] = "1"  # the writer's detached black-credits publish must never run in tests
 
 _spec = importlib.util.spec_from_file_location("artist_descent", str(SCRIPTS / "artist_descent.py"))
 ad = importlib.util.module_from_spec(_spec)
@@ -138,7 +139,7 @@ class BuilderTest(unittest.TestCase):
         for c in doc["credits"]:
             self.assertEqual(ad.resolve(c, artists), "black", c)
 
-    # ---- idempotence and shrink guard ---------------------------------------------------------
+    # ---- idempotence and removal guard ---------------------------------------------------------
 
     def test_unchanged_run_does_not_rewrite(self):
         self.assertEqual(self.run_builder().returncode, 0)
@@ -150,45 +151,101 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(int(os.stat(self.out).st_mtime), old)
         self.assertEqual(json.loads(self.out.read_text(encoding="utf-8"))["generatedAt"], first["generatedAt"])
 
-    def test_changed_credits_do_rewrite(self):
-        self.assertEqual(self.run_builder().returncode, 0)
-        # Kendrick Lamar leaves every index: 3 -> 2 credits is a 33% shrink, so it needs --allow-shrink.
+    def drop_kendrick_from_indexes(self):
         for name in ("current-index.json", "digital-index.json"):
             songs = [s for s in json.loads((self.public / name).read_text())["songs"]
                      if s["artist"] != "Kendrick Lamar"]
             write_json(self.public / name, {"songs": songs})
+
+    def reverse_kendrick_decision(self, when="2099-01-01T00:00:00Z"):
+        """A real decision reversal after the published file was generated: the entry is re-checked later."""
+        artists = base_artists()
+        e = artists[key("Kendrick Lamar")]
+        e["blackArtist"] = False
+        e["decided_at"] = when
+        e["evidence"] = {"note": "reversed", "method": "manual", "checked_at": when}
+        self.write_master(artists)
+
+    def test_decision_explained_removal_is_written(self):
+        self.assertEqual(self.run_builder().returncode, 0)
+        self.drop_kendrick_from_indexes()
+        self.reverse_kendrick_decision()
         old = 1_600_000_000
         os.utime(self.out, (old, old))
-        self.assertEqual(self.run_builder("--allow-shrink").returncode, 0)
+        r = self.run_builder()
+        self.assertEqual(r.returncode, 0, r.stderr)
         self.assertGreater(int(os.stat(self.out).st_mtime), old)
         self.assertNotIn("Kendrick Lamar", self.credits())
 
-    def test_shrink_over_30_percent_is_refused_and_leaves_file_alone(self):
+    def test_removed_song_with_no_remaining_credit_still_publishes(self):
+        # Kendrick Lamar's only song was removed from the catalog: no longer in the fresh indexes, so explained.
         self.assertEqual(self.run_builder().returncode, 0)
-        before = self.out.read_bytes()
-        for name in ("current-index.json", "digital-index.json"):
-            songs = [s for s in json.loads((self.public / name).read_text())["songs"]
-                     if s["artist"] != "Kendrick Lamar"]
-            write_json(self.public / name, {"songs": songs})
-        r = self.run_builder()
-        self.assertEqual(r.returncode, 2, r.stderr)
-        self.assertIn("refusing to shrink", r.stderr)
-        self.assertIn("3 to 2", r.stderr)
-        self.assertEqual(self.out.read_bytes(), before)
-
-    def test_shrink_within_30_percent_is_allowed(self):
-        # 4 credits -> 3 is a 25% shrink, which is inside the limit and needs no flag.
-        artists = base_artists()
-        artists[key("Solange")] = ent("Solange", True)
-        self.write_master(artists)
-        write_json(self.public / "digital-index.json", {"songs": [{"artist": "Solange"}]})
-        self.assertEqual(self.run_builder().returncode, 0)
-        self.assertEqual(len(self.credits()), 4)
-        write_json(self.public / "digital-index.json", {"songs": [{"artist": "Kendrick Lamar"}]})
+        self.drop_kendrick_from_indexes()
         r = self.run_builder()
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertNotIn("Solange", self.credits())
-        self.assertEqual(len(self.credits()), 3)
+        self.assertNotIn("Kendrick Lamar", self.credits())
+
+    def test_retagged_song_still_publishes(self):
+        # A song was retagged from "Jill Scott" to another artist: the credit is gone from the indexes.
+        self.assertEqual(self.run_builder().returncode, 0)
+        write_json(self.public / "apple-music-index.json", {"songs": [
+            {"artist": "Unverified Soul"}, {"artist": "A & Jill Scott"}]})
+        write_json(self.public / "current-index.json", {"songs": [
+            {"artist": "Taylor Swift"}, {"artist": "Kendrick Lamar"}, {"artist": "A & B"}]})
+        r = self.run_builder()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("Jill Scott", self.credits())
+
+    def seed_many(self, n):
+        """n black credits in every index and in the master; publish them. Returns the names."""
+        names = [f"Artist {i:02d}" for i in range(n)]
+        artists = base_artists()
+        for name in names:
+            artists[key(name)] = ent(name, True)
+        self.write_master(artists)
+        songs = [{"artist": name} for name in names] + [{"artist": "Jill Scott"}]  # keeps the list non-empty
+        self.write_indexes({"current-index.json": {"songs": songs}, "apple-music-index.json": {"songs": songs},
+                            "digital-index.json": {"songs": songs}})
+        self.assertEqual(self.run_builder().returncode, 0)
+        self.assertEqual(sorted(self.credits()), sorted(names + ["Jill Scott"]))
+        return names
+
+    def test_stale_master_with_most_entries_missing_is_refused_end_to_end(self):
+        # The indexes still name 30 black artists, but the master has lost their entries (a stale or partial
+        # master). Each resolves to unknown with no explicit decision behind it: 30 unexplained > cap 25.
+        self.seed_many(30)
+        before = self.out.read_bytes()
+        self.write_master(base_artists())   # entries for the 30 are gone
+        r = self.run_builder()
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertIn("above the cap of 25", r.stderr)
+        self.assertEqual(self.out.read_bytes(), before)
+
+    def test_missing_entries_up_to_the_cap_are_tolerated_end_to_end(self):
+        self.seed_many(25)
+        self.write_master(base_artists())   # 25 unexplained removals: at the cap, so tolerated and logged
+        r = self.run_builder()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.credits(), ["Jill Scott"])
+        self.assertIn("unexplained removal (tolerated)", r.stderr)
+
+    def test_real_reversal_of_many_credits_is_published_end_to_end(self):
+        names = self.seed_many(30)
+        artists = base_artists()
+        for name in names:
+            artists[key(name)] = ent(name, False)   # a real decision: not black
+        self.write_master(artists)
+        r = self.run_builder()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("Artist 00", self.credits())
+
+    def test_old_black_to_not_black_reversal_still_publishes(self):
+        # The evidence date is older than the published file, but the master now says not black: explained.
+        self.assertEqual(self.run_builder().returncode, 0)
+        self.reverse_kendrick_decision(when="2000-01-01T00:00:00Z")
+        r = self.run_builder()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("Kendrick Lamar", self.credits())
 
     # ---- no partial or empty publish ----------------------------------------------------------
 

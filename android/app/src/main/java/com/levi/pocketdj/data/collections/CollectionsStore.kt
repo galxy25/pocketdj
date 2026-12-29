@@ -1765,8 +1765,28 @@ class CollectionsStore(
     /** A frozen setlist's playable ids in FROZEN ORDER (text cues drop out). */
     fun playableIdsForSetlist(setlistId: String): List<String> {
         val sl = setlist(setlistId) ?: return emptyList()
-        return sl.tracks.filter { it.isText != true && it.songId.isNotEmpty() }.map { it.songId }
+        val ids = sl.tracks.filter { it.isText != true && it.songId.isNotEmpty() }.map { it.songId }
+        if (!isCollectionBlack(setlistId)) return ids
+        // A take of a black-only playlist: refused songs (unknown, studio, or not confirmed black) never play, rip or mix.
+        val songs = catalogProvider?.invoke()?.songsById.orEmpty()
+        val credits = blackCreditsProvider()
+        return ids.filter { !com.levi.pocketdj.data.edition.BlackOnly.isSkipped(songs[it], credits) }
     }
+
+    /**
+     * Does this collection carry the "Black artists only" flag? A playlist or pocket directly; a saved take
+     * (setlist) follows its parent playlist. A take whose parent is gone has no flag to follow.
+     */
+    fun isCollectionBlack(id: String?): Boolean {
+        if (id == null) return false
+        if (pocket(id)?.blackOnly == true || playlist(id)?.blackOnly == true) return true
+        val parent = setlist(id)?.playlistId ?: return false
+        return playlist(parent)?.blackOnly == true
+    }
+
+    /** The run-level black-only flag for a sequencer run tagged [sourceSetlistId] (its origin collection). */
+    fun isBlackOnlySource(sourceSetlistId: String?): Boolean =
+        originCollection(sourceSetlistId)?.second?.let { isCollectionBlack(it) } ?: false
 
     // MARK: Realize (📋 Make set list — the frozen take)
 
@@ -1802,14 +1822,10 @@ class CollectionsStore(
             val ctx = makeCtx() ?: return null
             val theSeed = seed ?: CollectionsFactory.uid()
             val theName = name ?: nextSetlistName(playlistId)
-            // Black-only drops first, then clean-only resolves editions (docs/design/black-artists-only.md).
+            // Clean-only resolves editions at save. Black-only is NOT frozen here: a take follows its parent
+            // playlist's flag at play/mix/rip time (isCollectionBlack), so a song confirmed later comes back.
             val setlist = freezeCleanOnly(
-                freezeBlackOnly(
-                    RealizeEngine.buildSetlist(pl, ctx, seed = theSeed, name = theName, now = now()),
-                    pl.blackOnly == true,
-                    ctx.songsById,
-                    blackCreditsProvider(),
-                ),
+                RealizeEngine.buildSetlist(pl, ctx, seed = theSeed, name = theName, now = now()),
                 pl.cleanOnly == true,
                 ctx.songsById,
             )
@@ -1817,23 +1833,6 @@ class CollectionsStore(
             save()
             setlist
         }
-
-    /**
-     * Black-artists-only: FREEZE the drop into the setlist. Every song row whose credit is not an exact eligible-black
-     * credit (unknown songs and an unloaded list included) is removed; text rows always stay.
-     */
-    internal fun freezeBlackOnly(
-        setlist: Setlist,
-        blackOnly: Boolean,
-        songsById: Map<String, com.levi.pocketdj.data.catalog.IndexSong>,
-        credits: com.levi.pocketdj.data.edition.BlackArtistCredits,
-    ): Setlist {
-        if (!blackOnly) return setlist
-        val tracks = setlist.tracks.filter { t ->
-            t.isText == true || !com.levi.pocketdj.data.edition.BlackOnly.isSkipped(songsById[t.songId], credits)
-        }
-        return setlist.copy(tracks = tracks, totalMs = tracks.sumOf { it.shownMs })
-    }
 
     /**
      * Clean-versions-only playlist: FREEZE the decision into the setlist (iOS CollectionsStore.swift:2200) -

@@ -113,6 +113,55 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertEqual(credits.snapshot, BlackArtistCredits.Snapshot(names: credits.names, loaded: true))
     }
 
+    func testEmptyCreditsListIsRejectedAndKeepsTheInstalledOne() {
+        let credits = BlackArtistCredits()
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))
+        // An empty list would unblock every song: never installed, and the good list stays in force.
+        XCTAssertFalse(credits.apply(data: Data(#"{"schema":1,"generatedAt":"2026-12-13T00:00:00Z","credits":[]}"#.utf8)))
+        XCTAssertEqual(credits.names, ["Jill Scott", "Kendrick Lamar & SZA"])
+        XCTAssertEqual(credits.generatedAt, "2026-12-12T00:00:00Z")
+    }
+
+    func testOlderGeneratedAtIsRejectedAndNewerIsAccepted() {
+        let credits = BlackArtistCredits()
+        var fired = 0
+        credits.onLoaded = { fired += 1 }
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))          // generatedAt 2026-12-12
+        // A stale copy (older generatedAt, different names) must not roll a decision back.
+        let stale = Data(#"{"schema":1,"generatedAt":"2026-12-01T00:00:00Z","credits":["Jill Scott"]}"#.utf8)
+        XCTAssertFalse(credits.apply(data: stale))
+        XCTAssertEqual(credits.names, ["Jill Scott", "Kendrick Lamar & SZA"])
+        XCTAssertEqual(fired, 1)
+        let newer = Data(#"{"schema":1,"generatedAt":"2026-12-20T00:00:00Z","credits":["Jill Scott"]}"#.utf8)
+        XCTAssertTrue(credits.apply(data: newer))
+        XCTAssertEqual(credits.names, ["Jill Scott"])
+        XCTAssertEqual(credits.generatedAt, "2026-12-20T00:00:00Z")
+        XCTAssertEqual(fired, 2)
+    }
+
+    func testMixResolverSetlistSourceGatesTheTakeByItsParentFlag() async throws {
+        let app = await appModel()
+        let s = store(); s.app = app
+        let credits = BlackArtistCredits()
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))
+        s.blackCredits = credits
+        let pl = s.createPlaylist("Mix Take Gate")
+        for id in ["sng_b1", "sng_b2", "sng_w2"] { s.addSong(id, toPlaylist: pl.id) }
+        s.setBlackOnly(true, forPlaylist: pl.id)
+        let take = s.realize(playlistId: pl.id, seed: "mix-take-gate")!
+        let burns = try MixBurnFixture.burnStore(ids: ["sng_b1", "sng_b2", "sng_w2"])
+        let studioURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-mix-take-studio-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: studioURL) }
+        let resolver = MixResolver(app: app, collections: s, burns: burns, studio: StudioStore(fileURL: studioURL))
+
+        // Parent flag on: the non-black Cobalt song never loads from the take; the collab does (credit confirmed).
+        XCTAssertEqual(resolver.loadables(for: .setlist(take.id)).map(\.songId), ["sng_b1", "sng_b2"])
+        // Parent flag off: the take plays every song again.
+        s.setBlackOnly(false, forPlaylist: pl.id)
+        XCTAssertEqual(resolver.loadables(for: .setlist(take.id)).map(\.songId), ["sng_b1", "sng_b2", "sng_w2"])
+    }
+
     // MARK: Toolbar toggle binding (the same path as the ⋯ menu switch)
 
     func testToolbarBindingFlipsTheStoredFlagForPlaylistAndPocket() {
@@ -224,7 +273,7 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertEqual(s.blackOnlyFiltered(["sng_b1", "sng_w2"], on: true), ["sng_b1"])
     }
 
-    func testRealizeFreezesTheBlackOnlyResult() async {
+    func testRealizeKeepsEveryTrackAndTheTakeFollowsTheParentFlag() async {
         let app = await appModel()
         let s = store(); s.app = app
         let credits = BlackArtistCredits()
@@ -234,11 +283,46 @@ final class BlackOnlyTests: XCTestCase {
         for id in ["sng_b1", "sng_w2", "sng_b2"] { s.addSong(id, toPlaylist: pl.id) }
         s.setBlackOnly(true, forPlaylist: pl.id)
         let set = s.realize(playlistId: pl.id, seed: "fixed")
-        XCTAssertEqual(set?.tracks.map(\.songId), ["sng_b1", "sng_b2"])
-        // Flip the switch off afterwards: the frozen set keeps its decision.
+        // Nothing is dropped at save: a song the list confirms later must come back on the next Play.
+        XCTAssertEqual(set?.tracks.map(\.songId), ["sng_b1", "sng_w2", "sng_b2"])
+        // The take resolves to its parent playlist's flag at play, queue and rip time.
+        XCTAssertTrue(s.isBlackOnly(sourceSetlistId: set?.id))
+        XCTAssertEqual(s.playableIds(forSetlist: set!.id), ["sng_b1", "sng_b2"])
+        XCTAssertEqual(s.ripIds(forSetlist: set!.id), ["sng_b1", "sng_b2"])
+        // Flip the parent's switch off: the take is no longer gated by it.
         s.setBlackOnly(false, forPlaylist: pl.id)
-        let frozen = s.setlist(set!.id)
-        XCTAssertEqual(frozen?.tracks.map(\.songId), ["sng_b1", "sng_b2"])
+        XCTAssertFalse(s.isBlackOnly(sourceSetlistId: set?.id))
+        XCTAssertEqual(s.setlist(set!.id)?.tracks.map(\.songId), ["sng_b1", "sng_w2", "sng_b2"])
+    }
+
+    /// A saved take of a black-only playlist keeps every song. The gate runs at play. A song whose artist
+    /// is unconfirmed stays gated until the list confirms it; a non-black song stays gated throughout.
+    func testSavedTakeGatedAtPlayAndComesBackWhenCreditsLand() async {
+        let app = await appModel()
+        let s = store(); s.app = app
+        let credits = BlackArtistCredits()
+        XCTAssertTrue(credits.apply(data: Data(#"{"schema":1,"credits":["Jill Scott"]}"#.utf8)))
+        s.blackCredits = credits
+        let pl = s.createPlaylist("Take Gate")
+        for id in ["sng_b1", "sng_b2", "sng_w2"] { s.addSong(id, toPlaylist: pl.id) }
+        s.setBlackOnly(true, forPlaylist: pl.id)
+        let take = s.realize(playlistId: pl.id, seed: "take-gate")
+        XCTAssertEqual(take?.tracks.map(\.songId), ["sng_b1", "sng_b2", "sng_w2"])
+
+        let seq = makeSequencer()
+        seq.blackOnlyOrigin = { s.isBlackOnly(sourceSetlistId: $0) }
+        seq.blackOnlyKeep = { id in !BlackOnly.isSkipped(song: app.songsById[id], credits: credits.snapshot) }
+        let items = take!.tracks.map { item($0.songId) }
+
+        // Unconfirmed artist (Kendrick Lamar & SZA) and the non-black Cobalt: both gated at play.
+        seq.play(items, sourceSetlistId: take!.id)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1"])
+        seq.stop()
+
+        // The list confirms the collab: that song now passes; the non-black song is still gated.
+        XCTAssertTrue(credits.apply(data: Data(#"{"schema":1,"credits":["Jill Scott","Kendrick Lamar & SZA"]}"#.utf8)))
+        seq.play(items, sourceSetlistId: take!.id)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2"])
     }
 
     // MARK: SetlistPlayer: session flag, origin seam, insert + replace paths
@@ -905,6 +989,149 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertEqual(restored.queue.map(\.id), ["sng_b1", "sng_b2"])
         XCTAssertEqual(restored.index, 0)
     }
+
+    // MARK: Foreground refresh: throttle (injected clock) and onLoaded only on a real change
+
+    /// A fresh credit store on a unique URL (no cache leaks between tests), a scripted session, and a clock
+    /// the test moves by hand.
+    private func makeRefreshable(clock: @escaping () -> Date) -> BlackArtistCredits {
+        BlackCreditsStub.reset()
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [BlackCreditsStub.self]
+        let url = URL(string: "https://credits-\(UUID().uuidString).test/black-artist-credits.json")!
+        return BlackArtistCredits(url: url, session: URLSession(configuration: config), now: clock)
+    }
+
+    func testRefreshIfStaleSkipsInsideTenMinutesAndRunsAfter() async {
+        var t = Date(timeIntervalSince1970: 1_800_000_000)
+        let credits = makeRefreshable(clock: { t })
+        BlackCreditsStub.body = Self.creditsDoc
+        await credits.load()                                  // launch: unconditional
+        XCTAssertEqual(BlackCreditsStub.hits, 1)
+        XCTAssertEqual(credits.lastAttemptAt, t)
+
+        t = t.addingTimeInterval(9 * 60)                       // 9 min: inside the window
+        await credits.refreshIfStale()
+        XCTAssertEqual(BlackCreditsStub.hits, 1, "a foreground inside 10 min must not hit the network")
+
+        t = t.addingTimeInterval(2 * 60)                       // 11 min since the last attempt
+        await credits.refreshIfStale()
+        XCTAssertEqual(BlackCreditsStub.hits, 2)
+        XCTAssertEqual(credits.lastAttemptAt, t)
+    }
+
+    func testLaunchLoadIsNeverThrottled() async {
+        let t = Date(timeIntervalSince1970: 1_800_000_000)
+        let credits = makeRefreshable(clock: { t })
+        BlackCreditsStub.body = Self.creditsDoc
+        await credits.load()
+        await credits.load()                                   // same instant: a direct load still goes out
+        XCTAssertEqual(BlackCreditsStub.hits, 2)
+    }
+
+    func testOnLoadedFiresOnFirstInstallAndOnlyOnNameChange() {
+        let credits = BlackArtistCredits()
+        var fired = 0
+        credits.onLoaded = { fired += 1 }
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))
+        XCTAssertEqual(fired, 1, "first install fires")
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))    // identical list (a 200 with the same names)
+        XCTAssertEqual(fired, 1, "an identical list must not re-decide the queue")
+        let grown = Data(#"{"schema":1,"credits":["Jill Scott","Kendrick Lamar & SZA","Erykah Badu"]}"#.utf8)
+        XCTAssertTrue(credits.apply(data: grown))
+        XCTAssertEqual(fired, 2, "a changed name set fires")
+        XCTAssertTrue(credits.apply(data: grown))
+        XCTAssertEqual(fired, 2)
+        XCTAssertEqual(credits.names.count, 3)
+    }
+
+    func testForegroundRefreshOfAnIdenticalListDoesNotRedecide() async {
+        var t = Date(timeIntervalSince1970: 1_800_000_000)
+        let credits = makeRefreshable(clock: { t })
+        BlackCreditsStub.body = Self.creditsDoc
+        var fired = 0
+        credits.onLoaded = { fired += 1 }
+        await credits.load()                                   // launch: first install fires once
+        XCTAssertEqual(fired, 1)
+        t = t.addingTimeInterval(11 * 60)
+        await credits.refreshIfStale()                         // foreground: same list back from the server
+        XCTAssertEqual(BlackCreditsStub.hits, 2)
+        XCTAssertEqual(fired, 1, "a refresh that changes nothing must not fire onLoaded")
+    }
+
+    // MARK: 304 keeps the cached list; a future generatedAt is ignored
+
+    func testNotModifiedKeepsTheCachedListAcrossARelaunch() async {
+        BlackCreditsStub.reset()
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [BlackCreditsStub.self]
+        let url = URL(string: "https://credits-\(UUID().uuidString).test/black-artist-credits.json")!
+        let session = URLSession(configuration: config)
+        let t = Date(timeIntervalSince1970: 1_800_000_000)
+        let first = BlackArtistCredits(url: url, session: session, now: { t })
+        BlackCreditsStub.body = Self.creditsDoc
+        await first.load()                                     // 200: installs and writes the cache
+        XCTAssertEqual(first.names, ["Jill Scott", "Kendrick Lamar & SZA"])
+
+        // A new session (a relaunch) with the server answering 304: the cached list must stay installed.
+        BlackCreditsStub.status = 304
+        BlackCreditsStub.body = Data()
+        var fired = 0
+        let relaunched = BlackArtistCredits(url: url, session: session, now: { t })
+        relaunched.onLoaded = { fired += 1 }
+        await relaunched.load()
+        XCTAssertEqual(BlackCreditsStub.hits, 2)
+        XCTAssertTrue(relaunched.loaded, "a 304 must keep the cached list loaded")
+        XCTAssertEqual(relaunched.names, ["Jill Scott", "Kendrick Lamar & SZA"], "a 304 must not clear the names")
+        XCTAssertEqual(fired, 1, "the cached list installs once at launch; the 304 itself fires nothing")
+    }
+
+    func testFutureGeneratedAtOnTheNewListIsIgnored() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)      // 2027-01-15T08:00:00Z
+        let credits = BlackArtistCredits(now: { now })
+        let future = Data(#"{"schema":1,"generatedAt":"2027-01-15T08:30:00Z","credits":["Jill Scott"]}"#.utf8)
+        XCTAssertTrue(credits.apply(data: future), "a fast-clock list must still install")
+        XCTAssertTrue(credits.loaded)
+        XCTAssertNil(credits.generatedAt, "a future generatedAt is ignored, not stored")
+        // The installed list must not block a correct, older list: the future date was never stored.
+        let correct = Data(#"{"schema":1,"generatedAt":"2027-01-14T00:00:00Z","credits":["Jill Scott","Erykah Badu"]}"#.utf8)
+        XCTAssertTrue(credits.apply(data: correct), "a correct list must not be locked out by a future date")
+        XCTAssertEqual(credits.names, ["Jill Scott", "Erykah Badu"])
+    }
+
+    func testFutureGeneratedAtOnTheCachedListDoesNotLockOutTheNewOne() async {
+        BlackCreditsStub.reset()
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [BlackCreditsStub.self]
+        let url = URL(string: "https://credits-\(UUID().uuidString).test/black-artist-credits.json")!
+        let now = Date(timeIntervalSince1970: 1_800_000_000)      // 2027-01-15T08:00:00Z
+        // The cache holds a list stamped 30 minutes in the future (a device whose clock ran fast when it was written).
+        CatalogService.writeCache(Data(#"{"schema":1,"generatedAt":"2027-01-15T08:30:00Z","credits":["Jill Scott"]}"#.utf8),
+                                  for: url)
+        BlackCreditsStub.body = Data(#"{"schema":1,"generatedAt":"2027-01-14T00:00:00Z","credits":["Erykah Badu"]}"#.utf8)
+        let credits = BlackArtistCredits(url: url, session: URLSession(configuration: config), now: { now })
+        await credits.load()
+        XCTAssertEqual(credits.names, ["Erykah Badu"], "an older-but-valid list must replace a cached future-stamped list")
+    }
+}
+
+/// Scripted server for the credit list: a fixed status/body per test and a hit counter.
+private final class BlackCreditsStub: URLProtocol {
+    nonisolated(unsafe) static var body = Data()
+    nonisolated(unsafe) static var hits = 0
+    nonisolated(unsafe) static var status = 200
+    static func reset() { body = Data(); hits = 0; status = 200 }
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        BlackCreditsStub.hits += 1
+        let response = HTTPURLResponse(url: request.url!, statusCode: BlackCreditsStub.status, httpVersion: nil,
+                                       headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        if BlackCreditsStub.status != 304 { client?.urlProtocol(self, didLoad: BlackCreditsStub.body) }
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
 }
 
 /// A URLProtocol that fails every request: the rip/Apple paths these tests touch never reach the network.

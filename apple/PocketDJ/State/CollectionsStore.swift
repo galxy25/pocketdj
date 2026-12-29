@@ -2003,9 +2003,10 @@ final class CollectionsStore {
     /// yields its variant id — the freeze decided the edition, so rips follow it.
     func ripIds(forSetlist id: String) -> [String] {
         guard let sl = setlist(id) else { return [] }
+        let kept = Set(blackOnlyFiltered(sl.tracks.map(\.songId), on: isCollectionBlack(id)))
         return sl.tracks
             .filter { $0.isText != true && !$0.songId.isEmpty && !StudioFactory.isStudioId($0.songId)
-                      && !ProfileSourceStore.isProfileSongId($0.songId) }
+                      && !ProfileSourceStore.isProfileSongId($0.songId) && kept.contains($0.songId) }
             .map { t in t.songVariant.map { SongVariant.variantId(t.songId, $0) } ?? t.songId }
     }
 
@@ -2102,9 +2103,12 @@ final class CollectionsStore {
 
     /// A frozen setlist's playable ids in FROZEN ORDER — studio rows included (they're
     /// snapshotted tracks like any other); only text cues (no backing item) drop out.
+    /// A saved take follows its parent playlist's "Black artists only" flag (isCollectionBlack), so a take
+    /// never yields a refused song to any caller (Siri/intents, TV, Mix hand-off, rips).
     func playableIds(forSetlist id: String) -> [String] {
         guard let sl = setlist(id) else { return [] }
-        return sl.tracks.filter { $0.isText != true && !$0.songId.isEmpty }.map { $0.songId }
+        let ids = sl.tracks.filter { $0.isText != true && !$0.songId.isEmpty }.map { $0.songId }
+        return blackOnlyFiltered(ids, on: isCollectionBlack(id))
     }
 
     // MARK: - CSV tracklist export (universal columns — see TracklistCSV)
@@ -2217,15 +2221,9 @@ final class CollectionsStore {
         // Clean-versions-only playlist: FREEZE the decision into the setlist — skipped
         // songs drop, substituted ones carry `variant = "clean"` — so the frozen set plays
         // (and rips) the same editions forever, even if the toggle later flips.
-        // "Black artists only" drops first (BlackOnly, before CleanOnly). Text rows survive; anything
-        // not confirmed black (incl. unknown studio/profile/YouTube ids) is removed from the frozen set.
-        if pl.blackOnly == true, let app {
-            let credits = blackCreditsSnapshot
-            setlist.tracks.removeAll { t in
-                t.isText != true && BlackOnly.isSkipped(song: app.songsById[t.songId], credits: credits)
-            }
-            setlist.totalMs = setlist.tracks.reduce(0) { $0 + $1.shownMs }
-        }
+        // "Black artists only" is NOT frozen into the take. A take follows its parent playlist's flag at
+        // play/queue time (isBlackOnly / isCollectionBlack resolve setlist -> playlistId), so a song the
+        // list confirms later comes back on the next Play instead of being lost at save.
         if pl.cleanOnly == true, let app {
             setlist.tracks = setlist.tracks.compactMap { t in
                 guard t.isText != true, let s = app.songsById[t.songId] else { return t }
@@ -2665,9 +2663,8 @@ final class CollectionsStore {
     func isBlackOnly(sourceSetlistId id: String?) -> Bool {
         guard let origin = originCollection(forSourceSetlistId: id) else { return false }
         switch origin.kind {
-        case .playlist: return playlist(origin.id)?.blackOnly == true
-        case .pocket:   return pocket(origin.id)?.blackOnly == true
-        default:        return false
+        case .playlist, .pocket, .setlist: return isCollectionBlack(origin.id)
+        default:                           return false
         }
     }
 
@@ -2687,10 +2684,14 @@ final class CollectionsStore {
         return BlackOnly.filter(ids: ids, songsById: app.songsById, credits: blackCreditsSnapshot)
     }
 
-    /// Does this collection (playlist or pocket) carry the "Black artists only" flag? nil/unknown ⇒ false.
+    /// Does this collection carry the "Black artists only" flag? A playlist or pocket directly; a SAVED
+    /// TAKE (setlist) follows its parent playlist. nil/unknown ⇒ false. A take whose parent is gone has no
+    /// flag to follow (deletePlaylist cascades its takes, so this is only reachable from a stale snapshot).
     func isCollectionBlack(_ id: String?) -> Bool {
         guard let id else { return false }
-        return playlist(id)?.blackOnly == true || pocket(id)?.blackOnly == true
+        if playlist(id)?.blackOnly == true || pocket(id)?.blackOnly == true { return true }
+        if let take = setlist(id), playlist(take.playlistId)?.blackOnly == true { return true }
+        return false
     }
 
     /// Recomputes the flagged-collection set; fires `onBlackOnlyChanged` when it differs from the last seen.
