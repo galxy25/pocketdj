@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T12:35:37Z",
+  "updated_at": "2026-12-29T13:30:26Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -317492,6 +317492,58 @@
           "replaced_at": "2026-12-29T12:35:37Z"
         }
       ]
+    },
+    "spill tab": {
+      "artist": "spill tab",
+      "variants": [
+        "spill tab"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T13:30:26Z",
+      "history": []
+    },
+    "maleigh zan": {
+      "artist": "Maleigh Zan",
+      "variants": [
+        "Maleigh Zan"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T13:30:26Z",
+      "history": []
+    },
+    "deyaz": {
+      "artist": "Deyaz",
+      "variants": [
+        "Deyaz"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T13:30:26Z",
+      "history": []
+    },
+    "spinall": {
+      "artist": "SPINALL",
+      "variants": [
+        "SPINALL"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T13:30:26Z",
+      "history": []
     }
   }
 }
