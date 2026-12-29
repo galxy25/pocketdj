@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:11:03Z",
+  "updated_at": "2026-12-29T08:12:30Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -307554,6 +307554,97 @@
           "replaced_at": "2026-12-29T08:07:31Z"
         }
       ]
+    },
+    "8ball": {
+      "artist": "8Ball",
+      "variants": [
+        "8Ball"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T08:12:30Z",
+      "history": []
+    },
+    "est gee": {
+      "artist": "EST Gee",
+      "variants": [
+        "EST Gee"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T08:12:30Z",
+      "history": []
+    },
+    "ykniece": {
+      "artist": "YKNIECE",
+      "variants": [
+        "YKNIECE"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T08:12:30Z",
+      "history": []
+    },
+    "kenny gamble": {
+      "artist": "Kenny Gamble",
+      "variants": [
+        "Kenny Gamble"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T08:12:30Z",
+      "history": []
+    },
+    "bobby digital": {
+      "artist": "Bobby Digital",
+      "variants": [
+        "Bobby Digital"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T08:12:30Z",
+      "history": []
+    },
+    "jericho jackson": {
+      "artist": "Jericho Jackson",
+      "variants": [
+        "Jericho Jackson"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T08:12:30Z",
+      "history": []
+    },
+    "his honeydrippers": {
+      "artist": "His Honeydrippers",
+      "variants": [
+        "His Honeydrippers"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T08:12:30Z",
+      "history": []
     }
   }
 }
