@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T06:28:41Z",
+  "updated_at": "2026-12-29T07:47:00Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -268695,6 +268695,292 @@
       "evidence": "",
       "decided_by": "cao-seed",
       "decided_at": "2026-12-15T13:24:24Z",
+      "history": []
+    },
+    "murda beatz": {
+      "artist": "Murda Beatz",
+      "variants": [
+        "Murda Beatz"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "daryl hall": {
+      "artist": "Daryl Hall",
+      "variants": [
+        "Daryl Hall"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "dave east": {
+      "artist": "Dave East",
+      "variants": [
+        "Dave East"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "elvis costello": {
+      "artist": "Elvis Costello",
+      "variants": [
+        "Elvis Costello"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "brad mehldau": {
+      "artist": "Brad Mehldau",
+      "variants": [
+        "Brad Mehldau"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "diplo": {
+      "artist": "Diplo",
+      "variants": [
+        "Diplo"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "emmy rossum": {
+      "artist": "Emmy Rossum",
+      "variants": [
+        "Emmy Rossum"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "feid": {
+      "artist": "Feid",
+      "variants": [
+        "Feid"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "emanuel ax": {
+      "artist": "Emanuel Ax",
+      "variants": [
+        "Emanuel Ax"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "victor brox": {
+      "artist": "Victor Brox",
+      "variants": [
+        "Victor Brox"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "pa salieu": {
+      "artist": "Pa Salieu",
+      "variants": [
+        "Pa Salieu"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "sarkodie": {
+      "artist": "Sarkodie",
+      "variants": [
+        "Sarkodie"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "coleman hawkins": {
+      "artist": "Coleman Hawkins",
+      "variants": [
+        "Coleman Hawkins"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "dj spinz": {
+      "artist": "DJ Spinz",
+      "variants": [
+        "DJ Spinz"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "adrian younge": {
+      "artist": "Adrian Younge",
+      "variants": [
+        "Adrian Younge"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "ali shaheed muhammad": {
+      "artist": "Ali Shaheed Muhammad",
+      "variants": [
+        "Ali Shaheed Muhammad"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "grandmaster flash": {
+      "artist": "Grandmaster Flash",
+      "variants": [
+        "Grandmaster Flash"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "dan the automator": {
+      "artist": "Dan the Automator",
+      "variants": [
+        "Dan the Automator"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "roscoe dash": {
+      "artist": "Roscoe Dash",
+      "variants": [
+        "Roscoe Dash"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "sech": {
+      "artist": "Sech",
+      "variants": [
+        "Sech"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "chris willis": {
+      "artist": "Chris Willis",
+      "variants": [
+        "Chris Willis"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
+      "history": []
+    },
+    "swae lee": {
+      "artist": "Swae Lee",
+      "variants": [
+        "Swae Lee"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:47:00Z",
       "history": []
     }
   }
