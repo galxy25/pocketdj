@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T07:56:55Z",
+  "updated_at": "2026-12-29T07:57:10Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -190941,13 +190941,44 @@
       "variants": [
         "Boyfriend"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Boyfriend_(musician)",
+          "quote": "My personal reality growing up was very much conservative, hetero-normative, white, and Christian."
+        },
+        "researched": "Boyfriend (credits: Boyfriend)",
+        "note": "Self-described white upbringing; clear self-identification",
+        "checked_at": "2026-12-29T07:57:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:00Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Boyfriend",
+          "variants": [
+            "Boyfriend"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "black belt eagle scout": {
       "artist": "Black Belt Eagle Scout",
@@ -191380,13 +191411,44 @@
       "variants": [
         "Trinidad Cardona"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Trinidad_Cardona",
+          "quote": "He is of mixed Mexican and African-American ancestry."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Trinidad Cardona (credits: Trinidad Cardona)",
+        "note": "Body states African-American ancestry",
+        "checked_at": "2026-12-29T07:57:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:00Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Trinidad Cardona",
+          "variants": [
+            "Trinidad Cardona"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "august 08 and kendra jae": {
       "artist": "AUGUST 08 & Kendra Jae",
@@ -193136,13 +193198,44 @@
       "variants": [
         "Eamon"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Eamon_(singer)",
+          "quote": "an Italian-American nurse, and Walter Doyle, a counselor with a private practice, of Irish descent"
+        },
+        "researched": "Eamon (credits: Eamon)",
+        "note": "Parents stated as Italian-American and Irish; no African ancestry.",
+        "checked_at": "2026-12-29T07:57:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:00Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Eamon",
+          "variants": [
+            "Eamon"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "lemar": {
       "artist": "Lemar",
@@ -195445,13 +195538,44 @@
       "variants": [
         "Anna Lunoe"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Anna_Lunoe",
+          "quote": "Originally of Danish and Lebanese descent"
+        },
+        "researched": "Anna Lunoe (credits: Anna Lunoe)",
+        "note": "Danish and Lebanese ancestry; no African descent.",
+        "checked_at": "2026-12-29T07:57:01Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:01Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Anna Lunoe",
+          "variants": [
+            "Anna Lunoe"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "sem thomasson": {
       "artist": "Sem Thomasson",
@@ -211319,13 +211443,44 @@
       "variants": [
         "F3miii"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/F3miii",
+          "quote": "He is of Nigerian descent."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "F3miii (credits: F3miii)",
+        "note": "Body sentence states Nigerian descent.",
+        "checked_at": "2026-12-29T07:57:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:02Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "F3miii",
+          "variants": [
+            "F3miii"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "rjmrla": {
       "artist": "RJmrLA",
@@ -223418,13 +223573,44 @@
       "variants": [
         "The Four Tunes"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Four_Tunes",
+          "quote": "were a leading black pop vocal quartet during the 1950s"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Four Tunes (credits: The Four Tunes)",
+        "note": "Lead describes the 1950s quartet as a Black vocal group.",
+        "checked_at": "2026-12-29T07:57:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Four Tunes",
+          "variants": [
+            "The Four Tunes"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "the pastels": {
       "artist": "The Pastels",
@@ -243721,13 +243907,44 @@
       "variants": [
         "Flora Purim"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Flora_Purim",
+          "quote": "Her father, Naum Purim (1912–1992), was a Romanian Jewish immigrant from Moghilău"
+        },
+        "researched": "Flora Purim (credits: Flora Purim)",
+        "note": "Explicit Romanian Jewish and Brazilian-Jewish ancestry; no African descent.",
+        "checked_at": "2026-12-29T07:57:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:05Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Flora Purim",
+          "variants": [
+            "Flora Purim"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "gayle moran": {
       "artist": "Gayle Moran",
@@ -251756,13 +251973,44 @@
       "variants": [
         "Jeymes Samuel"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jeymes_Samuel",
+          "quote": "His mother, Adebisi Ogundeji, is Nigerian, and his father, Francis Samuel, is Afro-Brazilian."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jeymes Samuel (credits: Jeymes Samuel)",
+        "note": "Body: Nigerian mother, Afro-Brazilian father.",
+        "checked_at": "2026-12-29T07:57:06Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:06Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jeymes Samuel",
+          "variants": [
+            "Jeymes Samuel"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "pretty yende": {
       "artist": "Pretty Yende",
@@ -259948,13 +260196,44 @@
       "variants": [
         "Bella Bellow"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bella_Bellow",
+          "quote": "to a Togolese father of Nigerian descent and a mother of Ghanaian origins"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bella Bellow (credits: Bella Bellow)",
+        "note": "Parents documented as Nigerian and Ghanaian descent.",
+        "checked_at": "2026-12-29T07:57:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:07Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bella Bellow",
+          "variants": [
+            "Bella Bellow"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "napo de mi amor": {
       "artist": "Napo De Mi Amor",
@@ -266116,13 +266395,44 @@
       "variants": [
         "The Mar-Keys"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/The_Mar-Keys",
+          "quote": "The original all-white band continued to play live dates"
+        },
+        "researched": "The Mar-Keys (credits: The Mar-Keys)",
+        "note": "Original band described as all-white; later session players unstated.",
+        "checked_at": "2026-12-29T07:57:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:07Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Mar-Keys",
+          "variants": [
+            "The Mar-Keys"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "tony wilson": {
       "artist": "Tony Wilson",
@@ -266976,13 +267286,47 @@
       "variants": [
         "Dobie Gray"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dobie_Gray",
+          "quote": "They didn't know where to place a black guy in country music."
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/Dobie_Gray",
+          "quote": "They didn't know where to place a black guy in country music."
+        },
+        "negative": null,
+        "researched": "Dobie Gray (credits: Dobie Gray)",
+        "note": "Category list only; prose says nothing about ancestry.",
+        "checked_at": "2026-12-29T07:57:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:07Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Dobie Gray",
+          "variants": [
+            "Dobie Gray"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "ian matthews": {
       "artist": "Ian Matthews",
@@ -267106,13 +267450,44 @@
       "variants": [
         "Nancy Holloway"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Nancy_Holloway",
+          "quote": "one of ten children of African American heritage"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nancy Holloway (credits: Nancy Holloway)",
+        "note": "Prose states African American heritage.",
+        "checked_at": "2026-12-29T07:57:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:08Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nancy Holloway",
+          "variants": [
+            "Nancy Holloway"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "sydney minsky sargeant": {
       "artist": "Sydney Minsky Sargeant",
@@ -268681,13 +269056,44 @@
       "variants": [
         "Brooke Combe"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Brooke_Combe",
+          "quote": "explored oppression and ideas of typical femininity through the lens of a tender homage to her Black roots."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Brooke Combe (credits: Brooke Combe)",
+        "note": "Mixtape described as homage to her Black roots",
+        "checked_at": "2026-12-29T07:57:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:08Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Brooke Combe",
+          "variants": [
+            "Brooke Combe"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "jane handcock and anderson paak": {
       "artist": "JANE HANDCOCK & Anderson .Paak",
@@ -279908,13 +280314,44 @@
       "variants": [
         "Johnny Clegg"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Johnny_Clegg",
+          "quote": "with a white man (Clegg) and a black man (Mchunu) performing together"
+        },
+        "researched": "Johnny Clegg (credits: Johnny Clegg)",
+        "note": "Page describes Clegg as white; English and Scottish ancestry.",
+        "checked_at": "2026-12-29T07:57:10Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:10Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Johnny Clegg",
+          "variants": [
+            "Johnny Clegg"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "johnny clegg and savuka": {
       "artist": "Johnny Clegg & Savuka",
@@ -285232,26 +285669,88 @@
       "variants": [
         "Pat Boy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Jes%C3%BAs_Pat_Chabl%C3%A9",
+          "quote": "who is Maya and often raps in the Yucatec Maya language"
+        },
+        "researched": "Pat Boy (credits: Adn Maya Colectivo, Pat Boy, Yaalen K'uj & All Mayan Winik)",
+        "note": "Stated Maya indigenous ancestry; no African descent stated.",
+        "checked_at": "2026-12-29T07:57:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:00Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pat Boy",
+          "variants": [
+            "Pat Boy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "dennis lloyd": {
       "artist": "Dennis Lloyd",
       "variants": [
         "Dennis Lloyd"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Dennis_Lloyd",
+          "quote": "Nir Tibor was born in Tel Aviv, Israel, to an Ashkenazi family"
+        },
+        "researched": "Dennis Lloyd (credits: Robin Schulz & Dennis Lloyd)",
+        "note": "Stated Ashkenazi (European-origin) family; no African ancestry.",
+        "checked_at": "2026-12-29T07:57:01Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:01Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dennis Lloyd",
+          "variants": [
+            "Dennis Lloyd"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "fil bo riva": {
       "artist": "Fil Bo Riva",
@@ -285346,13 +285845,44 @@
       "variants": [
         "Joyo Velarde"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Joyo_Velarde",
+          "quote": "Joyo Velarde is a Filipino hip-hop and soul singer."
+        },
+        "researched": "Joyo Velarde (credits: Joyo Velarde & Lyrics Born)",
+        "note": "Filipino descent per category; no African ancestry stated.",
+        "checked_at": "2026-12-29T07:57:01Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:01Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Joyo Velarde",
+          "variants": [
+            "Joyo Velarde"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "normani": {
       "artist": "Normani",
@@ -285403,13 +285933,44 @@
       "variants": [
         "Famous Dex"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Famous_Dex",
+          "quote": "Gore is of African-American, Jamaica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Famous Dex (credits: K Suave, D. Savage & Famous Dex)",
+        "note": "Lead says of African-American descent; text truncated.",
+        "checked_at": "2026-12-29T07:57:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:02Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Famous Dex",
+          "variants": [
+            "Famous Dex"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "rochelle jordan": {
       "artist": "Rochelle Jordan",
@@ -285574,39 +286135,135 @@
       "variants": [
         "Asiahn"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Asiahn",
+          "quote": "she described herself as a mix of \"chocolate, melanated, Black Girl Magic, lesbian, nerd and anime aficionado\""
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/Asiahn",
+          "quote": "she described herself as a mix of \"chocolate, melanated, Black Girl Magic, lesbian, nerd and anime aficionado\""
+        },
+        "negative": null,
+        "researched": "Asiahn (credits: Femme It Forward, Asiahn & ELHAE)",
+        "note": "Self-described Black Girl Magic and melanated",
+        "checked_at": "2026-12-29T07:57:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:02Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Asiahn",
+          "variants": [
+            "Asiahn"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "nsg": {
       "artist": "NSG",
       "variants": [
         "NSG"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/NSG_(group)",
+          "quote": "The group consists of three artists of Nigerian heritage and three of Ghanaian heritage."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "NSG (credits: NSG & Phyno)",
+        "note": "Collective; all members of Nigerian or Ghanaian heritage.",
+        "checked_at": "2026-12-29T07:57:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "NSG",
+          "variants": [
+            "NSG"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "jimmie allen": {
       "artist": "Jimmie Allen",
       "variants": [
         "Jimmie Allen"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jimmie_Allen",
+          "quote": "He is the first black male country artist to be nominated for Best New Artist in Grammy history."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jimmie Allen (credits: Cheat Codes & Jimmie Allen)",
+        "note": "Lead states he is a Black artist; categories agree",
+        "checked_at": "2026-12-29T07:57:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jimmie Allen",
+          "variants": [
+            "Jimmie Allen"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "slimka": {
       "artist": "Slimka",
@@ -285789,13 +286446,44 @@
       "variants": [
         "Marcello Viotti"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Marcello_Viotti",
+          "quote": "Viotti was born in Vallorbe, in the French-speaking region of Switzerland, to Italian parents."
+        },
+        "researched": "Marcello Viotti (credits: Alexander Markov, Marcello Viotti & Saarbrücken Radio Symphony Orchestra)",
+        "note": "Italian parents stated; clear non-African ancestry.",
+        "checked_at": "2026-12-29T07:57:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Marcello Viotti",
+          "variants": [
+            "Marcello Viotti"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "remi wolf": {
       "artist": "Remi Wolf",
@@ -286066,13 +286754,44 @@
       "variants": [
         "Faudel"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Faudel",
+          "quote": "is a French raï singer and actor of Algerian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Faudel (credits: Rachid Taha, Faudel & Khaled)",
+        "note": "Algerian descent stated in lead; North Africa counts",
+        "checked_at": "2026-12-29T07:57:04Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:04Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Faudel",
+          "variants": [
+            "Faudel"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "blackway": {
       "artist": "Blackway",
@@ -286092,13 +286811,44 @@
       "variants": [
         "Ellise"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Ellise",
+          "quote": "known mononymously as Ellise, is an Iraqi-American singer and songwriter"
+        },
+        "researched": "Ellise (credits: Iggy Azalea & Ellise)",
+        "note": "Category states Iraqi descent, a non-African ancestry statement.",
+        "checked_at": "2026-12-29T07:57:04Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:04Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ellise",
+          "variants": [
+            "Ellise"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "chrissy costanza": {
       "artist": "Chrissy Costanza",
@@ -286162,13 +286912,44 @@
       "variants": [
         "DJ Drama"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/DJ_Drama",
+          "quote": "His father is black and his mother is white."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "DJ Drama (credits: Big Boogie & DJ Drama)",
+        "note": "Father described as Black in page prose.",
+        "checked_at": "2026-12-29T07:57:04Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:04Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DJ Drama",
+          "variants": [
+            "DJ Drama"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "lsdxoxo": {
       "artist": "LSDXOXO",
@@ -286219,13 +287000,44 @@
       "variants": [
         "Bree Runway"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bree_Runway",
+          "quote": "claiming that―if she weren't Black―she wouldn't be labelled as such"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bree Runway (credits: Lady Gaga, Bree Runway & Jimmy Edgar)",
+        "note": "Implied self-identification as Black; categories add Ghanaian descent.",
+        "checked_at": "2026-12-29T07:57:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:05Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bree Runway",
+          "variants": [
+            "Bree Runway"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "chester lockhart": {
       "artist": "Chester Lockhart",
@@ -286276,13 +287088,44 @@
       "variants": [
         "Topic"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Topic_(DJ)",
+          "quote": "German DJ and music producer of Croatian origin."
+        },
+        "researched": "Topic (credits: Topic, A7S & Robert Miles)",
+        "note": "Only paternal Croatian descent stated; maternal side not given.",
+        "checked_at": "2026-12-29T07:57:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:05Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Topic",
+          "variants": [
+            "Topic"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "robert miles": {
       "artist": "Robert Miles",
@@ -286377,13 +287220,44 @@
       "variants": [
         "Sheku Kanneh-Mason"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sheku_Kanneh-Mason",
+          "quote": "He was the first black musician to win the competition since its launch in 1978"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sheku Kanneh-Mason (credits: Plínio Fernandes & Sheku Kanneh-Mason)",
+        "note": "Lead calls him a black musician; collaboration credit also qualifies.",
+        "checked_at": "2026-12-29T07:57:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:05Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sheku Kanneh-Mason",
+          "variants": [
+            "Sheku Kanneh-Mason"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "slick rick": {
       "artist": "Slick Rick",
@@ -286869,13 +287743,44 @@
       "variants": [
         "Saya Gray"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Saya_Gray",
+          "quote": "She is of Japanese-Canadian descent."
+        },
+        "researched": "Saya Gray (credits: Charlotte Day Wilson & Saya Gray)",
+        "note": "Documented Japanese-Canadian descent; no African ancestry.",
+        "checked_at": "2026-12-29T07:57:06Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:06Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Saya Gray",
+          "variants": [
+            "Saya Gray"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "d double e": {
       "artist": "D Double E",
@@ -287260,26 +288165,88 @@
       "variants": [
         "Areski Belkacem"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Areski_Belkacem",
+          "quote": "his parents, of Kabyle (Berber) descent, welcomed Algerian musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Areski Belkacem (credits: Jacques Higelin & Areski Belkacem)",
+        "note": "Parents of Kabyle (Berber) descent, North African heritage.",
+        "checked_at": "2026-12-29T07:57:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:08Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Areski Belkacem",
+          "variants": [
+            "Areski Belkacem"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "karen harding": {
       "artist": "Karen Harding",
       "variants": [
         "Karen Harding"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Karen_Harding",
+          "quote": "Born to an English father and Filipino mother"
+        },
+        "researched": "Karen Harding (credits: Roger Sanchez & Karen Harding)",
+        "note": "English father, Filipino mother stated.",
+        "checked_at": "2026-12-29T07:57:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Karen Harding",
+          "variants": [
+            "Karen Harding"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "princess superstar": {
       "artist": "Princess Superstar",
@@ -287330,13 +288297,44 @@
       "variants": [
         "Elephante"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Elephante",
+          "quote": "His parents were born in Taipei, Taiwan and moved to the United States in their 20s."
+        },
+        "researched": "Elephante (credits: Elephante & Rosie Darling)",
+        "note": "Parents born in Taiwan; Taiwanese ancestry, no African descent.",
+        "checked_at": "2026-12-29T07:57:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Elephante",
+          "variants": [
+            "Elephante"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "bipolar sunshine": {
       "artist": "Bipolar Sunshine",
@@ -287400,13 +288398,44 @@
       "variants": [
         "Baauer"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Baauer",
+          "quote": "He is of Portuguese and Jewish descent."
+        },
+        "researched": "Baauer (credits: Baauer & KUČKA)",
+        "note": "Clear ancestry statement: Portuguese and Jewish, no African descent.",
+        "checked_at": "2026-12-29T07:57:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:57:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Baauer",
+          "variants": [
+            "Baauer"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:57:10Z"
+        }
+      ]
     },
     "sefa": {
       "artist": "Sefa",
