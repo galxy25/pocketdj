@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:20:52Z",
+  "updated_at": "2026-12-29T08:20:58Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -126712,13 +126712,44 @@
       "variants": [
         "Arun Ghosh"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://www.allaboutjazz.com/musicians/arun-ghosh",
+          "quote": "Arun Ghosh is a British-Asian clarinettist and composer."
+        },
+        "researched": "Arun Ghosh (credits: Arun Ghosh)",
+        "note": "Stated British-Asian (South Asian) ancestry; excludes African descent.",
+        "checked_at": "2026-12-29T08:20:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Arun Ghosh",
+          "variants": [
+            "Arun Ghosh"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:20:58Z"
+        }
+      ]
     },
     "roger robinson and charlie dark": {
       "artist": "Roger Robinson & Charlie Dark",
@@ -147566,13 +147597,44 @@
       "variants": [
         "NLE Choppa"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/NLE_Choppa",
+          "quote": "Bryson LaShun Potts was born on November 1, 2002, to an African American father and Jamaican mother."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "NLE Choppa (credits: NLE Choppa)",
+        "note": "Wikipedia early life: African American father, Jamaican mother.",
+        "checked_at": "2026-12-29T08:20:57Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:57Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "NLE Choppa",
+          "variants": [
+            "NLE Choppa"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:20:58Z"
+        }
+      ]
     },
     "lil zay": {
       "artist": "Lil Zay",
@@ -157718,13 +157780,44 @@
       "variants": [
         "Toni Romiti"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://thefamouspeople.com/profiles/toni-romiti-42692.php",
+          "quote": "Romiti’s father was Italian-American while her mother is African-American."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Toni Romiti (credits: Toni Romiti)",
+        "note": "Mother described as African-American in bio",
+        "checked_at": "2026-12-29T08:20:57Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:57Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Toni Romiti",
+          "variants": [
+            "Toni Romiti"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:20:58Z"
+        }
+      ]
     },
     "moneybagg yo": {
       "artist": "Moneybagg Yo",
@@ -158438,13 +158531,44 @@
       "variants": [
         "Larenz Tate"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Larenz_Tate",
+          "quote": "Tate, who is of African American heritage, was born in Chicago"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Larenz Tate (credits: Larenz Tate)",
+        "note": "Wikipedia body text states African American heritage; same actor on Love Jones.",
+        "checked_at": "2026-12-29T08:20:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Larenz Tate",
+          "variants": [
+            "Larenz Tate"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:20:58Z"
+        }
+      ]
     },
     "trina broussard": {
       "artist": "Trina Broussard",
@@ -309821,26 +309945,88 @@
       "variants": [
         "Di-Meh"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:12:36Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.everybodywiki.com/Di-Meh",
+          "quote": "focus on getting back in touch with his roots and Algerian-Moroccan ancestry"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Di-Meh (credits: Ozadya & Di-Meh; Danitsa, Di-Meh & Slimka)",
+        "note": "Algerian father and Moroccan mother per bio; North Africa counts.",
+        "checked_at": "2026-12-29T08:20:57Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:57Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Di-Meh",
+          "variants": [
+            "Di-Meh"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:12:36Z",
+          "replaced_at": "2026-12-29T08:20:58Z"
+        }
+      ]
     },
     "asal hazel": {
       "artist": "Asal Hazel",
       "variants": [
         "Asal Hazel"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:12:36Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://envimedia.co/artist-spotlight-asal-hazel-s-inspired-rnb-runs-deep/",
+          "quote": "navigating the music industry as a Persian American woman"
+        },
+        "researched": "Asal Hazel (credits: Mndsgn & Asal Hazel; Asal Hazel & Mndsgn)",
+        "note": "Interview says Persian American; ancestry excludes African descent.",
+        "checked_at": "2026-12-29T08:20:57Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:20:57Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Asal Hazel",
+          "variants": [
+            "Asal Hazel"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:12:36Z",
+          "replaced_at": "2026-12-29T08:20:58Z"
+        }
+      ]
     },
     "rjz": {
       "artist": "Rjz",
