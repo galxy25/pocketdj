@@ -19,10 +19,15 @@
 #   4. Compare the normalized content (generatedAt ignored). Only when it differs: upload (no-cache,
 #      application/json, same bucket as the nightly) and invalidate /black-artist-credits.json on PROD.
 #
-# Lock: a kernel flock (fcntl) on the lock file, held by this process for its whole life. The kernel drops it
-# when the process exits or is killed, so a crash can never wedge later publishes. Callers queue on the lock
-# and each one publishes the master as it stands when it gets the lock, so a decision written before a call
-# is always covered by a publish that starts after it: the last change is never lost.
+# Lock: a kernel flock (fcntl) on the lock file, held by a small Python launcher for its whole life. The
+# launcher runs this script as a CHILD process that never receives the lock's file descriptor, so no git, aws
+# or builder process can keep the lock alive after the launcher is gone. The kernel drops the flock when the
+# launcher exits or is killed, so a crash can never wedge later publishes. Callers queue on the lock (waiting at
+# most BLACK_CREDITS_LOCK_WAIT seconds, default 1800) and each one publishes the master as it stands when it
+# gets the lock, so a decision written before a call is always covered by a publish that starts after it.
+#
+# Timeouts: every git, aws and builder call runs under a Python subprocess timeout (macOS has no `timeout`):
+# git fetch 120s, aws reads 300s, CloudFront 120s, builder 600s. A timed-out call counts as a failure.
 #
 # Usage:
 #   publish_black_artist_credits.sh [--dry-run] [--master PATH] [--public-dir DIR]
@@ -33,7 +38,8 @@
 #                 ~/.pocketdj/descent/pocketdj/data/artist-descent.json).
 #   --public-dir  catalog indexes directory. Default: the fresh origin/main copy described above.
 #
-# Exit: 0 published or unchanged (or dry-run ok); 2 builder refused or no master; 1 S3/CloudFront/fetch failure.
+# Exit: 0 published or unchanged (or dry-run ok); 2 builder refused or no master; 1 S3/CloudFront/fetch failure,
+# a timeout, or a lock wait that timed out.
 #
 # Env: POCKETDJ_ENV (green|blue, default green) and AWS_PROFILE select the account, exactly as the nightly
 # does via scripts/lib/aws-env.sh. Never prints credential values.
@@ -71,6 +77,22 @@ done
 
 mkdir -p "$(dirname "$LOG")"
 log() { echo "[publish-black-credits $(date -u +%FT%TZ)] $*" | tee -a "$LOG" >&2; }
+LOCK_WAIT="${BLACK_CREDITS_LOCK_WAIT:-1800}"
+
+# timed SECS CMD...: run CMD with a wall-clock limit (Python's subprocess timeout; no `timeout` on macOS).
+# Exit 124 when the limit is hit. stdout and stderr pass through unchanged.
+timed() {
+  local secs="$1"; shift
+  "$PY" -I -c '
+import subprocess, sys
+secs = float(sys.argv[1]); cmd = sys.argv[2:]
+try:
+    p = subprocess.run(cmd, timeout=secs)
+except subprocess.TimeoutExpired:
+    sys.stderr.write("publish_black_artist_credits: timed out after %ss: %s\n" % (sys.argv[1], cmd[0]))
+    sys.exit(124)
+sys.exit(p.returncode)' "$secs" "$@"
+}
 
 # Normalized JSON for comparison: generatedAt is ignored, keys sorted.
 norm() {
@@ -84,12 +106,12 @@ print(json.dumps(d,sort_keys=True,ensure_ascii=False))' "$1"
 # Fill $1 with the three catalog indexes from origin/main (fresh fetch). Returns 1 when any is missing.
 fetch_indexes() {
   local dest="$1" f
-  if ! "$GIT" -C "$REPO" fetch --quiet origin main >>"$LOG" 2>&1; then
+  if ! GIT_TERMINAL_PROMPT=0 timed 120 "$GIT" -C "$REPO" fetch --quiet origin main >>"$LOG" 2>&1; then
     log "✗ could not fetch origin/main — not publishing from a stale checkout"; return 1
   fi
   mkdir -p "$dest"
   for f in "${INDEXES[@]}"; do
-    if ! "$GIT" -C "$REPO" show "origin/main:public/$f" > "$dest/$f" 2>>"$LOG" || [ ! -s "$dest/$f" ]; then
+    if ! timed 60 "$GIT" -C "$REPO" show "origin/main:public/$f" > "$dest/$f" 2>>"$LOG" || [ ! -s "$dest/$f" ]; then
       log "✗ origin/main has no public/$f — not publishing"; return 1
     fi
   done
@@ -111,7 +133,8 @@ publish_once() {
   fi
 
   # 1. The live object (the base for the builder's removal guard and idempotence). 404 = absent.
-  if err="$(aws s3 cp "s3://$BUCKET/$KEY" "$LIVE" --profile "$PROFILE" --only-show-errors 2>&1)"; then
+  if err="$(timed 300 aws s3 cp "s3://$BUCKET/$KEY" "$LIVE" --profile "$PROFILE" --only-show-errors \
+              --cli-connect-timeout 30 --cli-read-timeout 120 2>&1)"; then
     HAVE_LIVE=1
   elif echo "$err" | grep -qE 'NoSuchKey|404|Not Found'; then
     HAVE_LIVE=0
@@ -123,7 +146,7 @@ publish_once() {
   # 2. Build from the master into the temp copy of the live file.
   if [ "$HAVE_LIVE" = 1 ]; then cp "$LIVE" "$OUT"; fi
   set +e
-  "$PY" -I "$SELF_DIR/build_black_artist_credits.py" --apply --master "$MASTER" \
+  timed 600 "$PY" -I "$SELF_DIR/build_black_artist_credits.py" --apply --master "$MASTER" \
     --public-dir "$SRC" --out "$OUT" >>"$LOG" 2>&1
   build_rc=$?
   set -e
@@ -145,13 +168,14 @@ publish_once() {
   fi
 
   log "publishing $KEY ($credits credits) → s3://$BUCKET/$KEY"
-  if ! aws s3 cp "$OUT" "s3://$BUCKET/$KEY" --profile "$PROFILE" \
-        --content-type application/json --cache-control no-cache --only-show-errors >>"$LOG" 2>&1; then
+  if ! timed 300 aws s3 cp "$OUT" "s3://$BUCKET/$KEY" --profile "$PROFILE" \
+        --content-type application/json --cache-control no-cache --only-show-errors \
+        --cli-connect-timeout 30 --cli-read-timeout 120 >>"$LOG" 2>&1; then
     log "✗ upload failed"
     rm -rf "$TMP"; return 1
   fi
-  if ! aws cloudfront create-invalidation --distribution-id "$CF_PROD" --paths "/$KEY" \
-        --profile "$PROFILE" >/dev/null 2>>"$LOG"; then
+  if ! timed 120 aws cloudfront create-invalidation --distribution-id "$CF_PROD" --paths "/$KEY" \
+        --profile "$PROFILE" --cli-connect-timeout 30 --cli-read-timeout 60 >/dev/null 2>>"$LOG"; then
     log "⚠ uploaded, but CloudFront invalidation failed (the object still expires within its no-cache window)"
     rm -rf "$TMP"; return 1
   fi
@@ -165,17 +189,32 @@ if [ "$DRY_RUN" = 1 ]; then
 fi
 
 if [ "$LOCKED" != 1 ]; then
-  # Launcher: take the kernel lock (blocking: callers queue), keep the fd open, and exec this script with the
-  # lock held. The lock lives exactly as long as this process; no lock directory or pid file can go stale.
+  # Launcher: this Python process takes the kernel lock (waiting at most LOCK_WAIT seconds), then runs this
+  # script as a child WITHOUT the lock's descriptor (close_fds). The child cannot hold the lock open, and the
+  # lock is released the moment this launcher exits or is killed.
   mkdir -p "$(dirname "$LOCK_FILE")"
   log "waiting for the publish lock (a publish already running holds it)"
-  exec "$PY" -I -c '
-import fcntl, os, sys
-fd = os.open(sys.argv[1], os.O_CREAT | os.O_RDWR, 0o644)
-fcntl.flock(fd, fcntl.LOCK_EX)
-os.set_inheritable(fd, True)
-os.execv(sys.argv[2], sys.argv[2:])' "$LOCK_FILE" /bin/bash "$SELF" --locked --master "$MASTER" \
+  set +e
+  "$PY" -I -c '
+import fcntl, os, subprocess, sys, time
+lock, wait, child = sys.argv[1], float(sys.argv[2]), sys.argv[3:]
+fd = os.open(lock, os.O_CREAT | os.O_RDWR, 0o644)   # non-inheritable (PEP 446)
+deadline = time.monotonic() + wait
+while True:
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        break
+    except BlockingIOError:
+        if time.monotonic() >= deadline:
+            sys.stderr.write("publish_black_artist_credits: gave up waiting %ss for the publish lock\n" % wait)
+            sys.exit(1)
+        time.sleep(0.2)
+rc = subprocess.call(child, close_fds=True)
+sys.exit(rc)' "$LOCK_FILE" "$LOCK_WAIT" /bin/bash "$SELF" --locked --master "$MASTER" \
     ${PUBLIC_DIR:+--public-dir "$PUBLIC_DIR"}
+  rc=$?
+  set -e
+  exit "$rc"
 fi
 
 log "publish lock held: publishing the master as it stands now"

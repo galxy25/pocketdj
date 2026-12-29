@@ -67,6 +67,23 @@ class PublishTriggerTest(unittest.TestCase):
             self.assertEqual(self.run_main(["import", str(self.cto), "--commit"]), ad.EXIT_OK)
         self.assertEqual(self.popen.call_count, 1)
 
+    def test_set_commit_triggers_the_publish(self):
+        # the `set` command (a manual decision) must fire the publish after its commit + push
+        with mock.patch.object(ad, "set_decision", return_value={"commit": "abc", "push": "ok"}) as sd:
+            self.assertEqual(self.run_main(["set", "Jill Scott", "true", "checked", "--commit"]), ad.EXIT_OK)
+        self.assertEqual(sd.call_count, 1)
+        self.assertEqual(self.popen.call_count, 1)
+
+    def test_set_without_commit_does_not_trigger(self):
+        with mock.patch.object(ad, "set_decision", return_value={"commit": None, "push": None}):
+            self.run_main(["set", "Jill Scott", "true", "checked"])
+        self.assertEqual(self.popen.call_count, 0)
+
+    def test_set_with_a_refused_push_does_not_trigger(self):
+        with mock.patch.object(ad, "set_decision", return_value={"commit": "abc", "push": "failed"}):
+            self.run_main(["set", "Jill Scott", "true", "checked", "--commit"])
+        self.assertEqual(self.popen.call_count, 0)
+
     def test_import_without_commit_does_not_trigger(self):
         with mock.patch.object(ad, "import_cto", return_value={"commit": None, "push": None}):
             self.run_main(["import", str(self.cto)])

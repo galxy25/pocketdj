@@ -177,31 +177,75 @@ class BuilderTest(unittest.TestCase):
         self.assertGreater(int(os.stat(self.out).st_mtime), old)
         self.assertNotIn("Kendrick Lamar", self.credits())
 
-    def test_unexplained_removal_is_refused_and_leaves_file_alone(self):
-        # The indexes lost Kendrick Lamar (a stale or wrong checkout) but no decision changed: refused, however small.
+    def test_removed_song_with_no_remaining_credit_still_publishes(self):
+        # Kendrick Lamar's only song was removed from the catalog: no longer in the fresh indexes, so explained.
         self.assertEqual(self.run_builder().returncode, 0)
-        before = self.out.read_bytes()
         self.drop_kendrick_from_indexes()
         r = self.run_builder()
-        self.assertEqual(r.returncode, 2, r.stderr)
-        self.assertIn("refusing to drop 1 credit", r.stderr)
-        self.assertIn("Kendrick Lamar", r.stderr)
-        self.assertEqual(self.out.read_bytes(), before)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("Kendrick Lamar", self.credits())
 
-    def test_small_unexplained_removal_is_still_refused(self):
-        # 4 credits -> 3 is a 25% loss: the old percentage guard let it through; the decision rule does not.
-        artists = base_artists()
-        artists[key("Solange")] = ent("Solange", True)
-        self.write_master(artists)
-        write_json(self.public / "digital-index.json", {"songs": [{"artist": "Solange"}]})
+    def test_retagged_song_still_publishes(self):
+        # A song was retagged from "Jill Scott" to another artist: the credit is gone from the indexes.
         self.assertEqual(self.run_builder().returncode, 0)
-        self.assertEqual(len(self.credits()), 4)
-        write_json(self.public / "digital-index.json", {"songs": [{"artist": "Kendrick Lamar"}]})
-        before = self.out.read_bytes()
+        write_json(self.public / "apple-music-index.json", {"songs": [
+            {"artist": "Unverified Soul"}, {"artist": "A & Jill Scott"}]})
+        write_json(self.public / "current-index.json", {"songs": [
+            {"artist": "Taylor Swift"}, {"artist": "Kendrick Lamar"}, {"artist": "A & B"}]})
         r = self.run_builder()
-        self.assertEqual(r.returncode, 2, r.stderr)
-        self.assertIn("Solange", r.stderr)
-        self.assertEqual(self.out.read_bytes(), before)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("Jill Scott", self.credits())
+
+    def test_small_unexplained_removal_is_tolerated_and_logged(self):
+        # A removal the rules cannot explain (credit still present, master still black) is tolerated up to the cap.
+        live = ["Jill Scott", "Kendrick Lamar"]
+        out = self.root / "tolerated.json"
+        r = self.run_publish_with_unexplained(["Kendrick Lamar"], out, live)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), "wrote")
+        self.assertIn("unexplained removal (tolerated): 'Kendrick Lamar'", r.stderr)
+
+    def run_publish_with_unexplained(self, names, out, live):
+        """Run the module's publish() in a child process with a live file, a builder list that drops `names`
+        (which are still present in the indexes and still black in the master)."""
+        code = f"""
+import importlib.util, json, sys
+spec = importlib.util.spec_from_file_location("b", {str(BUILDER)!r})
+b = importlib.util.module_from_spec(spec); spec.loader.exec_module(b)
+artists = b.ad.load_master({str(self.master)!r})["artists"]
+live = {live!r}
+json.dump({{"schema": 1, "generatedAt": "2026-01-01T00:00:00Z", "source": b.SOURCE, "rule": b.RULE,
+           "credits": live}}, open({str(out)!r}, "w"))
+new = [c for c in live if c not in {names!r}]
+present = set(live)
+print(b.publish({str(out)!r}, new, artists=artists, present=present))
+"""
+        return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120,
+                              env={**os.environ, "ARTIST_DESCENT_NORM_PY": str(FAKE_NORM)})
+
+    def test_removals_above_the_cap_are_refused(self):
+        # 26 black credits that are still present and still black, dropped by a (buggy) list: 26 > max(25, 1%).
+        names = [f"Artist {i:02d}" for i in range(26)]
+        artists = base_artists()
+        for n in names:
+            artists[key(n)] = ent(n, True)
+        self.write_master(artists)
+        out = self.root / "cap.json"
+        r = self.run_publish_with_unexplained(names, out, names)
+        self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("above the cap of 25", r.stderr)
+        # the helper writes the live file before publish() runs; a refusal must leave it exactly as it was
+        self.assertEqual(json.loads(out.read_text(encoding="utf-8"))["credits"], names)
+
+    def test_removals_at_the_cap_are_tolerated(self):
+        names = [f"Artist {i:02d}" for i in range(25)]
+        artists = base_artists()
+        for n in names:
+            artists[key(n)] = ent(n, True)
+        self.write_master(artists)
+        r = self.run_publish_with_unexplained(names, self.root / "cap25.json", names)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), "wrote")
 
     def test_allow_removals_writes_an_unexplained_drop(self):
         self.assertEqual(self.run_builder().returncode, 0)
@@ -210,11 +254,13 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertNotIn("Kendrick Lamar", self.credits())
 
-    def test_decision_older_than_the_published_file_does_not_explain_a_drop(self):
+    def test_old_black_to_not_black_reversal_still_publishes(self):
+        # The evidence date is older than the published file, but the master now says not black: explained.
         self.assertEqual(self.run_builder().returncode, 0)
-        self.drop_kendrick_from_indexes()
-        self.reverse_kendrick_decision(when="2000-01-01T00:00:00Z")  # decided before the file was generated
-        self.assertEqual(self.run_builder().returncode, 2)
+        self.reverse_kendrick_decision(when="2000-01-01T00:00:00Z")
+        r = self.run_builder()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("Kendrick Lamar", self.credits())
 
     # ---- no partial or empty publish ----------------------------------------------------------
 

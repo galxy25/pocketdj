@@ -95,9 +95,37 @@ acquire_lock() {
   if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then return 1; fi
   rm -rf "$LOCK_DIR" && mkdir "$LOCK_DIR" 2>/dev/null && echo $$ > "$LOCK_DIR/pid"
 }
+# Exit status of the whole run. A failure anywhere (a stage, the black-artist build, a publish) makes it non-zero,
+# but only AFTER the rest of the run has finished: the black-artist credits publish is always attempted (see
+# ship_black_credits, which runs from the EXIT trap so every exit path reaches it).
+NIGHTLY_RC=0
+BLACK_SHIPPED=0
+
+# Publish the black-artist credits list via the publish script (shared lock, fresh origin/main). Runs on EVERY
+# run, whether or not any index changed and whether or not an earlier stage failed: the publish builds from the
+# master itself, so it does not depend on what this run did. Once per run.
+ship_black_credits() {
+  if [ "$DRY_RUN" = 1 ]; then return 0; fi
+  if [ "$BLACK_SHIPPED" = 1 ]; then return 0; fi
+  BLACK_SHIPPED=1
+  if [ ! -f "$DESCENT_MASTER" ]; then
+    log "⚠ no descent master here — black-artist credits not published"
+    return 0
+  fi
+  log "publishing black-artist credits via the publish script (shared lock)"
+  if ! "$REPO/scripts/publish_black_artist_credits.sh" --master "$DESCENT_MASTER" 2>&1 | tee -a "$LOG"; then
+    log "⚠ black-artist credits publish failed — the live list is unchanged; this run exits non-zero (fix the cause, then rerun scripts/publish_black_artist_credits.sh)"
+    NIGHTLY_RC=1
+  fi
+}
+
 cleanup() {
+  local rc=$?
+  ship_black_credits
+  if [ "$NIGHTLY_RC" != 0 ] && [ "$rc" = 0 ]; then rc="$NIGHTLY_RC"; fi
   if [ -n "${TMP:-}" ]; then rm -rf "$TMP"; fi
   if [ "$(cat "$LOCK_DIR/pid" 2>/dev/null || true)" = "$$" ]; then rm -rf "$LOCK_DIR"; fi
+  exit "$rc"
 }
 if [ "$DRY_RUN" != 1 ]; then
   acquire_lock || { log "another streaming-links run holds the lock (pid $(cat "$LOCK_DIR/pid" 2>/dev/null || echo '?')) — skipping"; exit 0; }
@@ -163,8 +191,10 @@ run "$NODE" "$REPO/scripts/fold-apple-music-links.mjs" --apply 2>&1 | tee -a "$L
 # empty list (the builder refuses that too).
 if [ -f "$DESCENT_MASTER" ]; then
   log "stage 1b: build public/black-artist-credits.json from $DESCENT_MASTER"
-  run python3 "$REPO/scripts/build_black_artist_credits.py" --apply --master "$DESCENT_MASTER" 2>&1 | tee -a "$LOG" \
-    || log "⚠ black-artist credits build failed — keeping the committed copy"
+  if ! run python3 "$REPO/scripts/build_black_artist_credits.py" --apply --master "$DESCENT_MASTER" 2>&1 | tee -a "$LOG"; then
+    log "⚠ black-artist credits build failed — keeping the committed copy; the publish still runs; this run exits non-zero"
+    NIGHTLY_RC=1
+  fi
 else
   log "stage 1b: skipped black-artist credits (no descent master at $DESCENT_MASTER)"
 fi
@@ -195,65 +225,65 @@ if [ "$DRY_RUN" = 1 ]; then log "(dry-run) stop before change detection / commit
 # ---- change detection → commit (GitHub) → publish (S3) ----------------------------
 # Collect the indexes that actually changed (generatedAt-independent), commit them, push the
 # audit trail FIRST, THEN publish each changed index to its home bucket + invalidate.
-CHANGED=()
-for rel in "${PUBLISH_INDEXES[@]}"; do
-  [ -f "$REPO/$rel" ] || continue
-  "$GIT" show "HEAD:$rel" > "$TMP/head.json" 2>/dev/null || echo '{}' > "$TMP/head.json"
-  if [ "$(norm_hash "$REPO/$rel")" != "$(norm_hash "$TMP/head.json")" ]; then
-    CHANGED+=("$rel")
-  else
-    "$GIT" checkout -- "$rel" 2>/dev/null || true   # drop a generatedAt-only diff
-  fi
-done
-
-if [ "${#CHANGED[@]}" -eq 0 ]; then log "no link changes — nothing to ship"; exit 0; fi
-
-log "links changed in: ${CHANGED[*]} — committing (GitHub → S3)"
-for rel in "${CHANGED[@]}"; do "$GIT" add "$rel"; done
-"$GIT" commit -m "Streaming links: nightly backfill $(date -u +%FT%TZ)"
-# GitHub BEFORE S3 (audit trail is load-bearing).
-if [ -n "$("$GIT" rev-list origin/main..HEAD 2>/dev/null)" ]; then
-  log "pushing audit trail before publish"
-  # The run takes hours; main often moves meanwhile (a merge, another nightly). Rebase our one
-  # commit onto it and retry instead of dying with a non-fast-forward after all the lookups.
-  pushed=0
-  for attempt in 1 2 3; do
-    if "$GIT" push origin main; then pushed=1; break; fi
-    log "push rejected (attempt $attempt) — rebasing onto origin/main"
-    if ! "$GIT" pull --rebase origin main; then
-      "$GIT" rebase --abort 2>/dev/null || true
-      log "✗ rebase conflict — not publishing"; exit 1
+# Returns 1 on a failure (push, rebase, upload); the caller still runs the credits publish.
+ship_indexes() {
+  local rel head_json="$TMP/head.json" acct env bucket name pushed attempt
+  CHANGED=()
+  for rel in "${PUBLISH_INDEXES[@]}"; do
+    [ -f "$REPO/$rel" ] || continue
+    "$GIT" show "HEAD:$rel" > "$head_json" 2>/dev/null || echo '{}' > "$head_json"
+    if [ "$(norm_hash "$REPO/$rel")" != "$(norm_hash "$head_json")" ]; then
+      CHANGED+=("$rel")
+    else
+      "$GIT" checkout -- "$rel" 2>/dev/null || true   # drop a generatedAt-only diff
     fi
   done
-  [ "$pushed" = 1 ] || { log "✗ push failed after retries — not publishing"; exit 1; }
-fi
 
-acct="$(aws sts get-caller-identity --profile "$PROFILE" --query Account --output text)"
-declare -a INV_PROD=() INV_DEV=()
-BLACK_CHANGED=0
-for rel in "${CHANGED[@]}"; do
-  # The black-artist credits list is NOT uploaded here: it is shipped by the publish script at the end of
-  # this run, under the same lock as a decision publish, so an upload from hours ago can never land over a
-  # newer decision. The commit above still records it.
-  if [ "$(basename "$rel")" = "black-artist-credits.json" ]; then BLACK_CHANGED=1; continue; fi
-  env="$(index_env "$rel")"; [ -z "$env" ] && continue
-  bucket="pocketdj-${env}-web-${acct}"
-  name="$(basename "$rel")"
-  log "publishing $name -> s3://$bucket/$name [$env]"
-  aws s3 cp "$REPO/$rel" "s3://${bucket}/${name}" --profile "$PROFILE" \
-    --content-type application/json --cache-control no-cache --only-show-errors
-  if [ "$env" = prod ]; then INV_PROD+=("/$name"); else INV_DEV+=("/$name"); fi
-done
-[ "${#INV_PROD[@]}" -gt 0 ] && aws cloudfront create-invalidation --distribution-id "$CF_PROD" --paths "${INV_PROD[@]}" --profile "$PROFILE" >/dev/null 2>&1 || true
-[ "${#INV_DEV[@]}"  -gt 0 ] && aws cloudfront create-invalidation --distribution-id "$CF_DEV"  --paths "${INV_DEV[@]}"  --profile "$PROFILE" >/dev/null 2>&1 || true
-if [ "$BLACK_CHANGED" = 1 ]; then
-  # Ships the credits list from a fresh origin/main under the shared publish lock (the commit is already pushed).
-  log "publishing black-artist credits via the publish script (shared lock)"
-  if [ -f "$DESCENT_MASTER" ]; then
-    "$REPO/scripts/publish_black_artist_credits.sh" --master "$DESCENT_MASTER" 2>&1 | tee -a "$LOG" \
-      || log "⚠ black-artist credits publish failed — the live list is unchanged; the next run retries"
-  else
-    log "⚠ no descent master here — black-artist credits not published"
+  if [ "${#CHANGED[@]}" -eq 0 ]; then log "no link changes — nothing to ship"; return 0; fi
+
+  log "links changed in: ${CHANGED[*]} — committing (GitHub → S3)"
+  for rel in "${CHANGED[@]}"; do "$GIT" add "$rel" || return 1; done
+  "$GIT" commit -m "Streaming links: nightly backfill $(date -u +%FT%TZ)" || { log "✗ commit failed — not publishing"; return 1; }
+  # GitHub BEFORE S3 (audit trail is load-bearing).
+  if [ -n "$("$GIT" rev-list origin/main..HEAD 2>/dev/null)" ]; then
+    log "pushing audit trail before publish"
+    # The run takes hours; main often moves meanwhile (a merge, another nightly). Rebase our one
+    # commit onto it and retry instead of dying with a non-fast-forward after all the lookups.
+    pushed=0
+    for attempt in 1 2 3; do
+      if "$GIT" push origin main; then pushed=1; break; fi
+      log "push rejected (attempt $attempt) — rebasing onto origin/main"
+      if ! "$GIT" pull --rebase origin main; then
+        "$GIT" rebase --abort 2>/dev/null || true
+        log "✗ rebase conflict — not publishing the indexes"; return 1
+      fi
+    done
+    [ "$pushed" = 1 ] || { log "✗ push failed after retries — not publishing the indexes"; return 1; }
   fi
+
+  acct="$(aws sts get-caller-identity --profile "$PROFILE" --query Account --output text)" || return 1
+  declare -a INV_PROD=() INV_DEV=()
+  for rel in "${CHANGED[@]}"; do
+    # The black-artist credits list is NOT uploaded here: ship_black_credits publishes it under the same lock
+    # as a decision publish, so an upload from hours ago can never land over a newer decision. The commit
+    # above still records it.
+    if [ "$(basename "$rel")" = "black-artist-credits.json" ]; then continue; fi
+    env="$(index_env "$rel")"; [ -z "$env" ] && continue
+    bucket="pocketdj-${env}-web-${acct}"
+    name="$(basename "$rel")"
+    log "publishing $name -> s3://$bucket/$name [$env]"
+    if ! aws s3 cp "$REPO/$rel" "s3://${bucket}/${name}" --profile "$PROFILE" \
+          --content-type application/json --cache-control no-cache --only-show-errors; then
+      log "✗ upload of $name failed"; return 1
+    fi
+    if [ "$env" = prod ]; then INV_PROD+=("/$name"); else INV_DEV+=("/$name"); fi
+  done
+  [ "${#INV_PROD[@]}" -gt 0 ] && { aws cloudfront create-invalidation --distribution-id "$CF_PROD" --paths "${INV_PROD[@]}" --profile "$PROFILE" >/dev/null 2>&1 || true; }
+  [ "${#INV_DEV[@]}"  -gt 0 ] && { aws cloudfront create-invalidation --distribution-id "$CF_DEV"  --paths "${INV_DEV[@]}"  --profile "$PROFILE" >/dev/null 2>&1 || true; }
+  return 0
+}
+if ! ship_indexes; then
+  log "⚠ index publish failed — this run exits non-zero"
+  NIGHTLY_RC=1
 fi
 log "shipped."
