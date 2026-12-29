@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T10:16:30Z",
+  "updated_at": "2026-12-29T10:17:39Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -174470,13 +174470,44 @@
       "variants": [
         "Black Joe Lewis & The Honeybears"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.wfit.org/music/2021-06-29/black-joe-lewis-on-chasing-living-and-playing-the-blues",
+          "quote": "The bluesman reflects on his early musical moments as a Black youth in 1990s Austin."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Black Joe Lewis & The Honeybears (credits: Black Joe Lewis & The Honeybears)",
+        "note": "Credit is Black Joe Lewis & The Honeybears; lead singer Lewis is Black",
+        "checked_at": "2026-12-29T10:17:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:17:39Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Black Joe Lewis & The Honeybears",
+          "variants": [
+            "Black Joe Lewis & The Honeybears"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:17:39Z"
+        }
+      ]
     },
     "mr scruff": {
       "artist": "Mr. Scruff",
@@ -263800,13 +263831,44 @@
       "variants": [
         "Azuquita & Y Su Melao"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.latinolife.co.uk/articles/camilo-azuquita-black-man-panama-1945-2022",
+          "quote": "Proudly and stylishly announcing himself on the scene simply as 'A Black Man from Panama'"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Azuquita & Y Su Melao (credits: Azuquita & Y Su Melao)",
+        "note": "Fragment; act is Azuquita's band, Azuquita is lead singer",
+        "checked_at": "2026-12-29T10:17:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:17:39Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Azuquita & Y Su Melao",
+          "variants": [
+            "Azuquita & Y Su Melao"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:17:39Z"
+        }
+      ]
     },
     "rey davila": {
       "artist": "Rey Davila",
@@ -266674,13 +266736,44 @@
       "variants": [
         "Joey XL"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://wimitla.com/music/joeyxl",
+          "quote": "Born in East London and of Jamaican descent, Joey, known as Joel Anderson off the stage"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Joey XL (credits: Joey XL)",
+        "note": "Of Jamaican descent per music site",
+        "checked_at": "2026-12-29T10:17:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:17:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Joey XL",
+          "variants": [
+            "Joey XL"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:17:39Z"
+        }
+      ]
     },
     "statik selektah": {
       "artist": "Statik Selektah",
@@ -268341,13 +268434,44 @@
       "variants": [
         "Jacob Rochester"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.gr-gallery.com/artists/jacob-rochester/",
+          "quote": "with roots to his Jamaican heritage"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jacob Rochester (credits: Jacob Rochester)",
+        "note": "Same LA artist (bio mentions music); Jamaican heritage stated",
+        "checked_at": "2026-12-29T10:17:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:17:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jacob Rochester",
+          "variants": [
+            "Jacob Rochester"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:17:39Z"
+        }
+      ]
     },
     "cinquemani": {
       "artist": "cinquemani",
@@ -280993,13 +281117,44 @@
       "variants": [
         "Konyikeh"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://jazzapedia.com/artists/konyikeh",
+          "quote": "Of Cameroonian and Jamaican heritage, she was immersed in music"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Konyikeh (credits: Konyikeh)",
+        "note": "Cameroonian and Jamaican heritage stated by bio",
+        "checked_at": "2026-12-29T10:17:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:17:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Konyikeh",
+          "variants": [
+            "Konyikeh"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:17:39Z"
+        }
+      ]
     },
     "tome": {
       "artist": "TÖME",
@@ -294004,13 +294159,47 @@
       "variants": [
         "FR33SOL"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://voyagela.com/interview/check-out-fr33-sols-story/",
+          "quote": "from the perspective of a strong, self-aware black man"
+        },
+        "self_id": {
+          "url": "https://voyagela.com/interview/check-out-fr33-sols-story/",
+          "quote": "from the perspective of a strong, self-aware black man"
+        },
+        "negative": null,
+        "researched": "FR33SOL (credits: FR33SOL)",
+        "note": "Artist's own interview words describing himself as a Black man",
+        "checked_at": "2026-12-29T10:17:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:17:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "FR33SOL",
+          "variants": [
+            "FR33SOL"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:17:39Z"
+        }
+      ]
     },
     "nandostl and aj mcqueen": {
       "artist": "NandoSTL & AJ McQueen",
@@ -315063,13 +315252,44 @@
       "variants": [
         "Azuquita"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:15:12Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.latinolife.co.uk/articles/camilo-azuquita-black-man-panama-1945-2022",
+          "quote": "Proudly and stylishly announcing himself on the scene simply as 'A Black Man from Panama'"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Azuquita (credits: Azuquita & Y Su Melao)",
+        "note": "Article says he announced himself as a Black man; narrated, not direct quote",
+        "checked_at": "2026-12-29T10:17:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:17:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Azuquita",
+          "variants": [
+            "Azuquita"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:15:12Z",
+          "replaced_at": "2026-12-29T10:17:39Z"
+        }
+      ]
     },
     "conducta": {
       "artist": "Conducta",
@@ -315164,13 +315384,44 @@
       "variants": [
         "Pimmie"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:15:12Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://www.gq.co.za/culture/entertainment/2026-12-09-pimmie-tells-the-story-behind-pimmies-dilemma-and-dont-come-home/",
+          "quote": "my mum is Thai-Chinese, and my dad is full Vietnamese"
+        },
+        "researched": "Pimmie (credits: Karri & Pimmie)",
+        "note": "Both parents Asian per GQ; born Poland; no African ancestry",
+        "checked_at": "2026-12-29T10:17:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:17:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pimmie",
+          "variants": [
+            "Pimmie"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:15:12Z",
+          "replaced_at": "2026-12-29T10:17:39Z"
+        }
+      ]
     },
     "kwesi amewuga": {
       "artist": "KWESI AMEWUGA",
@@ -315312,13 +315563,44 @@
       "variants": [
         "Black Joe Lewis"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:15:12Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.wfit.org/music/2021-06-29/black-joe-lewis-on-chasing-living-and-playing-the-blues",
+          "quote": "The bluesman reflects on his early musical moments as a Black youth in 1990s Austin."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Black Joe Lewis (credits: Black Joe Lewis & The Honeybears)",
+        "note": "Article describes Lewis as a Black youth and Black man",
+        "checked_at": "2026-12-29T10:17:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:17:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Black Joe Lewis",
+          "variants": [
+            "Black Joe Lewis"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:15:12Z",
+          "replaced_at": "2026-12-29T10:17:39Z"
+        }
+      ]
     },
     "pan terra": {
       "artist": "Pan Tèrra",
