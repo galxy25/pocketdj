@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T11:26:14Z",
+  "updated_at": "2026-12-29T11:27:26Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -1892,13 +1892,44 @@
       "variants": [
         "Admas"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Electronic act I don't recognise.; first pass: unknown (claude-haiku-5-5: Admas is not a name I can confidently place.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:26Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Admas/+wiki",
+          "quote": "Admas were an Ethiopian-American jazz group from Washington, DC."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Admas (credits: Admas)",
+        "note": "Group self-described Ethiopian-American; members not named, group-level label.",
+        "checked_at": "2026-12-29T11:27:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T11:27:26Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Electronic act I don't recognise.; first pass: unknown (claude-haiku-5-5: Admas is not a name I can confidently place.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Admas",
+          "variants": [
+            "Admas"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Electronic act I don't recognise.; first pass: unknown (claude-haiku-5-5: Admas is not a name I can confidently place.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:26Z",
+          "verified": false,
+          "replaced_at": "2026-12-29T11:27:26Z"
+        }
+      ]
     },
     "aema and remedee": {
       "artist": "Aema & Remedee",
@@ -106903,13 +106934,44 @@
       "variants": [
         "Teckno"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Teckno/+wiki",
+          "quote": "popularly known as Tekno, is a Nigerian singer, songwriter and record producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Teckno (credits: Teckno)",
+        "note": "Nigerian national (page spells Tekno); Pana 2016 matches",
+        "checked_at": "2026-12-29T11:27:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T11:27:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Teckno",
+          "variants": [
+            "Teckno"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T11:27:26Z"
+        }
+      ]
     },
     "rev patty obassey": {
       "artist": "Rev. Patty Obassey",
@@ -111617,13 +111679,44 @@
       "variants": [
         "Portformat"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Portformat/+wiki",
+          "quote": "is a highly acclaimed Senegalese electronic music producer currently living in Germany"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Portformat (credits: Portformat)",
+        "note": "Senegalese national per page; Senegal is a predominantly Black country.",
+        "checked_at": "2026-12-29T11:27:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T11:27:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Portformat",
+          "variants": [
+            "Portformat"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T11:27:26Z"
+        }
+      ]
     },
     "swede art": {
       "artist": "Swede:art",
@@ -127325,13 +127418,44 @@
       "variants": [
         "Lew Kirton"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Lew+Kirton/+wiki",
+          "quote": "Lew Kirton was born in Barbados and grew up singing in his church choir"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lew Kirton (credits: Lew Kirton)",
+        "note": "Born and raised in Barbados, a predominantly Black island.",
+        "checked_at": "2026-12-29T11:27:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T11:27:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lew Kirton",
+          "variants": [
+            "Lew Kirton"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T11:27:26Z"
+        }
+      ]
     },
     "timmy thomas": {
       "artist": "Timmy Thomas",
@@ -143902,13 +144026,44 @@
       "variants": [
         "Roseau"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Roseau/+wiki",
+          "quote": "named so after the capitol of her father's home country of Dominica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Roseau (credits: Roseau)",
+        "note": "Father's home country is Dominica, a predominantly Black Caribbean island",
+        "checked_at": "2026-12-29T11:27:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T11:27:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Roseau",
+          "variants": [
+            "Roseau"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T11:27:26Z"
+        }
+      ]
     },
     "alltta": {
       "artist": "AllttA",
@@ -146557,13 +146712,44 @@
       "variants": [
         "Boddhi Satva"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Boddhi+Satva/+wiki",
+          "quote": "Boddhi Satva was born & raised in Central African Republic"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Boddhi Satva (credits: Boddhi Satva; Boddhi Satva & Seyi Olagunju)",
+        "note": "Born and raised in Central African Republic, a predominantly Black African country.",
+        "checked_at": "2026-12-29T11:27:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T11:27:21Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Boddhi Satva",
+          "variants": [
+            "Boddhi Satva"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T11:27:26Z"
+        }
+      ]
     },
     "maleek berry": {
       "artist": "Maleek Berry",
@@ -151739,13 +151925,44 @@
       "variants": [
         "Kutmah"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Kutmah/+wiki",
+          "quote": "Justin 'Kutmah' Mcnulty was born in Brighton, England to an Egyptian mother and Scottish father."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kutmah (credits: Kutmah)",
+        "note": "Egyptian mother is documented North African family heritage.",
+        "checked_at": "2026-12-29T11:27:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T11:27:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kutmah",
+          "variants": [
+            "Kutmah"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T11:27:26Z"
+        }
+      ]
     },
     "gaby hernandez": {
       "artist": "Gaby Hernandez",
@@ -229804,13 +230021,44 @@
       "variants": [
         "Tommy WÁ"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Tommy+W%C3%81/+wiki",
+          "quote": "This musical cocktail efficiently travels the expanse of Tommy WÁ’s Nigerian roots"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tommy WÁ (credits: Tommy WÁ)",
+        "note": "Nigerian heritage stated; based in Accra; ancestry wording is somewhat indirect",
+        "checked_at": "2026-12-29T11:27:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T11:27:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tommy WÁ",
+          "variants": [
+            "Tommy WÁ"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T11:27:26Z"
+        }
+      ]
     },
     "jaylon phaemous remy baggins and minz": {
       "artist": "Jaylon, PHAEMOUS, Remy Baggins & Minz",
@@ -231143,13 +231391,44 @@
       "variants": [
         "Falana"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Falana/+wiki",
+          "quote": "Raised by Nigerian parents in Brampton, Canada"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Falana (credits: Falana)",
+        "note": "Nigerian parents stated; same Falana singer by 2015 EP wiki",
+        "checked_at": "2026-12-29T11:27:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T11:27:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Falana",
+          "variants": [
+            "Falana"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T11:27:26Z"
+        }
+      ]
     },
     "mojo af and reeplay": {
       "artist": "MOJO AF & Reeplay",
@@ -316396,78 +316675,267 @@
       "variants": [
         "Wayne Snow"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T11:26:14Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Wayne+Snow/+wiki",
+          "quote": "approach it freely regardless of the fact that I was African"
+        },
+        "self_id": {
+          "url": "https://www.last.fm/music/Wayne+Snow/+wiki",
+          "quote": "approach it freely regardless of the fact that I was African"
+        },
+        "negative": null,
+        "researched": "Wayne Snow (credits: Darius & Wayne Snow)",
+        "note": "Artist's own quoted words: he is African; also Nigerian-born.",
+        "checked_at": "2026-12-29T11:27:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T11:27:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Wayne Snow",
+          "variants": [
+            "Wayne Snow"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T11:26:14Z",
+          "replaced_at": "2026-12-29T11:27:26Z"
+        }
+      ]
     },
     "eliza shaddad": {
       "artist": "Eliza Shaddad",
       "variants": [
         "Eliza Shaddad"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T11:26:14Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Eliza+Shaddad/+wiki",
+          "quote": "Born to Sudanese and Scottish parents, Eliza Shaddad is a descendent of a long line of artists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Eliza Shaddad (credits: Clean Bandit, Eliza Shaddad)",
+        "note": "Sudanese parent is documented African family heritage.",
+        "checked_at": "2026-12-29T11:27:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T11:27:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Eliza Shaddad",
+          "variants": [
+            "Eliza Shaddad"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T11:26:14Z",
+          "replaced_at": "2026-12-29T11:27:26Z"
+        }
+      ]
     },
     "john santos": {
       "artist": "John Santos",
       "variants": [
         "John Santos"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T11:26:14Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/John+Santos/+wiki",
+          "quote": "he was raised in the Puerto Rican and Cape Verdean traditions of his family"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "John Santos (credits: Edmar Colón, Edwin Outwater, Lara Downes, SFCM Orchestra, Jeriel Sanjurjo, John Santos & Great Wall Chinese Orchestra)",
+        "note": "Family heritage from Cape Verde, an African country",
+        "checked_at": "2026-12-29T11:27:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T11:27:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "John Santos",
+          "variants": [
+            "John Santos"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T11:26:14Z",
+          "replaced_at": "2026-12-29T11:27:26Z"
+        }
+      ]
     },
     "sir victor uwaifo": {
       "artist": "Sir Victor Uwaifo",
       "variants": [
         "Sir Victor Uwaifo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T11:26:14Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Sir+Victor+Uwaifo/+wiki",
+          "quote": "Born in Benin City, Edo State, Nigeria in 1941"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sir Victor Uwaifo (credits: Sir Victor Uwaifo and His Titibitis)",
+        "note": "Nigerian musician born in Benin City, Nigeria, a predominantly Black country.",
+        "checked_at": "2026-12-29T11:27:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T11:27:21Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sir Victor Uwaifo",
+          "variants": [
+            "Sir Victor Uwaifo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T11:26:14Z",
+          "replaced_at": "2026-12-29T11:27:26Z"
+        }
+      ]
     },
     "t p orchestre poly rythmo": {
       "artist": "T.p. Orchestre Poly-rythmo",
       "variants": [
         "T.p. Orchestre Poly-rythmo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T11:26:14Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/T.p.+Orchestre+Poly-rythmo/+wiki",
+          "quote": "From the Republic of Benin, West Africa, T.P. Orchestre Poly-Rythmo is one of Africa’s least-known big-bands"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "T.p. Orchestre Poly-rythmo (credits: Tidiani Koné & T.p. Orchestre Poly-rythmo)",
+        "note": "Benin band from West Africa; origin in predominantly Black country only",
+        "checked_at": "2026-12-29T11:27:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T11:27:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "T.p. Orchestre Poly-rythmo",
+          "variants": [
+            "T.p. Orchestre Poly-rythmo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T11:26:14Z",
+          "replaced_at": "2026-12-29T11:27:26Z"
+        }
+      ]
     },
     "love ssega": {
       "artist": "Love Ssega",
       "variants": [
         "Love Ssega"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T11:26:14Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Love+Ssega/+wiki",
+          "quote": "The British-Ugandan Artist has had his music used by Gucci"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Love Ssega (credits: Clean Bandit, Love Ssega)",
+        "note": "Described as British-Ugandan; Uganda is predominantly Black, nationality basis",
+        "checked_at": "2026-12-29T11:27:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T11:27:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Love Ssega",
+          "variants": [
+            "Love Ssega"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T11:26:14Z",
+          "replaced_at": "2026-12-29T11:27:26Z"
+        }
+      ]
     }
   }
 }
