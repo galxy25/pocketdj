@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T07:53:50Z",
+  "updated_at": "2026-12-29T07:56:29Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -108177,13 +108177,44 @@
       "variants": [
         "Reuben Vincent"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.pbs.org/video/reuben-vincent-podcast-interview-sfm45k",
+          "quote": "the Charlotte native discusses his family’s Liberian heritage, the hip-hop renaissance"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Reuben Vincent (credits: Reuben Vincent & GQ; Reuben Vincent)",
+        "note": "Mother raised in Liberia; family Liberian heritage documented",
+        "checked_at": "2026-12-29T07:56:29Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:29Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Reuben Vincent",
+          "variants": [
+            "Reuben Vincent"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:29Z"
+        }
+      ]
     },
     "black thought": {
       "artist": "Black Thought",
@@ -128234,13 +128265,44 @@
       "variants": [
         "French Montana"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/French_Montana",
+          "quote": "Kharbouch has claimed that he has Moroccan , Ethiopian , and Somali ancestry"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "French Montana (credits: French Montana; Peezy & French Montana)",
+        "note": "Moroccan-American; claimed Ethiopian and Somali ancestry",
+        "checked_at": "2026-12-29T07:56:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "French Montana",
+          "variants": [
+            "French Montana"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:29Z"
+        }
+      ]
     },
     "quality control and jordan hollywood": {
       "artist": "Quality Control & Jordan Hollywood",
@@ -162995,13 +163057,47 @@
       "variants": [
         "Boonie Mayfield"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://soundlooks.com/2020/07/boonie-mayfield-while-black-red-light-blue-light-es-and-rs-sentiments-nurtured-by-a-history-of-prejudice",
+          "quote": "scenarios I’ve gone through on a regular day; constantly being reminded how living life “while Black”"
+        },
+        "self_id": {
+          "url": "https://soundlooks.com/2020/07/boonie-mayfield-while-black-red-light-blue-light-es-and-rs-sentiments-nurtured-by-a-history-of-prejudice",
+          "quote": "scenarios I’ve gone through on a regular day; constantly being reminded how living life “while Black”"
+        },
+        "negative": null,
+        "researched": "Boonie Mayfield (credits: Boonie Mayfield)",
+        "note": "Artist's own words describe living life while Black.",
+        "checked_at": "2026-12-29T07:56:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Boonie Mayfield",
+          "variants": [
+            "Boonie Mayfield"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:29Z"
+        }
+      ]
     },
     "the frightnrs": {
       "artist": "The Frightnrs",
@@ -205186,13 +205282,44 @@
       "variants": [
         "Ayotemi"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.musicmetricsvault.com/artists/ayotemi/6Iz4XoNjK2jKKRAnXTlY7E",
+          "quote": "As an American-born artist of Nigerian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ayotemi (credits: Ayotemi; Ayotemi & Local Homie)",
+        "note": "Music-data profile states Nigerian descent; single source",
+        "checked_at": "2026-12-29T07:56:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ayotemi",
+          "variants": [
+            "Ayotemi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:29Z"
+        }
+      ]
     },
     "noam": {
       "artist": "Noam",
