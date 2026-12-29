@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:23:19Z",
+  "updated_at": "2026-12-29T08:23:26Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -310959,6 +310959,32 @@
       "evidence": "",
       "decided_by": "cao-seed",
       "decided_at": "2026-12-29T08:23:18Z",
+      "history": []
+    },
+    "juju rogers": {
+      "artist": "JuJu Rogers",
+      "variants": [
+        "JuJu Rogers"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T08:23:25Z",
+      "history": []
+    },
+    "yiigaa": {
+      "artist": "Yiigaa",
+      "variants": [
+        "Yiigaa"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T08:23:25Z",
       "history": []
     }
   }
