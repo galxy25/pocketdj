@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T07:47:15Z",
+  "updated_at": "2026-12-29T07:48:16Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -115121,13 +115121,44 @@
       "variants": [
         "I-Roy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/I-Roy",
+          "quote": "was a Jamaican deejay who had a very prolific career during the 1970s."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "I-Roy (credits: I-Roy)",
+        "note": "Jamaican deejay, born in Jamaica",
+        "checked_at": "2026-12-29T07:48:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:48:15Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "I-Roy",
+          "variants": [
+            "I-Roy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:48:16Z"
+        }
+      ]
     },
     "don carlos": {
       "artist": "Don Carlos",
@@ -124356,13 +124387,44 @@
       "variants": [
         "Barry Brown"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Barry_Brown_(singer)",
+          "quote": "was a Jamaican reggae singer-songwriter, initially coming to prominence in the 1970s"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Barry Brown (credits: Barry Brown)",
+        "note": "Jamaican singer; Canadian Barry Brown page is a different artist",
+        "checked_at": "2026-12-29T07:48:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:48:15Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Barry Brown",
+          "variants": [
+            "Barry Brown"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:48:16Z"
+        }
+      ]
     },
     "2562": {
       "artist": "2562",
@@ -126838,13 +126900,44 @@
       "variants": [
         "Horace Andy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Horace_Andy",
+          "quote": "is a Jamaican roots reggae songwriter and singer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Horace Andy (credits: Horace Andy)",
+        "note": "Jamaican singer born in Kingston",
+        "checked_at": "2026-12-29T07:48:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:48:15Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Horace Andy",
+          "variants": [
+            "Horace Andy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:48:16Z"
+        }
+      ]
     },
     "delroy wilson": {
       "artist": "Delroy Wilson",
@@ -128821,13 +128914,44 @@
       "variants": [
         "Leroy Smart"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Leroy_Smart",
+          "quote": "Origin Kingston, Jamaica Genres Conscious Roots Reggae"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Leroy Smart (credits: Leroy Smart; Leroy Smart & Baby Wayne)",
+        "note": "Jamaican origin, Kingston; no ancestry statement either way",
+        "checked_at": "2026-12-29T07:48:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:48:15Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Leroy Smart",
+          "variants": [
+            "Leroy Smart"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:48:16Z"
+        }
+      ]
     },
     "sang hugh and the lionaires": {
       "artist": "Sang Hugh & The Lionaires",
@@ -128873,13 +128997,44 @@
       "variants": [
         "Jacob Miller"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jacob_Miller_(musician)",
+          "quote": "Born in Mandeville, Jamaica , in 1952, he was the only son of Joan Ashman"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jacob Miller (credits: Jacob Miller)",
+        "note": "Jamaican reggae artist born and raised in Jamaica",
+        "checked_at": "2026-12-29T07:48:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:48:15Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jacob Miller",
+          "variants": [
+            "Jacob Miller"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:48:16Z"
+        }
+      ]
     },
     "reggae crusaders": {
       "artist": "Reggae Crusaders",
@@ -133940,13 +134095,44 @@
       "variants": [
         "Zlatan"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Zlatan_(musician)",
+          "quote": "was born and raised in Ikorodu , Lagos State"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Zlatan (credits: Zlatan; Zlatan & FOLA)",
+        "note": "Nigerian rapper born and raised in Lagos State, Nigeria",
+        "checked_at": "2026-12-29T07:48:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:48:15Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Zlatan",
+          "variants": [
+            "Zlatan"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:48:16Z"
+        }
+      ]
     },
     "ice k artquake": {
       "artist": "ICE-K Artquake",
@@ -134384,13 +134570,44 @@
       "variants": [
         "Junior Kelly"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Junior_Kelly",
+          "quote": "Born in Kingston , Morgan was educated at St. Catherine High School."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Junior Kelly (credits: Junior Kelly)",
+        "note": "Jamaican reggae singer born and raised in Kingston",
+        "checked_at": "2026-12-29T07:48:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:48:15Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Junior Kelly",
+          "variants": [
+            "Junior Kelly"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:48:16Z"
+        }
+      ]
     },
     "rupee": {
       "artist": "Rupee",
@@ -203207,13 +203424,44 @@
       "variants": [
         "Capleton"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Capleton",
+          "quote": "is a Jamaican reggae and dancehall musician."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Capleton (credits: Capleton & Moses I; Capleton)",
+        "note": "Jamaican national; Jamaica predominantly Black",
+        "checked_at": "2026-12-29T07:48:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:48:14Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Capleton",
+          "variants": [
+            "Capleton"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:48:16Z"
+        }
+      ]
     },
     "hawk eye": {
       "artist": "Hawk Eye",
@@ -204054,13 +204302,44 @@
       "variants": [
         "ODUMODUBLVCK"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Odumodublvck",
+          "quote": "born in Lagos , he relocated with his family to Abuja"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "ODUMODUBLVCK (credits: BIA, Pa Salieu & ODUMODUBLVCK; ODUMODUBLVCK & Victony)",
+        "note": "Nationality only: Nigerian, born in Lagos, raised in Abuja.",
+        "checked_at": "2026-12-29T07:48:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:48:14Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "ODUMODUBLVCK",
+          "variants": [
+            "ODUMODUBLVCK"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:48:16Z"
+        }
+      ]
     },
     "cazulee and tobby badass": {
       "artist": "Cazulee & Tobby BadAss",
@@ -205140,13 +205419,44 @@
       "variants": [
         "DarkoVibes"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Darkovibes",
+          "quote": "is a Ghanaian born singer songwriter."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "DarkoVibes (credits: DarkoVibes; DarkoVibes, Quamina Mp & Twitch 4EVA)",
+        "note": "Ghanaian; born and raised in Accra",
+        "checked_at": "2026-12-29T07:48:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:48:14Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DarkoVibes",
+          "variants": [
+            "DarkoVibes"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:48:16Z"
+        }
+      ]
     },
     "verbb": {
       "artist": "VERBB",
@@ -209021,13 +209331,44 @@
       "variants": [
         "$pacely"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/$pacely",
+          "quote": "is a Ghanaian rapper and singer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "$pacely (credits: Nxwrth, $pacely, Rjz & G-Migos; $pacely)",
+        "note": "Nationality only: Ghanaian, born in Accra; no contrary ancestry text.",
+        "checked_at": "2026-12-29T07:48:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:48:14Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "$pacely",
+          "variants": [
+            "$pacely"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:48:16Z"
+        }
+      ]
     },
     "v i p": {
       "artist": "V.I.P.",
@@ -209419,13 +209760,44 @@
       "variants": [
         "Qing Madi"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Qing_Madi",
+          "quote": "Nigerian singer and songwriter (born 2006)"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Qing Madi (credits: Olivetheboy & Qing Madi; Qing Madi)",
+        "note": "Nigerian national; no non-Black ancestry stated.",
+        "checked_at": "2026-12-29T07:48:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:48:14Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Qing Madi",
+          "variants": [
+            "Qing Madi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:48:16Z"
+        }
+      ]
     },
     "m3ph": {
       "artist": "M3PH",
@@ -263561,13 +263933,44 @@
       "variants": [
         "Lasmid"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lasmid",
+          "quote": "Lasmid had his primary education in a village near Dunkwa, in the Western Region of Ghana"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lasmid (credits: Lasmid & King Promise; D Global & Lasmid)",
+        "note": "Ghanaian, raised in Ghana",
+        "checked_at": "2026-12-29T07:48:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:48:14Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lasmid",
+          "variants": [
+            "Lasmid"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:48:16Z"
+        }
+      ]
     },
     "tres mortimer": {
       "artist": "Très Mortimer",
@@ -268845,13 +269248,44 @@
       "variants": [
         "Sarkodie"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:00Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sarkodie_(rapper)",
+          "quote": "is a Ghanaian rapper, songwriter, and entrepreneur from Tema"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sarkodie (credits: Sarkodie & Kweku Flick; King Paluta & Sarkodie)",
+        "note": "Ghanaian rapper from Tema",
+        "checked_at": "2026-12-29T07:48:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:48:15Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sarkodie",
+          "variants": [
+            "Sarkodie"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:00Z",
+          "replaced_at": "2026-12-29T07:48:16Z"
+        }
+      ]
     },
     "coleman hawkins": {
       "artist": "Coleman Hawkins",
