@@ -2597,6 +2597,9 @@ struct PocketDJApp: App {
                         settleMotionSoon()
                         // Foreground re-check of the remote endpoint config (throttled to 15 min).
                         EndpointResolver.refreshAndLog()
+                        // "Black artists only" credit list: a decision made since launch reaches this
+                        // device on foreground (conditional GET, throttled to 10 min). Launch loads it too.
+                        Task { await blackCredits.refreshIfStale() }
                         // PLAY-COUNT CAPTURE — first run, and auto-resume.
                         //
                         // The Apple baseline ships empty, so until a capture lands Browse's

@@ -56,6 +56,12 @@ class PocketDjApplication : Application(), androidx.appfunctions.service.AppFunc
                 { AppLifecycleObserver.widgetDrain() },
                 // Pre-release albums: recheck on every foreground (self-gated to daily per album; iOS parity).
                 { AppGraph.get(this).browseGraph.refreshProvisionalAlbums() },
+                // "Black artists only" credit list: a decision made since launch reaches this device on foreground
+                // (throttled to 10 min inside the store). Launch loads it too (PlaybackGraph).
+                {
+                    val g = AppGraph.get(this)
+                    g.appScope.launch { runCatching { g.blackArtistCredits.refreshIfStale() } }
+                },
                 // Process death: re-park the persisted mix (file read off Main, park on Main) so the lock screen /
                 // Auto row / Mix tab see it without anyone opening Mix. Once per process.
                 { AppGraph.get(this).mixGraph.launchRestore() },

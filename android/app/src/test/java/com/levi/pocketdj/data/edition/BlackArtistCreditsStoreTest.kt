@@ -68,4 +68,65 @@ class BlackArtistCreditsStoreTest {
         store.refresh()
         assertEquals(setOf("Jill Scott"), store.state.value.credits)
     }
+
+    // MARK: foreground refresh: 10-minute throttle (injected clock) and a changed list reaching state
+
+    private fun throttled(clock: () -> Long, fetch: suspend (Long) -> ByteArray?) = BlackArtistCreditsStore(
+        cached = { null },
+        io = kotlinx.coroutines.Dispatchers.Unconfined,
+        fetch = fetch,
+        now = clock,
+    )
+
+    @Test
+    fun refreshIfStale_runsWhenNeverAttempted_then_skipsInsideTenMinutes_then_runsAfter() = runTest {
+        var t = 1_800_000_000_000L
+        var hits = 0
+        val store = throttled({ t }) { _ -> hits++; good }
+        store.refreshIfStale()                               // never attempted: runs
+        assertEquals(1, hits)
+        t += 9 * 60_000L
+        store.refreshIfStale()                               // 9 min: inside the window
+        assertEquals(1, hits)
+        t += 2 * 60_000L
+        store.refreshIfStale()                               // 11 min: runs again
+        assertEquals(2, hits)
+    }
+
+    @Test
+    fun launchRefresh_isNeverThrottled_andRecordsTheAttempt() = runTest {
+        var t = 1_800_000_000_000L
+        var hits = 0
+        val store = throttled({ t }) { _ -> hits++; good }
+        store.refresh()
+        store.refresh()                                      // same instant: a direct refresh still goes out
+        assertEquals(2, hits)
+        store.refreshIfStale()                               // ...and that counts as an attempt for the throttle
+        assertEquals(2, hits)
+        t += 10 * 60_000L
+        store.refreshIfStale()
+        assertEquals(3, hits)
+    }
+
+    @Test
+    fun refreshIfStale_identicalList_doesNotEmitAgain_changedList_does() = runTest {
+        var t = 1_800_000_000_000L
+        var body = good
+        val store = throttled({ t }) { _ -> body }
+        val emissions = mutableListOf<BlackArtistCredits>()
+        val job = kotlinx.coroutines.launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) {
+            store.state.collect { emissions += it }
+        }
+        store.refresh()                                      // first install
+        assertEquals(1, emissions.count { it.loaded })
+        t += 11 * 60_000L
+        store.refreshIfStale()                               // same names back: StateFlow equality, no new emission
+        assertEquals(1, emissions.count { it.loaded })
+        body = """{"credits":["Jill Scott","Erykah Badu"]}""".toByteArray()
+        t += 11 * 60_000L
+        store.refreshIfStale()                               // a real change propagates through state
+        assertEquals(setOf("Jill Scott", "Erykah Badu"), store.state.value.credits)
+        assertEquals(2, emissions.count { it.loaded })
+        job.cancel()
+    }
 }

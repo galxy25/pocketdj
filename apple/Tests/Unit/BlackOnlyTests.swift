@@ -905,6 +905,92 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertEqual(restored.queue.map(\.id), ["sng_b1", "sng_b2"])
         XCTAssertEqual(restored.index, 0)
     }
+
+    // MARK: Foreground refresh: throttle (injected clock) and onLoaded only on a real change
+
+    /// A fresh credit store on a unique URL (no cache leaks between tests), a scripted session, and a clock
+    /// the test moves by hand.
+    private func makeRefreshable(clock: @escaping () -> Date) -> BlackArtistCredits {
+        BlackCreditsStub.reset()
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [BlackCreditsStub.self]
+        let url = URL(string: "https://credits-\(UUID().uuidString).test/black-artist-credits.json")!
+        return BlackArtistCredits(url: url, session: URLSession(configuration: config), now: clock)
+    }
+
+    func testRefreshIfStaleSkipsInsideTenMinutesAndRunsAfter() async {
+        var t = Date(timeIntervalSince1970: 1_800_000_000)
+        let credits = makeRefreshable(clock: { t })
+        BlackCreditsStub.body = Self.creditsDoc
+        await credits.load()                                  // launch: unconditional
+        XCTAssertEqual(BlackCreditsStub.hits, 1)
+        XCTAssertEqual(credits.lastAttemptAt, t)
+
+        t = t.addingTimeInterval(9 * 60)                       // 9 min: inside the window
+        await credits.refreshIfStale()
+        XCTAssertEqual(BlackCreditsStub.hits, 1, "a foreground inside 10 min must not hit the network")
+
+        t = t.addingTimeInterval(2 * 60)                       // 11 min since the last attempt
+        await credits.refreshIfStale()
+        XCTAssertEqual(BlackCreditsStub.hits, 2)
+        XCTAssertEqual(credits.lastAttemptAt, t)
+    }
+
+    func testLaunchLoadIsNeverThrottled() async {
+        let t = Date(timeIntervalSince1970: 1_800_000_000)
+        let credits = makeRefreshable(clock: { t })
+        BlackCreditsStub.body = Self.creditsDoc
+        await credits.load()
+        await credits.load()                                   // same instant: a direct load still goes out
+        XCTAssertEqual(BlackCreditsStub.hits, 2)
+    }
+
+    func testOnLoadedFiresOnFirstInstallAndOnlyOnNameChange() {
+        let credits = BlackArtistCredits()
+        var fired = 0
+        credits.onLoaded = { fired += 1 }
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))
+        XCTAssertEqual(fired, 1, "first install fires")
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))    // identical list (a 200 with the same names)
+        XCTAssertEqual(fired, 1, "an identical list must not re-decide the queue")
+        let grown = Data(#"{"schema":1,"credits":["Jill Scott","Kendrick Lamar & SZA","Erykah Badu"]}"#.utf8)
+        XCTAssertTrue(credits.apply(data: grown))
+        XCTAssertEqual(fired, 2, "a changed name set fires")
+        XCTAssertTrue(credits.apply(data: grown))
+        XCTAssertEqual(fired, 2)
+        XCTAssertEqual(credits.names.count, 3)
+    }
+
+    func testForegroundRefreshOfAnIdenticalListDoesNotRedecide() async {
+        var t = Date(timeIntervalSince1970: 1_800_000_000)
+        let credits = makeRefreshable(clock: { t })
+        BlackCreditsStub.body = Self.creditsDoc
+        var fired = 0
+        credits.onLoaded = { fired += 1 }
+        await credits.load()                                   // launch: first install fires once
+        XCTAssertEqual(fired, 1)
+        t = t.addingTimeInterval(11 * 60)
+        await credits.refreshIfStale()                         // foreground: same list back from the server
+        XCTAssertEqual(BlackCreditsStub.hits, 2)
+        XCTAssertEqual(fired, 1, "a refresh that changes nothing must not fire onLoaded")
+    }
+}
+
+/// Scripted server for the credit list: a fixed status/body per test and a hit counter.
+private final class BlackCreditsStub: URLProtocol {
+    nonisolated(unsafe) static var body = Data()
+    nonisolated(unsafe) static var hits = 0
+    static func reset() { body = Data(); hits = 0 }
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        BlackCreditsStub.hits += 1
+        let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: BlackCreditsStub.body)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
 }
 
 /// A URLProtocol that fails every request: the rip/Apple paths these tests touch never reach the network.

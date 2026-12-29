@@ -103,6 +103,7 @@ beforeAll(async () => {
     DESCENT_CTO_MUSIC_DIR: ctoMusic,
     ARTIST_DESCENT_NORM_PY: normPy,
     DESCENT_BACKFILL_PY: generator,
+    ARTIST_DESCENT_NO_PUBLISH: '1',   // never start the real black-credits S3 publish from a test
   };
   for (let attempt = 1; ; attempt++) {
     const port = await freePort();

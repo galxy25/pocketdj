@@ -94,9 +94,15 @@ class BlackArtistCreditsStore(
     private val save: (ByteArray) -> Unit = {},
     /** Where the disk read runs; tests pass an inline dispatcher so virtual time is not advanced by a thread hop. */
     private val io: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO,
+    /** Wall clock for the foreground throttle; tests pass a hand-moved clock. */
+    private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val _state = MutableStateFlow(BlackArtistCredits.NOT_LOADED)
     val state: StateFlow<BlackArtistCredits> = _state.asStateFlow()
+
+    /** When the last network attempt began (launch, foreground, or a play-time refresh). Null until the first. */
+    private val attemptLock = Any()
+    private var lastAttemptMs: Long? = null
 
     /** Disk cache only. Takes no lock, so it never waits behind a network refresh. */
     suspend fun loadCached(): BlackArtistCredits {
@@ -106,8 +112,34 @@ class BlackArtistCreditsStore(
         return _state.value
     }
 
+    /**
+     * Foreground refresh (ON_START). The network runs unless the last attempt began under [REFRESH_INTERVAL_MS]
+     * ago. A changed list reaches the same consumers as the launch load, because both go through [state] and
+     * [state] only emits when the set really changes (an identical list is an equal data class, no emission).
+     */
+    suspend fun refreshIfStale(): BlackArtistCredits {
+        if (!claimAttempt(throttleMs = REFRESH_INTERVAL_MS)) return _state.value
+        return fetchAndInstall(LAUNCH_TIMEOUT_MS)
+    }
+
     /** Network refresh with a [timeoutMs] cap (launch uses the long cap; a play never waits on it). */
     suspend fun refresh(timeoutMs: Long = LAUNCH_TIMEOUT_MS): BlackArtistCredits {
+        claimAttempt(throttleMs = null)
+        return fetchAndInstall(timeoutMs)
+    }
+
+    /**
+     * Records an attempt and reports whether it may run. With a [throttleMs], an attempt that began inside that
+     * window is refused. The check and the mark happen under one lock, so two foregrounds cannot both pass.
+     */
+    private fun claimAttempt(throttleMs: Long?): Boolean = synchronized(attemptLock) {
+        val last = lastAttemptMs
+        if (throttleMs != null && last != null && now() - last < throttleMs) return@synchronized false
+        lastAttemptMs = now()
+        true
+    }
+
+    private suspend fun fetchAndInstall(timeoutMs: Long): BlackArtistCredits {
         val bytes = try {
             withTimeoutOrNull(timeoutMs) { fetch(timeoutMs) }
         } catch (e: CancellationException) {
@@ -138,5 +170,7 @@ class BlackArtistCreditsStore(
     companion object {
         const val ENSURE_TIMEOUT_MS: Long = 3_000
         const val LAUNCH_TIMEOUT_MS: Long = 20_000
+        /** Minimum gap between foreground refreshes (the nightly is the backstop). Matches the iOS value. */
+        const val REFRESH_INTERVAL_MS: Long = 10 * 60 * 1000L
     }
 }

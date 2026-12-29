@@ -28,6 +28,10 @@
 #   --dry-run — print every mutating step WITHOUT cloning/resolving/committing/publishing.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib/aws-env.sh"   # PDJ_* fallbacks for POCKETDJ_ENV (default blue)
+# The Python builders (build_black_artist_credits.py, build-rec-features etc.) must not leave a
+# __pycache__/ in the sync clone: an untracked dir made the "working tree dirty" guard skip every
+# night from 12-14. Belt (this export) + braces (__pycache__/ in .gitignore).
+export PYTHONDONTWRITEBYTECODE=1
 
 SELF_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO="${POCKETDJ_NIGHTLY_REPO:-$(cd "$SELF_DIR/.." && pwd)}"

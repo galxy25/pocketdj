@@ -51,31 +51,44 @@ final class BlackArtistCredits {
         static let notLoaded = Snapshot(names: [], loaded: false)
     }
 
+    /// Minimum gap between foreground refreshes. The nightly is the backstop, but a decision the master
+    /// makes now should reach the app within minutes once it is next foregrounded.
+    static let refreshInterval: TimeInterval = 10 * 60
+
     private(set) var names: Set<String> = []
     private(set) var loaded = false
-    /// Fired each time a list installs (launch, cache, or a reload), so a running queue can re-decide.
+    /// Fired when the list first installs, or when its NAMES change. A 304 or an identical list does not
+    /// fire it, so a foreground refresh never re-decides a running queue for nothing.
     @ObservationIgnored var onLoaded: (() -> Void)?
+    /// When the last load began (launch, foreground, or play-time reload). Nil until the first one.
+    @ObservationIgnored private(set) var lastAttemptAt: Date?
     var snapshot: Snapshot { Snapshot(names: names, loaded: loaded) }
 
     private let url: URL
     private let session: URLSession
+    @ObservationIgnored private let now: () -> Date
 
-    init(url: URL = Config.blackArtistCreditsURL, session: URLSession = .shared) {
+    init(url: URL = Config.blackArtistCreditsURL, session: URLSession = .shared,
+         now: @escaping () -> Date = { Date() }) {
         self.url = url
         self.session = session
+        self.now = now
     }
 
     /// On-disk document shape: `{"schema": 1, "credits": ["Earth, Wind & Fire", ...]}`.
     private struct Document: Decodable { let schema: Int?; let credits: [String] }
 
     /// Decode a credits document and install it. Returns false (and keeps the current state) on a
-    /// malformed body, such as the SPA-HTML-200 a missing object can return.
+    /// malformed body, such as the SPA-HTML-200 a missing object can return. `onLoaded` fires only when
+    /// the list is new to this session (first install) or its names differ from the installed set.
     @discardableResult
     func apply(data: Data) -> Bool {
         guard let doc = try? JSONDecoder().decode(Document.self, from: data) else { return false }
-        names = Set(doc.credits)
+        let next = Set(doc.credits)
+        let changed = !loaded || next != names
+        names = next
         loaded = true
-        onLoaded?()
+        if changed { onLoaded?() }
         return true
     }
 
@@ -102,6 +115,7 @@ final class BlackArtistCredits {
     /// Offline-first: install the cached list at once, then conditionally refresh. A failed refresh
     /// keeps whatever loaded. With no cache and no network, `loaded` stays false.
     func load() async {
+        lastAttemptAt = now()
         if let cached = Self.cachedData(for: url) { apply(data: cached) }
         var request = URLRequest(url: url)
         request.cachePolicy = .reloadIgnoringLocalCacheData
@@ -122,6 +136,13 @@ final class BlackArtistCredits {
         } catch {
             // Offline or server down: the cached list (if any) stays in force.
         }
+    }
+
+    /// Foreground refresh (scene became `.active`). A conditional GET via `load()`, unless the last attempt
+    /// began under `refreshInterval` ago. Launch does NOT use this: it always calls `load()`.
+    func refreshIfStale() async {
+        if let last = lastAttemptAt, now().timeIntervalSince(last) < Self.refreshInterval { return }
+        await load()
     }
 
     /// The raw cached bytes for `url`, in the catalog cache directory (CatalogService's layout).

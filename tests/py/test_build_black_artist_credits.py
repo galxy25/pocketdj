@@ -22,6 +22,7 @@ FAKE_NORM = Path(_tmp_norm.name) / "fake-norm.py"
 FAKE_NORM.write_text('def norm(s):\n    return " ".join((s or "").lower().split())\n', encoding="utf-8")
 os.environ["ARTIST_DESCENT_NORM_PY"] = str(FAKE_NORM)
 os.environ.pop("ARTIST_DESCENT_ALLOW_FALLBACK_NORM", None)
+os.environ["ARTIST_DESCENT_NO_PUBLISH"] = "1"  # the writer's detached black-credits publish must never run in tests
 
 _spec = importlib.util.spec_from_file_location("artist_descent", str(SCRIPTS / "artist_descent.py"))
 ad = importlib.util.module_from_spec(_spec)

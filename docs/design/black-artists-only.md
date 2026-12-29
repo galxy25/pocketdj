@@ -36,10 +36,51 @@ is pocketdj / cao."*
     `artist_descent.resolve(credit) == "black"`, sorted and deduped. Apps match `song.artist` **exactly** (no
     client-side normalization, so the apps can't drift from the python norm). The list holds only positives: there is
     no not_black list for anyone to invert.
-  - It lives under `catalogBase` next to the indexes (PROD bucket with current-index), and is published by the nightly
-    streaming-links job after the indexes fold (`scripts/streaming-links-nightly.sh`), plus on demand.
+  - It lives under `catalogBase` next to the indexes (PROD bucket with current-index).
   - Apps cache it offline like the catalog indexes. Missing or failed to load means the switch can't confirm anyone:
     with the switch ON nothing plays and the UI says "Black-artist list not loaded". It never fails open.
+
+### Publishing: on decision, nightly as backstop, apps reload on foreground
+
+A decision should reach the apps in minutes, not at the next nightly. Three layers:
+
+1. **Publish on decision.** `scripts/artist_descent.py` (`set`, `upsert`, `commit`, each with `--commit`), after a
+   SUCCESSFUL commit + push of the master, starts `scripts/publish_black_artist_credits.sh` detached in the background.
+   The writer's exit codes and JSON output never change, and any failure is only logged to
+   `~/.pocketdj/black-credits-publish.log`. A "nothing" commit, a skipped or failed commit, or a refused push does not
+   publish. Opt out with `ARTIST_DESCENT_NO_PUBLISH=1` (the descent tests and the rip-server e2e set it).
+   The publish script builds from the master into a temp copy of the LIVE object (so the builder's shrink guard and
+   idempotence compare against what is really published), and uploads + invalidates `/black-artist-credits.json` on
+   PROD only when the normalized content (generatedAt ignored) differs. Same bucket, `application/json`,
+   `no-cache`, as the nightly. `--dry-run` reads the live object and writes nothing. Runs are serialized by a lock,
+   so two quick decisions cannot leave the older list live.
+2. **Nightly as backstop.** `scripts/streaming-links-nightly.sh` stage 1b still rebuilds the file every night and
+   publishes it with the other indexes. This covers a publish that failed or was skipped. The nightly exports
+   `PYTHONDONTWRITEBYTECODE=1` and `.gitignore` covers `__pycache__/`, so the builder can no longer dirty the sync
+   clone (the cause of the "working tree dirty" skips from 12-14).
+3. **Apps reload on foreground.** Apple: `BlackArtistCredits.refreshIfStale()` runs on every scene `.active`
+   (`PocketDJApp.swift`, all platforms). Android: `BlackArtistCreditsStore.refreshIfStale()` runs on the
+   `AppLifecycleObserver` foreground list. Both are a conditional GET, throttled to 10 minutes, with an injected clock
+   for tests. Launch still loads unconditionally.
+   - A list lands in the apps only when its names change (or on the first install). A 304 or an identical list fires
+     nothing, so a foreground refresh does not re-decide a running queue. On Apple `onLoaded` carries the re-decision,
+     and on Android the `state` flow does it (an identical data class emits nothing).
+
+### Re-inclusion (a newly confirmed artist comes back)
+
+The switch never deletes songs from a collection. It filters at play time against the CURRENT list, so a newly
+confirmed artist's songs return by themselves once the list reaches the device. Known exceptions, all per-take or
+per-session and not a collection drop:
+
+- **Apple frozen takes:** `CollectionsStore.realize` (about `CollectionsStore.swift:2225`) removes non-black tracks
+  from the saved Setlist before `save()`. That take stays without them. The next ▶ on the playlist realizes a NEW take
+  from the current list, so the songs return there.
+- **Apple session queue:** a restore (`SetlistPlayer.swift` ~6236) and the switch-on trim
+  (`SetlistPlayer.setBlackOnlySession`) drop rows from the running queue, which the durable snapshot then stores.
+  `reapplySessionGatesToUpcoming` only trims, drops or stamps. It never re-inserts a row, so a row dropped from a
+  running queue returns on the next Play, Up Next or realize of its collection, not on the list landing.
+- **Android** keeps every track in a saved take. The filter is at play time and at query time
+  (`CollectionsStore.kt` `blackOnlyDrop`).
   - Songs outside the catalog (YouTube, imported, recognizer ad-hoc, studio) are `unknown`, so they're skipped when ON.
 
 ## Apple (iOS / iPadOS / macOS / tvOS / visionOS)
