@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T10:34:08Z",
+  "updated_at": "2026-12-29T10:35:16Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -75877,13 +75877,44 @@
       "variants": [
         "RayTheBoffin"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: RayTheBoffin, a house producer; background not confidently known. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: I do not recognise RayTheBoffin with confidence. (in Levi's playlist(s) Savanna))",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:48Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://medium.com/@shonubil/who-is-ray-the-boffin-e235d6673447",
+          "quote": "The Jos-born, Abuja-based Nigerian artist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "RayTheBoffin (credits: RayTheBoffin; RayTheBoffin & Inçi)",
+        "note": "Nigerian-born artist; nationality evidence only, Afrobeats matches.",
+        "checked_at": "2026-12-29T10:35:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:35:16Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: RayTheBoffin, a house producer; background not confidently known. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: I do not recognise RayTheBoffin with confidence. (in Levi's playlist(s) Savanna))",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "RayTheBoffin",
+          "variants": [
+            "RayTheBoffin"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: RayTheBoffin, a house producer; background not confidently known. (in Levi's playlist(s) Savanna); first pass: unknown (claude-haiku-5-5: I do not recognise RayTheBoffin with confidence. (in Levi's playlist(s) Savanna))",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:48Z",
+          "verified": false,
+          "replaced_at": "2026-12-29T10:35:16Z"
+        }
+      ]
     },
     "raytheboffin and july drama": {
       "artist": "RayTheBoffin & July Drama",
@@ -186835,13 +186866,44 @@
       "variants": [
         "Rvdical the Kid"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thefloormag.com/post/in-conversation-with-rvdical",
+          "quote": "Rvdical is part Nigerian, Beninese and Ghanaian; born in Nigeria, raised in Benin and Baltimore"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rvdical the Kid (credits: Rvdical the Kid; Rvdical the Kid & Yonkwi)",
+        "note": "Interview states African ancestry: part Nigerian, Beninese and Ghanaian.",
+        "checked_at": "2026-12-29T10:35:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:35:16Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rvdical the Kid",
+          "variants": [
+            "Rvdical the Kid"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:35:16Z"
+        }
+      ]
     },
     "rvdical the kid and yonkwi": {
       "artist": "Rvdical the Kid & Yonkwi",
@@ -316091,26 +316153,88 @@
       "variants": [
         "LiloCox"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:34:08Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.bxdagency.com/en/team/lilocox",
+          "quote": "Ricardo Vieira, known as DJ Lilocox, is a producer and DJ from Lisbon with Cape Verdean roots"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "LiloCox (credits: CDM & LiloCox; CDM, LiloCox & DJ Maboku)",
+        "note": "Bio states Cape Verdean roots, an African-country family heritage.",
+        "checked_at": "2026-12-29T10:35:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:35:16Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "LiloCox",
+          "variants": [
+            "LiloCox"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:34:08Z",
+          "replaced_at": "2026-12-29T10:35:16Z"
+        }
+      ]
     },
     "bobby saint": {
       "artist": "Bobby Saint",
       "variants": [
         "Bobby Saint"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:34:08Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.musicgateway.com/creative-professionals/songwriter/bobby-saint",
+          "quote": "Unholy sees the Barbados-born, Los Angeles-based Saint in his latest artistic evolution"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bobby Saint (credits: Penthouse Penthouse & Bobby Saint; Mr. Carmack & Bobby Saint)",
+        "note": "Barbados-born singer-producer; Barbados is a predominantly Black country.",
+        "checked_at": "2026-12-29T10:35:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:35:16Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bobby Saint",
+          "variants": [
+            "Bobby Saint"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:34:08Z",
+          "replaced_at": "2026-12-29T10:35:16Z"
+        }
+      ]
     }
   }
 }
