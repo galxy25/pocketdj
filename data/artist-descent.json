@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T07:51:30Z",
+  "updated_at": "2026-12-29T07:53:50Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -288175,6 +288175,136 @@
       "evidence": "",
       "decided_by": "cao-seed",
       "decided_at": "2026-12-29T07:47:15Z",
+      "history": []
+    },
+    "hawa": {
+      "artist": "Hawa",
+      "variants": [
+        "Hawa"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:53:49Z",
+      "history": []
+    },
+    "projexx": {
+      "artist": "Projexx",
+      "variants": [
+        "Projexx"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:53:49Z",
+      "history": []
+    },
+    "dap the contract": {
+      "artist": "DAP The Contract",
+      "variants": [
+        "DAP The Contract"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:53:49Z",
+      "history": []
+    },
+    "winny": {
+      "artist": "Winny",
+      "variants": [
+        "Winny"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:53:49Z",
+      "history": []
+    },
+    "kojo blak": {
+      "artist": "KOJO BLAK",
+      "variants": [
+        "KOJO BLAK"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:53:49Z",
+      "history": []
+    },
+    "his carousel 7": {
+      "artist": "His Carousel 7",
+      "variants": [
+        "His Carousel 7"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:53:49Z",
+      "history": []
+    },
+    "quavo": {
+      "artist": "Quavo",
+      "variants": [
+        "Quavo"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:53:49Z",
+      "history": []
+    },
+    "lil jon": {
+      "artist": "Lil Jon",
+      "variants": [
+        "Lil Jon"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:53:49Z",
+      "history": []
+    },
+    "the east side boyz": {
+      "artist": "The East Side Boyz",
+      "variants": [
+        "The East Side Boyz"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:53:49Z",
+      "history": []
+    },
+    "coleman hawkins all star octet": {
+      "artist": "Coleman Hawkins All Star Octet",
+      "variants": [
+        "Coleman Hawkins All Star Octet"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T07:53:49Z",
       "history": []
     }
   }
