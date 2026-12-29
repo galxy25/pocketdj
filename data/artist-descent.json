@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T09:08:27Z",
+  "updated_at": "2026-12-29T09:18:42Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -141078,13 +141078,44 @@
       "variants": [
         "Dennis Coffey & The Detroit Guitar Band"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Dennis_Coffey",
+          "quote": "Coffey became the first white artist to perform on the television show Soul Train"
+        },
+        "researched": "Dennis Coffey & The Detroit Guitar Band (credits: Dennis Coffey & The Detroit Guitar Band)",
+        "note": "Credit is Dennis Coffey, described as a white artist",
+        "checked_at": "2026-12-29T09:18:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dennis Coffey & The Detroit Guitar Band",
+          "variants": [
+            "Dennis Coffey & The Detroit Guitar Band"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:42Z"
+        }
+      ]
     },
     "george mccrae": {
       "artist": "George McCrae",
@@ -147731,13 +147762,44 @@
       "variants": [
         "Kierra Luv"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.clashmusic.com/reviews/kierra-luv-take-it-or-leave-it/",
+          "quote": "Of Puerto Rican and African American descent, Kierra grew up"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kierra Luv (credits: Kierra Luv)",
+        "note": "Review states African American descent alongside Puerto Rican",
+        "checked_at": "2026-12-29T09:18:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kierra Luv",
+          "variants": [
+            "Kierra Luv"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:42Z"
+        }
+      ]
     },
     "jgreen": {
       "artist": "JGreen",
@@ -151732,13 +151794,44 @@
       "variants": [
         "Raashan Ahmad"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.raashanahmad.com/about",
+          "quote": "life as a Black man in America, while leaving the listener with an earworm"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Raashan Ahmad (credits: Raashan Ahmad)",
+        "note": "Artist bio says his music speaks to life as a Black man",
+        "checked_at": "2026-12-29T09:18:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Raashan Ahmad",
+          "variants": [
+            "Raashan Ahmad"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:42Z"
+        }
+      ]
     },
     "n a": {
       "artist": "N/A",
@@ -154093,13 +154186,47 @@
       "variants": [
         "Phor"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://thesedaysmag.com/features/2018/1/20/the-alternate-reality-of-phor",
+          "quote": "we were considered scratchers as black artists, guys who didn’t know what we were doing"
+        },
+        "self_id": {
+          "url": "https://thesedaysmag.com/features/2018/1/20/the-alternate-reality-of-phor",
+          "quote": "we were considered scratchers as black artists, guys who didn’t know what we were doing"
+        },
+        "negative": null,
+        "researched": "Phor (credits: Phor)",
+        "note": "Phor's quoted words describe himself and team as Black artists",
+        "checked_at": "2026-12-29T09:18:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Phor",
+          "variants": [
+            "Phor"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:42Z"
+        }
+      ]
     },
     "refs": {
       "artist": "Refs",
@@ -159160,13 +159287,44 @@
       "variants": [
         "Nia Long"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Nia_Long",
+          "quote": "Doughtry Long, a Black American high school teacher and poet"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nia Long (credits: Nia Long)",
+        "note": "Father Black American; mother of Trinidadian descent.",
+        "checked_at": "2026-12-29T09:18:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nia Long",
+          "variants": [
+            "Nia Long"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:42Z"
+        }
+      ]
     },
     "homeshake": {
       "artist": "HOMESHAKE",
@@ -159996,13 +160154,44 @@
       "variants": [
         "SAILOR GOON"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Sailorr",
+          "quote": "Her parents are immigrants of Vietnam"
+        },
+        "researched": "SAILOR GOON (credits: SAILOR GOON)",
+        "note": "Vietnamese parents per Wikipedia; one aggregator says multi-racial.",
+        "checked_at": "2026-12-29T09:18:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "SAILOR GOON",
+          "variants": [
+            "SAILOR GOON"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:42Z"
+        }
+      ]
     },
     "brief encounter": {
       "artist": "Brief Encounter",
@@ -160022,26 +160211,88 @@
       "variants": [
         "Christian Kuria"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://jazzapedia.com/artists/christian-kuria",
+          "quote": "His music draws heavily from his Kenyan heritage"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Christian Kuria (credits: Christian Kuria)",
+        "note": "Kenyan-American; stated Kenyan family heritage, Kenya predominantly Black.",
+        "checked_at": "2026-12-29T09:18:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Christian Kuria",
+          "variants": [
+            "Christian Kuria"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:42Z"
+        }
+      ]
     },
     "saint lyor": {
       "artist": "Saint Lyor",
       "variants": [
         "Saint Lyor"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://djbooth.net/features/2020-05-04-saint-lyor-if-my-sins-could-talk-interview-meet/",
+          "quote": "his perspective on navigating the music industry as a Black man, securing ownership"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Saint Lyor (credits: Saint Lyor)",
+        "note": "Interview also says Nigerian household and Nigerian pride.",
+        "checked_at": "2026-12-29T09:18:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Saint Lyor",
+          "variants": [
+            "Saint Lyor"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:42Z"
+        }
+      ]
     },
     "ye ali": {
       "artist": "Ye Ali",
@@ -160572,13 +160823,47 @@
       "variants": [
         "Salif Keïta"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Salif_Keita",
+          "quote": "I am black/ my skin is white/ so I am white and my blood is black"
+        },
+        "self_id": {
+          "url": "https://en.wikipedia.org/wiki/Salif_Keita",
+          "quote": "I am black/ my skin is white/ so I am white and my blood is black"
+        },
+        "negative": null,
+        "researched": "Salif Keïta (credits: Salif Keïta)",
+        "note": "Malian national; Mali predominantly Black; nationality only.",
+        "checked_at": "2026-12-29T09:18:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Salif Keïta",
+          "variants": [
+            "Salif Keïta"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:42Z"
+        }
+      ]
     },
     "soulive and talib kweli": {
       "artist": "Soulive & Talib Kweli",
@@ -171072,13 +171357,44 @@
       "variants": [
         "The Prisonaires"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://aaregistry.org/story/johnny-bragg-singer-from-behind-the-wall/",
+          "quote": "He was a Black singer. He was born in Nashville, Tenn."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Prisonaires (credits: The Prisonaires)",
+        "note": "Lead singer Johnny Bragg described as a Black singer by African American Registry.",
+        "checked_at": "2026-12-29T09:18:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Prisonaires",
+          "variants": [
+            "The Prisonaires"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:42Z"
+        }
+      ]
     },
     "the miller sisters": {
       "artist": "The Miller Sisters",
@@ -179079,13 +179395,44 @@
       "variants": [
         "Kid X"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://gistflare.com.ng/kid-x-biography-age-parents-siblings-wife-children-nationality-career-songs-net-worth/",
+          "quote": "His Ndebele heritage continues to influence his music and public image."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kid X (credits: Kid X)",
+        "note": "South African Ndebele heritage; only a low-quality source",
+        "checked_at": "2026-12-29T09:18:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:39Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kid X",
+          "variants": [
+            "Kid X"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:42Z"
+        }
+      ]
     },
     "brenda mtambo": {
       "artist": "Brenda Mtambo",
@@ -181166,13 +181513,44 @@
       "variants": [
         "Uncle Jamm's Army"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://daily.redbullmusicacademy.com/2017/10/uncle-jamms-army-nightclubbing/?linkId=70603193",
+          "quote": "This crew of young black men, led by Rodger Clayton, transformed the sound of Los Angeles forever"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Uncle Jamm's Army (credits: Uncle Jamm's Army)",
+        "note": "RBMA says the crew was young Black men, led by Rodger Clayton",
+        "checked_at": "2026-12-29T09:18:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:40Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Uncle Jamm's Army",
+          "variants": [
+            "Uncle Jamm's Army"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:42Z"
+        }
+      ]
     },
     "crystal winds": {
       "artist": "Crystal Winds",
@@ -184606,13 +184984,44 @@
       "variants": [
         "Alekesam"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.okayafrica.com/audio-alekesam-its-not-you-its-here/129078",
+          "quote": "we've been assured by his (their?) camp that dude's of African descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Alekesam (credits: Alekesam)",
+        "note": "OkayAfrica states African descent via camp; hedged, also son of Hugh Masekela",
+        "checked_at": "2026-12-29T09:18:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Alekesam",
+          "variants": [
+            "Alekesam"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:42Z"
+        }
+      ]
     },
     "flwr chyld": {
       "artist": "Flwr Chyld",
@@ -201892,13 +202301,44 @@
       "variants": [
         "Jackson 5"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jackson_5",
+          "quote": "They were among the first African American performers to attain a following across multiple genres"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jackson 5 (credits: Jackson 5)",
+        "note": "Wikipedia describes the all-brother group as African American performers.",
+        "checked_at": "2026-12-29T09:18:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jackson 5",
+          "variants": [
+            "Jackson 5"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:42Z"
+        }
+      ]
     },
     "the good girls": {
       "artist": "The Good Girls",
@@ -312668,13 +313108,44 @@
       "variants": [
         "Noah Slee"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T09:08:27Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://www.freundevonfreunden.com/music/noah-slee-has-found-his-voice-and-its-far-from-formulaic/",
+          "quote": "Born in New Zealand to Tongan parents"
+        },
+        "researched": "Noah Slee (credits: Bluestaeb & Noah Slee)",
+        "note": "Tongan (Polynesian) parents stated; no African ancestry.",
+        "checked_at": "2026-12-29T09:18:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Noah Slee",
+          "variants": [
+            "Noah Slee"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T09:08:27Z",
+          "replaced_at": "2026-12-29T09:18:42Z"
+        }
+      ]
     },
     "dreebo": {
       "artist": "Dreebo",
@@ -312694,26 +313165,88 @@
       "variants": [
         "Caid Jones"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T09:08:27Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://www.sakihiwe.ca/artist-directory/complete-directory/display,artist/221/caid-jones",
+          "quote": "He was fiercely proud of his Irish and Cree descent"
+        },
+        "researched": "Caid Jones (credits: Mattmac & Caid Jones)",
+        "note": "Irish and Cree ancestry stated; no African descent",
+        "checked_at": "2026-12-29T09:18:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Caid Jones",
+          "variants": [
+            "Caid Jones"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T09:08:27Z",
+          "replaced_at": "2026-12-29T09:18:42Z"
+        }
+      ]
     },
     "g yamazawa": {
       "artist": "G YAMAZAWA",
       "variants": [
         "G YAMAZAWA"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T09:08:27Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://durhammag.com/bull-city-born-rapper-g-yamazawa-talks-about-his-anthem-for-our-city/",
+          "quote": "was born in Durham and raised by Japanese immigrant parents"
+        },
+        "researched": "G YAMAZAWA (credits: Xiuhtezcatl, Jaiia Cerff & G YAMAZAWA)",
+        "note": "Japanese immigrant parents; Japanese-American heritage",
+        "checked_at": "2026-12-29T09:18:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "G YAMAZAWA",
+          "variants": [
+            "G YAMAZAWA"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T09:08:27Z",
+          "replaced_at": "2026-12-29T09:18:42Z"
+        }
+      ]
     },
     "lekan": {
       "artist": "Lekan",
@@ -312733,13 +313266,44 @@
       "variants": [
         "Lil Pete"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T09:08:27Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://downersclub.com/2024/01/13/who-is-lil-pete/",
+          "quote": "drawing inspiration from his Filipino, Mexican, Black, and Native American heritage"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lil Pete (credits: Money Man, Lil Yee & Lil Pete)",
+        "note": "San Francisco rapper; heritage described as Filipino, Mexican, Black, Native American.",
+        "checked_at": "2026-12-29T09:18:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lil Pete",
+          "variants": [
+            "Lil Pete"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T09:08:27Z",
+          "replaced_at": "2026-12-29T09:18:42Z"
+        }
+      ]
     },
     "sabri": {
       "artist": "SABRI",
