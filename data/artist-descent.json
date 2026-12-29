@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:10:12Z",
+  "updated_at": "2026-12-29T08:10:43Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -5507,13 +5507,44 @@
       "variants": [
         "Aqyila"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: I am not sure of the background of the R&B artist Aqyila.; first pass: unknown (claude-haiku-5-5: Aqyila is not a name I can confidently place.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:33:39Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Aqyila",
+          "quote": "21st-century Black Canadian women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Aqyila (credits: Aqyila)",
+        "note": "Category only; body says Canadian-Jamaican, not explicit ancestry.",
+        "checked_at": "2026-12-29T08:10:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:27Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: I am not sure of the background of the R&B artist Aqyila.; first pass: unknown (claude-haiku-5-5: Aqyila is not a name I can confidently place.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Aqyila",
+          "variants": [
+            "Aqyila"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I am not sure of the background of the R&B artist Aqyila.; first pass: unknown (claude-haiku-5-5: Aqyila is not a name I can confidently place.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:33:39Z",
+          "verified": false,
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "aretha franklin": {
       "artist": "Aretha Franklin",
@@ -168863,13 +168894,44 @@
       "variants": [
         "Big Walter Horton"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Big_Walter_Horton",
+          "quote": "Ace Records (United States) artists 20th-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Big Walter Horton (credits: Big Walter Horton)",
+        "note": "Category-only African-American evidence",
+        "checked_at": "2026-12-29T08:10:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Big Walter Horton",
+          "variants": [
+            "Big Walter Horton"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "little junior parker and the blue flames": {
       "artist": "Little Junior Parker & The Blue Flames",
@@ -169076,13 +169138,44 @@
       "variants": [
         "Raymond Hill"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Raymond_Hill_(musician)",
+          "quote": "African-American saxophonists American male saxophonists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Raymond Hill (credits: Raymond Hill)",
+        "note": "Category-only African-American evidence",
+        "checked_at": "2026-12-29T08:10:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Raymond Hill",
+          "variants": [
+            "Raymond Hill"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "kleerup": {
       "artist": "Kleerup",
@@ -169770,13 +169863,44 @@
       "variants": [
         "Lyn Collins"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lyn_Collins",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lyn Collins (credits: Lyn Collins)",
+        "note": "Category-only evidence; prose says only American soul singer.",
+        "checked_at": "2026-12-29T08:10:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lyn Collins",
+          "variants": [
+            "Lyn Collins"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "the fatback band sarah ruba": {
       "artist": "The Fatback Band / Sarah Ruba",
@@ -171326,13 +171450,44 @@
       "variants": [
         "Mocky"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mocky",
+          "quote": "Canadian people of Somali descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mocky (credits: Mocky)",
+        "note": "Somali descent in categories only; prose says multiracial descent.",
+        "checked_at": "2026-12-29T08:10:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:18Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mocky",
+          "variants": [
+            "Mocky"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "the marias": {
       "artist": "The Marías",
@@ -172048,39 +172203,132 @@
       "variants": [
         "Gene Dunlap"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Gene_Dunlap",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Gene Dunlap (credits: Gene Dunlap)",
+        "note": "Category-only evidence; prose gives no ancestry.",
+        "checked_at": "2026-12-29T08:10:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:18Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Gene Dunlap",
+          "variants": [
+            "Gene Dunlap"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "gary bartz": {
       "artist": "Gary Bartz",
       "variants": [
         "Gary Bartz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Gary_Bartz",
+          "quote": "Jazz musicians from Maryland African-American saxophonists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Gary Bartz (credits: Gary Bartz)",
+        "note": "Category-only evidence; prose gives no ancestry.",
+        "checked_at": "2026-12-29T08:10:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:18Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Gary Bartz",
+          "variants": [
+            "Gary Bartz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "chico hamilton": {
       "artist": "Chico Hamilton",
       "variants": [
         "Chico Hamilton"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Chico_Hamilton",
+          "quote": "African-American jazz musicians American jazz drummers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Chico Hamilton (credits: Chico Hamilton)",
+        "note": "Category-only evidence; prose lead is truncated.",
+        "checked_at": "2026-12-29T08:10:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Chico Hamilton",
+          "variants": [
+            "Chico Hamilton"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "carmen mcrae": {
       "artist": "Carmen McRae",
@@ -174097,13 +174345,44 @@
       "variants": [
         "Angel Haze"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Angel_Haze",
+          "quote": "21st-century African-American musicians 21st-century American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Angel Haze (credits: Angel Haze)",
+        "note": "Category only; prose gives Cherokee heritage, no self-statement of Black.",
+        "checked_at": "2026-12-29T08:10:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Angel Haze",
+          "variants": [
+            "Angel Haze"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "the neptunes": {
       "artist": "The Neptunes",
@@ -174123,13 +174402,44 @@
       "variants": [
         "Pharrell"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Pharrell_Williams",
+          "quote": "21st-century African-American male singers 21st-century American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Pharrell (credits: Pharrell)",
+        "note": "Category only; body mentions Virginia ancestry and Liberia relatives, not explicit.",
+        "checked_at": "2026-12-29T08:10:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pharrell",
+          "variants": [
+            "Pharrell"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "vanessa marquez": {
       "artist": "Vanessa Marquez",
@@ -174328,13 +174638,44 @@
       "variants": [
         "Koryn Hawthorne"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Koryn_Hawthorne",
+          "quote": "21st-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Koryn Hawthorne (credits: Koryn Hawthorne)",
+        "note": "Category only; no body evidence of ancestry.",
+        "checked_at": "2026-12-29T08:10:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Koryn Hawthorne",
+          "variants": [
+            "Koryn Hawthorne"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "keith sweat and gerald levert aaron hall and buddy banks": {
       "artist": "Keith Sweat & Gerald Levert, Aaron Hall and Buddy Banks",
@@ -174554,13 +174895,44 @@
       "variants": [
         "Ronnie Hudson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ronnie_Hudson",
+          "quote": "21st-century African-American rappers 20th-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ronnie Hudson (credits: Ronnie Hudson)",
+        "note": "Category only; prose gives no ancestry.",
+        "checked_at": "2026-12-29T08:10:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ronnie Hudson",
+          "variants": [
+            "Ronnie Hudson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "l j reynolds": {
       "artist": "L.J. Reynolds",
@@ -176506,13 +176878,44 @@
       "variants": [
         "Da L.E.S"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Da_L.E.S",
+          "quote": "21st-century African-American male rappers 21st-century American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Da L.E.S (credits: Da L.E.S)",
+        "note": "Lead says born to South African parents.",
+        "checked_at": "2026-12-29T08:10:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Da L.E.S",
+          "variants": [
+            "Da L.E.S"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "mobi dixon": {
       "artist": "Mobi Dixon",
@@ -177749,13 +178152,44 @@
       "variants": [
         "José James"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jos%C3%A9_James",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "José James (credits: José James)",
+        "note": "Only category evidence; prose says Irish and Panamanian descent",
+        "checked_at": "2026-12-29T08:10:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "José James",
+          "variants": [
+            "José James"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "benga": {
       "artist": "Benga",
@@ -182005,13 +182439,44 @@
       "variants": [
         "Kindred the Family Soul"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kindred_the_Family_Soul",
+          "quote": "African-American musical duos Contemporary R&B duos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kindred the Family Soul (credits: Kindred the Family Soul)",
+        "note": "Only category evidence; no prose ancestry",
+        "checked_at": "2026-12-29T08:10:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:21Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kindred the Family Soul",
+          "variants": [
+            "Kindred the Family Soul"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "alekesam": {
       "artist": "Alekesam",
@@ -183575,13 +184040,44 @@
       "variants": [
         "Ash Walker"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ash_Walker",
+          "quote": "Black British musicians Musicians from London"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ash Walker (credits: Ash Walker)",
+        "note": "Only category evidence; no prose ancestry",
+        "checked_at": "2026-12-29T08:10:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:21Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ash Walker",
+          "variants": [
+            "Ash Walker"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "lil yachty and tee grizzley": {
       "artist": "Lil Yachty & Tee Grizzley",
@@ -183897,13 +184393,44 @@
       "variants": [
         "Joe Budden"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Joe_Budden",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Joe Budden (credits: Joe Budden)",
+        "note": "Category-only evidence; no body or self statement",
+        "checked_at": "2026-12-29T08:10:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Joe Budden",
+          "variants": [
+            "Joe Budden"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "turnstile and mall grab": {
       "artist": "Turnstile & Mall Grab",
@@ -186012,13 +186539,44 @@
       "variants": [
         "Carl Cox Feat. Hannah Robinson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Carl_Cox",
+          "quote": "20th-century Black British male musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Carl Cox (credits: Carl Cox Feat. Hannah Robinson)",
+        "note": "Category-only evidence; no body or self statement",
+        "checked_at": "2026-12-29T08:10:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Carl Cox Feat. Hannah Robinson",
+          "variants": [
+            "Carl Cox Feat. Hannah Robinson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "simply red": {
       "artist": "Simply Red",
@@ -187848,13 +188406,44 @@
       "variants": [
         "Jackie Mittoo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jackie_Mittoo",
+          "quote": "20th-century Black Canadian musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jackie Mittoo (credits: Jackie Mittoo)",
+        "note": "Category only; Jamaican nationality excluded by partial Indo-Jamaican descent text.",
+        "checked_at": "2026-12-29T08:10:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jackie Mittoo",
+          "variants": [
+            "Jackie Mittoo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "terrace martin dram and asap ferg": {
       "artist": "Terrace Martin, DRAM & A$AP Ferg",
@@ -188692,13 +189281,44 @@
       "variants": [
         "Kota the Friend"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kota_the_Friend",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kota the Friend (credits: Kota the Friend)",
+        "note": "Category only; no body text on ancestry; US nationality not usable.",
+        "checked_at": "2026-12-29T08:10:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kota the Friend",
+          "variants": [
+            "Kota the Friend"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "tirzah": {
       "artist": "Tirzah",
@@ -191920,13 +192540,44 @@
       "variants": [
         "Static Major"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Static_Major",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Static Major (credits: Static Major)",
+        "note": "Category only; no prose statement of ancestry.",
+        "checked_at": "2026-12-29T08:10:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Static Major",
+          "variants": [
+            "Static Major"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "justine skye and rema": {
       "artist": "Justine Skye & Rema",
@@ -196723,13 +197374,44 @@
       "variants": [
         "Carl Carlton"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Carl_Carlton",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Carl Carlton (credits: Carl Carlton)",
+        "note": "American Detroit R&B singer; category-only evidence",
+        "checked_at": "2026-12-29T08:10:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Carl Carlton",
+          "variants": [
+            "Carl Carlton"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "bobby boris pickett and the crypt kickers": {
       "artist": "Bobby \"Boris\" Pickett & The Crypt-Kickers",
@@ -198545,13 +199227,44 @@
       "variants": [
         "Valerie Simpson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Valerie_Simpson",
+          "quote": "African-American singer-songwriters American rhythm and blues"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Valerie Simpson (credits: Valerie Simpson)",
+        "note": "Ashford & Simpson duo; category-only evidence",
+        "checked_at": "2026-12-29T08:10:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Valerie Simpson",
+          "variants": [
+            "Valerie Simpson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "ray barretto and tito gomez": {
       "artist": "Ray Barretto & Tito Gómez",
@@ -198636,13 +199349,44 @@
       "variants": [
         "Bettye LaVette"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bettye_LaVette",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bettye LaVette (credits: Bettye LaVette)",
+        "note": "Category-only evidence; no body statement",
+        "checked_at": "2026-12-29T08:10:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bettye LaVette",
+          "variants": [
+            "Bettye LaVette"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "shanice": {
       "artist": "Shanice",
@@ -198706,39 +199450,132 @@
       "variants": [
         "Another Bad Creation"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Another_Bad_Creation",
+          "quote": "African-American musical groups New jack swing"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Another Bad Creation (credits: Another Bad Creation)",
+        "note": "Group category only; no body statement",
+        "checked_at": "2026-12-29T08:10:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Another Bad Creation",
+          "variants": [
+            "Another Bad Creation"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "bonnie pointer": {
       "artist": "Bonnie Pointer",
       "variants": [
         "Bonnie Pointer"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bonnie_Pointer",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bonnie Pointer (credits: Bonnie Pointer)",
+        "note": "Category-only evidence; no body statement",
+        "checked_at": "2026-12-29T08:10:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bonnie Pointer",
+          "variants": [
+            "Bonnie Pointer"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "gerald alston": {
       "artist": "Gerald Alston",
       "variants": [
         "Gerald Alston"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Gerald_Alston",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Gerald Alston (credits: Gerald Alston)",
+        "note": "Category-only evidence; no body statement",
+        "checked_at": "2026-12-29T08:10:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Gerald Alston",
+          "variants": [
+            "Gerald Alston"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "the dynamic superiors": {
       "artist": "The Dynamic Superiors",
@@ -198913,13 +199750,44 @@
       "variants": [
         "Michelle Gayle"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Michelle_Gayle",
+          "quote": "20th-century Black British women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Michelle Gayle (credits: Michelle Gayle)",
+        "note": "Category only: Black British women singers; no prose statement.",
+        "checked_at": "2026-12-29T08:10:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Michelle Gayle",
+          "variants": [
+            "Michelle Gayle"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "gloria estefan": {
       "artist": "Gloria Estefan",
@@ -199330,13 +200198,44 @@
       "variants": [
         "Billy Griffin"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Billy_Griffin",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Billy Griffin (credits: Billy Griffin)",
+        "note": "Category only; no prose statement of ancestry.",
+        "checked_at": "2026-12-29T08:10:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Billy Griffin",
+          "variants": [
+            "Billy Griffin"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "banzaii": {
       "artist": "Banzaii",
@@ -204725,13 +205624,44 @@
       "variants": [
         "ScarLip"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/ScarLip",
+          "quote": "21st-century African-American women Living people"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "ScarLip (credits: ScarLip)",
+        "note": "Category only; no body ancestry statement.",
+        "checked_at": "2026-12-29T08:10:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "ScarLip",
+          "variants": [
+            "ScarLip"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "king beamo": {
       "artist": "King Beamo",
@@ -206516,13 +207446,44 @@
       "variants": [
         "Jesse Powell"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jesse_Powell",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jesse Powell (credits: Jesse Powell)",
+        "note": "Category only; no body ancestry statement.",
+        "checked_at": "2026-12-29T08:10:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jesse Powell",
+          "variants": [
+            "Jesse Powell"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "k suave and buddah bands": {
       "artist": "K Suave & Buddah Bands",
@@ -207854,13 +208815,44 @@
       "variants": [
         "Fonzi Thornton"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Fonzi_Thornton",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Fonzi Thornton (credits: Fonzi Thornton)",
+        "note": "Category-only evidence (African-American male singers).",
+        "checked_at": "2026-12-29T08:10:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Fonzi Thornton",
+          "variants": [
+            "Fonzi Thornton"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "deborah harry": {
       "artist": "Deborah Harry",
@@ -209379,13 +210371,44 @@
       "variants": [
         "LoveRance"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/LoveRance",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "LoveRance (credits: LoveRance)",
+        "note": "Category-only evidence (African-American male rappers).",
+        "checked_at": "2026-12-29T08:10:29Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:29Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "LoveRance",
+          "variants": [
+            "LoveRance"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "solar": {
       "artist": "Solar",
@@ -212775,13 +213798,44 @@
       "variants": [
         "Durand Bernarr"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Durand_Bernarr",
+          "quote": "African-American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Durand Bernarr (credits: Durand Bernarr)",
+        "note": "Only category list states African-American",
+        "checked_at": "2026-12-29T08:10:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Durand Bernarr",
+          "variants": [
+            "Durand Bernarr"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "larry june and dej loaf": {
       "artist": "Larry June & DeJ Loaf",
@@ -214201,13 +215255,44 @@
       "variants": [
         "Loleatta Holloway"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Loleatta_Holloway",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Loleatta Holloway (credits: Loleatta Holloway)",
+        "note": "Category only; US national, no prose ancestry",
+        "checked_at": "2026-12-29T08:10:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Loleatta Holloway",
+          "variants": [
+            "Loleatta Holloway"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "anne sophie versnaeyen": {
       "artist": "Anne-Sophie Versnaeyen",
@@ -214675,13 +215760,44 @@
       "variants": [
         "Gina Thompson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Gina_Thompson",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Gina Thompson (credits: Gina Thompson)",
+        "note": "Category only; US singer, no prose ancestry",
+        "checked_at": "2026-12-29T08:10:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Gina Thompson",
+          "variants": [
+            "Gina Thompson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "en vogue": {
       "artist": "En Vogue",
@@ -214732,13 +215848,44 @@
       "variants": [
         "Nivea"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Nivea_(singer)",
+          "quote": "21st-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nivea (credits: Nivea)",
+        "note": "Category only; US singer, no prose ancestry",
+        "checked_at": "2026-12-29T08:10:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nivea",
+          "variants": [
+            "Nivea"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "cuco valoy y su nueva tribu": {
       "artist": "Cuco Valoy y Su Nueva Tribu",
@@ -222082,13 +223229,44 @@
       "variants": [
         "M-Beat"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/M-Beat",
+          "quote": "English people of Jamaican descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "M-Beat (credits: M-Beat)",
+        "note": "Jamaican descent from category list only; no prose",
+        "checked_at": "2026-12-29T08:10:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:31Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "M-Beat",
+          "variants": [
+            "M-Beat"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "the mohawks": {
       "artist": "The Mohawks",
@@ -223456,26 +224634,88 @@
       "variants": [
         "Nardo Wick"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Nardo_Wick",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nardo Wick (credits: Nardo Wick)",
+        "note": "Category list only; no prose ancestry sentence",
+        "checked_at": "2026-12-29T08:10:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nardo Wick",
+          "variants": [
+            "Nardo Wick"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "pooh shiesty": {
       "artist": "Pooh Shiesty",
       "variants": [
         "Pooh Shiesty"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Pooh_Shiesty",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Pooh Shiesty (credits: Pooh Shiesty)",
+        "note": "Category list only; no prose ancestry sentence",
+        "checked_at": "2026-12-29T08:10:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pooh Shiesty",
+          "variants": [
+            "Pooh Shiesty"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "safe and kiana lede": {
       "artist": "SAFE & Kiana Ledé",
@@ -223508,13 +224748,44 @@
       "variants": [
         "Rakim"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Rakim",
+          "quote": "20th-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rakim (credits: Rakim)",
+        "note": "Category list only; no prose ancestry sentence",
+        "checked_at": "2026-12-29T08:10:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rakim",
+          "variants": [
+            "Rakim"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "chairman fred hampton jr": {
       "artist": "Chairman Fred Hampton, Jr.",
@@ -224913,13 +226184,44 @@
       "variants": [
         "Ramz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ramz_(rapper)",
+          "quote": "English people of Barbadian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ramz (credits: Ramz)",
+        "note": "Category only: Barbadian descent; Barbados predominantly Black",
+        "checked_at": "2026-12-29T08:10:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ramz",
+          "variants": [
+            "Ramz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "qing madi": {
       "artist": "Qing Madi",
@@ -225868,13 +227170,44 @@
       "variants": [
         "Aina More"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Aina_More",
+          "quote": "English people of Nigerian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Aina More (credits: Aina More)",
+        "note": "Category only: Nigerian descent; British otherwise",
+        "checked_at": "2026-12-29T08:10:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Aina More",
+          "variants": [
+            "Aina More"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "darkovibes backroad gee and mowgs": {
       "artist": "DarkoVibes, BackRoad Gee & Mowgs",
@@ -228581,26 +229914,88 @@
       "variants": [
         "Ornette Coleman"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ornette_Coleman",
+          "quote": "African-American saxophonists American jazz saxophonists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ornette Coleman (credits: Ornette Coleman)",
+        "note": "Category only: African-American saxophonists; prose silent",
+        "checked_at": "2026-12-29T08:10:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ornette Coleman",
+          "variants": [
+            "Ornette Coleman"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "abbey lincoln": {
       "artist": "Abbey Lincoln",
       "variants": [
         "Abbey Lincoln"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Abbey_Lincoln",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Abbey Lincoln (credits: Abbey Lincoln)",
+        "note": "Category only: African-American women singers; prose silent",
+        "checked_at": "2026-12-29T08:10:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Abbey Lincoln",
+          "variants": [
+            "Abbey Lincoln"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "art blakey and the jazz messengers": {
       "artist": "Art Blakey & The Jazz Messengers",
@@ -229881,13 +231276,44 @@
       "variants": [
         "La Yegros"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/La_Yegros",
+          "quote": "Afro-Argentine musicians Argentine folk singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "La Yegros (credits: La Yegros)",
+        "note": "Category only; no prose states her ancestry.",
+        "checked_at": "2026-12-29T08:10:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "La Yegros",
+          "variants": [
+            "La Yegros"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "aventura": {
       "artist": "Aventura",
@@ -230790,13 +232216,44 @@
       "variants": [
         "The Flamingos"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Flamingos",
+          "quote": "Doo-wop groups African-American musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Flamingos (credits: The Flamingos)",
+        "note": "Category-only evidence; no body text states member ancestry.",
+        "checked_at": "2026-12-29T08:10:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Flamingos",
+          "variants": [
+            "The Flamingos"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "nicole": {
       "artist": "Nicole",
@@ -238450,13 +239907,44 @@
       "variants": [
         "DJ Khalil"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/DJ_Khalil",
+          "quote": "African-American record producers Aftermath Entertainment artists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "DJ Khalil (credits: DJ Khalil)",
+        "note": "Category-only evidence: African-American record producers and DJs.",
+        "checked_at": "2026-12-29T08:10:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DJ Khalil",
+          "variants": [
+            "DJ Khalil"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "lil wayne and ty dolla sign": {
       "artist": "Lil Wayne & Ty Dolla $ign",
@@ -242979,13 +244467,44 @@
       "variants": [
         "Gladys Knight"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Gladys_Knight",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Gladys Knight (credits: Gladys Knight)",
+        "note": "Only category list says African-American.",
+        "checked_at": "2026-12-29T08:10:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Gladys Knight",
+          "variants": [
+            "Gladys Knight"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "bobby sessions and megan thee stallion": {
       "artist": "Bobby Sessions & Megan Thee Stallion",
@@ -246865,13 +248384,44 @@
       "variants": [
         "Chuckii Booker"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Chuckii_Booker",
+          "quote": "21st-century African-American musicians 20th-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Chuckii Booker (credits: Chuckii Booker)",
+        "note": "Only category list says African-American.",
+        "checked_at": "2026-12-29T08:10:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Chuckii Booker",
+          "variants": [
+            "Chuckii Booker"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "sandra st victor": {
       "artist": "Sandra St. Victor",
@@ -250374,13 +251924,44 @@
       "variants": [
         "Eric Benét"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Eric_Ben%C3%A9t",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Eric Benét (credits: Eric Benét)",
+        "note": "Only category evidence; no body sentence on ancestry.",
+        "checked_at": "2026-12-29T08:10:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Eric Benét",
+          "variants": [
+            "Eric Benét"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "tevin campbell": {
       "artist": "Tevin Campbell",
@@ -251470,13 +253051,44 @@
       "variants": [
         "Joe Sample"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Joe_Sample",
+          "quote": "20th-century African-American musicians 21st-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Joe Sample (credits: Joe Sample)",
+        "note": "Only category evidence; no body sentence on ancestry.",
+        "checked_at": "2026-12-29T08:10:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Joe Sample",
+          "variants": [
+            "Joe Sample"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "hiram bullock": {
       "artist": "Hiram Bullock",
@@ -252101,13 +253713,44 @@
       "variants": [
         "Alexandra Burke"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Alexandra_Burke",
+          "quote": "21st-century Black British women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Alexandra Burke (credits: Alexandra Burke)",
+        "note": "Only category evidence; prose gives no ancestry sentence.",
+        "checked_at": "2026-12-29T08:10:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Alexandra Burke",
+          "variants": [
+            "Alexandra Burke"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "jc chasez": {
       "artist": "JC Chasez",
@@ -253712,13 +255355,44 @@
       "variants": [
         "Hi-Tek"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Hi-Tek",
+          "quote": "African-American male rappers 21st-century American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Hi-Tek (credits: Hi-Tek)",
+        "note": "Only the category list states African-American.",
+        "checked_at": "2026-12-29T08:10:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:39Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Hi-Tek",
+          "variants": [
+            "Hi-Tek"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "gal costa": {
       "artist": "Gal Costa",
@@ -257267,13 +258941,44 @@
       "variants": [
         "The Staple Singers"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Staple_Singers",
+          "quote": "African-American musical groups 20th-century African-American singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Staple Singers (credits: The Staple Singers)",
+        "note": "Only category evidence; lead gives no ancestry.",
+        "checked_at": "2026-12-29T08:10:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Staple Singers",
+          "variants": [
+            "The Staple Singers"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "mario and lil wayne": {
       "artist": "Mario & Lil Wayne",
@@ -257293,13 +258998,44 @@
       "variants": [
         "Josh Levi"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Josh_Levi_(singer)",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Josh Levi (credits: Josh Levi)",
+        "note": "Only category evidence; no body sentence on ancestry.",
+        "checked_at": "2026-12-29T08:10:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Josh Levi",
+          "variants": [
+            "Josh Levi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "cory henry": {
       "artist": "Cory Henry",
@@ -257519,13 +259255,44 @@
       "variants": [
         "Jonell"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jonell",
+          "quote": "21st-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jonell (credits: Jonell)",
+        "note": "Only category evidence; no body sentence on ancestry.",
+        "checked_at": "2026-12-29T08:10:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jonell",
+          "variants": [
+            "Jonell"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "teairra mari": {
       "artist": "Teairra Marí",
@@ -257737,13 +259504,44 @@
       "variants": [
         "Young Buck"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Young_Buck",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Young Buck (credits: Young Buck)",
+        "note": "Only category evidence; prose gives no ancestry.",
+        "checked_at": "2026-12-29T08:10:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Young Buck",
+          "variants": [
+            "Young Buck"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "freeway jay z and mariah carey": {
       "artist": "Freeway, Jay-Z & Mariah Carey",
@@ -258348,13 +260146,44 @@
       "variants": [
         "O.T. Genasis"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/O._T._Genasis",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "O.T. Genasis (credits: O.T. Genasis)",
+        "note": "Category only; Garifuna parents from Belize not stated as African descent.",
+        "checked_at": "2026-12-29T08:10:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "O.T. Genasis",
+          "variants": [
+            "O.T. Genasis"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "ream daranoi": {
       "artist": "Ream Daranoi",
@@ -259800,13 +261629,44 @@
       "variants": [
         "CeeLo Green"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/CeeLo_Green",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "CeeLo Green (credits: CeeLo Green)",
+        "note": "Category only; no body statement of ancestry.",
+        "checked_at": "2026-12-29T08:10:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "CeeLo Green",
+          "variants": [
+            "CeeLo Green"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "big sean and hit boy": {
       "artist": "Big Sean & Hit-Boy",
@@ -295866,26 +297726,88 @@
       "variants": [
         "Jaden Smith"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:09Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jaden_Smith",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jaden Smith (credits: The Get Down Brothers (Skylan Brooks, TJ Brown, Jr., Jaden Smith, Justice Smith & Shameik Moore))",
+        "note": "Category-only evidence; prose gives no ancestry statement.",
+        "checked_at": "2026-12-29T08:10:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jaden Smith",
+          "variants": [
+            "Jaden Smith"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:09Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "don trip": {
       "artist": "Don Trip",
       "variants": [
         "Don Trip"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:09Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Don_Trip",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Don Trip (credits: Don Trip, Hitemup & Zed Zilla)",
+        "note": "Category only; no prose statement of ancestry.",
+        "checked_at": "2026-12-29T08:10:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Don Trip",
+          "variants": [
+            "Don Trip"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:09Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "dirty south": {
       "artist": "Dirty South",
@@ -295905,39 +297827,132 @@
       "variants": [
         "Mistah F.A.B."
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:09Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mistah_F.A.B.",
+          "quote": "21st-century African-American rappers 20th-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mistah F.A.B. (credits: Mistah F.A.B. & Turf Talk)",
+        "note": "Category only; prose gives no ancestry.",
+        "checked_at": "2026-12-29T08:10:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mistah F.A.B.",
+          "variants": [
+            "Mistah F.A.B."
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:09Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "turf talk": {
       "artist": "Turf Talk",
       "variants": [
         "Turf Talk"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:09Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Turf_Talk",
+          "quote": "20th-century African-American male rappers 20th-century African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Turf Talk (credits: Mistah F.A.B. & Turf Talk)",
+        "note": "Category only; prose gives no ancestry.",
+        "checked_at": "2026-12-29T08:10:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Turf Talk",
+          "variants": [
+            "Turf Talk"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:09Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "theo croker": {
       "artist": "Theo Croker",
       "variants": [
         "Theo Croker"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:09Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Theo_Croker",
+          "quote": "21st-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Theo Croker (credits: Kiefer & Theo Croker)",
+        "note": "Category-only evidence; no body or self statement",
+        "checked_at": "2026-12-29T08:10:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Theo Croker",
+          "variants": [
+            "Theo Croker"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:09Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "minnie": {
       "artist": "MINNIE",
@@ -300523,65 +302538,220 @@
       "variants": [
         "Boldy James"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Boldy_James",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Boldy James (credits: Boldy James, The Alchemist & ICECOLDBISHOP)",
+        "note": "Category only; no prose statement of ancestry.",
+        "checked_at": "2026-12-29T08:10:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Boldy James",
+          "variants": [
+            "Boldy James"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "cindy blackman santana": {
       "artist": "Cindy Blackman Santana",
       "variants": [
         "Cindy Blackman Santana"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Cindy_Blackman_Santana",
+          "quote": "20th-century African-American women 20th-century African-American musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Cindy Blackman Santana (credits: Santana & Cindy Blackman Santana)",
+        "note": "Category only; no prose statement of ancestry.",
+        "checked_at": "2026-12-29T08:10:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cindy Blackman Santana",
+          "variants": [
+            "Cindy Blackman Santana"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "lil scrappy": {
       "artist": "Lil Scrappy",
       "variants": [
         "Lil Scrappy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lil_Scrappy",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lil Scrappy (credits: Lil Jon & The East Side Boyz & Lil Scrappy)",
+        "note": "Category only; no prose statement of ancestry.",
+        "checked_at": "2026-12-29T08:10:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lil Scrappy",
+          "variants": [
+            "Lil Scrappy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "baby money": {
       "artist": "Baby Money",
       "variants": [
         "Baby Money"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Baby_Money",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Baby Money (credits: Money Man & Baby Money)",
+        "note": "Category-only evidence; no body statement of ancestry",
+        "checked_at": "2026-12-29T08:10:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Baby Money",
+          "variants": [
+            "Baby Money"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "junior walker": {
       "artist": "Junior Walker",
       "variants": [
         "Junior Walker"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Junior_Walker",
+          "quote": "20th-century African-American male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Junior Walker (credits: Junior Walker & The All Stars)",
+        "note": "Category-only evidence; no body statement",
+        "checked_at": "2026-12-29T08:10:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Junior Walker",
+          "variants": [
+            "Junior Walker"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "ludwig goransson": {
       "artist": "Ludwig Göransson",
@@ -300601,13 +302771,44 @@
       "variants": [
         "Criolo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Criolo",
+          "quote": "Afro-Brazilian songwriters Brazilian male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Criolo (credits: M.I.L.K. & Criolo)",
+        "note": "Category only: Afro-Brazilian. No body ancestry statement.",
+        "checked_at": "2026-12-29T08:10:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Criolo",
+          "variants": [
+            "Criolo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "omar montes": {
       "artist": "Omar Montes",
@@ -300671,65 +302872,220 @@
       "variants": [
         "Stove God Cooks"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Stove_God_Cooks",
+          "quote": "21st-century American male rappers African-American rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Stove God Cooks (credits: Conway the Machine & Stove God Cooks)",
+        "note": "Category-only evidence (African-American rappers).",
+        "checked_at": "2026-12-29T08:10:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Stove God Cooks",
+          "variants": [
+            "Stove God Cooks"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "key glock": {
       "artist": "Key Glock",
       "variants": [
         "Key Glock"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Key_Glock",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Key Glock (credits: Conway the Machine & Key Glock)",
+        "note": "Category-only evidence (African-American male rappers).",
+        "checked_at": "2026-12-29T08:10:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Key Glock",
+          "variants": [
+            "Key Glock"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "tech n9ne": {
       "artist": "Tech N9ne",
       "variants": [
         "Tech N9ne"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tech_N9ne",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tech N9ne (credits: Conway the Machine & Tech N9ne)",
+        "note": "Category-only evidence (African-American male rappers).",
+        "checked_at": "2026-12-29T08:10:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tech N9ne",
+          "variants": [
+            "Tech N9ne"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "tanerelle": {
       "artist": "Tanerélle",
       "variants": [
         "Tanerélle"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Taner%C3%A9lle",
+          "quote": "21st-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tanerélle (credits: Sabrina Claudio & Tanerélle)",
+        "note": "Category-only evidence (African-American women singers).",
+        "checked_at": "2026-12-29T08:10:29Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:29Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tanerélle",
+          "variants": [
+            "Tanerélle"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "giggs": {
       "artist": "Giggs",
       "variants": [
         "Giggs"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Giggs_(rapper)",
+          "quote": "Black British male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Giggs (credits: BIA & Giggs)",
+        "note": "Only category list states Black British",
+        "checked_at": "2026-12-29T08:10:29Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:29Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Giggs",
+          "variants": [
+            "Giggs"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "jay park": {
       "artist": "Jay Park",
@@ -300749,13 +303105,44 @@
       "variants": [
         "Jeff Parker"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jeff_Parker_(musician)",
+          "quote": "African-American male guitarists American male guitarists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jeff Parker (credits: Jeff Parker & The New Breed)",
+        "note": "Only category list states African-American",
+        "checked_at": "2026-12-29T08:10:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jeff Parker",
+          "variants": [
+            "Jeff Parker"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "manu chao": {
       "artist": "Manu Chao",
@@ -300788,52 +303175,176 @@
       "variants": [
         "Kemba"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kemba_(rapper)",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kemba (credits: XXXTENTACION & Kemba)",
+        "note": "Category only; US rapper, no prose ancestry",
+        "checked_at": "2026-12-29T08:10:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:31Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kemba",
+          "variants": [
+            "Kemba"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "craig xen": {
       "artist": "Craig Xen",
       "variants": [
         "Craig Xen"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Craig_Xen",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Craig Xen (credits: XXXTENTACION & Craig Xen)",
+        "note": "Category list only; no prose statement of ancestry.",
+        "checked_at": "2026-12-29T08:10:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:31Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Craig Xen",
+          "variants": [
+            "Craig Xen"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "bryn christopher": {
       "artist": "Bryn Christopher",
       "variants": [
         "Bryn Christopher"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bryn_Christopher",
+          "quote": "21st-century Black British male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bryn Christopher (credits: Cheat Codes, Little Big Town & Bryn Christopher)",
+        "note": "Only categories state it; no prose ancestry sentence",
+        "checked_at": "2026-12-29T08:10:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:31Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bryn Christopher",
+          "variants": [
+            "Bryn Christopher"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "dusty locane": {
       "artist": "DUSTY LOCANE",
       "variants": [
         "DUSTY LOCANE"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dusty_Locane",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "DUSTY LOCANE (credits: Jimbo World & DUSTY LOCANE)",
+        "note": "Category list only; no prose ancestry sentence",
+        "checked_at": "2026-12-29T08:10:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DUSTY LOCANE",
+          "variants": [
+            "DUSTY LOCANE"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "debbii dawson": {
       "artist": "Debbii Dawson",
@@ -300866,117 +303377,396 @@
       "variants": [
         "Trevor Walters"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Trevor_Walters_(singer)",
+          "quote": "20th-century Black British male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Trevor Walters (credits: Pure Silk & Trevor Walters)",
+        "note": "Category only: Black British; prose silent",
+        "checked_at": "2026-12-29T08:10:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Trevor Walters",
+          "variants": [
+            "Trevor Walters"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "martha reeves": {
       "artist": "Martha Reeves",
       "variants": [
         "Martha Reeves"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Martha_Reeves",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Martha Reeves (credits: Martha Reeves & The Vandellas)",
+        "note": "Category only: African-American; prose silent on ancestry",
+        "checked_at": "2026-12-29T08:10:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Martha Reeves",
+          "variants": [
+            "Martha Reeves"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "the vandellas": {
       "artist": "The Vandellas",
       "variants": [
         "The Vandellas"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Martha_and_the_Vandellas",
+          "quote": "African-American girl groups American soul musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Vandellas (credits: Martha Reeves & The Vandellas)",
+        "note": "Category only: African-American girl group; prose silent",
+        "checked_at": "2026-12-29T08:10:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Vandellas",
+          "variants": [
+            "The Vandellas"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "omega": {
       "artist": "Omega",
       "variants": [
         "Omega"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Omega_(singer)",
+          "quote": "African diaspora in the Dominican Republic"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Omega (credits: J Balvin & Omega)",
+        "note": "Category-only evidence on Dominican singer page; Hungarian band page is another artist.",
+        "checked_at": "2026-12-29T08:10:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Omega",
+          "variants": [
+            "Omega"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "taborah johnson": {
       "artist": "Taborah Johnson",
       "variants": [
         "Taborah Johnson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Taborah_Johnson",
+          "quote": "Black Canadian women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Taborah Johnson (credits: Nelly Furtado, Williane 108, Charmie, Taborah Johnson & Tynomi Banks)",
+        "note": "Only category list says Black; prose silent",
+        "checked_at": "2026-12-29T08:10:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Taborah Johnson",
+          "variants": [
+            "Taborah Johnson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "rob49": {
       "artist": "Rob49",
       "variants": [
         "Rob49"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Rob49",
+          "quote": "21st-century African-American male rappers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rob49 (credits: OTF Boonie Moe, Rob49 & Only The Family)",
+        "note": "Category-only evidence: African-American male rapper.",
+        "checked_at": "2026-12-29T08:10:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rob49",
+          "variants": [
+            "Rob49"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "yvonne fair": {
       "artist": "Yvonne Fair",
       "variants": [
         "Yvonne Fair"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Yvonne_Fair",
+          "quote": "20th-century African-American women singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yvonne Fair (credits: Yvonne Fair & The James Brown Band)",
+        "note": "Category-only evidence: African-American women singer.",
+        "checked_at": "2026-12-29T08:10:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yvonne Fair",
+          "variants": [
+            "Yvonne Fair"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "matt b": {
       "artist": "Matt B",
       "variants": [
         "Matt B"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Matt_B",
+          "quote": "African-American male singer-songwriters American male singer-songwriters"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Matt B (credits: Kevin Ross & Matt B)",
+        "note": "Only category evidence; lead says American, no ancestry sentence.",
+        "checked_at": "2026-12-29T08:10:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Matt B",
+          "variants": [
+            "Matt B"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "rahsaan roland kirk": {
       "artist": "Rahsaan Roland Kirk",
       "variants": [
         "Rahsaan Roland Kirk"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Rahsaan_Roland_Kirk",
+          "quote": "African-American saxophonists African-American flautists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rahsaan Roland Kirk (credits: El Michels Affair & Rahsaan Roland Kirk)",
+        "note": "Only category evidence; prose mentions African-American history, not his ancestry.",
+        "checked_at": "2026-12-29T08:10:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rahsaan Roland Kirk",
+          "variants": [
+            "Rahsaan Roland Kirk"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "maria rita": {
       "artist": "Maria Rita",
@@ -300996,91 +303786,308 @@
       "variants": [
         "Scrufizzer"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Scrufizzer",
+          "quote": "21st-century Black British male singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Scrufizzer (credits: Nostalgix & Scrufizzer)",
+        "note": "Only the category list states Black British.",
+        "checked_at": "2026-12-29T08:10:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:39Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Scrufizzer",
+          "variants": [
+            "Scrufizzer"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "niska": {
       "artist": "Niska",
       "variants": [
         "Niska"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Niska_(rapper)",
+          "quote": "Black French rappers French people of Republic of the Congo descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Niska (credits: Soolking & Niska)",
+        "note": "Only the category list states Congolese descent and Black French.",
+        "checked_at": "2026-12-29T08:10:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:39Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Niska",
+          "variants": [
+            "Niska"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "zaytoven": {
       "artist": "Zaytoven",
       "variants": [
         "Zaytoven"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Zaytoven",
+          "quote": "American performers of Christian hip-hop African-American record producers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Zaytoven (credits: 03 Greedo & Zaytoven)",
+        "note": "Only category evidence; prose never states ancestry.",
+        "checked_at": "2026-12-29T08:10:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:40Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Zaytoven",
+          "variants": [
+            "Zaytoven"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "afrika bambaataa": {
       "artist": "Afrika Bambaataa",
       "variants": [
         "Afrika Bambaataa"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Afrika_Bambaataa",
+          "quote": "African-American DJs African-American founders American electro musicians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Afrika Bambaataa (credits: Paul Oakenfold, Afrika Bambaataa & The Soul Sonic Force)",
+        "note": "Only category evidence; prose gives no explicit ancestry.",
+        "checked_at": "2026-12-29T08:10:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:40Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Afrika Bambaataa",
+          "variants": [
+            "Afrika Bambaataa"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "absolutely": {
       "artist": "Absolutely",
       "variants": [
         "Absolutely"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Absolutely_(musician)",
+          "quote": "English people of Ghanaian descent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Absolutely (credits: The Chainsmokers & Absolutely)",
+        "note": "Ghanaian descent only in category list; lead truncated.",
+        "checked_at": "2026-12-29T08:10:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:40Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Absolutely",
+          "variants": [
+            "Absolutely"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "lakeith stanfield": {
       "artist": "Lakeith Stanfield",
       "variants": [
         "Lakeith Stanfield"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/LaKeith_Stanfield",
+          "quote": "21st-century African-American male actors"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lakeith Stanfield (credits: Lakeith Stanfield & Regina King)",
+        "note": "Category only; collaborator Regina King not checked.",
+        "checked_at": "2026-12-29T08:10:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lakeith Stanfield",
+          "variants": [
+            "Lakeith Stanfield"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "fred wesley": {
       "artist": "Fred Wesley",
       "variants": [
         "Fred Wesley"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Fred_Wesley",
+          "quote": "African-American jazz musicians American jazz trombonists"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Fred Wesley (credits: Fred Wesley and the J.B.'s)",
+        "note": "Category only; prose gives no ancestry statement.",
+        "checked_at": "2026-12-29T08:10:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:10:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Fred Wesley",
+          "variants": [
+            "Fred Wesley"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:10:43Z"
+        }
+      ]
     },
     "joe liggins": {
       "artist": "Joe Liggins",
