@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T09:27:48Z",
+  "updated_at": "2026-12-29T09:36:27Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -313858,13 +313858,47 @@
       "variants": [
         "Calid B."
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T09:27:48Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.calidb.com/music",
+          "quote": "The AfroBang sound is inspired by my upbringing as a first-generation African"
+        },
+        "self_id": {
+          "url": "https://www.calidb.com/music",
+          "quote": "The AfroBang sound is inspired by my upbringing as a first-generation African"
+        },
+        "negative": null,
+        "researched": "Calid B. (credits: omoidé & Calid B.)",
+        "note": "Artist's own site describes himself as first-generation African",
+        "checked_at": "2026-12-29T09:36:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:36:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Calid B.",
+          "variants": [
+            "Calid B."
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T09:27:48Z",
+          "replaced_at": "2026-12-29T09:36:27Z"
+        }
+      ]
     },
     "jonah christian": {
       "artist": "Jonah Christian",
