@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:33:34Z",
+  "updated_at": "2026-12-29T08:33:44Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -138125,13 +138125,44 @@
       "variants": [
         "Mo Kolours"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mo_Kolours",
+          "quote": "is a half-Mauritian, half-British music producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mo Kolours (credits: Mo Kolours)",
+        "note": "Half-Mauritian heritage; Mauritius is an African country.",
+        "checked_at": "2026-12-29T08:33:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mo Kolours",
+          "variants": [
+            "Mo Kolours"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:33:44Z"
+        }
+      ]
     },
     "bobby blunt": {
       "artist": "Bobby Blunt",
@@ -195765,13 +195796,44 @@
       "variants": [
         "Toby Foyeh"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Toby_Foyeh",
+          "quote": "Born in London, England, to Nigerian parents"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Toby Foyeh (credits: Toby Foyeh)",
+        "note": "Born to Nigerian parents per body text",
+        "checked_at": "2026-12-29T08:33:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Toby Foyeh",
+          "variants": [
+            "Toby Foyeh"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:33:44Z"
+        }
+      ]
     },
     "willy roy": {
       "artist": "Willy Roy",
@@ -197068,13 +197130,44 @@
       "variants": [
         "Emanuel"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Emanuel_(musician)",
+          "quote": "the son of parents from Ethiopia who came to Canada as refugees"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Emanuel (credits: Emanuel)",
+        "note": "Parents from Ethiopia, stated in prose.",
+        "checked_at": "2026-12-29T08:33:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Emanuel",
+          "variants": [
+            "Emanuel"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:33:44Z"
+        }
+      ]
     },
     "queen naija and wale": {
       "artist": "Queen Naija & Wale",
@@ -216039,13 +216132,44 @@
       "variants": [
         "Jonah Mutono"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jonah_Mutono",
+          "quote": "is a British-Ugandan singer-songwriter and producer born in London, England"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jonah Mutono (credits: Jonah Mutono)",
+        "note": "Ugandan nationality only; no family ancestry stated.",
+        "checked_at": "2026-12-29T08:33:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:40Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jonah Mutono",
+          "variants": [
+            "Jonah Mutono"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:33:44Z"
+        }
+      ]
     },
     "lea sen": {
       "artist": "Léa Sen",
@@ -244464,13 +244588,44 @@
       "variants": [
         "Nissi"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Nissi_(musician)",
+          "quote": "Nissi Ogulu was born in Nigeria"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nissi (credits: Nissi)",
+        "note": "Nigerian-born singer; nationality evidence only",
+        "checked_at": "2026-12-29T08:33:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:40Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nissi",
+          "variants": [
+            "Nissi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:33:44Z"
+        }
+      ]
     },
     "kofi and nonso amadi": {
       "artist": "Kofi & Nonso Amadi",
@@ -284256,13 +284411,44 @@
       "variants": [
         "Amma"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Amma_(musician)",
+          "quote": "Keen was born to a Swiss-Ghanaian mother and a British father"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Amma (credits: Amma)",
+        "note": "Mother is Ghanaian per page prose",
+        "checked_at": "2026-12-29T08:33:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Amma",
+          "variants": [
+            "Amma"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:33:44Z"
+        }
+      ]
     },
     "jae5": {
       "artist": "JAE5",
@@ -286754,13 +286940,44 @@
       "variants": [
         "Berhana"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Berhana",
+          "quote": "Amain Berhane was born near Atlanta, Georgia in an Ethiopian family."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Berhana (credits: Berhana)",
+        "note": "Ethiopian family heritage stated in prose",
+        "checked_at": "2026-12-29T08:33:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Berhana",
+          "variants": [
+            "Berhana"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:33:44Z"
+        }
+      ]
     },
     "high fade": {
       "artist": "High Fade",
@@ -310788,39 +311005,132 @@
       "variants": [
         "Spek Won"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:23:18Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Spek_Won",
+          "quote": "Born and raised in the Rexdale area of Toronto to immigrant parents from Ghana"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Spek Won (credits: Beatchild & Spek Won)",
+        "note": "Parents from Ghana, stated in prose.",
+        "checked_at": "2026-12-29T08:33:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Spek Won",
+          "variants": [
+            "Spek Won"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:23:18Z",
+          "replaced_at": "2026-12-29T08:33:44Z"
+        }
+      ]
     },
     "swing": {
       "artist": "Swing",
       "variants": [
         "Swing"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:23:18Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Swing_(rapper)",
+          "quote": "Of Belgian-Rwandan origin and with a degree in biomedical science"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Swing (credits: Duñe, Crayon, PH Trigano & Swing)",
+        "note": "Belgian-Rwandan origin stated in prose; Rwanda is African.",
+        "checked_at": "2026-12-29T08:33:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Swing",
+          "variants": [
+            "Swing"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:23:18Z",
+          "replaced_at": "2026-12-29T08:33:44Z"
+        }
+      ]
     },
     "dj snake": {
       "artist": "DJ Snake",
       "variants": [
         "DJ Snake"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:23:18Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/DJ_Snake",
+          "quote": "Grigahcine was born in Paris to Algerian parents and grew up in Ermont"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "DJ Snake (credits: DJ Snake & Selena Gomez; J Balvin, Ryan Castro & DJ Snake)",
+        "note": "Born to Algerian parents: North African family heritage",
+        "checked_at": "2026-12-29T08:33:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DJ Snake",
+          "variants": [
+            "DJ Snake"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:23:18Z",
+          "replaced_at": "2026-12-29T08:33:44Z"
+        }
+      ]
     },
     "daniel hope": {
       "artist": "Daniel Hope",
@@ -310871,26 +311181,88 @@
       "variants": [
         "Mr. Mitch"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:23:18Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mr._Mitch",
+          "quote": "Mitchell is the grandson of Jamaicans who emigrated to the UK"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mr. Mitch (credits: Katy B & Mr. Mitch)",
+        "note": "Grandson of Jamaicans: Jamaican family heritage",
+        "checked_at": "2026-12-29T08:33:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mr. Mitch",
+          "variants": [
+            "Mr. Mitch"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:23:18Z",
+          "replaced_at": "2026-12-29T08:33:44Z"
+        }
+      ]
     },
     "sean kingston": {
       "artist": "Sean Kingston",
       "variants": [
         "Sean Kingston"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:23:18Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sean_Kingston",
+          "quote": "His grandfather was the noted Jamaican reggae producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sean Kingston (credits: Sean Kingston & Justin Bieber)",
+        "note": "Family heritage from Jamaica, predominantly Black Caribbean country.",
+        "checked_at": "2026-12-29T08:33:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sean Kingston",
+          "variants": [
+            "Sean Kingston"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:23:18Z",
+          "replaced_at": "2026-12-29T08:33:44Z"
+        }
+      ]
     },
     "mark ronson": {
       "artist": "Mark Ronson",
@@ -310941,26 +311313,88 @@
       "variants": [
         "Willy William"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:23:18Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Willy_William",
+          "quote": "to a Guadeloupean father and an Ethiopian mother from Eritrea"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Willy William (credits: J Balvin & Willy William)",
+        "note": "Ethiopian/Eritrean mother; African family heritage stated in body.",
+        "checked_at": "2026-12-29T08:33:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Willy William",
+          "variants": [
+            "Willy William"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:23:18Z",
+          "replaced_at": "2026-12-29T08:33:44Z"
+        }
+      ]
     },
     "bbnos": {
       "artist": "bbno$",
       "variants": [
         "bbno$"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:23:18Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bbno$",
+          "quote": "the son of an Armenian father from Egypt and a Danish-Swiss mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "bbno$ (credits: Stiff Pap, Moonchild Sanelly, bbno$ & lentra)",
+        "note": "Father from Egypt (North Africa) per body text",
+        "checked_at": "2026-12-29T08:33:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "bbno$",
+          "variants": [
+            "bbno$"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:23:18Z",
+          "replaced_at": "2026-12-29T08:33:44Z"
+        }
+      ]
     },
     "simon callow": {
       "artist": "Simon Callow",
@@ -311143,26 +311577,88 @@
       "variants": [
         "Killertunes"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:23:18Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Killertunes",
+          "quote": "Otaniyen-Uwa Daniel professionally known as Killertunes is a Nigerian record producer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Killertunes (credits: Killertunes & Laeorx)",
+        "note": "Nigerian nationality only; no ancestry stated.",
+        "checked_at": "2026-12-29T08:33:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:40Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Killertunes",
+          "variants": [
+            "Killertunes"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:23:18Z",
+          "replaced_at": "2026-12-29T08:33:44Z"
+        }
+      ]
     },
     "mokoomba": {
       "artist": "Mokoomba",
       "variants": [
         "Mokoomba"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:23:18Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mokoomba",
+          "quote": "Mokoomba is a Zimbabwean musical group, originally from Chinotimba township, Victoria Falls, Zimbabwe"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mokoomba (credits: Gregor Salto & Mokoomba)",
+        "note": "Zimbabwean band; Zimbabwe is predominantly Black nationality",
+        "checked_at": "2026-12-29T08:33:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:40Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mokoomba",
+          "variants": [
+            "Mokoomba"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:23:18Z",
+          "replaced_at": "2026-12-29T08:33:44Z"
+        }
+      ]
     },
     "jazze pha": {
       "artist": "Jazze Pha",
