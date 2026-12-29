@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:06:30Z",
+  "updated_at": "2026-12-29T08:07:20Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -107871,13 +107871,44 @@
       "variants": [
         "Munga"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://riddimsworld.com/artist/munga",
+          "quote": "Born Damian Rhoden in St. Mary, Jamaica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Munga (credits: Munga)",
+        "note": "Jamaican dancehall artist, born in Jamaica; Bad From Mi Born confirmed on Last.fm.",
+        "checked_at": "2026-12-29T08:06:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Munga",
+          "variants": [
+            "Munga"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "elephant man": {
       "artist": "Elephant Man",
@@ -129302,13 +129333,44 @@
       "variants": [
         "Glasford Manning"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://adabu-foundation.irieites.de/?p=280",
+          "quote": "Born on April 23 1943 in Strathbogie, Savanna-La-Mar (Westmoreland, Jamaica) to Blandell Hill and Harold Manning"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Glasford Manning (credits: Glasford Manning)",
+        "note": "Born and raised in Jamaica; nationality only, no ancestry statement.",
+        "checked_at": "2026-12-29T08:06:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Glasford Manning",
+          "variants": [
+            "Glasford Manning"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "ken boothe": {
       "artist": "Ken Boothe",
@@ -131844,13 +131906,44 @@
       "variants": [
         "Tyrone Taylor"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://legendaryreggae.com/2013/06/06/tyrone-taylor-move-up-black-man-micron-7-vinyl-45-rpm/",
+          "quote": "Jamaican singer Tyrone Taylor was a versatile vocalist who recorded in a range of styles throughout his career"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tyrone Taylor (credits: Tyrone Taylor)",
+        "note": "Jamaican singer born in rural Jamaica; nationality only, no ancestry statement.",
+        "checked_at": "2026-12-29T08:06:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tyrone Taylor",
+          "variants": [
+            "Tyrone Taylor"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "max romeo and lee scratch perry": {
       "artist": "Max Romeo & Lee \"Scratch\" Perry",
@@ -132448,13 +132541,44 @@
       "variants": [
         "Mykal Rose"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Michael_Rose_(singer)",
+          "quote": "Michael Rose (born 11 July 1957) is a Jamaican reggae singer."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mykal Rose (credits: Mykal Rose)",
+        "note": "Jamaican reggae singer from Kingston; nationality only, no ancestry statement.",
+        "checked_at": "2026-12-29T08:06:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mykal Rose",
+          "variants": [
+            "Mykal Rose"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "j c lodge and sugar minott": {
       "artist": "J.C. Lodge & Sugar Minott",
@@ -132588,13 +132712,44 @@
       "variants": [
         "The Fantells"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://warriorrecords.com/the-fantells",
+          "quote": "was born into a musical family in Frankfield, Jamaica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Fantells (credits: The Fantells)",
+        "note": "Jamaican roots reggae trio; lead singer Hal Lewinson born in Jamaica.",
+        "checked_at": "2026-12-29T08:06:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Fantells",
+          "variants": [
+            "The Fantells"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "hortense ellis": {
       "artist": "Hortense Ellis",
@@ -132728,13 +132883,44 @@
       "variants": [
         "Echo Minott"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Echo_Minott",
+          "quote": "Echo Minott (born Noel Phillips in 1963) is a Jamaican reggae and dancehall singer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Echo Minott (credits: Echo Minott)",
+        "note": "Jamaican singer per Wikipedia; grew up in Kingston.",
+        "checked_at": "2026-12-29T08:06:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Echo Minott",
+          "variants": [
+            "Echo Minott"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "chaka demus": {
       "artist": "Chaka Demus",
@@ -133132,13 +133318,44 @@
       "variants": [
         "Chuck Turner"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://nts.live/artists/17843-chuck-turner",
+          "quote": "Born: Jamaica , West Indies , April 6, 1963"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Chuck Turner (credits: Chuck Turner)",
+        "note": "Jamaica-born singer who started his career in Jamaica studios.",
+        "checked_at": "2026-12-29T08:06:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Chuck Turner",
+          "variants": [
+            "Chuck Turner"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "tonto irie": {
       "artist": "Tonto Irie",
@@ -133202,13 +133419,44 @@
       "variants": [
         "Leroy Gibbons"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://wicnews.com/jamaica/veteran-reggae-star-leroy-gibbons-dies-at-74-while-recording-in-jamaica",
+          "quote": "who was a revered son of Jamaica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Leroy Gibbons (credits: Leroy Gibbons)",
+        "note": "Jamaican lovers rock singer; described as son of Jamaica, no ancestry stated.",
+        "checked_at": "2026-12-29T08:06:48Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:48Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Leroy Gibbons",
+          "variants": [
+            "Leroy Gibbons"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "pinchers": {
       "artist": "Pinchers",
@@ -137407,13 +137655,44 @@
       "variants": [
         "Ichaba"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://guardian.ng/?p=2424336",
+          "quote": "Fast-rising Nigerian pop maverick, Ichaba, has stepped out with his long-awaited debut"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ichaba (credits: Ichaba)",
+        "note": "Nigerian artist per Guardian Nigeria; Man Must Chop with Davido confirmed.",
+        "checked_at": "2026-12-29T08:06:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ichaba",
+          "variants": [
+            "Ichaba"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "magnito": {
       "artist": "Magnito",
@@ -137464,13 +137743,44 @@
       "variants": [
         "Singah"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thecityceleb.com/biography/celebrity/musician/singah-biography-age-net-worth-facts-pictures-wikis-more/",
+          "quote": "Fabian Okike popularly recognized as Singah is a Nigerian singer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Singah (credits: Singah)",
+        "note": "Fabian Okike, Teyamo 2018. Nigerian national, no ancestry statement.",
+        "checked_at": "2026-12-29T08:06:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Singah",
+          "variants": [
+            "Singah"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "cyclone artemis": {
       "artist": "Cyclone Artemis",
@@ -137490,13 +137800,44 @@
       "variants": [
         "Payper Corleone"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thecityceleb.com/biography/payper-corleone-biography-untold-facts-wikis-songs-age-more/",
+          "quote": "Payper Corleone hails from Bayelsa State, Nigeria, a state where he was conceived and brought up"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Payper Corleone (credits: Payper Corleone)",
+        "note": "Nigerian rapper; sources conflict on birth details, all Nigerian.",
+        "checked_at": "2026-12-29T08:06:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Payper Corleone",
+          "variants": [
+            "Payper Corleone"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "chinko ekun": {
       "artist": "Chinko Ekun",
@@ -137692,13 +138033,44 @@
       "variants": [
         "Kolaboy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://wikitia.com/wiki/Kolaboy_(musician)",
+          "quote": "Is a Nigerian musician, rapper and songwriter."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kolaboy (credits: Kolaboy)",
+        "note": "Chinonso Nwodo, born Enugu State; Nigerian nationality only.",
+        "checked_at": "2026-12-29T08:06:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kolaboy",
+          "variants": [
+            "Kolaboy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "emex eot": {
       "artist": "Emex Eot",
@@ -137876,26 +138248,88 @@
       "variants": [
         "Arrel"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thisdaylive.com/2020/04/17/my-songs-will-change-nigeria-and-beyond-arrel",
+          "quote": "A Nigerian Singer and Songwriter, Moses Iribevbe popularly known as Arrel"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Arrel (credits: Arrel)",
+        "note": "Ojuelegba listed among his songs; Nigerian nationality only.",
+        "checked_at": "2026-12-29T08:06:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Arrel",
+          "variants": [
+            "Arrel"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "ko jamal": {
       "artist": "Ko Jamal",
       "variants": [
         "Ko Jamal"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://tribuneonlineng.com/ko-jamal-set-to-take-over/",
+          "quote": "Nigerian singer and songwriter, Osarieme John Ezomo, also known as Ko Jamal"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ko Jamal (credits: Ko Jamal)",
+        "note": "Stripper (2018); Nigerian nationality only.",
+        "checked_at": "2026-12-29T08:06:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ko Jamal",
+          "variants": [
+            "Ko Jamal"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "timmy knight": {
       "artist": "Timmy Knight",
@@ -138138,13 +138572,44 @@
       "variants": [
         "ICE-K Artquake"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thisdaylive.com/2021/03/28/my-story-of-breakup-heartbreak-and-breakthrough",
+          "quote": "the popular Nigerian artiste behind the famous"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "ICE-K Artquake (credits: ICE-K Artquake)",
+        "note": "Nigerian artiste per ThisDay profile; nationality only, no ancestry stated.",
+        "checked_at": "2026-12-29T08:06:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "ICE-K Artquake",
+          "variants": [
+            "ICE-K Artquake"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "dj nani": {
       "artist": "DJ Nani",
@@ -138252,13 +138717,44 @@
       "variants": [
         "John Networq"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://viberate.com/artist/john-networq",
+          "quote": "Born and raised in Warri, Niger Delta, Nigeria"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "John Networq (credits: John Networq)",
+        "note": "Born and raised in Nigeria per Viberate bio; nationality only.",
+        "checked_at": "2026-12-29T08:06:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "John Networq",
+          "variants": [
+            "John Networq"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "mr eazi": {
       "artist": "Mr Eazi",
@@ -138716,13 +139212,44 @@
       "variants": [
         "Agent Sasco (Assassin)"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Assassin_(deejay)",
+          "quote": "is a Jamaican dancehall deejay"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Agent Sasco (Assassin) (credits: Juls & Agent Sasco (Assassin); Agent Sasco (Assassin))",
+        "note": "Jamaican dancehall deejay born in Kingston; nationality only.",
+        "checked_at": "2026-12-29T08:06:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Agent Sasco (Assassin)",
+          "variants": [
+            "Agent Sasco (Assassin)"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "shaggy and rik rok": {
       "artist": "Shaggy & Rik Rok",
@@ -139676,13 +140203,44 @@
       "variants": [
         "Charles Chaplin"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://Www.Wikipedia.org/wiki/Charlie_Chaplin_(singer)",
+          "quote": "is a Jamaican dancehall and ragga singer and deejay"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Charles Chaplin (credits: Charles Chaplin)",
+        "note": "Jamaican singer per Wikipedia; nationality only, no ancestry stated.",
+        "checked_at": "2026-12-29T08:06:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Charles Chaplin",
+          "variants": [
+            "Charles Chaplin"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "warrior king": {
       "artist": "Warrior King",
@@ -141164,26 +141722,88 @@
       "variants": [
         "Sammy Dread"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.roots-archives.com/artist/372",
+          "quote": "Sammy Dread epitomizes the magical radiance of the Jamaican roots singer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sammy Dread (credits: Sammy Dread)",
+        "note": "Jamaican roots singer from Kingston; nationality only",
+        "checked_at": "2026-12-29T08:06:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sammy Dread",
+          "variants": [
+            "Sammy Dread"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "meditations": {
       "artist": "Meditations",
       "variants": [
         "Meditations"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.wikipedia.org/wiki/The_Meditations",
+          "quote": "The Meditations are a spiritual, conscious roots reggae vocal harmony group from Jamaica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Meditations (credits: Meditations)",
+        "note": "Jamaican vocal group; nationality only, no ancestry statement",
+        "checked_at": "2026-12-29T08:06:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Meditations",
+          "variants": [
+            "Meditations"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "lone ranger": {
       "artist": "Lone Ranger",
@@ -145489,13 +146109,44 @@
       "variants": [
         "Jane Macgizmo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://fizzymag.com/articles/jane-macgizmo-interview",
+          "quote": "Born outside of Mandeville, Jamaica, the singer-songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jane Macgizmo (credits: Jane Macgizmo)",
+        "note": "Born in Jamaica; nationality only, no ancestry statement",
+        "checked_at": "2026-12-29T08:06:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jane Macgizmo",
+          "variants": [
+            "Jane Macgizmo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "wstrn": {
       "artist": "WSTRN",
@@ -155875,13 +156526,44 @@
       "variants": [
         "Full Wood"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.playingforchange.com/artists/fully-fullwood",
+          "quote": "As a child in Jamaica, Fullwood loved music and knew he wanted to pursue it professionally."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Full Wood (credits: Full Wood)",
+        "note": "Fully Fullwood, Soul Syndicate leader; born and raised Jamaica, nationality only",
+        "checked_at": "2026-12-29T08:06:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:55Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Full Wood",
+          "variants": [
+            "Full Wood"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "christine white": {
       "artist": "Christine White",
@@ -155901,13 +156583,44 @@
       "variants": [
         "Trevor Hartley"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://nts.live/artists/65130-trevor-hartley",
+          "quote": "Trevor Hartley hails from Morant Bay in Jamaica's St. Thomas parish."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Trevor Hartley (credits: Trevor Hartley)",
+        "note": "Jamaican-raised reggae singer; 'It Must Be Love' confirmed; nationality only",
+        "checked_at": "2026-12-29T08:06:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:55Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Trevor Hartley",
+          "variants": [
+            "Trevor Hartley"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "blood sisters": {
       "artist": "Blood Sisters",
@@ -173570,13 +174283,44 @@
       "variants": [
         "Anthony Malvo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://riddimsworld.com/artist/anthony-malvo",
+          "quote": "Anthony Malvo is a Jamaican reggae and dancehall artist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Anthony Malvo (credits: Anthony Malvo; Capleton, Terry Linen, Anthony Malvo & Red Rose)",
+        "note": "Jamaican artist, Kingston-based; nationality only, no ancestry statement",
+        "checked_at": "2026-12-29T08:06:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Anthony Malvo",
+          "variants": [
+            "Anthony Malvo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "rjd2 and tage": {
       "artist": "RJD2 & Tage",
@@ -173708,13 +174452,44 @@
       "variants": [
         "Alexx A-Game"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://dancehallmag.com/artists/alexx-a-game",
+          "quote": "Alexx A-Game, the Jamaican artist who plays Peter Tosh in the Bob Marley: One Love movie"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Alexx A-Game (credits: Alexx A-Game)",
+        "note": "Jamaican artist; nationality only, no ancestry statement",
+        "checked_at": "2026-12-29T08:06:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Alexx A-Game",
+          "variants": [
+            "Alexx A-Game"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "henning": {
       "artist": "Henning",
@@ -176490,13 +177265,44 @@
       "variants": [
         "Benji Myaz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://codamusic.me/artists/benjy-myaz",
+          "quote": "Born Benjamin Myers on 16 April 1968 in Jamaica, West Indies"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Benji Myaz (credits: Benji Myaz)",
+        "note": "Jamaica-born reggae singer; nationality only, no contrary ancestry",
+        "checked_at": "2026-12-29T08:06:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:56Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Benji Myaz",
+          "variants": [
+            "Benji Myaz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "cocoa tea cocoa tea and cutty ranks and cutty ranks": {
       "artist": "Cocoa Tea, Cocoa Tea & Cutty Ranks & Cutty Ranks",
@@ -204848,39 +205654,132 @@
       "variants": [
         "NHance"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://riddimsworld.com/artist/nhance/",
+          "quote": "Nhance is a Jamaican dancehall artist whose name has become tied"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "NHance (credits: NHance)",
+        "note": "Jamaican dancehall artist per Riddim World profile; nationality only",
+        "checked_at": "2026-12-29T08:06:56Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:56Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "NHance",
+          "variants": [
+            "NHance"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "chronic law": {
       "artist": "Chronic Law",
       "variants": [
         "Chronic Law"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://riddimsworld.com/artist/chronic-law/page/18/",
+          "quote": "Born Akeeme Campbell in Yallahs, in east Jamaica, he came up through"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Chronic Law (credits: Chronic Law)",
+        "note": "Jamaican dancehall artist, born Yallahs per profile; nationality only",
+        "checked_at": "2026-12-29T08:06:57Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:57Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Chronic Law",
+          "variants": [
+            "Chronic Law"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "skippa": {
       "artist": "Skippa",
       "variants": [
         "Skippa"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.jamaicaobserver.com/value-added-section/2026/09/10/football-field-caribbean-rising-star-skippa-scores-billboard-event/",
+          "quote": "Skippa, who currently resides in Brooklyn, was born in St Ann."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Skippa (credits: Skippa)",
+        "note": "Born in St Ann, Jamaica per Observer; nationality only, raising not stated",
+        "checked_at": "2026-12-29T08:06:57Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:57Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Skippa",
+          "variants": [
+            "Skippa"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "jamal and cash code": {
       "artist": "Jamal & Cash Code",
@@ -204900,39 +205799,132 @@
       "variants": [
         "SQUASH"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thefader.com/2019/09/04/squash-mek-it-shake-6ix-interview",
+          "quote": "The Montego Bay-raised artist pushes rural Jamaica to the forefront of dancehall."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "SQUASH (credits: SQUASH)",
+        "note": "Montego Bay-raised Jamaican artist; nationality only",
+        "checked_at": "2026-12-29T08:06:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "SQUASH",
+          "variants": [
+            "SQUASH"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "eddy g bomba": {
       "artist": "Eddy G Bomba",
       "variants": [
         "Eddy G Bomba"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://recentmusic.com/artist/5azJsb1qLWcjwy9ChrjLlO",
+          "quote": "born Romario Edwards and hailing from Lindos Gap, Dallas PO, in St. Andrew, Jamaica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Eddy G Bomba (credits: Eddy G Bomba)",
+        "note": "Jamaican per RecentMusic bio; single source, nationality only",
+        "checked_at": "2026-12-29T08:06:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Eddy G Bomba",
+          "variants": [
+            "Eddy G Bomba"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "pablo yg": {
       "artist": "Pablo YG",
       "variants": [
         "Pablo YG"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://riddimsworld.com/artist/pablo-yg/",
+          "quote": "The Jamaican artist, born Shaquille Johnson, has built his reputation on songs"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Pablo YG (credits: Pablo YG)",
+        "note": "Jamaican artist per Riddim World; birth name conflicts across sources",
+        "checked_at": "2026-12-29T08:06:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pablo YG",
+          "variants": [
+            "Pablo YG"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "tommy lee sparta": {
       "artist": "Tommy Lee Sparta",
@@ -207554,13 +208546,44 @@
       "variants": [
         "Dovey Magnum"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.caribbeannationalweekly.com/posts/jamaican-artist-dovey-magnum-detained-by-ice",
+          "quote": "Jamaican Dancehall artist Dovey Magnum was detained by US immigration officials"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dovey Magnum (credits: Dovey Magnum)",
+        "note": "Jamaican dancehall artist, born Spanish Town; nationality only",
+        "checked_at": "2026-12-29T08:06:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dovey Magnum",
+          "variants": [
+            "Dovey Magnum"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "ckay and sabrina claudio": {
       "artist": "CKay & Sabrina Claudio",
@@ -207707,26 +208730,88 @@
       "variants": [
         "Macini"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://mariajackson27magazine.com/?p=10796",
+          "quote": "the streets of his home town Mandeville (Manchester, Jamaica)"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Macini (credits: Macini)",
+        "note": "Jamaican hometown (Mandeville); no explicit birth or parentage line",
+        "checked_at": "2026-12-29T08:06:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Macini",
+          "variants": [
+            "Macini"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "quick cook": {
       "artist": "Quick Cook",
       "variants": [
         "Quick Cook"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://riddimsworld.com/artist/quick-cook/",
+          "quote": "Quick Cook is a Jamaican dancehall artist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Quick Cook (credits: Quick Cook)",
+        "note": "Described as a Jamaican dancehall artist; nationality only",
+        "checked_at": "2026-12-29T08:06:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Quick Cook",
+          "variants": [
+            "Quick Cook"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "troyton": {
       "artist": "Troyton",
@@ -211449,13 +212534,44 @@
       "variants": [
         "Prettyboy DO"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.wikipedia.org/wiki/Prettyboy_D-O",
+          "quote": "is a Nigerian recording artist with chaotic blend of Afrobeats"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Prettyboy DO (credits: Prettyboy DO)",
+        "note": "Nigerian recording artist per Wikipedia; no ancestry statement.",
+        "checked_at": "2026-12-29T08:06:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Prettyboy DO",
+          "variants": [
+            "Prettyboy DO"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "red fox and rayvon": {
       "artist": "Red Fox And Rayvon",
@@ -211519,13 +212635,44 @@
       "variants": [
         "Harry Toddler"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.jamaicaobserver.com/2021/07/06/harry-toddler-gives-history-lessons/",
+          "quote": "Harry Toddler, whose given name is Patrick Ricardo Jackson, hails from the talent-rich Seaview Gardens"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Harry Toddler (credits: Harry Toddler)",
+        "note": "Kingston, Jamaica DJ; nationality only. 2001 title not confirmed.",
+        "checked_at": "2026-12-29T08:06:59Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:59Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Harry Toddler",
+          "variants": [
+            "Harry Toddler"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "red rat": {
       "artist": "Red Rat",
@@ -211729,13 +212876,44 @@
       "variants": [
         "Lexxus"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.com/wiki/Mr._Lexx",
+          "quote": "is a Jamaican dancehall artist from East Kingston, Jamaica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lexxus (credits: Lexxus)",
+        "note": "Jamaican dancehall artist from Kingston; nationality only.",
+        "checked_at": "2026-12-29T08:06:59Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:59Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lexxus",
+          "variants": [
+            "Lexxus"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "qushan dia": {
       "artist": "Qushan Dia",
@@ -211755,13 +212933,44 @@
       "variants": [
         "Chuck Fender"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.wikipedia.org/wiki/Chuck_Fenda",
+          "quote": "is a Jamaican American reggae musician and deejay born in Brooklyn"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Chuck Fender (credits: Chuck Fender)",
+        "note": "Brooklyn-born, raised in Jamaica; Jamaican reggae musician. Nationality only.",
+        "checked_at": "2026-12-29T08:06:59Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:59Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Chuck Fender",
+          "variants": [
+            "Chuck Fender"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "moses i and capleton": {
       "artist": "Moses I & Capleton",
@@ -212762,13 +213971,44 @@
       "variants": [
         "Chella"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Chella_(singer)",
+          "quote": "Chella was born and raised in Abia State"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Chella (credits: Chella)",
+        "note": "Born and raised in Abia State, Nigeria; nationality only",
+        "checked_at": "2026-12-29T08:06:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Chella",
+          "variants": [
+            "Chella"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "ruger and kranium": {
       "artist": "Ruger & Kranium",
@@ -213247,13 +214487,44 @@
       "variants": [
         "Mr. Real"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.wikipedia.org/wiki/Mr_Real",
+          "quote": "Nigerian rapper and singer from Lagos State"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mr. Real (credits: Mr. Real)",
+        "note": "Nigerian rapper; Wikipedia says born in Lagos State, Nigeria.",
+        "checked_at": "2026-12-29T08:07:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:00Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mr. Real",
+          "variants": [
+            "Mr. Real"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "kizz daniel and tekno": {
       "artist": "Kizz Daniel & Tekno",
@@ -213553,13 +214824,44 @@
       "variants": [
         "Balloranking"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://africanmusiclibrary.org/artist/Balloranking",
+          "quote": "Raised in Lagos, his initial exposure to music started in the church choir"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Balloranking (credits: Balloranking)",
+        "note": "Nigerian Afropop singer raised in Lagos, Nigeria.",
+        "checked_at": "2026-12-29T08:07:01Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:01Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Balloranking",
+          "variants": [
+            "Balloranking"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "shoday": {
       "artist": "Shoday",
@@ -214318,13 +215620,44 @@
       "variants": [
         "Shine TTW"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://thisdaylive.com/index.php/2024/06/12/shinettw-joins-burna-boy-rema-billie-eilish-as-apple-musics-up-next-artist",
+          "quote": "ShineTTW (Shine To The World), born Chukwuma Chinaza Ferdinand, hails from Anambra State, Nigeria."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Shine TTW (credits: Shine TTW)",
+        "note": "Nigerian singer from Anambra; nationality only, no ancestry stated.",
+        "checked_at": "2026-12-29T08:07:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:02Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Shine TTW",
+          "variants": [
+            "Shine TTW"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "darkovibes quamina mp and twitch 4eva": {
       "artist": "DarkoVibes, Quamina Mp & Twitch 4EVA",
@@ -214479,13 +215812,44 @@
       "variants": [
         "Darkua"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.myjoyonline.com/ghanaian-afrosoul-and-rnb-musician-darkua-drops-debut-ep-never-too-late/",
+          "quote": "Ghanaian AfroSoul and RnB Singer Darkua, known for her soulful"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Darkua (credits: Darkua; Darkua & VONDEE)",
+        "note": "Ghanaian singer; nationality only; VONDEE link unconfirmed.",
+        "checked_at": "2026-12-29T08:06:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Darkua",
+          "variants": [
+            "Darkua"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "s3kyerewaa": {
       "artist": "S3kyerewaa",
@@ -218653,13 +220017,44 @@
       "variants": [
         "Monaky"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.guardian.ng/?p=2527782",
+          "quote": "Nigerian pop singer Monaky, known for his distinctive baritone and Edo accent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Monaky (credits: Monaky)",
+        "note": "Nigerian pop singer; nationality only, no ancestry statement.",
+        "checked_at": "2026-12-29T08:06:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:39Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Monaky",
+          "variants": [
+            "Monaky"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "1904 and saqi nfg": {
       "artist": "1904 & Saqi NFG",
@@ -219092,13 +220487,44 @@
       "variants": [
         "PHAEMOUS"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://archive.bubblegumclub.co.za/?p=74214",
+          "quote": "Nigerian R&B Artist Phaemous and UK Producer DJames"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "PHAEMOUS (credits: Jaylon, PHAEMOUS, Remy Baggins & Minz; PHAEMOUS)",
+        "note": "Nigerian R&B artist based in Abuja; nationality only.",
+        "checked_at": "2026-12-29T08:06:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "PHAEMOUS",
+          "variants": [
+            "PHAEMOUS"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "mavo": {
       "artist": "Mavo",
@@ -219279,13 +220705,44 @@
       "variants": [
         "Amadi Blue"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.amsterdam-dance-event.nl/en/artists-speakers/amadi-blue/2834568/",
+          "quote": "Amadi Blue is a Nigerian-Dutch Afro R&B artist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Amadi Blue (credits: Amadi Blue)",
+        "note": "Nigerian-Dutch, born in Lagos, raised Netherlands. Nationality only.",
+        "checked_at": "2026-12-29T08:07:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Amadi Blue",
+          "variants": [
+            "Amadi Blue"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "thutmose": {
       "artist": "Thutmose",
@@ -219492,13 +220949,44 @@
       "variants": [
         "B4M"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://the49thstreet.com/b4m-back-with-hold-me-down-to-soulful-summers",
+          "quote": "Nigerian artist B4M (Oluwagbeminiyi Bamidele Adewumi) unveils his latest single"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "B4M (credits: B4M)",
+        "note": "49th Street article: Nigerian artist. Nationality only; Hold Me Down matches.",
+        "checked_at": "2026-12-29T08:06:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "B4M",
+          "variants": [
+            "B4M"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "maya amolo": {
       "artist": "Maya Amolo",
@@ -219614,13 +221102,44 @@
       "variants": [
         "FAVE"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.wikipedia.com/wiki/Fave_(singer)",
+          "quote": "is a Nigerian singer-songwriter and recording artist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "FAVE (credits: FAVE)",
+        "note": "Nigerian singer, born Anambra State; nationality only",
+        "checked_at": "2026-12-29T08:07:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "FAVE",
+          "variants": [
+            "FAVE"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "m3lon": {
       "artist": "M3LON",
@@ -219936,13 +221455,44 @@
       "variants": [
         "Pandamonae"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.musicmetricsvault.com/artists/pandamonae/4xTSsOIsxroYZegfgCCspg",
+          "quote": "Hailing from Lagos, Nigeria, Olayinka Fofah, also known as Pandamonae"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Pandamonae (credits: Pandamonae)",
+        "note": "Lagos, Nigeria based singer; nationality only.",
+        "checked_at": "2026-12-29T08:07:05Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:05Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pandamonae",
+          "variants": [
+            "Pandamonae"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "cruel santino and vic reagan": {
       "artist": "Cruel Santino & Vic Reagan",
@@ -225766,13 +227316,44 @@
       "variants": [
         "Ikaya"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.hapilos.com/artists/ikaya",
+          "quote": "Born in Kingston, Jamaica on February 5, 1986"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ikaya (credits: Ikaya)",
+        "note": "Jamaican reggae singer born in Kingston, Jamaica; nationality only.",
+        "checked_at": "2026-12-29T08:07:06Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:06Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ikaya",
+          "variants": [
+            "Ikaya"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "spiritual": {
       "artist": "Spiritual",
@@ -254353,13 +255934,44 @@
       "variants": [
         "Tina (Hoodcelebrityy)"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.wikipedia.org/wiki/HoodCelebrityy",
+          "quote": "Born and raised in Portmore , Jamaica , Tina migrated"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tina (Hoodcelebrityy) (credits: Tina (Hoodcelebrityy))",
+        "note": "Jamaican-born singer; So Pretty with Kash Doll matches",
+        "checked_at": "2026-12-29T08:07:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:07Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tina (Hoodcelebrityy)",
+          "variants": [
+            "Tina (Hoodcelebrityy)"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "jazzidisciples": {
       "artist": "JazziDisciples",
@@ -255608,26 +257220,88 @@
       "variants": [
         "Nigy Boy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.hapilos.com/artists/nigy-boy",
+          "quote": "Born and raised in Jamaica, Nigy Boy has emerged"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nigy Boy (credits: Nigy Boy)",
+        "note": "Jamaican-raised; Viberate lists UK origin, sources conflict",
+        "checked_at": "2026-12-29T08:07:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:07Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nigy Boy",
+          "variants": [
+            "Nigy Boy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "rygin king": {
       "artist": "Rygin King",
       "variants": [
         "Rygin King"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thecityceleb.com/biography/celebrity/musician/rygin-king-biography-ethnicity-songs-instagram-age-height-real-name-girlfriend-parents-net-worth/",
+          "quote": "is a prominent Jamaican dancehall artist, singer, songwriter, and performer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rygin King (credits: Rygin King)",
+        "note": "Montego Bay-born Jamaican dancehall artist; bio site only",
+        "checked_at": "2026-12-29T08:07:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:08Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rygin King",
+          "variants": [
+            "Rygin King"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "jada kingdom": {
       "artist": "Jada Kingdom",
@@ -255766,13 +257440,44 @@
       "variants": [
         "Rytikal"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://riddimsworld.com/artist/rytikal",
+          "quote": "Rytikal is a Jamaican dancehall artist known for hard-edged delivery, street-rooted storytelling"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rytikal (credits: Rytikal)",
+        "note": "Jamaican dancehall artist; Bam Bi Dam listed on Hapilos only",
+        "checked_at": "2026-12-29T08:07:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:08Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rytikal",
+          "variants": [
+            "Rytikal"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "fka twigs and koreless": {
       "artist": "FKA twigs & Koreless",
@@ -256992,13 +258697,44 @@
       "variants": [
         "oSHAMO"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.empawaafrica.com/songwriters/oshamo",
+          "quote": "is a fast-rising Nigerian singer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "oSHAMO (credits: oSHAMO)",
+        "note": "Nigerian singer, UK-based; Superfuji matches",
+        "checked_at": "2026-12-29T08:07:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:08Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "oSHAMO",
+          "variants": [
+            "oSHAMO"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "wale and bnyx": {
       "artist": "Wale & BNYX®",
@@ -259934,13 +261670,44 @@
       "variants": [
         "Richie Loop"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Richie_Loop",
+          "quote": "Born in Kingston and raised in Clarendon Parish, he worked with Derrick Morgan"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Richie Loop (credits: Richie Loop)",
+        "note": "Jamaican-raised; Fight For You not found in search",
+        "checked_at": "2026-12-29T08:07:08Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:08Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Richie Loop",
+          "variants": [
+            "Richie Loop"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "ky mani marley": {
       "artist": "Ky-Mani Marley",
@@ -260105,13 +261872,44 @@
       "variants": [
         "Nature Ellis"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://viberate.com/artist/nature-ellis",
+          "quote": "birth place on the western side of Jamaica in the parish of St. James"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Nature Ellis (credits: Nature Ellis)",
+        "note": "Born and raised in Jamaica (St. James); song title not verified.",
+        "checked_at": "2026-12-29T08:07:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Nature Ellis",
+          "variants": [
+            "Nature Ellis"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "link": {
       "artist": "Link",
@@ -268661,13 +270459,44 @@
       "variants": [
         "VASA"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://africanmusiclibrary.org/artist/VASA",
+          "quote": "Freedom Oigocho Ali, also known as VASA, is a fast-rising Nigerian Afrobeats singer-songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "VASA (credits: VASA, Jaywillz & Nyolaa; VASA)",
+        "note": "Nigerian singer-songwriter; nationality only, no ancestry statement.",
+        "checked_at": "2026-12-29T08:06:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "VASA",
+          "variants": [
+            "VASA"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "show dem camp joey b and boj": {
       "artist": "Show Dem Camp, Joey B & Boj",
@@ -269126,13 +270955,44 @@
       "variants": [
         "Efe Oraka"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://musicinafrica.net/node/68107",
+          "quote": "Efe Oraka (born in 1996) is an artist from Nigeria"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Efe Oraka (credits: Efe Oraka)",
+        "note": "Nigerian artist; nationality only, no ancestry statement",
+        "checked_at": "2026-12-29T08:06:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Efe Oraka",
+          "variants": [
+            "Efe Oraka"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "moliy and tyla": {
       "artist": "MOLIY & Tyla",
@@ -269872,13 +271732,44 @@
       "variants": [
         "DEELA"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://ghana-plug.com/nigerian-british-rapper-deela-drops-new-single-slide",
+          "quote": "Nigerian-British Rapper DEELA Drops New Single"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "DEELA (credits: DEELA)",
+        "note": "Nigerian-British rapper; nationality only, no ancestry statement",
+        "checked_at": "2026-12-29T08:06:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DEELA",
+          "variants": [
+            "DEELA"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "peabo bryson and roberta flack": {
       "artist": "Peabo Bryson & Roberta Flack",
@@ -271602,13 +273493,44 @@
       "variants": [
         "Reefer Tym"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.octiive.com/blog/meet-reefer-tym-ghanas-rising-rap-star-with-a-global-sound",
+          "quote": "From the streets of Ghana to streaming platforms worldwide, Edmund Addo , better known as Reefer Tym"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Reefer Tym (credits: Reefer Tym)",
+        "note": "Ghanaian artist (Edmund Addo); nationality only.",
+        "checked_at": "2026-12-29T08:07:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Reefer Tym",
+          "variants": [
+            "Reefer Tym"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "olivetheboy": {
       "artist": "Olivetheboy",
@@ -271877,13 +273799,44 @@
       "variants": [
         "Essumann"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://univers.ug.edu.gh/essumann-temas-rising-star-who-crafts-hits-in-a-day/",
+          "quote": "Essumann hails from Tema, a place often celebrated as the birthplace of some of Ghana’s biggest music talents"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Essumann (credits: Essumann)",
+        "note": "Tema, Ghana-based rapper; nationality evidence only.",
+        "checked_at": "2026-12-29T08:07:11Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:11Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Essumann",
+          "variants": [
+            "Essumann"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "amerado": {
       "artist": "Amerado",
@@ -272796,13 +274749,44 @@
       "variants": [
         "Lalid"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.graphic.com.gh/entertainment/showbiz-news/lalid-promises-an-intimate-musical-experience-at-lalid-live.html",
+          "quote": "Ghanaian artiste Lalid is set to take fans on a different musical journey"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lalid (credits: Lalid)",
+        "note": "Ghanaian rapper; nationality evidence only.",
+        "checked_at": "2026-12-29T08:07:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:12Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lalid",
+          "variants": [
+            "Lalid"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "o kenneth": {
       "artist": "O'Kenneth",
@@ -273271,13 +275255,44 @@
       "variants": [
         "Daṣo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://notjustok.com/songs/jara-by-daso/",
+          "quote": "Multi-talented Nigerian musician Daṣo (pronounced day-show) has released his debut single"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Daṣo (credits: Daṣo)",
+        "note": "Described as Nigerian, raised in Lagos; nationality only.",
+        "checked_at": "2026-12-29T08:07:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:12Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Daṣo",
+          "variants": [
+            "Daṣo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "king paluta and sarkodie": {
       "artist": "King Paluta & Sarkodie",
@@ -275110,13 +277125,44 @@
       "variants": [
         "Oseikrom Sikanii"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://viberate.com/artist/oseikrom-sikanii",
+          "quote": "Oseikrom Sikanii (real name Hansford Brefo) is a Ghanaian street artist whose music is rooted in real experiences"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Oseikrom Sikanii (credits: Oseikrom Sikanii)",
+        "note": "Described as Ghanaian street artist; nationality only, no ancestry statement.",
+        "checked_at": "2026-12-29T08:07:14Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:14Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Oseikrom Sikanii",
+          "variants": [
+            "Oseikrom Sikanii"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "artbat and six40two": {
       "artist": "ARTBAT & SIX40TWO",
@@ -275362,13 +277408,44 @@
       "variants": [
         "Yaw Ray"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://yawraymusicgroup.com/?p=8151",
+          "quote": "Ghanaian singer, songwriter, and creative Yaw Ray, is proud to announce"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yaw Ray (credits: Yaw Ray)",
+        "note": "Press release calls him Ghanaian singer; nationality only.",
+        "checked_at": "2026-12-29T08:07:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yaw Ray",
+          "variants": [
+            "Yaw Ray"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "mattilo": {
       "artist": "Mattilo",
@@ -276238,13 +278315,44 @@
       "variants": [
         "Asomacy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://mobile.ghanaweb.com/GhanaHomePage/entertainment/Sony-Music-West-Africa-signs-rising-star-Asomacy-1941278",
+          "quote": "Emerging Ghanaian artiste, Asomacy, has secured a deal with Sony Music West Africa"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Asomacy (credits: Asomacy)",
+        "note": "Described as Ghanaian artiste, born and raised in Kumasi; nationality only.",
+        "checked_at": "2026-12-29T08:07:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Asomacy",
+          "variants": [
+            "Asomacy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "messiah4l": {
       "artist": "Messiah4L",
@@ -277412,13 +279520,44 @@
       "variants": [
         "Amaeya"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.viberate.com/artist/amaeya/",
+          "quote": "hails from the Arochukwu part of Abia State, Nigeria and grew up in Asaba, Delta State"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Amaeya (credits: Boybreed, Moelogo & Amaeya; Amaeya)",
+        "note": "Born and raised in Nigeria; nationality only, no ancestry statement",
+        "checked_at": "2026-12-29T08:06:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Amaeya",
+          "variants": [
+            "Amaeya"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "mamuzo and zen univrse": {
       "artist": "Mamuzo & Zen Univrse",
@@ -281319,13 +283458,44 @@
       "variants": [
         "Esir"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/E-Sir",
+          "quote": "20 May 1981 Nairobi , Kenya Origin South C"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Esir (credits: Esir; Nameless & Esir)",
+        "note": "Kenyan rapper born in Nairobi; nationality only, no ancestry statement",
+        "checked_at": "2026-12-29T08:06:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Esir",
+          "variants": [
+            "Esir"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "extra musica": {
       "artist": "Extra Musica",
@@ -281376,13 +283546,44 @@
       "variants": [
         "Fik Gaza"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.viberate.com/artist/fik-gaza/",
+          "quote": "Fik Gaza is an Artist from Uganda"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Fik Gaza (credits: Fik Gaza)",
+        "note": "Ugandan artist per Spotify bio; nationality only.",
+        "checked_at": "2026-12-29T08:06:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Fik Gaza",
+          "variants": [
+            "Fik Gaza"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "franco": {
       "artist": "Franco",
@@ -281446,13 +283647,44 @@
       "variants": [
         "Fred Sebatta"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.viberate.com/artist/fred-sebatta/",
+          "quote": "Fred Sebatta is an African artist from Uganda"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Fred Sebatta (credits: Fred Sebatta)",
+        "note": "Ugandan musician; nationality only, no ancestry statement.",
+        "checked_at": "2026-12-29T08:06:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Fred Sebatta",
+          "variants": [
+            "Fred Sebatta"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "fred sebbale": {
       "artist": "Fred Sebbale",
@@ -281863,13 +284095,44 @@
       "variants": [
         "Koffi Olomidé"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Koffi_Olomide",
+          "quote": "is a Congolese Soukus singer, dancer, producer, and composer."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Koffi Olomidé (credits: Koffi Olomidé)",
+        "note": "Congolese (DRC, predominantly Black); nationality only.",
+        "checked_at": "2026-12-29T08:06:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Koffi Olomidé",
+          "variants": [
+            "Koffi Olomidé"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "konshens": {
       "artist": "Konshens",
@@ -282231,13 +284494,44 @@
       "variants": [
         "Ogopa Deejays"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ogopa_DJs",
+          "quote": "Ogopa Deejays are a Kenyan music production team and record label"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ogopa Deejays (credits: Ogopa Deejays)",
+        "note": "Kenyan production team; nationality only, members' ancestry unstated.",
+        "checked_at": "2026-12-29T08:06:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ogopa Deejays",
+          "variants": [
+            "Ogopa Deejays"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "pallaso": {
       "artist": "Pallaso",
@@ -282446,13 +284740,44 @@
       "variants": [
         "Ragga Dee"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ragga_Dee",
+          "quote": "is a Ugandan musician and politician"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ragga Dee (credits: Ragga Dee)",
+        "note": "Ugandan musician; nationality only.",
+        "checked_at": "2026-12-29T08:06:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ragga Dee",
+          "variants": [
+            "Ragga Dee"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "red banton": {
       "artist": "Red Banton",
@@ -282726,13 +285051,44 @@
       "variants": [
         "Winston Tshaka Mayanja"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://musicians.allaboutjazz.com/tshakamayanja",
+          "quote": "Ugandan born, Tshaka Mayanja is arguably reggae music's best kept secret"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Winston Tshaka Mayanja (credits: Winston Tshaka Mayanja)",
+        "note": "Ugandan-born reggae/jazz musician; nationality only.",
+        "checked_at": "2026-12-29T08:06:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Winston Tshaka Mayanja",
+          "variants": [
+            "Winston Tshaka Mayanja"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "yvonne chaka chaka": {
       "artist": "Yvonne Chaka Chaka",
@@ -292541,234 +294897,792 @@
       "variants": [
         "Jess ETA"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://thelagosreview.ng/?p=10037003",
+          "quote": "continues to solidify his place as a rising star in the Nigerian music scene"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jess ETA (credits: RayTheBoffin & Jess ETA; Jess ETA & Benjamz)",
+        "note": "Abuja-based Nigerian artist; nationality only, no ancestry statement",
+        "checked_at": "2026-12-29T08:06:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jess ETA",
+          "variants": [
+            "Jess ETA"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "smur lee": {
       "artist": "Smur Lee",
       "variants": [
         "Smur Lee"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://recentmusic.com/artist/5jF4VfE2TZtAXWYQLe3F8A",
+          "quote": "Born and raised in Port Harcourt, she has quickly made a name for herself"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Smur Lee (credits: Smur Lee & BIGKHALID; Smur Lee & ODUMODUBLVCK)",
+        "note": "Born and raised in Port Harcourt, Nigeria; nationality only",
+        "checked_at": "2026-12-29T08:06:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Smur Lee",
+          "variants": [
+            "Smur Lee"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "rahman jago": {
       "artist": "Rahman Jago",
       "variants": [
         "Rahman Jago"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.musicinafrica.net/node/386593",
+          "quote": "He was born in Lagos, Nigeria, where he developed an early connection to music"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rahman Jago (credits: Poco Lee, Shoday & Rahman Jago; Poco Lee, Rahman Jago & Shoday)",
+        "note": "Music in Africa profile says born in Lagos; nationality only",
+        "checked_at": "2026-12-29T08:06:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rahman Jago",
+          "variants": [
+            "Rahman Jago"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "sertonin": {
       "artist": "Serøtonin",
       "variants": [
         "Serøtonin"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.deedsmag.com/stories/who-is-the-mysterious-nigerian-artist-serotonin",
+          "quote": "Who is the Mysterious Nigerian Artist Serøtonin?"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Serøtonin (credits: Faceless & Serøtonin; Serøtonin & Faceless)",
+        "note": "Believed Nigerian (Southern region); Viberate lists UK; nationality only",
+        "checked_at": "2026-12-29T08:06:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Serøtonin",
+          "variants": [
+            "Serøtonin"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "sang hugh": {
       "artist": "Sang Hugh",
       "variants": [
         "Sang Hugh"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.nts.live/artists/27832-sang-hugh",
+          "quote": "Sang Hugh was born Keith Oliver Morgan, on May 16th, 1951, in Water Works, Westmoreland, Jamaica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sang Hugh (credits: Sang Hugh & The Lionaires)",
+        "note": "Born and raised in Jamaica; nationality only, no ancestry statement.",
+        "checked_at": "2026-12-29T08:06:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sang Hugh",
+          "variants": [
+            "Sang Hugh"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "derrick laro": {
       "artist": "Derrick Laro",
       "variants": [
         "Derrick Laro"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.iriemag.com/magazine/2015/respect-derrick-lara/",
+          "quote": "Born in Kingston, Jamaica (1961), Derrick Lara loved to emulate American R&B singers"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Derrick Laro (credits: Derrick Laro & Trinity)",
+        "note": "Irie profile: born Kingston, Jamaica, raised in local church choir; spelled Lara.",
+        "checked_at": "2026-12-29T08:06:55Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:55Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Derrick Laro",
+          "variants": [
+            "Derrick Laro"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "cash code": {
       "artist": "Cash Code",
       "variants": [
         "Cash Code"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.viberate.com/artist/cash-code",
+          "quote": "Cash Code is a Reggae artist from Jamaica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Cash Code (credits: Jamal & Cash Code)",
+        "note": "Auto-generated Viberate profile says Jamaican; weak source, nationality only",
+        "checked_at": "2026-12-29T08:06:58Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:58Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Cash Code",
+          "variants": [
+            "Cash Code"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "red fox": {
       "artist": "Red Fox",
       "variants": [
         "Red Fox"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.largeup.com/2013/11/21/largeup-interview-red-fox-on-fiyah-fox/2/?amp=1",
+          "quote": "I was born in Jamaica, UC Hospital"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Red Fox (credits: Red Fox And Rayvon)",
+        "note": "Born in Jamaica, raised there until 16. 2001 title not confirmed.",
+        "checked_at": "2026-12-29T08:06:59Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:06:59Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Red Fox",
+          "variants": [
+            "Red Fox"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "berri tiga": {
       "artist": "Berri-Tiga",
       "variants": [
         "Berri-Tiga"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://thelagosreview.ng/berri-tiga-zlatan-izztopik-unite-for-new-single-adamma/",
+          "quote": "the Nigerian singer born Agada Blessed Obotu"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Berri-Tiga (credits: Berri-Tiga & Peruzzi)",
+        "note": "Nigerian singer; Peruzzi collaboration. Nationality only.",
+        "checked_at": "2026-12-29T08:07:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:00Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Berri-Tiga",
+          "variants": [
+            "Berri-Tiga"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "kaestyle": {
       "artist": "Kaestyle",
       "variants": [
         "Kaestyle"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thecityceleb.com/biography/celebrity/musician/kaestyle-biography-age-girlfriend-net-worth-songs-ep-albums-state-record-label-wikipedia/",
+          "quote": "Born and raised in Port Harcourt"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kaestyle (credits: Kaestyle & Tml Vibez)",
+        "note": "Nigerian singer born and raised in Port Harcourt; content-farm source.",
+        "checked_at": "2026-12-29T08:07:00Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:00Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kaestyle",
+          "variants": [
+            "Kaestyle"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "runda": {
       "artist": "Runda",
       "variants": [
         "Runda"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.viberate.com/artist/runda",
+          "quote": "grew up in the streets of Agege, Lagos Nigeria"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Runda (credits: Runda & Peruzzi)",
+        "note": "Nigerian artist; bio says he grew up in Lagos. Nationality only.",
+        "checked_at": "2026-12-29T08:07:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:02Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Runda",
+          "variants": [
+            "Runda"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "minister taf": {
       "artist": "Minister Taf",
       "variants": [
         "Minister Taf"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://mariajackson27magazine.com/?p=24003",
+          "quote": "Jamaican born and raised reggae-gospel recording artist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Minister Taf (credits: Reblah, Monaze & Minister Taf)",
+        "note": "Jamaican born and raised, now UK-based. Nationality only.",
+        "checked_at": "2026-12-29T08:07:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:02Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Minister Taf",
+          "variants": [
+            "Minister Taf"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "wondah": {
       "artist": "Wondah",
       "variants": [
         "Wondah"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://thelagosreview.ng/wondah-unveils-genre-bending-ep-welcome-to-wondahland/",
+          "quote": "Hailing from Rivers State, the Nigerian producer-artiste"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wondah (credits: Wondah, Kemuel & PsychoYP)",
+        "note": "Wondah is Kemuel's alias; Nigerian, Rivers State; nationality only",
+        "checked_at": "2026-12-29T08:07:04Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:04Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Wondah",
+          "variants": [
+            "Wondah"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "zilla oaks": {
       "artist": "Zilla Oaks",
       "variants": [
         "Zilla Oaks"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://africanmusiclibrary.org/artist/Zilla%20Oaks",
+          "quote": "is a fast-rising Nigerian hip-hop rapper"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Zilla Oaks (credits: Zilla Oaks & Spykida)",
+        "note": "Rodnee Okafor, Nigerian rapper; nationality only",
+        "checked_at": "2026-12-29T08:07:04Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:04Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Zilla Oaks",
+          "variants": [
+            "Zilla Oaks"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "b brefo": {
       "artist": "B.Brefo",
       "variants": [
         "B.Brefo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.viberate.com/artist/bbrefo",
+          "quote": "B.BREFO is an African artist from Ghana"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "B.Brefo (credits: $pacely & B.Brefo)",
+        "note": "Ghana-based artist; nationality only, Ghana predominantly Black.",
+        "checked_at": "2026-12-29T08:07:04Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:04Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "B.Brefo",
+          "variants": [
+            "B.Brefo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "terry linen": {
       "artist": "Terry Linen",
       "variants": [
         "Terry Linen"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Terry+Linen/+wiki",
+          "quote": "Terry Linen continued working hard, residing in Junction, St. Elizabeth and his beloved Mandeville, in the parish Manchester, Jamaica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Terry Linen (credits: Capleton, Terry Linen, Anthony Malvo & Red Rose)",
+        "note": "Jamaican reggae singer raised in St. Elizabeth; nationality only.",
+        "checked_at": "2026-12-29T08:07:06Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:06Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Terry Linen",
+          "variants": [
+            "Terry Linen"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "red rose": {
       "artist": "Red Rose",
       "variants": [
         "Red Rose"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://Www.wikipedia.org/wiki/Anthony_Red_Rose",
+          "quote": "is a Jamaican singjay"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Red Rose (credits: Capleton, Terry Linen, Anthony Malvo & Red Rose)",
+        "note": "Anthony Red Rose, Jamaican singjay; nationality only.",
+        "checked_at": "2026-12-29T08:07:06Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:06Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Red Rose",
+          "variants": [
+            "Red Rose"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "jaivah": {
       "artist": "Jaivah",
       "variants": [
         "Jaivah"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://audiomack.com/jaivah",
+          "quote": "Hailing from Dar Es Salaam, Tanzania, Jaivah is a versatile artist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jaivah (credits: JFS music & Jaivah)",
+        "note": "Tanzanian origin only; Kautaka credit matches; Vibes & Drums unconfirmed",
+        "checked_at": "2026-12-29T08:07:07Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:07Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jaivah",
+          "variants": [
+            "Jaivah"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "dj yk mule": {
       "artist": "DJ Yk Mule",
@@ -292788,52 +295702,176 @@
       "variants": [
         "TR1GGA"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://viberate.com/artist/tr1gga",
+          "quote": "is a Nigerian singer-songwriter from Ilorin, Kwara State"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "TR1GGA (credits: SuperJazzClub & TR1GGA)",
+        "note": "Viberate bio: Nigerian singer-songwriter; nationality only.",
+        "checked_at": "2026-12-29T08:07:09Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:09Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "TR1GGA",
+          "variants": [
+            "TR1GGA"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "valee yve": {
       "artist": "Valee YVE",
       "variants": [
         "Valee YVE"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.deedsmag.com/stories/who-is-valee-yve",
+          "quote": "is a talented Nigerian singer, song writer and performing artiste who hails from Imo state, Nigeria"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Valee YVE (credits: Valee YVE, YKB & Minz)",
+        "note": "Nigerian singer, Afrobeats; song title Obsession not verified.",
+        "checked_at": "2026-12-29T08:07:12Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:12Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Valee YVE",
+          "variants": [
+            "Valee YVE"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "adina thembi": {
       "artist": "Adina Thembi",
       "variants": [
         "Adina Thembi"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://wikipedia.com/wiki/Adina_(singer)",
+          "quote": "is a Ghanaian - South African singer, songwriter, actress and a model"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Adina Thembi (credits: Adina Thembi & Cina Soul)",
+        "note": "Ghanaian-South African singer; nationality only, no ancestry statement.",
+        "checked_at": "2026-12-29T08:07:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Adina Thembi",
+          "variants": [
+            "Adina Thembi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "kj spio": {
       "artist": "KJ Spio",
       "variants": [
         "KJ Spio"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.myjoyonline.com/kj-spio-drops-new-single-heat-featuring-kidi-and-stalk-ashley/",
+          "quote": "smiles the Ghana-born artist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "KJ Spio (credits: KJ Spio, Mavo & Gyakie)",
+        "note": "Ghana-born Ghanaian artist; nationality only.",
+        "checked_at": "2026-12-29T08:07:13Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:13Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "KJ Spio",
+          "variants": [
+            "KJ Spio"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T08:07:20Z"
+        }
+      ]
     },
     "jubed": {
       "artist": "Jubed",
