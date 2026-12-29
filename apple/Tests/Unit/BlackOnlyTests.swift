@@ -224,7 +224,7 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertEqual(s.blackOnlyFiltered(["sng_b1", "sng_w2"], on: true), ["sng_b1"])
     }
 
-    func testRealizeFreezesTheBlackOnlyResult() async {
+    func testRealizeKeepsEveryTrackAndTheTakeFollowsTheParentFlag() async {
         let app = await appModel()
         let s = store(); s.app = app
         let credits = BlackArtistCredits()
@@ -234,11 +234,46 @@ final class BlackOnlyTests: XCTestCase {
         for id in ["sng_b1", "sng_w2", "sng_b2"] { s.addSong(id, toPlaylist: pl.id) }
         s.setBlackOnly(true, forPlaylist: pl.id)
         let set = s.realize(playlistId: pl.id, seed: "fixed")
-        XCTAssertEqual(set?.tracks.map(\.songId), ["sng_b1", "sng_b2"])
-        // Flip the switch off afterwards: the frozen set keeps its decision.
+        // Nothing is dropped at save: a song the list confirms later must come back on the next Play.
+        XCTAssertEqual(set?.tracks.map(\.songId), ["sng_b1", "sng_w2", "sng_b2"])
+        // The take resolves to its parent playlist's flag at play, queue and rip time.
+        XCTAssertTrue(s.isBlackOnly(sourceSetlistId: set?.id))
+        XCTAssertEqual(s.playableIds(forSetlist: set!.id), ["sng_b1", "sng_b2"])
+        XCTAssertEqual(s.ripIds(forSetlist: set!.id), ["sng_b1", "sng_b2"])
+        // Flip the parent's switch off: the take is no longer gated by it.
         s.setBlackOnly(false, forPlaylist: pl.id)
-        let frozen = s.setlist(set!.id)
-        XCTAssertEqual(frozen?.tracks.map(\.songId), ["sng_b1", "sng_b2"])
+        XCTAssertFalse(s.isBlackOnly(sourceSetlistId: set?.id))
+        XCTAssertEqual(s.setlist(set!.id)?.tracks.map(\.songId), ["sng_b1", "sng_w2", "sng_b2"])
+    }
+
+    /// A saved take of a black-only playlist keeps every song. The gate runs at play. A song whose artist
+    /// is unconfirmed stays gated until the list confirms it; a non-black song stays gated throughout.
+    func testSavedTakeGatedAtPlayAndComesBackWhenCreditsLand() async {
+        let app = await appModel()
+        let s = store(); s.app = app
+        let credits = BlackArtistCredits()
+        XCTAssertTrue(credits.apply(data: Data(#"{"schema":1,"credits":["Jill Scott"]}"#.utf8)))
+        s.blackCredits = credits
+        let pl = s.createPlaylist("Take Gate")
+        for id in ["sng_b1", "sng_b2", "sng_w2"] { s.addSong(id, toPlaylist: pl.id) }
+        s.setBlackOnly(true, forPlaylist: pl.id)
+        let take = s.realize(playlistId: pl.id, seed: "take-gate")
+        XCTAssertEqual(take?.tracks.map(\.songId), ["sng_b1", "sng_b2", "sng_w2"])
+
+        let seq = makeSequencer()
+        seq.blackOnlyOrigin = { s.isBlackOnly(sourceSetlistId: $0) }
+        seq.blackOnlyKeep = { id in !BlackOnly.isSkipped(song: app.songsById[id], credits: credits.snapshot) }
+        let items = take!.tracks.map { item($0.songId) }
+
+        // Unconfirmed artist (Kendrick Lamar & SZA) and the non-black Cobalt: both gated at play.
+        seq.play(items, sourceSetlistId: take!.id)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1"])
+        seq.stop()
+
+        // The list confirms the collab: that song now passes; the non-black song is still gated.
+        XCTAssertTrue(credits.apply(data: Data(#"{"schema":1,"credits":["Jill Scott","Kendrick Lamar & SZA"]}"#.utf8)))
+        seq.play(items, sourceSetlistId: take!.id)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2"])
     }
 
     // MARK: SetlistPlayer: session flag, origin seam, insert + replace paths

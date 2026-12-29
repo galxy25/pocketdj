@@ -3,6 +3,7 @@ package com.levi.pocketdj.data.edition
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -114,7 +115,7 @@ class BlackArtistCreditsStoreTest {
         var body = good
         val store = throttled({ t }) { _ -> body }
         val emissions = mutableListOf<BlackArtistCredits>()
-        val job = kotlinx.coroutines.launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) {
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
             store.state.collect { emissions += it }
         }
         store.refresh()                                      // first install

@@ -19,7 +19,7 @@ interface MixResolverSources {
     fun cleanOnly(source: MixSource): Boolean = false
     /** Catalog songs by id, for the clean-only edition filter. */
     fun songsById(): Map<String, IndexSong> = emptyMap()
-    /** The pocket/playlist is black-artists-only (iOS `blackOnly`); setlists are frozen at realize, never filtered here. */
+    /** The pocket/playlist (or a saved take's parent playlist) is black-artists-only (iOS `blackOnly`). */
     fun blackOnly(source: MixSource): Boolean = false
     /** The black-artists-only credit list (NOT_LOADED drops every row when the flag is on). */
     fun blackCredits(): com.levi.pocketdj.data.edition.BlackArtistCredits = com.levi.pocketdj.data.edition.BlackArtistCredits.NOT_LOADED
@@ -57,7 +57,7 @@ class MixResolver(
         } else ids
 
     private fun blackOn(source: MixSource): Boolean =
-        sources.blackOnlySession() || (source !is MixSource.Setlist && sources.blackOnly(source))
+        sources.blackOnlySession() || sources.blackOnly(source)
 
     /**
      * The crate's downloadable member ids in play order (iOS `CollectionsStore.ripIds` seam):
@@ -95,8 +95,8 @@ class MixResolver(
 
     private fun setlistLoadables(setlistId: String): List<MixLoadable> {
         val setlist = sources.setlist(setlistId) ?: return emptyList()
-        // The session switch narrows a set too (the sequencer applies it to every run); its own collection flag never does.
-        val black = if (sources.blackOnlySession()) {
+        // The session switch or the take's parent-playlist flag narrows a set (the sequencer applies the same rule to every run).
+        val black = if (blackOn(MixSource.Setlist(setlistId))) {
             blackFiltered(MixSource.Setlist(setlistId), setlist.tracks.map { it.songId }).toSet()
         } else null
         val seen = HashSet<String>()

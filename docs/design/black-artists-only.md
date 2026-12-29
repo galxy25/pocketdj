@@ -52,8 +52,12 @@ A decision should reach the apps in minutes, not at the next nightly. Three laye
    The publish script builds from the master into a temp copy of the LIVE object (so the builder's shrink guard and
    idempotence compare against what is really published), and uploads + invalidates `/black-artist-credits.json` on
    PROD only when the normalized content (generatedAt ignored) differs. Same bucket, `application/json`,
-   `no-cache`, as the nightly. `--dry-run` reads the live object and writes nothing. Runs are serialized by a lock,
-   so two quick decisions cannot leave the older list live.
+   `no-cache`, as the nightly. `--dry-run` reads the live object and writes nothing.
+   **Coalescing:** publishes never overlap, and a decision that lands during a publish is never lost. A call that finds
+   a publish running records a request flag (`~/.pocketdj/black-credits-publish.requested`) and exits at once. The
+   holder clears the flag before it reads the master, republishes while the flag keeps returning, and re-checks it
+   after releasing the lock, so a request in the release window is taken up too. A dead holder's pid is taken over.
+   `tests/py/test_publish_black_credits_coalesce.py` drives the real script with fake `aws` and builder binaries.
 2. **Nightly as backstop.** `scripts/streaming-links-nightly.sh` stage 1b still rebuilds the file every night and
    publishes it with the other indexes. This covers a publish that failed or was skipped. The nightly exports
    `PYTHONDONTWRITEBYTECODE=1` and `.gitignore` covers `__pycache__/`, so the builder can no longer dirty the sync
@@ -72,9 +76,14 @@ The switch never deletes songs from a collection. It filters at play time agains
 confirmed artist's songs return by themselves once the list reaches the device. Known exceptions, all per-take or
 per-session and not a collection drop:
 
-- **Apple frozen takes:** `CollectionsStore.realize` (about `CollectionsStore.swift:2225`) removes non-black tracks
-  from the saved Setlist before `save()`. That take stays without them. The next ▶ on the playlist realizes a NEW take
-  from the current list, so the songs return there.
+- **Saved takes (Apple and Android):** a take keeps EVERY track of its playlist. It is not filtered at save. It
+  follows its PARENT playlist's flag at play, queue, rip and Mix time (`CollectionsStore.isCollectionBlack` resolves
+  a setlist to its `playlistId`). Turning the flag on gates the take at play, and a song the list later confirms plays
+  from it without a re-realize. A take whose parent is gone has no flag to follow. `deletePlaylist` cascades its
+  takes, so this is not reachable in normal use.
+- **Songs trimmed from a running queue come back at the NEXT Play.** Trimming a running queue (switch on, a restore,
+  or a credit list landing) is not undone when a name is later confirmed. The next Play, Up Next or realize of the
+  collection rebuilds the queue, and the confirmed songs return then.
 - **Apple session queue:** a restore (`SetlistPlayer.swift` ~6236) and the switch-on trim
   (`SetlistPlayer.setBlackOnlySession`) drop rows from the running queue, which the durable snapshot then stores.
   `reapplySessionGatesToUpcoming` only trims, drops or stamps. It never re-inserts a row, so a row dropped from a
@@ -99,6 +108,8 @@ per-session and not a collection drop:
   That closes Jukebox, Up Next, Pocket Wheel, tvOS, ForYou and CarPlay row taps. Turning the session switch on
   mid-session removes non-black songs from the upcoming queue (the current song finishes).
 - **Mix:** `MixResolver.loadables` and `IntentServices.playMixCratesInNowPlaying` respect the origin collection flag.
+  A setlist source resolves its parent playlist's flag (`CollectionsStore.isCollectionBlack`), and
+  `playableIds(forSetlist:)` and `ripIds(forSetlist:)` apply the same gate.
 - **UI:**
   - "Black artists only" toggle next to "Clean versions only" in both collection menus.
   - Dim skipped rows (opacity 0.45) like clean-only.
@@ -116,7 +127,10 @@ per-session and not a collection drop:
 - Generalize the edition decider input: `PolicyEditionDecider.decide` sets `blackOnlySkip` (new optional QueueItem /
   snapshot row key, added to `SnapshotCodec.ROW`). Every reader of `cleanOnlySkip` checks a computed `skipped`.
 - Session flag on the sequencer, persisted in the snapshot as an optional field.
-- `MixResolver.loadables` **and** `memberIds`; `realize` freezes the result via a sibling of `freezeCleanOnly`.
+- `MixResolver.loadables` **and** `memberIds`. `realize` does NOT freeze black-only (saved takes follow the parent
+  flag, see Re-inclusion); clean-only still freezes via `freezeCleanOnly`.
+  `CollectionsStore.isCollectionBlack` resolves a take to its parent. `playableIdsForSetlist` gates on it, and
+  `PlaybackGraph` `blackOnlyProvider` calls `isBlackOnlySource`.
 - UI: a real toggle in Pocket and Playlist detail menus, plus the Now Playing session toggle, dimming and the unknown
   count with Research these.
 - Tests mirror the Apple ones (`./gradlew :app:testDebugUnitTest`).
