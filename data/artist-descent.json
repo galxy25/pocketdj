@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T07:49:30Z",
+  "updated_at": "2026-12-29T07:49:40Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -109802,13 +109802,44 @@
       "variants": [
         "Jax Jones"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Jax_Jones",
+          "quote": "Jones was born on 25 July 1987 in London to a Turkish father and a Chinese-Malaysian mother."
+        },
+        "researched": "Jax Jones (credits: Jax Jones; Jax Jones & Tove Lo)",
+        "note": "Turkish father and Chinese-Malaysian mother; Nigerian stepfather is not ancestry.",
+        "checked_at": "2026-12-29T07:49:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:49:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jax Jones",
+          "variants": [
+            "Jax Jones"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:49:40Z"
+        }
+      ]
     },
     "pretinho da serrinha": {
       "artist": "Pretinho da Serrinha",
@@ -110483,13 +110514,44 @@
       "variants": [
         "J. Holiday"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/J._Holiday",
+          "quote": "to an African-American mother Frances Grymes, and an Eritrean father."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "J. Holiday (credits: J. Holiday)",
+        "note": "African-American mother stated in prose",
+        "checked_at": "2026-12-29T07:49:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:49:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "J. Holiday",
+          "variants": [
+            "J. Holiday"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:49:40Z"
+        }
+      ]
     },
     "khalid and normani": {
       "artist": "Khalid & Normani",
@@ -113948,13 +114010,44 @@
       "variants": [
         "Yvonne Elliman"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Yvonne_Elliman",
+          "quote": "Her mother was of Japanese and Chinese ancestry, and her father, a salesman for Best Foods , was of Irish descent."
+        },
+        "researched": "Yvonne Elliman (credits: Ian Gillan, Yvonne Elliman, Apostles & Murray Head; Ian Gillan & Yvonne Elliman)",
+        "note": "Japanese, Chinese and Irish ancestry stated; no African descent.",
+        "checked_at": "2026-12-29T07:49:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:49:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yvonne Elliman",
+          "variants": [
+            "Yvonne Elliman"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:49:40Z"
+        }
+      ]
     },
     "murray head brian keith victor brox and choir": {
       "artist": "Murray Head, Brian Keith, Victor Brox & Choir",
@@ -134269,13 +134362,44 @@
       "variants": [
         "Vanessa Williams"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Vanessa_Williams",
+          "quote": "She gained recognition as the first Black woman to win the Miss America title"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Vanessa Williams (credits: Vanessa Williams; Bobby Caldwell & Vanessa Williams)",
+        "note": "Prose states she is the first Black woman Miss America",
+        "checked_at": "2026-12-29T07:49:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:49:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Vanessa Williams",
+          "variants": [
+            "Vanessa Williams"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:49:40Z"
+        }
+      ]
     },
     "pocahontas david ogden stiers jim cummings and judy kuhn": {
       "artist": "Pocahontas, David Ogden Stiers, Jim Cummings & Judy Kuhn",
@@ -134435,13 +134559,44 @@
       "variants": [
         "Teena Marie"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Teena_Marie",
+          "quote": "She said that her ethnic heritage was Belgian, Portuguese, Italian, Irish, and Native American."
+        },
+        "researched": "Teena Marie (credits: Teena Marie)",
+        "note": "Page states non-African ancestry; also called first white female guest",
+        "checked_at": "2026-12-29T07:49:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:49:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Teena Marie",
+          "variants": [
+            "Teena Marie"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:49:40Z"
+        }
+      ]
     },
     "j wells": {
       "artist": "J. Wells",
@@ -142214,13 +142369,44 @@
       "variants": [
         "Yussef Dayes"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Yussef_Dayes",
+          "quote": "His father, of Jamaican Rastafarian descent, worked as a merchant and played the bass guitar."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yussef Dayes (credits: Yussef Dayes; Venna, Yussef Dayes & Marco Bernardis)",
+        "note": "Father of Jamaican descent; prose statement.",
+        "checked_at": "2026-12-29T07:49:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:49:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yussef Dayes",
+          "variants": [
+            "Yussef Dayes"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:49:40Z"
+        }
+      ]
     },
     "justice der": {
       "artist": "Justice Der",
@@ -166996,13 +167182,44 @@
       "variants": [
         "Tony Bennett"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Tony_Bennett",
+          "quote": "he was a member of the local ethnic Greek community"
+        },
+        "researched": "Tony Bennett (credits: Tony Bennett & Lady Gaga; Tony Bennett)",
+        "note": "Family of Italian/Greek ancestry per prose; no African descent.",
+        "checked_at": "2026-12-29T07:49:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:49:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tony Bennett",
+          "variants": [
+            "Tony Bennett"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:49:40Z"
+        }
+      ]
     },
     "weird al yankovic": {
       "artist": "\"Weird Al\" Yankovic",
@@ -233325,13 +233542,44 @@
       "variants": [
         "Jazzy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jazzy_(singer)",
+          "quote": "She is of part Jamaican descent, through her estranged father."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jazzy (credits: Jazzy; Jazzy, Belters Only & Sonny Fodera)",
+        "note": "Part Jamaican descent via father; prose statement.",
+        "checked_at": "2026-12-29T07:49:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:49:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jazzy",
+          "variants": [
+            "Jazzy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:49:40Z"
+        }
+      ]
     },
     "alex mills beyond chicago and majestic": {
       "artist": "Alex Mills, Beyond Chicago & Majestic",
@@ -274189,130 +274437,440 @@
       "variants": [
         "Murda Beatz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:00Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Murda_Beatz",
+          "quote": "Lindstrom is of Hungarian, English, and Swedish descent."
+        },
+        "researched": "Murda Beatz (credits: Shordie Shordie & Murda Beatz)",
+        "note": "Early-life section states Hungarian, English, Swedish descent.",
+        "checked_at": "2026-12-29T07:49:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:49:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Murda Beatz",
+          "variants": [
+            "Murda Beatz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:00Z",
+          "replaced_at": "2026-12-29T07:49:40Z"
+        }
+      ]
     },
     "daryl hall": {
       "artist": "Daryl Hall",
       "variants": [
         "Daryl Hall"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:00Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Daryl_Hall",
+          "quote": "his family is of German descent."
+        },
+        "researched": "Daryl Hall (credits: Daryl Hall & John Oates)",
+        "note": "Prose states family is of German descent.",
+        "checked_at": "2026-12-29T07:49:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:49:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Daryl Hall",
+          "variants": [
+            "Daryl Hall"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:00Z",
+          "replaced_at": "2026-12-29T07:49:40Z"
+        }
+      ]
     },
     "dave east": {
       "artist": "Dave East",
       "variants": [
         "Dave East"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:00Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dave_East",
+          "quote": "The rapper is of Bajan , Louisiana Creole and Dominican descent."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dave East (credits: Smoke DZA, Dave East & Mike & Keys; Dave East, Cruch Calhoun & Mike & Keys)",
+        "note": "Prose states Bajan (Barbadian) and Creole ancestry.",
+        "checked_at": "2026-12-29T07:49:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:49:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dave East",
+          "variants": [
+            "Dave East"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:00Z",
+          "replaced_at": "2026-12-29T07:49:40Z"
+        }
+      ]
     },
     "elvis costello": {
       "artist": "Elvis Costello",
       "variants": [
         "Elvis Costello"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:00Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Elvis_Costello",
+          "quote": "Costello's father was of Irish descent and a Roman Catholic"
+        },
+        "researched": "Elvis Costello (credits: Elvis Costello & The Attractions)",
+        "note": "Father Irish, mother English per prose.",
+        "checked_at": "2026-12-29T07:49:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:49:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Elvis Costello",
+          "variants": [
+            "Elvis Costello"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:00Z",
+          "replaced_at": "2026-12-29T07:49:40Z"
+        }
+      ]
     },
     "brad mehldau": {
       "artist": "Brad Mehldau",
       "variants": [
         "Brad Mehldau"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:00Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Brad_Mehldau",
+          "quote": "a white, upper-middle-class kid who lived in a pretty homogenized environment"
+        },
+        "researched": "Brad Mehldau (credits: Chris Thile & Brad Mehldau)",
+        "note": "Self-described as a white kid.",
+        "checked_at": "2026-12-29T07:49:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:49:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Brad Mehldau",
+          "variants": [
+            "Brad Mehldau"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:00Z",
+          "replaced_at": "2026-12-29T07:49:40Z"
+        }
+      ]
     },
     "diplo": {
       "artist": "Diplo",
       "variants": [
         "Diplo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:00Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Diplo",
+          "quote": "He is of English and German descent."
+        },
+        "researched": "Diplo (credits: MØ & Diplo; Jack Ü, Skrillex & Diplo)",
+        "note": "Prose states English and German descent.",
+        "checked_at": "2026-12-29T07:49:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:49:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Diplo",
+          "variants": [
+            "Diplo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:00Z",
+          "replaced_at": "2026-12-29T07:49:40Z"
+        }
+      ]
     },
     "emmy rossum": {
       "artist": "Emmy Rossum",
       "variants": [
         "Emmy Rossum"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:00Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Emmy_Rossum",
+          "quote": "her father is a White Christian Protestant of English and Dutch ancestry"
+        },
+        "researched": "Emmy Rossum (credits: Andrew Lloyd Webber, Emmy Rossum & Patrick Wilson; Andrew Lloyd Webber, Gerard Butler, Jennifer Ellison & Emmy Rossum)",
+        "note": "Father stated as White, English and Dutch ancestry.",
+        "checked_at": "2026-12-29T07:49:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:49:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Emmy Rossum",
+          "variants": [
+            "Emmy Rossum"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:00Z",
+          "replaced_at": "2026-12-29T07:49:40Z"
+        }
+      ]
     },
     "feid": {
       "artist": "Feid",
       "variants": [
         "Feid"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:00Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Feid",
+          "quote": "Feid is of Mestizo and Syrian descent."
+        },
+        "researched": "Feid (credits: SAIKO, Feid & Quevedo; Jay Wheeler, DJ Nelson & Feid)",
+        "note": "Stated ancestry is Mestizo and Syrian, no African descent.",
+        "checked_at": "2026-12-29T07:49:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:49:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Feid",
+          "variants": [
+            "Feid"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:00Z",
+          "replaced_at": "2026-12-29T07:49:40Z"
+        }
+      ]
     },
     "emanuel ax": {
       "artist": "Emanuel Ax",
       "variants": [
         "Emanuel Ax"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:00Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Emanuel_Ax",
+          "quote": "Ax was born into the Polish-Jewish family of Joachim and Hellen Ax"
+        },
+        "researched": "Emanuel Ax (credits: Yo-Yo Ma, Leonidas Kavakos & Emanuel Ax)",
+        "note": "Polish-Jewish family ancestry, no African descent stated.",
+        "checked_at": "2026-12-29T07:49:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:49:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Emanuel Ax",
+          "variants": [
+            "Emanuel Ax"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:00Z",
+          "replaced_at": "2026-12-29T07:49:40Z"
+        }
+      ]
     },
     "victor brox": {
       "artist": "Victor Brox",
       "variants": [
         "Victor Brox"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:00Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Victor_Brox",
+          "quote": "Brox was described by Jimi Hendrix and Tina Turner as their favourite white blues singer"
+        },
+        "researched": "Victor Brox (credits: Victor Brox & Brian Keith; Victor Brox, Ian Gillan & Alan Doggett)",
+        "note": "Described as white blues singer; explicit white identity.",
+        "checked_at": "2026-12-29T07:49:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:49:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Victor Brox",
+          "variants": [
+            "Victor Brox"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:00Z",
+          "replaced_at": "2026-12-29T07:49:40Z"
+        }
+      ]
     },
     "pa salieu": {
       "artist": "Pa Salieu",
