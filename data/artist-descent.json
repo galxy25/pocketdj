@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:33:57Z",
+  "updated_at": "2026-12-29T08:34:05Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -106766,13 +106766,44 @@
       "variants": [
         "Phizbarz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.viberate.com/artist/phizbarz/",
+          "quote": "Born in Imo state, Nigeria on June 22nd 1994"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Phizbarz (credits: Phizbarz)",
+        "note": "Born in Nigeria; no explicit ancestry statement. Nigeria is predominantly Black.",
+        "checked_at": "2026-12-29T08:34:02Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:34:02Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Phizbarz",
+          "variants": [
+            "Phizbarz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:34:05Z"
+        }
+      ]
     },
     "teckno": {
       "artist": "Teckno",
@@ -127494,13 +127525,47 @@
       "variants": [
         "Swoosh God"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://rjlowe.com/interviews/swoosh-god",
+          "quote": "with both parents being Jamaican"
+        },
+        "self_id": {
+          "url": "https://rjlowe.com/interviews/swoosh-god",
+          "quote": "with both parents being Jamaican"
+        },
+        "negative": null,
+        "researched": "Swoosh God (credits: Swoosh God)",
+        "note": "Own interview words: both parents Jamaican, so Afro-Caribbean heritage.",
+        "checked_at": "2026-12-29T08:34:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:34:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Swoosh God",
+          "variants": [
+            "Swoosh God"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:34:05Z"
+        }
+      ]
     },
     "quentin miller": {
       "artist": "Quentin Miller",
@@ -284098,13 +284163,44 @@
       "variants": [
         "Yisè"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.lagosjumpradio.com/music/yise-body-riddim-afrobeats-artist/",
+          "quote": "Growing up in Badagry and experiencing the diverse cultures, sounds and lifestyles of Lagos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yisè (credits: Yisè)",
+        "note": "Raised in Badagry, Lagos, Nigeria per LagosJump Radio; no ancestry statement.",
+        "checked_at": "2026-12-29T08:34:03Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:34:03Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yisè",
+          "variants": [
+            "Yisè"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:34:05Z"
+        }
+      ]
     },
     "chris patrick": {
       "artist": "Chris Patrick",
@@ -311326,12 +311422,12 @@
         "self_id": null,
         "negative": null,
         "researched": "Spek Won (credits: Beatchild & Spek Won)",
-        "note": "Parents from Ghana, stated in prose.",
-        "checked_at": "2026-12-29T08:33:41Z",
+        "note": "Wikipedia body: parents from Ghana; Ghanaian-descent category also present.",
+        "checked_at": "2026-12-29T08:34:05Z",
         "method": "web-two-test"
       },
       "decided_by": "cto",
-      "decided_at": "2026-12-29T08:33:41Z",
+      "decided_at": "2026-12-29T08:34:05Z",
       "prior_evidence": "",
       "prior_decision": {
         "blackArtist": "unknown",
@@ -311351,6 +311447,36 @@
           "decided_by": "cao-seed",
           "decided_at": "2026-12-29T08:23:18Z",
           "replaced_at": "2026-12-29T08:33:44Z"
+        },
+        {
+          "artist": "Spek Won",
+          "variants": [
+            "Spek Won"
+          ],
+          "blackArtist": true,
+          "basis": "web",
+          "verified": true,
+          "evidence": {
+            "ancestry": {
+              "url": "https://en.wikipedia.org/wiki/Spek_Won",
+              "quote": "Born and raised in the Rexdale area of Toronto to immigrant parents from Ghana"
+            },
+            "self_id": null,
+            "negative": null,
+            "researched": "Spek Won (credits: Beatchild & Spek Won)",
+            "note": "Parents from Ghana, stated in prose.",
+            "checked_at": "2026-12-29T08:33:41Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-29T08:33:41Z",
+          "prior_evidence": "",
+          "prior_decision": {
+            "blackArtist": "unknown",
+            "basis": "pending"
+          },
+          "claims_identity": false,
+          "replaced_at": "2026-12-29T08:34:05Z"
         }
       ]
     },
@@ -312498,13 +312624,44 @@
       "variants": [
         "Yiigaa"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:23:25Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://creative-commission.com/a/yiigaa",
+          "quote": "The daughter of Ivorian musician Henri Gaobi"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yiigaa (credits: p-rallel, Yiigaa & Finn Foxell)",
+        "note": "Father is an Ivorian musician, so African family heritage.",
+        "checked_at": "2026-12-29T08:34:04Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:34:04Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yiigaa",
+          "variants": [
+            "Yiigaa"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:23:25Z",
+          "replaced_at": "2026-12-29T08:34:05Z"
+        }
+      ]
     }
   }
 }
