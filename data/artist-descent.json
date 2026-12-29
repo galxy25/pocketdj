@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T12:29:06Z",
+  "updated_at": "2026-12-29T12:30:18Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -62063,13 +62063,44 @@
       "variants": [
         "Maxwell Udoh"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Maxwell Udoh's background is not reliably known from this entry.; first pass: unknown (claude-haiku-5-5: I do not recognise Maxwell Udoh well enough to judge their background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:36:50Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Maxwell+Udoh/+wiki",
+          "quote": "The first African to sing true reggae music for a career performance, Maxwell Udoh"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Maxwell Udoh (credits: Maxwell Udoh)",
+        "note": "Nigerian singer, school in Oron; nationality only.",
+        "checked_at": "2026-12-29T12:30:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T12:30:16Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Maxwell Udoh's background is not reliably known from this entry.; first pass: unknown (claude-haiku-5-5: I do not recognise Maxwell Udoh well enough to judge their background.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Maxwell Udoh",
+          "variants": [
+            "Maxwell Udoh"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Maxwell Udoh's background is not reliably known from this entry.; first pass: unknown (claude-haiku-5-5: I do not recognise Maxwell Udoh well enough to judge their background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:36:50Z",
+          "verified": false,
+          "replaced_at": "2026-12-29T12:30:18Z"
+        }
+      ]
     },
     "mayer hawthorne": {
       "artist": "Mayer Hawthorne",
@@ -65272,13 +65303,44 @@
       "variants": [
         "Moktar"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Moktar is an artist I don't recognise well enough to judge.; first pass: unknown (claude-haiku-5-5: I do not recognise Moktar well enough to judge their background.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:05Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Moktar/+wiki",
+          "quote": "sampling and producing to emphasise his Egyptian-Australian background"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Moktar (credits: Moktar)",
+        "note": "Stated Egyptian heritage; North Africa counts.",
+        "checked_at": "2026-12-29T12:30:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T12:30:17Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: Moktar is an artist I don't recognise well enough to judge.; first pass: unknown (claude-haiku-5-5: I do not recognise Moktar well enough to judge their background.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Moktar",
+          "variants": [
+            "Moktar"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Moktar is an artist I don't recognise well enough to judge.; first pass: unknown (claude-haiku-5-5: I do not recognise Moktar well enough to judge their background.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:05Z",
+          "verified": false,
+          "replaced_at": "2026-12-29T12:30:18Z"
+        }
+      ]
     },
     "moneybagg yo and cmg the label": {
       "artist": "Moneybagg Yo & CMG The Label",
@@ -144915,13 +144977,44 @@
       "variants": [
         "Kraze"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Kraze/+wiki",
+          "quote": "The big man behind 'Kraze' is the Haitian born Richard Jean Laurent."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kraze (credits: Kraze)",
+        "note": "Richard Laurent is Haitian-born; Haiti is predominantly Black.",
+        "checked_at": "2026-12-29T12:30:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T12:30:15Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kraze",
+          "variants": [
+            "Kraze"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T12:30:18Z"
+        }
+      ]
     },
     "jomanda": {
       "artist": "Jomanda",
@@ -181014,13 +181107,44 @@
       "variants": [
         "The Creole Choir of Cuba"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/The+Creole+Choir+of+Cuba/+wiki",
+          "quote": "members of the Professional Choir of Camagüey who were descendents of Haitians"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Creole Choir of Cuba (credits: The Creole Choir of Cuba)",
+        "note": "Founding members' family heritage from Haiti, a predominantly Black country.",
+        "checked_at": "2026-12-29T12:30:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T12:30:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Creole Choir of Cuba",
+          "variants": [
+            "The Creole Choir of Cuba"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T12:30:18Z"
+        }
+      ]
     },
     "danay suarez": {
       "artist": "Danay Suárez",
@@ -184865,13 +184989,44 @@
       "variants": [
         "Higo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Higo/+wiki",
+          "quote": "Chigozie Ngini aka Higo (21) is a Nigerian Producer, Sound Engineer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Higo (credits: Higo)",
+        "note": "Called a Nigerian national; Nigeria is predominantly Black. Same 2018 artist.",
+        "checked_at": "2026-12-29T12:30:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T12:30:15Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Higo",
+          "variants": [
+            "Higo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T12:30:18Z"
+        }
+      ]
     },
     "lexxy": {
       "artist": "Lexxy",
@@ -192757,13 +192912,44 @@
       "variants": [
         "Claudia Barry"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Claudia+Barry/+wiki",
+          "quote": "Claudja Barry is a Jamaica-born, Toronto-raised singer-songwriter who has remained active"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Claudia Barry (credits: Claudia Barry)",
+        "note": "Born in Jamaica; page spells it Claudja, credit says Claudia",
+        "checked_at": "2026-12-29T12:30:15Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T12:30:15Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Claudia Barry",
+          "variants": [
+            "Claudia Barry"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T12:30:18Z"
+        }
+      ]
     },
     "dr hook": {
       "artist": "Dr. Hook",
@@ -197270,13 +197456,44 @@
       "variants": [
         "Hotline"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Hotline/+wiki",
+          "quote": "Hotline were a funk band from Nigeria. They released one album, \"You Are Mine\" in 1986."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Hotline (credits: Hotline)",
+        "note": "Nigerian band from Lagos; origin-based, band-level nationality only",
+        "checked_at": "2026-12-29T12:30:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T12:30:16Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Hotline",
+          "variants": [
+            "Hotline"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T12:30:18Z"
+        }
+      ]
     },
     "kio amachree": {
       "artist": "Kio Amachree",
@@ -197335,13 +197552,44 @@
       "variants": [
         "Ofege"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Ofege/+wiki",
+          "quote": "St. Gregory's College, Obalende, Ikoyi, Lagos. Nigeria's most outstanding school boy band of all time!"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ofege (credits: Ofege)",
+        "note": "Lagos school band founded in Nigeria; band-level origin only",
+        "checked_at": "2026-12-29T12:30:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T12:30:16Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ofege",
+          "variants": [
+            "Ofege"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T12:30:18Z"
+        }
+      ]
     },
     "gboyega adelaja": {
       "artist": "Gboyega Adelaja",
@@ -213916,13 +214164,44 @@
       "variants": [
         "SOFI TUKKER & Amadou & Mariam"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Amadou/+wiki",
+          "quote": "Amadou & Mariam was a musical duo from Mali, composed of the couple Mariam Doumbia"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "SOFI TUKKER & Amadou & Mariam (credits: SOFI TUKKER & Amadou & Mariam)",
+        "note": "Fragment of Amadou & Mariam, Malian duo; born in Bamako, Mali",
+        "checked_at": "2026-12-29T12:30:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T12:30:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "SOFI TUKKER & Amadou & Mariam",
+          "variants": [
+            "SOFI TUKKER & Amadou & Mariam"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T12:30:18Z"
+        }
+      ]
     },
     "sofi tukker and mahmut orhan": {
       "artist": "SOFI TUKKER & Mahmut Orhan",
