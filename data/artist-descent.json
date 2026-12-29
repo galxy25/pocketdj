@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:07:31Z",
+  "updated_at": "2026-12-29T08:07:46Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -132629,13 +132629,44 @@
       "variants": [
         "Bunny Rugs"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bunny_Rugs",
+          "quote": "6 February 1948 Mandeville, Jamaica Origin Kingston , Jamaica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bunny Rugs (credits: Bunny Rugs)",
+        "note": "Jamaican-raised lead singer of Third World; nationality only",
+        "checked_at": "2026-12-29T08:07:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bunny Rugs",
+          "variants": [
+            "Bunny Rugs"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:46Z"
+        }
+      ]
     },
     "garnett silk": {
       "artist": "Garnett Silk",
@@ -133059,13 +133090,44 @@
       "variants": [
         "Josey Wales"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Josey_Wales_(singer)",
+          "quote": "is a Jamaican dancehall"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Josey Wales (credits: Josey Wales)",
+        "note": "Jamaican singer; nationality only",
+        "checked_at": "2026-12-29T08:07:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Josey Wales",
+          "variants": [
+            "Josey Wales"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:46Z"
+        }
+      ]
     },
     "mighty rudo": {
       "artist": "Mighty Rudo",
@@ -168243,13 +168305,44 @@
       "variants": [
         "Carmen McRae"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Carmen_McRae",
+          "quote": "McRae, were immigrants from Jamaica. She began studying the piano"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Carmen McRae (credits: Carmen McRae)",
+        "note": "Both parents immigrated from Jamaica, a predominantly Black country.",
+        "checked_at": "2026-12-29T08:07:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Carmen McRae",
+          "variants": [
+            "Carmen McRae"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:46Z"
+        }
+      ]
     },
     "margo thunder": {
       "artist": "Margo Thunder",
@@ -213018,13 +213111,44 @@
       "variants": [
         "Alozade"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Alozade",
+          "quote": "Alozade Born Michael Neil Sterling Origin Kingston, Jamaica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Alozade (credits: Alozade & Hollow Point; Alozade)",
+        "note": "Jamaican deejay, origin Kingston, Jamaica; nationality only.",
+        "checked_at": "2026-12-29T08:07:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Alozade",
+          "variants": [
+            "Alozade"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:07:46Z"
+        }
+      ]
     },
     "lexxus": {
       "artist": "Lexxus",
@@ -293050,13 +293174,44 @@
       "variants": [
         "Mayorkun"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mayorkun",
+          "quote": "known professionally as Mayorkun , is a Nigerian singer, songwriter, pianist and dancer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mayorkun (credits: Camidoh, Mayorkun & Darkoo)",
+        "note": "Nigerian musician; nationality only.",
+        "checked_at": "2026-12-29T08:07:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mayorkun",
+          "variants": [
+            "Mayorkun"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:07:46Z"
+        }
+      ]
     },
     "joshua baraka": {
       "artist": "Joshua Baraka",
@@ -293107,13 +293262,44 @@
       "variants": [
         "Benjamz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Benjamz",
+          "quote": "better known as Benjamz , is a Nigerian record producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Benjamz (credits: Jess ETA & Benjamz)",
+        "note": "Nigerian producer; nationality only.",
+        "checked_at": "2026-12-29T08:07:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Benjamz",
+          "variants": [
+            "Benjamz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:07:46Z"
+        }
+      ]
     },
     "a q": {
       "artist": "A-Q",
@@ -293384,13 +293570,44 @@
       "variants": [
         "The Upsetters"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/The_Upsetters",
+          "quote": "the free encyclopedia Jamaican reggae band"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "The Upsetters (credits: Max Romeo & The Upsetters)",
+        "note": "Jamaican band with Jamaican members; nationality only, group evidence",
+        "checked_at": "2026-12-29T08:07:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:07:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "The Upsetters",
+          "variants": [
+            "The Upsetters"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T08:07:46Z"
+        }
+      ]
     },
     "ray lema": {
       "artist": "Ray Lema",
