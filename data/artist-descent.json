@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T09:36:27Z",
+  "updated_at": "2026-12-29T09:36:47Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -68826,13 +68826,44 @@
       "variants": [
         "OAG"
       ],
-      "blackArtist": "unknown",
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: I do not recognise OAG.; first pass: unknown (claude-haiku-5-5: I don't recognise the artist OAG well enough to judge.)",
-      "decided_by": "claude-haiku-5-5 (context)",
-      "decided_at": "2026-12-12T17:37:18Z",
-      "verified": false,
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://tribuneonlineng.com/oag-redefines-landscape-of-female-hiphop-with-single-mummy-yo/",
+          "quote": "Nigerian Toronto-based rapper OAG, is known for her audacious lyrics and unapologetic demeanor. She is from Edo state"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "OAG (credits: OAG)",
+        "note": "Labelled Nigerian national; raising in Nigeria not stated.",
+        "checked_at": "2026-12-29T09:36:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:36:32Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5 with library context: I do not recognise OAG.; first pass: unknown (claude-haiku-5-5: I don't recognise the artist OAG well enough to judge.)",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "OAG",
+          "variants": [
+            "OAG"
+          ],
+          "blackArtist": "unknown",
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: I do not recognise OAG.; first pass: unknown (claude-haiku-5-5: I don't recognise the artist OAG well enough to judge.)",
+          "decided_by": "claude-haiku-5-5 (context)",
+          "decided_at": "2026-12-12T17:37:18Z",
+          "verified": false,
+          "replaced_at": "2026-12-29T09:36:47Z"
+        }
+      ]
     },
     "obie mcclinton": {
       "artist": "Obie McClinton",
@@ -229266,13 +229297,44 @@
       "variants": [
         "Kawabanga"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://mightyciti.com/gh/artist/adu-sarfo-patrick/178192",
+          "quote": "Kawabanga, whose real name is Adu Sarfo Patrick, is a Ghanaian rapper"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kawabanga (credits: Kawabanga)",
+        "note": "Ghanaian rapper; nationality of predominantly Black country",
+        "checked_at": "2026-12-29T09:36:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:36:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kawabanga",
+          "variants": [
+            "Kawabanga"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:36:47Z"
+        }
+      ]
     },
     "toye and cruel santino": {
       "artist": "Toyé & Cruel Santino",
@@ -229637,13 +229699,44 @@
       "variants": [
         "Akuvi"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://music.josplay.com/artist/Akuvi",
+          "quote": "Her father is Ghanaian musician Kofi Kumoji, while her older sister"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Akuvi (credits: Akuvi)",
+        "note": "Father is Ghanaian, documented African parent",
+        "checked_at": "2026-12-29T09:36:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:36:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Akuvi",
+          "variants": [
+            "Akuvi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:36:47Z"
+        }
+      ]
     },
     "sinachi jo3zy and treygtk": {
       "artist": "Sinachi, JO3ZY & treygtk",
@@ -230413,13 +230506,44 @@
       "variants": [
         "Maya Amolo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://thenativemag.com/maya-amalo-profile/",
+          "quote": "Born and raised in Nairobi, Kenya, Amolo always had an affinity for music"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Maya Amolo (credits: Maya Amolo)",
+        "note": "Born and raised in Kenya; nationality only",
+        "checked_at": "2026-12-29T09:36:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:36:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Maya Amolo",
+          "variants": [
+            "Maya Amolo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:36:47Z"
+        }
+      ]
     },
     "wetalksound fimi and sgawd": {
       "artist": "WeTalkSound, Fimi & SGaWD",
@@ -230875,13 +230999,44 @@
       "variants": [
         "Black Hibiscus"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://crypticrock.com/developing-artist-showcase-black-hibiscus/",
+          "quote": "Ugbe, native to Lagos, Nigeria"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Black Hibiscus (credits: Black Hibiscus)",
+        "note": "Nigerian-born, raised in Nigeria until 13; nationality evidence",
+        "checked_at": "2026-12-29T09:36:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:36:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Black Hibiscus",
+          "variants": [
+            "Black Hibiscus"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:36:47Z"
+        }
+      ]
     },
     "alphein": {
       "artist": "Alphein",
@@ -239495,13 +239650,44 @@
       "variants": [
         "Yinoluu"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.viberate.com/artist/yinoluu/",
+          "quote": "Born in Lagos, Nigeria in 1995"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yinoluu (credits: Yinoluu)",
+        "note": "Lagos-born, grew up in Nigeria; search mentions Canada only",
+        "checked_at": "2026-12-29T09:36:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:36:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yinoluu",
+          "variants": [
+            "Yinoluu"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:36:47Z"
+        }
+      ]
     },
     "blk odyssy and cory henry": {
       "artist": "BLK ODYSSY & Cory Henry",
@@ -240905,13 +241091,44 @@
       "variants": [
         "Luna Elle"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://theyanos.co.za/2022/09/5-things-you-should-know-about-luna-elle/",
+          "quote": "Born and raised in Mississauga, Ontario to a Ghanaian mother and a Canadian father"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Luna Elle (credits: Luna Elle)",
+        "note": "Documented Ghanaian mother (family heritage)",
+        "checked_at": "2026-12-29T09:36:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:36:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Luna Elle",
+          "variants": [
+            "Luna Elle"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:36:47Z"
+        }
+      ]
     },
     "basketball rockers": {
       "artist": "Basketball Rockers",
@@ -250441,13 +250658,44 @@
       "variants": [
         "Varnish La Piscine"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://fr.wikipedia.org/wiki/Varnish_La_Piscine",
+          "quote": "D’origine congolaise Jephté Mbisi a grandi dans une famille de mélomanes"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Varnish La Piscine (credits: Varnish La Piscine)",
+        "note": "Family of Congolese origin (Wikipedia, French)",
+        "checked_at": "2026-12-29T09:36:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:36:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Varnish La Piscine",
+          "variants": [
+            "Varnish La Piscine"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:36:47Z"
+        }
+      ]
     },
     "currensy t y and fendi p": {
       "artist": "Curren$y, T.Y. & Fendi P",
@@ -256415,13 +256663,44 @@
       "variants": [
         "Aby Coulibaly"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://districtmagazine.ie/features/artist-spotlight-aby-coulibaly-is-creating-more-than-music-shes-creating-community/",
+          "quote": "Born in Lucan to Irish and Senegalese parents"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Aby Coulibaly (credits: Aby Coulibaly)",
+        "note": "Senegalese parent documented",
+        "checked_at": "2026-12-29T09:36:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:36:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Aby Coulibaly",
+          "variants": [
+            "Aby Coulibaly"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:36:47Z"
+        }
+      ]
     },
     "aria ohlsson": {
       "artist": "Aria Ohlsson",
@@ -256874,13 +257153,44 @@
       "variants": [
         "Raheaven"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://i-d.co/article/raheaven-interview-7am-music-video/",
+          "quote": "Her Eritrean immigrant parents were in a band"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Raheaven (credits: Raheaven)",
+        "note": "Eritrean parents documented (i-D)",
+        "checked_at": "2026-12-29T09:36:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:36:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Raheaven",
+          "variants": [
+            "Raheaven"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:36:47Z"
+        }
+      ]
     },
     "big wave": {
       "artist": "Big Wave",
@@ -313845,13 +314155,44 @@
       "variants": [
         "Ady Suleiman"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T09:27:48Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://musicmattersmedia.com/2019/05/20/ady-suleiman-a-neo-soul-creative/",
+          "quote": "Born on July 1, 1992 to a British mother and Tanzanian father"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ady Suleiman (credits: Brasstracks & Ady Suleiman)",
+        "note": "Documented Tanzanian father (family heritage)",
+        "checked_at": "2026-12-29T09:36:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:36:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ady Suleiman",
+          "variants": [
+            "Ady Suleiman"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T09:27:48Z",
+          "replaced_at": "2026-12-29T09:36:47Z"
+        }
+      ]
     },
     "calid b": {
       "artist": "Calid B.",
@@ -313905,91 +314246,308 @@
       "variants": [
         "Jonah Christian"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T09:27:48Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://magazine.ucsc.edu/2019/03/jonah-christian-playing-it-by-ear/",
+          "quote": "Christian was born to a Jamaican professional-athlete father and a Jewish entrepreneurial mother."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jonah Christian (credits: Ari PenSmith & Jonah Christian)",
+        "note": "Father Jamaican; Jamaica is predominantly Black Caribbean",
+        "checked_at": "2026-12-29T09:36:47Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:36:47Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jonah Christian",
+          "variants": [
+            "Jonah Christian"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T09:27:48Z",
+          "replaced_at": "2026-12-29T09:36:47Z"
+        }
+      ]
     },
     "quamina mp": {
       "artist": "Quamina Mp",
       "variants": [
         "Quamina Mp"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T09:27:48Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Quamina_MP",
+          "quote": "also known by the stage name Quamina MP is a Ghanaian musician"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Quamina Mp (credits: DarkoVibes, Quamina Mp & Twitch 4EVA)",
+        "note": "Ghanaian, born Takoradi and raised in Mankessim, Ghana.",
+        "checked_at": "2026-12-29T09:36:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:36:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Quamina Mp",
+          "variants": [
+            "Quamina Mp"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T09:27:48Z",
+          "replaced_at": "2026-12-29T09:36:47Z"
+        }
+      ]
     },
     "apex village": {
       "artist": "Apex Village",
       "variants": [
         "Apex Village"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T09:27:48Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/PsychoYP",
+          "quote": "is a Nigerian alternative hip hop rapper, singer, and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Apex Village (credits: Apex Village, Laime & Aguero Banks)",
+        "note": "Group lead PsychoYP is Nigerian; nationality only",
+        "checked_at": "2026-12-29T09:36:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:36:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Apex Village",
+          "variants": [
+            "Apex Village"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T09:27:48Z",
+          "replaced_at": "2026-12-29T09:36:47Z"
+        }
+      ]
     },
     "aguero banks": {
       "artist": "Aguero Banks",
       "variants": [
         "Aguero Banks"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T09:27:48Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.legit.ng/ask-legit/biographies/1681419-how-aguero-banks-finding-voice-a-noisy-world/",
+          "quote": "is a fast-rising Nigerian rapper and songwriter from Enugu State"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Aguero Banks (credits: Apex Village, Laime & Aguero Banks)",
+        "note": "Nigerian rapper; nationality of predominantly Black country",
+        "checked_at": "2026-12-29T09:36:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:36:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Aguero Banks",
+          "variants": [
+            "Aguero Banks"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T09:27:48Z",
+          "replaced_at": "2026-12-29T09:36:47Z"
+        }
+      ]
     },
     "pdstrn": {
       "artist": "PDSTRN",
       "variants": [
         "PDSTRN"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T09:27:48Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.iol.co.za/entertainment/music/local/nigerian-rapper-pdstrn-explores-street-life-in-new-album-rock-paper-scissors-95360805-6c41-4769-ba7e-f6d7ae78bf09/",
+          "quote": "Nigerian rapper PDSTRN has just released his latest album"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "PDSTRN (credits: PDSTRN, Sholz & Ayo Maff)",
+        "note": "Nigerian rapper; nationality only",
+        "checked_at": "2026-12-29T09:36:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:36:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "PDSTRN",
+          "variants": [
+            "PDSTRN"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T09:27:48Z",
+          "replaced_at": "2026-12-29T09:36:47Z"
+        }
+      ]
     },
     "mojo af": {
       "artist": "MOJO AF",
       "variants": [
         "MOJO AF"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T09:27:48Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.viberate.com/artist/mojo-af/",
+          "quote": "Born and raised in Lagos, Nigeria he began his journey towards music in high school"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "MOJO AF (credits: MOJO AF & Reeplay)",
+        "note": "Born and raised in Lagos, Nigeria; nationality only",
+        "checked_at": "2026-12-29T09:36:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:36:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "MOJO AF",
+          "variants": [
+            "MOJO AF"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T09:27:48Z",
+          "replaced_at": "2026-12-29T09:36:47Z"
+        }
+      ]
     },
     "jordache grant": {
       "artist": "Jordache Grant",
       "variants": [
         "Jordache Grant"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T09:27:48Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://voyagedallas.com/interview/meet-jordache-grant-granted-music-lancaster/",
+          "quote": "I was born and raised in Freeport Grand Bahama the Bahamas"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jordache Grant (credits: Vandell Andrew, Jah Born & Jordache Grant)",
+        "note": "Born and raised in Bahamas, a predominantly Black country",
+        "checked_at": "2026-12-29T09:36:46Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:36:46Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jordache Grant",
+          "variants": [
+            "Jordache Grant"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T09:27:48Z",
+          "replaced_at": "2026-12-29T09:36:47Z"
+        }
+      ]
     }
   }
 }
