@@ -230,7 +230,12 @@ fi
 
 acct="$(aws sts get-caller-identity --profile "$PROFILE" --query Account --output text)"
 declare -a INV_PROD=() INV_DEV=()
+BLACK_CHANGED=0
 for rel in "${CHANGED[@]}"; do
+  # The black-artist credits list is NOT uploaded here: it is shipped by the publish script at the end of
+  # this run, under the same lock as a decision publish, so an upload from hours ago can never land over a
+  # newer decision. The commit above still records it.
+  if [ "$(basename "$rel")" = "black-artist-credits.json" ]; then BLACK_CHANGED=1; continue; fi
   env="$(index_env "$rel")"; [ -z "$env" ] && continue
   bucket="pocketdj-${env}-web-${acct}"
   name="$(basename "$rel")"
@@ -241,4 +246,14 @@ for rel in "${CHANGED[@]}"; do
 done
 [ "${#INV_PROD[@]}" -gt 0 ] && aws cloudfront create-invalidation --distribution-id "$CF_PROD" --paths "${INV_PROD[@]}" --profile "$PROFILE" >/dev/null 2>&1 || true
 [ "${#INV_DEV[@]}"  -gt 0 ] && aws cloudfront create-invalidation --distribution-id "$CF_DEV"  --paths "${INV_DEV[@]}"  --profile "$PROFILE" >/dev/null 2>&1 || true
+if [ "$BLACK_CHANGED" = 1 ]; then
+  # Ships the credits list from a fresh origin/main under the shared publish lock (the commit is already pushed).
+  log "publishing black-artist credits via the publish script (shared lock)"
+  if [ -f "$DESCENT_MASTER" ]; then
+    "$REPO/scripts/publish_black_artist_credits.sh" --master "$DESCENT_MASTER" 2>&1 | tee -a "$LOG" \
+      || log "⚠ black-artist credits publish failed — the live list is unchanged; the next run retries"
+  else
+    log "⚠ no descent master here — black-artist credits not published"
+  fi
+fi
 log "shipped."

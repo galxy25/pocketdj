@@ -6,11 +6,12 @@ this list, so it holds only positives: every distinct raw `artist` string, acros
 for which artist_descent.resolve() returns "black" (eligible-black, collab rule: any lead). Nothing
 else is ever written: no not_black list, no unknown list.
 
-    build_black_artist_credits.py [--check] [--apply] [--allow-shrink] [--master PATH] [--out PATH] [--public-dir DIR]
+    build_black_artist_credits.py [--check] [--apply] [--allow-removals] [--master PATH] [--out PATH] [--public-dir DIR]
 
-  --check        print the counts only; write nothing.
-  --apply        write (the default; accepted so the nightly call reads explicitly).
-  --allow-shrink write even when the new list is more than 30% smaller than the file on disk.
+  --check            print the counts only; write nothing.
+  --apply            write (the default; accepted so the nightly call reads explicitly).
+  --allow-removals   write even when a credit in the file on disk is dropped and no master decision changed
+                     since that file was generated (an unexplained removal; see below).
   --master       artist-descent master (default: artist_descent's master, env ARTIST_DESCENT_MASTER).
   --out          output file (default: <repo>/public/black-artist-credits.json).
   --public-dir   directory holding the catalog indexes (default: <repo>/public).
@@ -20,8 +21,11 @@ generatedAt does not move.
 
 Never publishes a partial or empty result. Exit 2 (nothing written) when: the master is missing, unreadable
 or not on the CTO norm; any of the three indexes is missing, unreadable (truncated) or has no songs; the
-master has no eligible entries; the credit list comes out empty; or the new list is more than 30% smaller
-than the existing file (unless --allow-shrink). The write is temp file + fsync + os.replace.
+master has no eligible entries; the credit list comes out empty; or a credit that is in the existing file is
+dropped without a reason (unless --allow-removals). A removal is EXPLAINED only when a master entry behind
+that credit was decided or checked after the existing file's generatedAt, i.e. a real decision reversal
+happened since that file was written. A loss with no such decision (a stale or partial catalog, a wrong
+checkout) is refused, however small it is. The write is temp file + fsync + os.replace.
 """
 import argparse
 import importlib.util
@@ -43,7 +47,6 @@ INDEXES = ("current-index.json", "apple-music-index.json", "digital-index.json")
 SCHEMA = 1
 SOURCE = "data/artist-descent.json"
 RULE = "eligible-black: blackArtist true AND (verified OR manual); collab: any lead"
-SHRINK_LIMIT = 0.70  # the new list must keep at least this share of the existing one
 
 
 def load_indexes(public_dir):
@@ -78,18 +81,58 @@ def existing_doc(out):
     return doc if isinstance(doc, dict) else None
 
 
-def publish(out, credits, allow_shrink=False):
+def _keys_behind(credit):
+    """Every master key a credit's resolution can read: the lead, its segments and their spans."""
+    lead = ad.primary(credit)
+    keys = {ad.norm(lead)} if lead else set()
+    if lead:
+        segs = ad._segments(lead)
+        for a, _ in segs:
+            for _, b in segs:
+                if b > a:
+                    keys.add(ad.norm(lead[a:b]))
+    return keys
+
+
+def unexplained_removals(cur, credits, artists):
+    """Credits the existing document has that the new list drops, with no master decision to explain it.
+    A removal is explained when an entry behind it was decided or checked after the existing generatedAt."""
+    if not isinstance(cur, dict) or not isinstance(cur.get("credits"), list):
+        return []
+    gen = cur.get("generatedAt")
+    removed = sorted(set(c for c in cur["credits"] if isinstance(c, str)) - set(credits))
+    if not removed:
+        return []
+    if not isinstance(gen, str) or not gen:
+        return removed  # no reference time: nothing can be shown to explain the drop
+    out = []
+    for c in removed:
+        explained = False
+        for k in _keys_behind(c):
+            e = artists.get(k)
+            if e and max(ad._checked_at(e), e.get("decided_at") or "") > gen:
+                explained = True
+                break
+        if not explained:
+            out.append(c)
+    return out
+
+
+def publish(out, credits, artists=None, allow_removals=False):
     """Write the document unless its content already matches. Returns "wrote" or "unchanged".
-    Raises DescentError (nothing written) when the list would shrink by more than 30% without allow_shrink."""
+    Raises DescentError (nothing written) when a credit is dropped without a decision to explain it,
+    unless allow_removals."""
     out = Path(out)
     cur = existing_doc(out)
     if cur is not None and cur.get("credits") == credits and cur.get("schema") == SCHEMA \
             and cur.get("source") == SOURCE and cur.get("rule") == RULE:
         return "unchanged"
-    old_n = len(cur.get("credits") or []) if isinstance(cur, dict) and isinstance(cur.get("credits"), list) else 0
-    if old_n and len(credits) < SHRINK_LIMIT * old_n and not allow_shrink:
-        raise ad.DescentError(f"refusing to shrink the credit list from {old_n} to {len(credits)} "
-                              f"(more than 30% smaller); pass --allow-shrink if this is intended")
+    if not allow_removals:
+        bad = unexplained_removals(cur, credits, artists or {})
+        if bad:
+            sample = ", ".join(repr(c) for c in bad[:5])
+            raise ad.DescentError(f"refusing to drop {len(bad)} credit(s) with no master decision changed since "
+                                  f"the published file was generated ({sample}); pass --allow-removals if intended")
     doc = {
         "schema": SCHEMA,
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -128,7 +171,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     ap.add_argument("--check", action="store_true", help="print counts only; write nothing")
     ap.add_argument("--apply", action="store_true", help="write the file (the default)")
-    ap.add_argument("--allow-shrink", action="store_true", help="write even if the list shrinks by more than 30%%")
+    ap.add_argument("--allow-removals", action="store_true",
+                    help="write even when a credit is dropped with no decision to explain it")
     ap.add_argument("--master")
     ap.add_argument("--out", default=str(REPO / "public" / "black-artist-credits.json"))
     ap.add_argument("--public-dir", default=str(REPO / "public"))
@@ -157,7 +201,7 @@ def main(argv=None):
         old_n = len(old.get("credits") or []) if old and isinstance(old.get("credits"), list) else None
         print(f"build_black_artist_credits: new={len(black)} existing={old_n if old_n is not None else 'none'} "
               f"scanned={len(distinct)}", file=sys.stderr)
-        status = publish(a.out, black, allow_shrink=a.allow_shrink)
+        status = publish(a.out, black, artists=artists, allow_removals=a.allow_removals)
     except ad.DescentError as e:
         print(f"build_black_artist_credits: {e}", file=sys.stderr)
         return 2

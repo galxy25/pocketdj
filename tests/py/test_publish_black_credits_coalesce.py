@@ -1,9 +1,11 @@
-"""publish_black_artist_credits.sh: publishes never overlap and a decision that lands during a publish is not lost.
+"""publish_black_artist_credits.sh: one publish at a time (kernel flock), no lost decision, non-zero on failure.
 
 Runs the REAL script with a fake `aws` and a fake builder (POCKETDJ_PYTHON), so no S3 or CloudFront is touched.
 The fake builder reads the master BEFORE its slow step, so a master changed mid-publish is only seen by the
 publish that starts after the change."""
+import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -26,7 +28,7 @@ case "$*" in
     sleep "${FAKE_BUILD_SLEEP:-0}"
     printf '{"schema":1,"credits":["%s"]}' "$v" > "$out"
     echo "build $v" >> "$FAKE_LOG"
-    exit 0 ;;
+    exit "${FAKE_BUILD_RC:-0}" ;;
   *) exec "$REAL_PY" "$@" ;;
 esac
 """
@@ -39,6 +41,7 @@ if [ "$1" = s3 ] && [ "$2" = cp ]; then
       if [ -f "$FAKE_LIVE" ]; then cp "$FAKE_LIVE" "$4"; exit 0; fi
       echo "An error occurred (NoSuchKey)" >&2; exit 1 ;;
     *)        # upload
+      if [ -n "$FAKE_UPLOAD_FAIL" ]; then echo "AccessDenied" >&2; exit 1; fi
       cp "$3" "$FAKE_LIVE"; echo "upload $(cat "$FAKE_LIVE")" >> "$FAKE_LOG"; exit 0 ;;
   esac
 fi
@@ -55,8 +58,7 @@ class PublishCoalesceTest(unittest.TestCase):
         self.master = root / "artist-descent.json"
         self.live = root / "live.json"
         self.log = root / "publish.log"
-        self.lock = root / "publish.lock"
-        self.req = root / "publish.requested"
+        self.lock = root / "publish.flock"
         self.public = root / "public"
         self.public.mkdir()
         for name, body in (("python-fake", FAKE_PY), ("aws", FAKE_AWS)):
@@ -73,64 +75,112 @@ class PublishCoalesceTest(unittest.TestCase):
             "FAKE_LOG": str(root / "fake.log"),
             "BLACK_CREDITS_PUBLISH_LOG": str(self.log),
             "BLACK_CREDITS_PUBLISH_LOCK": str(self.lock),
-            "BLACK_CREDITS_PUBLISH_REQ": str(self.req),
         })
+        self.env.pop("FAKE_UPLOAD_FAIL", None)
+        self.env.pop("FAKE_BUILD_RC", None)
+        self.env.pop("FAKE_BUILD_SLEEP", None)
 
     def tearDown(self):
         self._tmp.cleanup()
 
-    def run_publish(self, extra_env=None):
+    def start(self, extra_env=None, new_session=False):
         env = dict(self.env, **(extra_env or {}))
         return subprocess.Popen(["/bin/bash", str(SCRIPT), "--master", str(self.master),
                                  "--public-dir", str(self.public)],
-                                env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                start_new_session=new_session)
+
+    def run_publish(self, extra_env=None):
+        return subprocess.run(["/bin/bash", str(SCRIPT), "--master", str(self.master),
+                               "--public-dir", str(self.public)],
+                              env=dict(self.env, **(extra_env or {})), capture_output=True, text=True, timeout=60)
 
     def fake_log(self):
         p = Path(self.env["FAKE_LOG"])
         return p.read_text(encoding="utf-8").splitlines() if p.exists() else []
 
+    def wait_for_log(self, line, timeout=20):
+        deadline = time.time() + timeout
+        while line not in self.fake_log() and time.time() < deadline:
+            time.sleep(0.02)
+        self.assertIn(line, self.fake_log(), f"never saw {line!r}")
+
     def credits(self):
-        import json
         return json.loads(self.live.read_text(encoding="utf-8"))["credits"]
 
     def test_decision_landing_during_a_publish_is_published_not_lost(self):
-        # Publish A starts and is slow after it has read the master (v1).
-        a = self.run_publish({"FAKE_BUILD_SLEEP": "1.5"})
-        deadline = time.time() + 20
-        while "read v1" not in self.fake_log() and time.time() < deadline:
-            time.sleep(0.02)
-        self.assertIn("read v1", self.fake_log(), "publish A never read the master")
+        a = self.start({"FAKE_BUILD_SLEEP": "1.5"})
+        self.wait_for_log("read v1")          # publish A holds the lock and has read v1
 
-        # Two decisions land while A is running. Each call must return at once (queued), never wait.
         self.master.write_text("v2", encoding="utf-8")
-        b = self.run_publish()
-        self.assertEqual(b.wait(timeout=10), 0)
+        b = self.start()                       # queued on the lock, must not publish over A
         self.master.write_text("v3", encoding="utf-8")
-        c = self.run_publish()
-        self.assertEqual(c.wait(timeout=10), 0)
-
+        c = self.start()
+        with self.assertRaises(subprocess.TimeoutExpired):
+            b.wait(timeout=0.5)                # still waiting while A runs
         self.assertEqual(a.wait(timeout=30), 0)
+        self.assertEqual(b.wait(timeout=30), 0)
+        self.assertEqual(c.wait(timeout=30), 0)
+
         self.assertEqual(self.credits(), ["v3"], "the last decision must be the one that ends up live")
-        self.assertFalse(self.lock.exists(), "the lock is released when the work is done")
-        self.assertFalse(self.req.exists(), "no request is left pending")
         builds = [l for l in self.fake_log() if l.startswith("build ")]
         self.assertEqual(builds[-1], "build v3")
         self.assertIn("build v1", builds)
 
+    def test_a_second_caller_waits_for_the_lock_then_publishes(self):
+        a = self.start({"FAKE_BUILD_SLEEP": "1.0"})
+        self.wait_for_log("read v1")
+        r = self.run_publish()                 # blocks until A releases, then runs its own publish
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(a.wait(timeout=30), 0)
+        reads = [l for l in self.fake_log() if l.startswith("read ")]
+        self.assertEqual(reads, ["read v1", "read v1"])
+
     def test_unchanged_master_publishes_nothing_on_a_second_run(self):
-        self.assertEqual(self.run_publish().wait(timeout=30), 0)
+        self.assertEqual(self.run_publish().returncode, 0)
         self.assertEqual(self.credits(), ["v1"])
         uploads_before = [l for l in self.fake_log() if l.startswith("upload ")]
-        self.assertEqual(self.run_publish().wait(timeout=30), 0)
+        self.assertEqual(self.run_publish().returncode, 0)
         uploads_after = [l for l in self.fake_log() if l.startswith("upload ")]
         self.assertEqual(uploads_before, uploads_after, "an identical master must not re-upload")
 
-    def test_dead_holder_lock_is_taken_over(self):
-        self.lock.mkdir()
-        (self.lock / "pid").write_text("999999", encoding="utf-8")   # no such process
-        self.assertEqual(self.run_publish().wait(timeout=30), 0)
+    def test_killed_holder_does_not_wedge_later_publishes(self):
+        # SIGKILL the holder's whole process group (it and its children). The kernel drops the flock with it,
+        # so the next publish runs at once. A pid file or lock directory would have stayed behind.
+        a = self.start({"FAKE_BUILD_SLEEP": "30"}, new_session=True)
+        self.wait_for_log("read v1")
+        os.killpg(os.getpgid(a.pid), signal.SIGKILL)
+        a.wait(timeout=10)
+        started = time.time()
+        r = self.run_publish()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertLess(time.time() - started, 20)
         self.assertEqual(self.credits(), ["v1"])
-        self.assertFalse(self.lock.exists())
+
+    def test_failed_upload_exits_non_zero(self):
+        r = self.run_publish({"FAKE_UPLOAD_FAIL": "1"})
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertFalse(self.live.exists(), "nothing was published")
+
+    def test_builder_refusal_exits_2_and_uploads_nothing(self):
+        r = self.run_publish({"FAKE_BUILD_RC": "2"})
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertFalse(self.live.exists())
+        self.assertFalse([l for l in self.fake_log() if l.startswith("upload ")])
+
+    def test_dry_run_takes_no_lock_and_uploads_nothing(self):
+        holder = self.start({"FAKE_BUILD_SLEEP": "30"}, new_session=True)
+        try:
+            self.wait_for_log("read v1")
+            r = subprocess.run(["/bin/bash", str(SCRIPT), "--dry-run", "--master", str(self.master),
+                                "--public-dir", str(self.public)],
+                               env=self.env, capture_output=True, text=True, timeout=20)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("DRY-RUN", Path(self.env["BLACK_CREDITS_PUBLISH_LOG"]).read_text())
+            self.assertFalse(self.live.exists())
+        finally:
+            os.killpg(os.getpgid(holder.pid), signal.SIGKILL)
+            holder.wait(timeout=10)
 
 
 if __name__ == "__main__":

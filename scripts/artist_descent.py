@@ -990,7 +990,8 @@ def main(argv=None):
             return _finish(set_decision(a.name, a.value, a.why, by=a.by,
                                         lock_timeout=a.lock_timeout, commit=a.commit), publish=a.commit)
         if a.cmd == "import":
-            return _finish(import_cto(a.cto_file, a.overlay, lock_timeout=a.lock_timeout, commit=a.commit))
+            return _finish(import_cto(a.cto_file, a.overlay, lock_timeout=a.lock_timeout, commit=a.commit),
+                           publish=a.commit)
         if a.cmd == "export":
             _emit({"export": export(a.out, lock_timeout=a.lock_timeout)})
             return EXIT_OK
@@ -1016,6 +1017,10 @@ def main(argv=None):
             return _finish(commit_cmd(a.lock_timeout), publish=True)
     except ExportFailed as f:
         _emit(f.result)
+        # The master was written, committed and (maybe) pushed; only the read copy failed. A pushed commit still
+        # changes the black-credits list, so it must publish exactly as a clean run would.
+        if a.cmd in ("upsert", "set", "import"):
+            _publish_black_credits_detached(f.result)
         print(f"artist_descent: export failed after the master write: {f}", file=sys.stderr)
         return EXIT_PUSH if f.result.get("push") == "failed" else EXIT_EXPORT
     except DescentError as e:

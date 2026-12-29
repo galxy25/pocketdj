@@ -14,13 +14,17 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 
 /**
  * The `black-artist-credits.json` list (docs/design/black-artists-only.md): the EXACT raw artist strings whose
  * credit is eligible-black. The list holds positives only; there is no inverse anywhere.
  */
-data class BlackArtistCredits(val credits: Set<String> = emptySet(), val loaded: Boolean = false) {
+data class BlackArtistCredits(
+    val credits: Set<String> = emptySet(),
+    val loaded: Boolean = false,
+    /** The installed document's `generatedAt` (null when it has none). An older document never replaces it. */
+    val generatedAt: String? = null,
+) {
     companion object {
         val NOT_LOADED = BlackArtistCredits()
     }
@@ -39,13 +43,31 @@ object BlackOnly {
     fun filter(ids: List<String>, songsById: Map<String, IndexSong>, credits: BlackArtistCredits): List<String> =
         ids.filterNot { isSkipped(songsById[it], credits) }
 
-    /** Decode `black-artist-credits.json`; null = undecodable (never cached). Only `credits` is read. */
-    fun decode(bytes: ByteArray): Set<String>? {
+    /** A decoded credits document. */
+    data class Decoded(val credits: Set<String>, val generatedAt: String?)
+
+    /**
+     * Decode `black-artist-credits.json`. Null (never installed, never cached) when the body is not a JSON object,
+     * has no `credits` array, the array is empty (it would unblock every song), any entry is not a string, or every
+     * entry is blank.
+     */
+    fun decodeDocument(bytes: ByteArray): Decoded? {
         val root = runCatching { Json.parseToJsonElement(bytes.decodeToString()) }.getOrNull() as? JsonObject
             ?: return null
         val list = root["credits"] as? JsonArray ?: return null
-        return list.mapNotNullTo(HashSet()) { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.contentOrNull }
+        val names = HashSet<String>()
+        for (el in list) {
+            val p = el as? JsonPrimitive ?: return null
+            if (!p.isString) return null
+            if (p.content.isNotBlank()) names += p.content
+        }
+        if (names.isEmpty()) return null
+        val generatedAt = (root["generatedAt"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        return Decoded(names, generatedAt)
     }
+
+    /** The credit strings only (see [decodeDocument]). */
+    fun decode(bytes: ByteArray): Set<String>? = decodeDocument(bytes)?.credits
 }
 
 /**
@@ -108,7 +130,9 @@ class BlackArtistCreditsStore(
     suspend fun loadCached(): BlackArtistCredits {
         if (_state.value.loaded) return _state.value
         val bytes = runCatching { withContext(io) { cached() } }.getOrNull()
-        bytes?.let { BlackOnly.decode(it) }?.let { set -> if (!_state.value.loaded) _state.value = BlackArtistCredits(set, loaded = true) }
+        bytes?.let { BlackOnly.decodeDocument(it) }?.let { d ->
+            if (!_state.value.loaded) _state.value = BlackArtistCredits(d.credits, loaded = true, generatedAt = d.generatedAt)
+        }
         return _state.value
     }
 
@@ -147,13 +171,19 @@ class BlackArtistCreditsStore(
         } catch (_: Exception) {
             null
         }
-        val set = bytes?.let { BlackOnly.decode(it) }
-        if (set != null) {
-            _state.value = BlackArtistCredits(set, loaded = true)
+        val decoded = bytes?.let { BlackOnly.decodeDocument(it) }
+        // A stale copy (an older generatedAt than the installed list) is refused, so it never rolls a decision back.
+        if (bytes != null && decoded != null && !isOlder(decoded.generatedAt, _state.value.generatedAt)) {
+            _state.value = BlackArtistCredits(decoded.credits, loaded = true,
+                generatedAt = decoded.generatedAt ?: _state.value.generatedAt)
             runCatching { save(bytes) }
         }
         return _state.value
     }
+
+    /** True only when both timestamps are well-formed ISO-8601 UTC and [incoming] is strictly earlier. */
+    private fun isOlder(incoming: String?, installed: String?): Boolean =
+        incoming != null && installed != null && ISO_UTC.matches(incoming) && ISO_UTC.matches(installed) && incoming < installed
 
     /**
      * Credits for a decision that cannot wait: cache first, then the network for at most [timeoutMs] (default 3 s).
@@ -168,6 +198,7 @@ class BlackArtistCreditsStore(
     }
 
     companion object {
+        private val ISO_UTC = Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z""")
         const val ENSURE_TIMEOUT_MS: Long = 3_000
         const val LAUNCH_TIMEOUT_MS: Long = 20_000
         /** Minimum gap between foreground refreshes (the nightly is the backstop). Matches the iOS value. */

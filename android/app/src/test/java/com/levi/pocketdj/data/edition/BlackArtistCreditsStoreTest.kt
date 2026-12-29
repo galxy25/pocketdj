@@ -130,4 +130,33 @@ class BlackArtistCreditsStoreTest {
         assertEquals(2, emissions.count { it.loaded })
         job.cancel()
     }
+    @Test
+    fun anEmptyListIsNeverInstalled_andTheGoodOneStays() = runTest {
+        var body: ByteArray = good
+        val store = BlackArtistCreditsStore(cached = { null }, fetch = { _ -> body }, io = kotlinx.coroutines.Dispatchers.Unconfined)
+        store.refresh()
+        assertEquals(setOf("Jill Scott"), store.state.value.credits)
+        body = """{"generatedAt":"2026-12-13T00:00:00Z","credits":[]}""".toByteArray()
+        store.refresh()
+        assertEquals("an empty list would unblock every song: refused", setOf("Jill Scott"), store.state.value.credits)
+    }
+
+    @Test
+    fun anOlderGeneratedAtIsRefused_andIsNotSaved_newerIsAccepted() = runTest {
+        var body = """{"generatedAt":"2026-12-12T00:00:00Z","credits":["Jill Scott"]}""".toByteArray()
+        val saves = mutableListOf<ByteArray>()
+        val store = BlackArtistCreditsStore(cached = { null }, fetch = { _ -> body },
+            save = { saves += it }, io = kotlinx.coroutines.Dispatchers.Unconfined)
+        store.refresh()
+        assertEquals(1, saves.size)
+        body = """{"generatedAt":"2026-12-01T00:00:00Z","credits":["Nobody"]}""".toByteArray()
+        store.refresh()
+        assertEquals("a stale copy must not roll a decision back", setOf("Jill Scott"), store.state.value.credits)
+        assertEquals("the stale copy is not cached either", 1, saves.size)
+        body = """{"generatedAt":"2026-12-20T00:00:00Z","credits":["Erykah Badu"]}""".toByteArray()
+        store.refresh()
+        assertEquals(setOf("Erykah Badu"), store.state.value.credits)
+        assertEquals("2026-12-20T00:00:00Z", store.state.value.generatedAt)
+        assertEquals(2, saves.size)
+    }
 }

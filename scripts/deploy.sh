@@ -105,14 +105,18 @@ echo "▶ Syncing immutable assets…"
 # are NOT part of dist/ — exclude them so a deploy never wipes those caches / kills live jukeboxes.
 # config/ (the remote endpoint doc) is published separately below — excluded so --delete never
 # opens a window where clients fetch a 404/SPA page instead of the doc.
+# black-artist-credits.json is NOT deployed from dist/: the descent publish owns it (live decisions reach the
+# bucket without a commit, so the committed copy here can be older than the live one). Excluding it from both
+# syncs (and from --delete, since excluded keys are never deleted) keeps a deploy from rolling the live list back.
 aws s3 sync dist/ "s3://$BUCKET" --profile "$PROFILE" --delete --exclude "art/*" --exclude "lyrics/*" --exclude "jukebox/*" --exclude "config/*" \
+  --exclude "black-artist-credits.json" \
   --cache-control "public,max-age=31536000,immutable" "${EXCL[@]}"
 
 echo "▶ Syncing no-cache shell + service worker…"
 INCL=()
 for f in "${NOCACHE[@]}"; do INCL+=(--include "$f"); done
 aws s3 sync dist/ "s3://$BUCKET" --profile "$PROFILE" \
-  --cache-control "no-cache" --exclude "*" "${INCL[@]}"
+  --cache-control "no-cache" --exclude "*" "${INCL[@]}"  # black-artist-credits.json is never in INCL
 
 # webmanifest needs the right content-type for installability
 aws s3 cp "s3://$BUCKET/manifest.webmanifest" "s3://$BUCKET/manifest.webmanifest" \

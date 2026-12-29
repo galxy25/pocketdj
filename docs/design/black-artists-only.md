@@ -49,23 +49,41 @@ A decision should reach the apps in minutes, not at the next nightly. Three laye
    The writer's exit codes and JSON output never change, and any failure is only logged to
    `~/.pocketdj/black-credits-publish.log`. A "nothing" commit, a skipped or failed commit, or a refused push does not
    publish. Opt out with `ARTIST_DESCENT_NO_PUBLISH=1` (the descent tests and the rip-server e2e set it).
-   The publish script builds from the master into a temp copy of the LIVE object (so the builder's shrink guard and
-   idempotence compare against what is really published), and uploads + invalidates `/black-artist-credits.json` on
-   PROD only when the normalized content (generatedAt ignored) differs. Same bucket, `application/json`,
-   `no-cache`, as the nightly. `--dry-run` reads the live object and writes nothing.
-   **Coalescing:** publishes never overlap, and a decision that lands during a publish is never lost. A call that finds
-   a publish running records a request flag (`~/.pocketdj/black-credits-publish.requested`) and exits at once. The
-   holder clears the flag before it reads the master, republishes while the flag keeps returning, and re-checks it
-   after releasing the lock, so a request in the release window is taken up too. A dead holder's pid is taken over.
+   The publish script builds the catalog source from a FRESH `origin/main` (`git fetch`, then `git show
+   origin/main:public/<index>`), never from the working tree, so a stale or dirty checkout cannot drop artists. It
+   builds into a temp copy of the LIVE object, so the builder's removal guard compares against what is really
+   published. It uploads and invalidates `/black-artist-credits.json` on PROD only when the normalized content
+   (generatedAt ignored) differs. Same bucket, `application/json`, `no-cache`, as the nightly. `--dry-run` reads the
+   live object and writes nothing, takes no lock, and uploads nothing.
+   **Removal guard:** a credit the live list has that the new build drops is refused (exit 2, nothing written) unless a
+   master decision behind it was decided or checked AFTER the live file's `generatedAt`. A real reversal publishes; a
+   stale or partial catalog cannot quietly drop artists, however few. `--allow-removals` overrides it.
+   **Lock and coalescing:** one publish at a time under a kernel `flock` on `~/.pocketdj/black-credits-publish.flock`.
+   The kernel drops it when the holder exits or is killed, so no pid file or lock directory can wedge later publishes.
+   Callers queue on the lock, and each one publishes the master as it stands when it gets the lock. A decision written
+   before a call is therefore always covered by a publish that starts after it: the last change is never lost.
+   A failing publish exits non-zero (1 for S3 or CloudFront, 2 when the builder refuses).
    `tests/py/test_publish_black_credits_coalesce.py` drives the real script with fake `aws` and builder binaries.
-2. **Nightly as backstop.** `scripts/streaming-links-nightly.sh` stage 1b still rebuilds the file every night and
-   publishes it with the other indexes. This covers a publish that failed or was skipped. The nightly exports
+   `tests/py/test_black_credits_publish_trigger.py` checks that each writer path (`set`, `upsert`, `import`, and the
+   ExportFailed path after a pushed commit) fires the detached publish.
+2. **Nightly as backstop.** `scripts/streaming-links-nightly.sh` stage 1b still rebuilds the file every night. It commits
+   the file as the audit trail, then ships it by calling the publish script at the end of the run, under the same lock
+   (the file is NOT in the plain upload loop, so an upload from hours earlier can never land over a newer decision).
+   `scripts/deploy.sh` never uploads this file: it is excluded from both syncs and from `--delete`. The nightly exports
    `PYTHONDONTWRITEBYTECODE=1` and `.gitignore` covers `__pycache__/`, so the builder can no longer dirty the sync
    clone (the cause of the "working tree dirty" skips from 12-14).
 3. **Apps reload on foreground.** Apple: `BlackArtistCredits.refreshIfStale()` runs on every scene `.active`
    (`PocketDJApp.swift`, all platforms). Android: `BlackArtistCreditsStore.refreshIfStale()` runs on the
-   `AppLifecycleObserver` foreground list. Both are a conditional GET, throttled to 10 minutes, with an injected clock
-   for tests. Launch still loads unconditionally.
+   `AppLifecycleObserver` foreground list. Apple sends a conditional GET (If-Modified-Since / If-None-Match). Android
+   sends `FORCE_NETWORK` (no conditional GET), so every refresh reads the live object. Both are throttled to 10 minutes,
+   with an injected clock for tests. Launch still loads unconditionally.
+   - A document is refused, and the installed list kept, when it is malformed, when its `credits` array is empty, or
+     (Android) when any entry is not a string. A document whose `generatedAt` is OLDER than the installed one is also
+     refused, so a stale copy cannot roll a decision back. A refused document is never cached. Android writes the
+     cache to a temp file and renames it.
+   - A new list that lands (first install or changed names) re-decides the running queue, the Mix decks, and the crate
+     downloads and auto-mix membership (Apple `onLoaded` calls `catalogDidChange()`; Android collects the credits state
+     and calls `catalogDidChange()`).
    - A list lands in the apps only when its names change (or on the first install). A 304 or an identical list fires
      nothing, so a foreground refresh does not re-decide a running queue. On Apple `onLoaded` carries the re-decision,
      and on Android the `state` flow does it (an identical data class emits nothing).
@@ -127,7 +145,8 @@ per-session and not a collection drop:
 - Generalize the edition decider input: `PolicyEditionDecider.decide` sets `blackOnlySkip` (new optional QueueItem /
   snapshot row key, added to `SnapshotCodec.ROW`). Every reader of `cleanOnlySkip` checks a computed `skipped`.
 - Session flag on the sequencer, persisted in the snapshot as an optional field.
-- `MixResolver.loadables` **and** `memberIds`. `realize` does NOT freeze black-only (saved takes follow the parent
+- `MixResolver.loadables` **and** `memberIds` (the setlist source is gated by the take's parent flag and the switch).
+  `realize` does NOT freeze black-only (saved takes follow the parent
   flag, see Re-inclusion); clean-only still freezes via `freezeCleanOnly`.
   `CollectionsStore.isCollectionBlack` resolves a take to its parent. `playableIdsForSetlist` gates on it, and
   `PlaybackGraph` `blackOnlyProvider` calls `isBlackOnlySource`.

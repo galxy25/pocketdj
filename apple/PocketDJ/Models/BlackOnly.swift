@@ -57,6 +57,8 @@ final class BlackArtistCredits {
 
     private(set) var names: Set<String> = []
     private(set) var loaded = false
+    /// The `generatedAt` of the installed list (nil when the list carries none). An older list never replaces it.
+    private(set) var generatedAt: String?
     /// Fired when the list first installs, or when its NAMES change. A 304 or an identical list does not
     /// fire it, so a foreground refresh never re-decides a running queue for nothing.
     @ObservationIgnored var onLoaded: (() -> Void)?
@@ -76,20 +78,31 @@ final class BlackArtistCredits {
     }
 
     /// On-disk document shape: `{"schema": 1, "credits": ["Earth, Wind & Fire", ...]}`.
-    private struct Document: Decodable { let schema: Int?; let credits: [String] }
+    private struct Document: Decodable { let schema: Int?; let generatedAt: String?; let credits: [String] }
 
-    /// Decode a credits document and install it. Returns false (and keeps the current state) on a
-    /// malformed body, such as the SPA-HTML-200 a missing object can return. `onLoaded` fires only when
-    /// the list is new to this session (first install) or its names differ from the installed set.
+    /// Decode a credits document and install it. Returns false (and keeps the current state) on a malformed
+    /// body (such as the SPA-HTML-200 a missing object can return), an EMPTY list (it would unblock every
+    /// song), or a list whose `generatedAt` is older than the installed one (a stale copy must not roll a
+    /// decision back). `onLoaded` fires only when the list is new to this session or its names differ.
     @discardableResult
     func apply(data: Data) -> Bool {
-        guard let doc = try? JSONDecoder().decode(Document.self, from: data) else { return false }
+        guard let doc = try? JSONDecoder().decode(Document.self, from: data), !doc.credits.isEmpty else { return false }
+        if let incoming = Self.instant(doc.generatedAt), let installed = Self.instant(generatedAt), incoming < installed {
+            return false
+        }
         let next = Set(doc.credits)
         let changed = !loaded || next != names
         names = next
+        generatedAt = doc.generatedAt ?? generatedAt
         loaded = true
         if changed { onLoaded?() }
         return true
+    }
+
+    /// The document's ISO-8601 `generatedAt` as a Date (nil when absent or malformed).
+    static func instant(_ text: String?) -> Date? {
+        guard let text else { return nil }
+        return ISO8601DateFormatter().date(from: text)
     }
 
     /// Bounded wait for the list (cache first, then network). True iff loaded before `timeout` seconds.

@@ -113,6 +113,55 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertEqual(credits.snapshot, BlackArtistCredits.Snapshot(names: credits.names, loaded: true))
     }
 
+    func testEmptyCreditsListIsRejectedAndKeepsTheInstalledOne() {
+        let credits = BlackArtistCredits()
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))
+        // An empty list would unblock every song: never installed, and the good list stays in force.
+        XCTAssertFalse(credits.apply(data: Data(#"{"schema":1,"generatedAt":"2026-12-13T00:00:00Z","credits":[]}"#.utf8)))
+        XCTAssertEqual(credits.names, ["Jill Scott", "Kendrick Lamar & SZA"])
+        XCTAssertEqual(credits.generatedAt, "2026-12-12T00:00:00Z")
+    }
+
+    func testOlderGeneratedAtIsRejectedAndNewerIsAccepted() {
+        let credits = BlackArtistCredits()
+        var fired = 0
+        credits.onLoaded = { fired += 1 }
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))          // generatedAt 2026-12-12
+        // A stale copy (older generatedAt, different names) must not roll a decision back.
+        let stale = Data(#"{"schema":1,"generatedAt":"2026-12-01T00:00:00Z","credits":["Jill Scott"]}"#.utf8)
+        XCTAssertFalse(credits.apply(data: stale))
+        XCTAssertEqual(credits.names, ["Jill Scott", "Kendrick Lamar & SZA"])
+        XCTAssertEqual(fired, 1)
+        let newer = Data(#"{"schema":1,"generatedAt":"2026-12-20T00:00:00Z","credits":["Jill Scott"]}"#.utf8)
+        XCTAssertTrue(credits.apply(data: newer))
+        XCTAssertEqual(credits.names, ["Jill Scott"])
+        XCTAssertEqual(credits.generatedAt, "2026-12-20T00:00:00Z")
+        XCTAssertEqual(fired, 2)
+    }
+
+    func testMixResolverSetlistSourceGatesTheTakeByItsParentFlag() async throws {
+        let app = await appModel()
+        let s = store(); s.app = app
+        let credits = BlackArtistCredits()
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))
+        s.blackCredits = credits
+        let pl = s.createPlaylist("Mix Take Gate")
+        for id in ["sng_b1", "sng_b2", "sng_w2"] { s.addSong(id, toPlaylist: pl.id) }
+        s.setBlackOnly(true, forPlaylist: pl.id)
+        let take = s.realize(playlistId: pl.id, seed: "mix-take-gate")!
+        let burns = try MixBurnFixture.burnStore(ids: ["sng_b1", "sng_b2", "sng_w2"])
+        let studioURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-mix-take-studio-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: studioURL) }
+        let resolver = MixResolver(app: app, collections: s, burns: burns, studio: StudioStore(fileURL: studioURL))
+
+        // Parent flag on: the non-black Cobalt song never loads from the take; the collab does (credit confirmed).
+        XCTAssertEqual(resolver.loadables(for: .setlist(take.id)).map(\.songId), ["sng_b1", "sng_b2"])
+        // Parent flag off: the take plays every song again.
+        s.setBlackOnly(false, forPlaylist: pl.id)
+        XCTAssertEqual(resolver.loadables(for: .setlist(take.id)).map(\.songId), ["sng_b1", "sng_b2", "sng_w2"])
+    }
+
     // MARK: Toolbar toggle binding (the same path as the ⋯ menu switch)
 
     func testToolbarBindingFlipsTheStoredFlagForPlaylistAndPocket() {

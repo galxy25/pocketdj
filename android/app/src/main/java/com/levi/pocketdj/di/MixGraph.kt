@@ -9,6 +9,7 @@ import com.levi.pocketdj.mix.engine.onAirTrack
 import com.levi.pocketdj.mix.engine.onAirBuffering
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -1093,6 +1094,12 @@ class MixGraph(private val app: AppGraph) : FeatureModule {
             app.appScope.launch(Dispatchers.Main.immediate) {
                 app.catalogRepository.state.map { it.catalog }.distinctUntilChanged { x, y -> x === y }
                     .collect { if (it != null) d.catalogDidChange() }
+            }
+            // A new credits list changes which songs a crate (and a running auto-mix) may use: re-decide the crate
+            // membership. The first emission is the list as it stands when this starts, so it is skipped.
+            app.appScope.launch(Dispatchers.Main.immediate) {
+                app.blackArtistCredits.state.map { it.credits }.distinctUntilChanged().drop(1)
+                    .collect { d.catalogDidChange() }
             }
         }
     }

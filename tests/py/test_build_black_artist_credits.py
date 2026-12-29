@@ -139,7 +139,7 @@ class BuilderTest(unittest.TestCase):
         for c in doc["credits"]:
             self.assertEqual(ad.resolve(c, artists), "black", c)
 
-    # ---- idempotence and shrink guard ---------------------------------------------------------
+    # ---- idempotence and removal guard ---------------------------------------------------------
 
     def test_unchanged_run_does_not_rewrite(self):
         self.assertEqual(self.run_builder().returncode, 0)
@@ -151,34 +151,45 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(int(os.stat(self.out).st_mtime), old)
         self.assertEqual(json.loads(self.out.read_text(encoding="utf-8"))["generatedAt"], first["generatedAt"])
 
-    def test_changed_credits_do_rewrite(self):
-        self.assertEqual(self.run_builder().returncode, 0)
-        # Kendrick Lamar leaves every index: 3 -> 2 credits is a 33% shrink, so it needs --allow-shrink.
+    def drop_kendrick_from_indexes(self):
         for name in ("current-index.json", "digital-index.json"):
             songs = [s for s in json.loads((self.public / name).read_text())["songs"]
                      if s["artist"] != "Kendrick Lamar"]
             write_json(self.public / name, {"songs": songs})
+
+    def reverse_kendrick_decision(self, when="2099-01-01T00:00:00Z"):
+        """A real decision reversal after the published file was generated: the entry is re-checked later."""
+        artists = base_artists()
+        e = artists[key("Kendrick Lamar")]
+        e["blackArtist"] = False
+        e["decided_at"] = when
+        e["evidence"] = {"note": "reversed", "method": "manual", "checked_at": when}
+        self.write_master(artists)
+
+    def test_decision_explained_removal_is_written(self):
+        self.assertEqual(self.run_builder().returncode, 0)
+        self.drop_kendrick_from_indexes()
+        self.reverse_kendrick_decision()
         old = 1_600_000_000
         os.utime(self.out, (old, old))
-        self.assertEqual(self.run_builder("--allow-shrink").returncode, 0)
+        r = self.run_builder()
+        self.assertEqual(r.returncode, 0, r.stderr)
         self.assertGreater(int(os.stat(self.out).st_mtime), old)
         self.assertNotIn("Kendrick Lamar", self.credits())
 
-    def test_shrink_over_30_percent_is_refused_and_leaves_file_alone(self):
+    def test_unexplained_removal_is_refused_and_leaves_file_alone(self):
+        # The indexes lost Kendrick Lamar (a stale or wrong checkout) but no decision changed: refused, however small.
         self.assertEqual(self.run_builder().returncode, 0)
         before = self.out.read_bytes()
-        for name in ("current-index.json", "digital-index.json"):
-            songs = [s for s in json.loads((self.public / name).read_text())["songs"]
-                     if s["artist"] != "Kendrick Lamar"]
-            write_json(self.public / name, {"songs": songs})
+        self.drop_kendrick_from_indexes()
         r = self.run_builder()
         self.assertEqual(r.returncode, 2, r.stderr)
-        self.assertIn("refusing to shrink", r.stderr)
-        self.assertIn("3 to 2", r.stderr)
+        self.assertIn("refusing to drop 1 credit", r.stderr)
+        self.assertIn("Kendrick Lamar", r.stderr)
         self.assertEqual(self.out.read_bytes(), before)
 
-    def test_shrink_within_30_percent_is_allowed(self):
-        # 4 credits -> 3 is a 25% shrink, which is inside the limit and needs no flag.
+    def test_small_unexplained_removal_is_still_refused(self):
+        # 4 credits -> 3 is a 25% loss: the old percentage guard let it through; the decision rule does not.
         artists = base_artists()
         artists[key("Solange")] = ent("Solange", True)
         self.write_master(artists)
@@ -186,10 +197,24 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(self.run_builder().returncode, 0)
         self.assertEqual(len(self.credits()), 4)
         write_json(self.public / "digital-index.json", {"songs": [{"artist": "Kendrick Lamar"}]})
+        before = self.out.read_bytes()
         r = self.run_builder()
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertIn("Solange", r.stderr)
+        self.assertEqual(self.out.read_bytes(), before)
+
+    def test_allow_removals_writes_an_unexplained_drop(self):
+        self.assertEqual(self.run_builder().returncode, 0)
+        self.drop_kendrick_from_indexes()
+        r = self.run_builder("--allow-removals")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertNotIn("Solange", self.credits())
-        self.assertEqual(len(self.credits()), 3)
+        self.assertNotIn("Kendrick Lamar", self.credits())
+
+    def test_decision_older_than_the_published_file_does_not_explain_a_drop(self):
+        self.assertEqual(self.run_builder().returncode, 0)
+        self.drop_kendrick_from_indexes()
+        self.reverse_kendrick_decision(when="2000-01-01T00:00:00Z")  # decided before the file was generated
+        self.assertEqual(self.run_builder().returncode, 2)
 
     # ---- no partial or empty publish ----------------------------------------------------------
 

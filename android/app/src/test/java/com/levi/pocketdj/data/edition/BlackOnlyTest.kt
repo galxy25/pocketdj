@@ -39,10 +39,21 @@ class BlackOnlyTest {
 
     @Test
     fun decodesTheCreditsDocument_andRejectsGarbage() {
-        val doc = """{"schema":1,"generatedAt":"x","source":"y","rule":"z","credits":["Jill Scott","Kendrick Lamar & SZA",3]}"""
+        val doc = """{"schema":1,"generatedAt":"2026-12-12T00:00:00Z","source":"y","rule":"z","credits":["Jill Scott","Kendrick Lamar & SZA"]}"""
         assertEquals(setOf("Jill Scott", "Kendrick Lamar & SZA"), BlackOnly.decode(doc.toByteArray()))
+        assertEquals("2026-12-12T00:00:00Z", BlackOnly.decodeDocument(doc.toByteArray())?.generatedAt)
         assertNull(BlackOnly.decode("<html>not json</html>".toByteArray()))
         assertNull(BlackOnly.decode("[]".toByteArray()))
+    }
+
+    @Test
+    fun rejectsAnEmptyListAnAllBlankListAndAnyNonStringEntry() {
+        assertNull(BlackOnly.decode("""{"credits":[]}""".toByteArray()))
+        assertNull(BlackOnly.decode("""{"credits":["", "  "]}""".toByteArray()))
+        // One non-string entry poisons the whole document: a half-read list is never installed.
+        assertNull(BlackOnly.decode("""{"credits":["Jill Scott",3]}""".toByteArray()))
+        assertNull(BlackOnly.decode("""{"credits":["Jill Scott",null]}""".toByteArray()))
+        assertNull(BlackOnly.decode("""{"credits":"Jill Scott"}""".toByteArray()))
     }
 
     @Test
