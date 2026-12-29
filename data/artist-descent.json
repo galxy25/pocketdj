@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T07:50:19Z",
+  "updated_at": "2026-12-29T07:50:40Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -203230,13 +203230,44 @@
       "variants": [
         "Tommy Lee Sparta"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tommy_Lee_Sparta",
+          "quote": "is a Jamaican dancehall artist from Flankers, Montego Bay, Jamaica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tommy Lee Sparta (credits: Tommy Lee Sparta)",
+        "note": "Born and raised in Jamaica; nationality only.",
+        "checked_at": "2026-12-29T07:50:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tommy Lee Sparta",
+          "variants": [
+            "Tommy Lee Sparta"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "pandi": {
       "artist": "Pandi",
@@ -209445,13 +209476,44 @@
       "variants": [
         "Skip Marley"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Skip_Marley",
+          "quote": "Skip Marley Minto (born 4 June 1996) is a Jamaican singer."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Skip Marley (credits: Skip Marley)",
+        "note": "Jamaican national, born Kingston; no prose ancestry",
+        "checked_at": "2026-12-29T07:50:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Skip Marley",
+          "variants": [
+            "Skip Marley"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "prettyboy do": {
       "artist": "Prettyboy DO",
@@ -209484,13 +209546,44 @@
       "variants": [
         "Tanto Metro & Devonte"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tanto_Metro_and_Devonte",
+          "quote": "Tanto Metro and Devonte are the Jamaican dancehall vocal duo of deejay Tanto Metro"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tanto Metro & Devonte (credits: Tanto Metro & Devonte)",
+        "note": "Lead Tanto Metro born in Kingston, Jamaica; nationality only",
+        "checked_at": "2026-12-29T07:50:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tanto Metro & Devonte",
+          "variants": [
+            "Tanto Metro & Devonte"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "harry toddler": {
       "artist": "Harry Toddler",
@@ -209510,13 +209603,44 @@
       "variants": [
         "Red Rat"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Red_Rat",
+          "quote": "is a Jamaican dancehall reggae recording and performing artist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Red Rat (credits: Red Rat)",
+        "note": "Jamaican artist born Saint Ann's Bay; nationality only",
+        "checked_at": "2026-12-29T07:50:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Red Rat",
+          "variants": [
+            "Red Rat"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "spragga benz": {
       "artist": "Spragga Benz",
@@ -210917,13 +211041,44 @@
       "variants": [
         "1da Banton"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/1da_Banton",
+          "quote": "Godson Ominibie Epelle, professionally known as 1da Banton, (born 27 June 1994) is a Nigerian singer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "1da Banton (credits: 1da Banton)",
+        "note": "Nigerian singer; born and raised in Nigeria.",
+        "checked_at": "2026-12-29T07:50:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "1da Banton",
+          "variants": [
+            "1da Banton"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "kvng vinci and zerrydl": {
       "artist": "Kvng Vinci & Zerrydl",
@@ -210956,13 +211111,44 @@
       "variants": [
         "Fuse ODG"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Fuse_ODG",
+          "quote": "Nana Richard Abiona (born 2 December 1988), better known by his stage name Fuse ODG, is a Ghanaian-English singer, songwriter and rapper."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Fuse ODG (credits: Fuse ODG)",
+        "note": "Ghanaian-English lead; nationality only, no explicit ancestry sentence.",
+        "checked_at": "2026-12-29T07:50:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Fuse ODG",
+          "variants": [
+            "Fuse ODG"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "berri tiga and peruzzi": {
       "artist": "Berri-Tiga & Peruzzi",
@@ -211060,13 +211246,44 @@
       "variants": [
         "Khaid"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Khaid",
+          "quote": "Sulaimon Shekoni Solomon (born 10 December 2004), known professionally as Khaid, is a Nigerian singer, songwriter and rapper"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Khaid (credits: Khaid)",
+        "note": "Nigerian singer; nationality only.",
+        "checked_at": "2026-12-29T07:50:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Khaid",
+          "variants": [
+            "Khaid"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "crowd kontroller": {
       "artist": "Crowd Kontroller",
@@ -211348,13 +211565,44 @@
       "variants": [
         "Dice Ailes"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dice_Ailes",
+          "quote": "Dice Ailes (born Shasha Damilola Alesh) is a Nigerian singer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dice Ailes (credits: Dice Ailes)",
+        "note": "Born in Lagos, Nigeria; nationality only.",
+        "checked_at": "2026-12-29T07:50:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dice Ailes",
+          "variants": [
+            "Dice Ailes"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "kashcoming": {
       "artist": "Kashcoming",
@@ -211909,13 +212157,44 @@
       "variants": [
         "POS"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/POS_(singer)",
+          "quote": "Ordu Philip (born 6 September 1998), known professionally as POS, is a Nigerian singer, songwriter, and performer."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "POS (credits: POS)",
+        "note": "Nigerian POS page chosen; Kelvin Mercer page is a different artist.",
+        "checked_at": "2026-12-29T07:50:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "POS",
+          "variants": [
+            "POS"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "superjazzclub and benjiflow": {
       "artist": "SuperJazzClub & BenjiFlow",
@@ -212392,13 +212671,44 @@
       "variants": [
         "Little Roy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Little_Roy",
+          "quote": "Little Roy (born Earl Lowe, 1953, in Whitfield Town, Kingston, Jamaica) is a Jamaican reggae artist."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Little Roy (credits: Little Roy)",
+        "note": "Jamaican reggae artist; nationality only.",
+        "checked_at": "2026-12-29T07:50:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Little Roy",
+          "variants": [
+            "Little Roy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "anthony ellis": {
       "artist": "Anthony Ellis",
@@ -217123,13 +217433,44 @@
       "variants": [
         "GoodGirl LA"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/GoodGirl_LA",
+          "quote": "is a Nigerian singer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "GoodGirl LA (credits: GoodGirl LA)",
+        "note": "Nigerian, born in Ajegunle; nationality only",
+        "checked_at": "2026-12-29T07:50:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "GoodGirl LA",
+          "variants": [
+            "GoodGirl LA"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "black hibiscus": {
       "artist": "Black Hibiscus",
@@ -217601,13 +217942,44 @@
       "variants": [
         "Scotty"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Scotty_(reggae_vocalist)",
+          "quote": "was a Jamaican reggae vocalist and deejay"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Scotty (credits: Scotty)",
+        "note": "Jamaican, born Westmoreland; nationality only",
+        "checked_at": "2026-12-29T07:50:29Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:29Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Scotty",
+          "variants": [
+            "Scotty"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "pure silk and wendy walker": {
       "artist": "Pure Silk & Wendy Walker",
@@ -217653,13 +218025,44 @@
       "variants": [
         "Ambelique"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ambelique",
+          "quote": "is a Jamaican reggae singer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ambelique (credits: Ambelique)",
+        "note": "Jamaican, born Kingston; nationality only",
+        "checked_at": "2026-12-29T07:50:29Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:29Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ambelique",
+          "variants": [
+            "Ambelique"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "singing melody and ghost": {
       "artist": "Singing Melody & Ghost",
@@ -218344,13 +218747,44 @@
       "variants": [
         "Kevin Lyttle"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kevin_Lyttle",
+          "quote": "is a Vincentian soca singer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kevin Lyttle (credits: Kevin Lyttle)",
+        "note": "Saint Vincent national, predominantly Black country; nationality only",
+        "checked_at": "2026-12-29T07:50:29Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:29Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kevin Lyttle",
+          "variants": [
+            "Kevin Lyttle"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "heavy d": {
       "artist": "Heavy D",
@@ -219905,13 +220339,44 @@
       "variants": [
         "MzVee"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/MzVee",
+          "quote": "MzVee, is a Ghanaian singer and songwriter."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "MzVee (credits: MzVee)",
+        "note": "Ghanaian national, Accra-born; nationality only.",
+        "checked_at": "2026-12-29T07:50:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "MzVee",
+          "variants": [
+            "MzVee"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "baaba j": {
       "artist": "Baaba J",
@@ -222778,13 +223243,44 @@
       "variants": [
         "Richie Spice"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Richie_Spice",
+          "quote": "is a Jamaican reggae artist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Richie Spice (credits: Richie Spice)",
+        "note": "Jamaican reggae artist born in Jamaica; Jamaica is predominantly Black.",
+        "checked_at": "2026-12-29T07:50:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Richie Spice",
+          "variants": [
+            "Richie Spice"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "tyla and wizkid": {
       "artist": "Tyla & Wizkid",
@@ -223775,13 +224271,44 @@
       "variants": [
         "Junior Murvin"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Junior_Murvin",
+          "quote": "He was born in Saint James Parish, Jamaica, probably in 1946"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Junior Murvin (credits: Junior Murvin)",
+        "note": "Jamaican-born and raised; no ancestry statement; nationality only",
+        "checked_at": "2026-12-29T07:50:31Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:31Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Junior Murvin",
+          "variants": [
+            "Junior Murvin"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "max romeo and the upsetters": {
       "artist": "Max Romeo & The Upsetters",
@@ -225479,13 +226006,44 @@
       "variants": [
         "Mulatu Astatke"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mulatu_Astatke",
+          "quote": "is an Ethiopian musician and arranger considered the father of"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mulatu Astatke (credits: Mulatu Astatke)",
+        "note": "Ethiopian national, born and raised in Ethiopia; nationality only",
+        "checked_at": "2026-12-29T07:50:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mulatu Astatke",
+          "variants": [
+            "Mulatu Astatke"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "gaada diwane de bechar": {
       "artist": "Gaada Diwane de Bechar",
@@ -229922,13 +230480,44 @@
       "variants": [
         "Gafacci"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Gafacci",
+          "quote": "is a Ghanaian music producer, disc jockey, and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Gafacci (credits: Gafacci)",
+        "note": "Ghanaian national born in Accra; nationality evidence only.",
+        "checked_at": "2026-12-29T07:50:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Gafacci",
+          "variants": [
+            "Gafacci"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "rose juam": {
       "artist": "Rose Juam",
@@ -238213,13 +238802,44 @@
       "variants": [
         "TRESOR"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tresor_(musician)",
+          "quote": "TRESOR was born on the 24th of April 1987 in Goma, Democratic Republic of the Congo."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "TRESOR (credits: TRESOR)",
+        "note": "Born in DR Congo (Goma); Congolese nationality, no contrary text",
+        "checked_at": "2026-12-29T07:50:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "TRESOR",
+          "variants": [
+            "TRESOR"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "chris stapleton": {
       "artist": "Chris Stapleton",
@@ -248169,13 +248789,44 @@
       "variants": [
         "Skillibeng"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Skillibeng",
+          "quote": "is a Jamaican singer, songwriter and rapper"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Skillibeng (credits: Skillibeng)",
+        "note": "Jamaican national; Jamaica is predominantly Black.",
+        "checked_at": "2026-12-29T07:50:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Skillibeng",
+          "variants": [
+            "Skillibeng"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "kaytranada busta rhymes and vybz kartel": {
       "artist": "KAYTRANADA, Busta Rhymes & Vybz Kartel",
@@ -251752,13 +252403,44 @@
       "variants": [
         "Jada Kingdom"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jada_Kingdom",
+          "quote": "Jada Ashanti Murphy (born 5 September 1998), known professionally as Jada Kingdom, is a Jamaican dancehall"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jada Kingdom (credits: Jada Kingdom)",
+        "note": "Jamaican, born and raised in Kingston; nationality only.",
+        "checked_at": "2026-12-29T07:50:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jada Kingdom",
+          "variants": [
+            "Jada Kingdom"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "aidonia": {
       "artist": "Aidonia",
@@ -256055,13 +256737,44 @@
       "variants": [
         "Duane Stephenson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Duane_Stephenson",
+          "quote": "is a Jamaican reggae singer who has released three albums"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Duane Stephenson (credits: Duane Stephenson)",
+        "note": "Jamaican singer born in Kingston; no contrary ancestry text.",
+        "checked_at": "2026-12-29T07:50:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Duane Stephenson",
+          "variants": [
+            "Duane Stephenson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "nature ellis": {
       "artist": "Nature Ellis",
@@ -266212,13 +266925,44 @@
       "variants": [
         "Kwabena Kwabena"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kwabena_Kwabena",
+          "quote": "is a Ghanaian musician, guitarist, and an accomplished construction technician."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kwabena Kwabena (credits: Kwabena Kwabena)",
+        "note": "Ghanaian national born in Ghana; nationality only",
+        "checked_at": "2026-12-29T07:50:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kwabena Kwabena",
+          "variants": [
+            "Kwabena Kwabena"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "o kenneth and medikal": {
       "artist": "O'Kenneth & Medikal",
@@ -267044,13 +267788,44 @@
       "variants": [
         "Amerado"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Amerado",
+          "quote": "is a Ghanaian rapper and singer from Kumasi"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Amerado (credits: Amerado)",
+        "note": "Ghanaian national; Ghana predominantly Black; no contrary text.",
+        "checked_at": "2026-12-29T07:50:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Amerado",
+          "variants": [
+            "Amerado"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "tom funk": {
       "artist": "Tom Funk",
@@ -267083,13 +267858,44 @@
       "variants": [
         "Wendy Shay"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Wendy_Shay",
+          "quote": "is a Ghanaian singer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wendy Shay (credits: Wendy Shay)",
+        "note": "Ghanaian singer, born in Accra; nationality only.",
+        "checked_at": "2026-12-29T07:50:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Wendy Shay",
+          "variants": [
+            "Wendy Shay"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "dan drizzy j derobie and twitch 4eva": {
       "artist": "Dan Drizzy, J.Derobie & Twitch 4EVA",
@@ -267699,13 +268505,44 @@
       "variants": [
         "DopeNation"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/DopeNation",
+          "quote": "is a Ghanaian musical duo"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "DopeNation (credits: DopeNation)",
+        "note": "Ghanaian twin duo; nationality only.",
+        "checked_at": "2026-12-29T07:50:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DopeNation",
+          "variants": [
+            "DopeNation"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "ayl le mav and naya akanji": {
       "artist": "AYLØ, Le Mav & Naya Akanji",
@@ -268364,13 +269201,44 @@
       "variants": [
         "Kweku Darlington"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kweku_Darlington",
+          "quote": "is a Ghanaian musician, songwriter and producer from Kumasi"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kweku Darlington (credits: Kweku Darlington)",
+        "note": "Ghanaian musician from Kumasi; nationality only.",
+        "checked_at": "2026-12-29T07:50:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kweku Darlington",
+          "variants": [
+            "Kweku Darlington"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "tara clerkin trio": {
       "artist": "Tara Clerkin Trio",
@@ -275125,13 +275993,44 @@
       "variants": [
         "Bonga"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Bonga_(musician)",
+          "quote": "José Adelino Barceló de Carvalho (born 5 September 1942), better known as Bonga, is an Angolan folk and semba singer-songwriter."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bonga (credits: Bonga)",
+        "note": "Angolan national born in Angola; no non-African ancestry stated.",
+        "checked_at": "2026-12-29T07:50:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:39Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bonga",
+          "variants": [
+            "Bonga"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "buraka som sistema": {
       "artist": "Buraka Som Sistema",
@@ -275952,13 +276851,44 @@
       "variants": [
         "John Blaq"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/John_Blaq",
+          "quote": "is a Ugandan musician, songwriter & performing artist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "John Blaq (credits: John Blaq)",
+        "note": "Ugandan musician, born in Uganda; no contrary ancestry statement.",
+        "checked_at": "2026-12-29T07:50:40Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:40Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "John Blaq",
+          "variants": [
+            "John Blaq"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "johnny clegg": {
       "artist": "Johnny Clegg",
@@ -281897,39 +282827,132 @@
       "variants": [
         "Ayüü"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ay%C3%BC%C3%BC",
+          "quote": "Nigerian rapper and singer-songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ayüü (credits: RayTheBoffin & Ayüü)",
+        "note": "Nigerian national, born in Jos; nationality only.",
+        "checked_at": "2026-12-29T07:50:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ayüü",
+          "variants": [
+            "Ayüü"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "kranium": {
       "artist": "Kranium",
       "variants": [
         "Kranium"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Kranium",
+          "quote": "Kemar Donaldson, popularly known as Kranium, is a Jamaican reggae and dancehall singer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kranium (credits: Ruger & Kranium)",
+        "note": "Jamaican singer; nationality only, no contrary text.",
+        "checked_at": "2026-12-29T07:50:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kranium",
+          "variants": [
+            "Kranium"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "fola": {
       "artist": "FOLA",
       "variants": [
         "FOLA"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Fola_(singer)",
+          "quote": "Afolarin Odunlami, known professionally as Fola (stylised in all caps as FOLA), is a Nigerian singer-songwriter."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "FOLA (credits: Zlatan & FOLA)",
+        "note": "Nigerian singer; nationality only.",
+        "checked_at": "2026-12-29T07:50:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "FOLA",
+          "variants": [
+            "FOLA"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "mayorkun": {
       "artist": "Mayorkun",
@@ -281949,13 +282972,44 @@
       "variants": [
         "Joshua Baraka"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Joshua_Baraka",
+          "quote": "Joshua Baraka is a Ugandan singer-songwriter, record producer and multi-instrumentalist."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Joshua Baraka (credits: Tim Lyre & Joshua Baraka)",
+        "note": "Ugandan singer; nationality only.",
+        "checked_at": "2026-12-29T07:50:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Joshua Baraka",
+          "variants": [
+            "Joshua Baraka"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "benjamz": {
       "artist": "Benjamz",
@@ -281975,78 +283029,264 @@
       "variants": [
         "A-Q"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/A-Q",
+          "quote": "is a Nigerian rapper and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "A-Q (credits: A-Q & Ajebo Hustlers)",
+        "note": "Nigerian national, born and raised; nationality only",
+        "checked_at": "2026-12-29T07:50:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "A-Q",
+          "variants": [
+            "A-Q"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "ajebo hustlers": {
       "artist": "Ajebo Hustlers",
       "variants": [
         "Ajebo Hustlers"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ajebo_Hustlers",
+          "quote": "is a Nigerian Afrobeats and Highlife music duo"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ajebo Hustlers (credits: A-Q & Ajebo Hustlers)",
+        "note": "Nigerian duo; nationality of group only",
+        "checked_at": "2026-12-29T07:50:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ajebo Hustlers",
+          "variants": [
+            "Ajebo Hustlers"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "ayo maff": {
       "artist": "Ayo Maff",
       "variants": [
         "Ayo Maff"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ayo_Maff",
+          "quote": "is a Nigerian singer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ayo Maff (credits: PDSTRN, Sholz & Ayo Maff)",
+        "note": "Nigerian, born and raised Lagos; nationality only",
+        "checked_at": "2026-12-29T07:50:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ayo Maff",
+          "variants": [
+            "Ayo Maff"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "psychoyp": {
       "artist": "PsychoYP",
       "variants": [
         "PsychoYP"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/PsychoYP",
+          "quote": "is a Nigerian alternative hip hop rapper, singer, and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "PsychoYP (credits: Wondah, Kemuel & PsychoYP)",
+        "note": "Nigerian, born in Abuja; nationality only",
+        "checked_at": "2026-12-29T07:50:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "PsychoYP",
+          "variants": [
+            "PsychoYP"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "zuchu": {
       "artist": "Zuchu",
       "variants": [
         "Zuchu"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Zuchu",
+          "quote": "is a Tanzanian singer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Zuchu (credits: Nana Fofie & Zuchu)",
+        "note": "Tanzanian, predominantly Black African country; nationality only",
+        "checked_at": "2026-12-29T07:50:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Zuchu",
+          "variants": [
+            "Zuchu"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "dj tarico": {
       "artist": "DJ Tarico",
       "variants": [
         "DJ Tarico"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/DJ_Tarico",
+          "quote": "is a Mozambican DJ, sound engineer and record producer from Maputo"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "DJ Tarico (credits: Minz & DJ Tarico)",
+        "note": "Mozambican born and raised in Maputo; Mozambique is predominantly Black.",
+        "checked_at": "2026-12-29T07:50:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DJ Tarico",
+          "variants": [
+            "DJ Tarico"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "the upsetters": {
       "artist": "The Upsetters",
@@ -282066,26 +283306,88 @@
       "variants": [
         "Ray Lema"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ray_Lema",
+          "quote": "known as Ray Lema, is a Congolese (DRC) musician."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ray Lema (credits: Ray Lema, Tyour Gnawa)",
+        "note": "Congolese (DRC), born and raised there; nationality only",
+        "checked_at": "2026-12-29T07:50:32Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:32Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ray Lema",
+          "variants": [
+            "Ray Lema"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "sha sha": {
       "artist": "Sha Sha",
       "variants": [
         "Sha Sha"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Sha_Sha_(singer)",
+          "quote": "Zimbabwean-born singer-songwriter from Mutare"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sha Sha (credits: Bas & Sha Sha)",
+        "note": "Zimbabwean-born, from Mutare; predominantly Black country, no contrary text.",
+        "checked_at": "2026-12-29T07:50:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sha Sha",
+          "variants": [
+            "Sha Sha"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "silent addy": {
       "artist": "Silent Addy",
@@ -282105,13 +283407,44 @@
       "variants": [
         "Johnny Drille"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Johnny_Drille",
+          "quote": "was born and raised in Edo State, Nigeria"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Johnny Drille (credits: Kizz Daniel, Angélique Kidjo & Johnny Drille)",
+        "note": "Born and raised in Nigeria, predominantly Black.",
+        "checked_at": "2026-12-29T07:50:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Johnny Drille",
+          "variants": [
+            "Johnny Drille"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "slimcase": {
       "artist": "Slimcase",
@@ -282157,13 +283490,44 @@
       "variants": [
         "Ofori Amponsah"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ofori_Amponsah",
+          "quote": "is a Ghanaian singer-songwriter from Agogo, Ashanti Region, Ghana."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ofori Amponsah (credits: Ko-Jo Cue, AratheJay & Ofori Amponsah)",
+        "note": "Ghanaian national, born in Ghana; nationality evidence only.",
+        "checked_at": "2026-12-29T07:50:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ofori Amponsah",
+          "variants": [
+            "Ofori Amponsah"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "vieux farka toure": {
       "artist": "Vieux Farka Touré",
@@ -282183,26 +283547,88 @@
       "variants": [
         "Joeboy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Joeboy",
+          "quote": "known professionally as Joeboy, is a Nigerian singer and songwriter."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Joeboy (credits: Joeboy & Wizard Chan)",
+        "note": "Nigerian singer; nationality only, collaboration lead",
+        "checked_at": "2026-12-29T07:50:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Joeboy",
+          "variants": [
+            "Joeboy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "pappy kojo": {
       "artist": "Pappy Kojo",
       "variants": [
         "Pappy Kojo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Pappy_Kojo",
+          "quote": "is a Ghanaian hip hop and hiplife recording artist from Takoradi"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Pappy Kojo (credits: Pappy Kojo & Lil Shaker)",
+        "note": "Ghanaian artist; nationality only.",
+        "checked_at": "2026-12-29T07:50:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pappy Kojo",
+          "variants": [
+            "Pappy Kojo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "kweku flick": {
       "artist": "Kweku Flick",
@@ -282235,13 +283661,44 @@
       "variants": [
         "Terry Apala"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Terry_Apala",
+          "quote": "Terry Apala was born and raised in Mushin, Lagos, Nigeria"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Terry Apala (credits: Bloody Civilian, Terry Apala & Boj)",
+        "note": "Nigerian, born and raised in Lagos; nationality only.",
+        "checked_at": "2026-12-29T07:50:39Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:50:39Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Terry Apala",
+          "variants": [
+            "Terry Apala"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:50:40Z"
+        }
+      ]
     },
     "boldy james": {
       "artist": "Boldy James",
