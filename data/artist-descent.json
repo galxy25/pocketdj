@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-22T02:08:59Z",
+  "updated_at": "2026-12-29T06:28:41Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -9,11 +9,15 @@
         "100 Proof Aged In Soul"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: 100 Proof Aged In Soul was an American soul group whose members were Black.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:58Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi confirmed (Kwanzaa 2026 list, 12-28)",
+        "method": "manual",
+        "checked_at": "2026-12-29T06:28:35Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-29T06:28:35Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: 100 Proof Aged In Soul was an American soul group whose members were Black.",
       "prior_decision": {
         "blackArtist": true,
@@ -126,6 +130,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:36Z"
+        },
+        {
+          "artist": "100 Proof Aged In Soul",
+          "variants": [
+            "100 Proof Aged In Soul"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: 100 Proof Aged In Soul was an American soul group whose members were Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:58Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: 100 Proof Aged In Soul was an American soul group whose members were Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T06:28:35Z"
         }
       ]
     },
@@ -6477,19 +6509,15 @@
         "B.T. Express"
       ],
       "blackArtist": true,
-      "basis": "model",
+      "basis": "manual",
       "evidence": {
-        "ancestry": null,
-        "self_id": null,
-        "negative": null,
-        "researched": "B.T. Express, the 1970s–80s Brooklyn funk/disco band (Do It ('Til You're Satisfied) 1974, Non-Stop 1975, Keep It Up 1982)",
-        "note": "The search tool limit ran out before any quotable source on the members' heritage was found.",
-        "checked_at": "2026-12-12T18:12:19Z",
-        "method": "web-two-test"
+        "note": "Levi confirmed (Kwanzaa 2026 list, 12-28)",
+        "method": "manual",
+        "checked_at": "2026-12-29T06:28:33Z"
       },
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T18:12:19Z",
-      "verified": false,
+      "decided_by": "levi",
+      "decided_at": "2026-12-29T06:28:33Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: B.T. Express is a Black American funk band from Brooklyn.",
       "claims_identity": false,
       "research": {
@@ -6691,6 +6719,43 @@
             "basis": "model"
           },
           "replaced_at": "2026-12-21T20:23:36Z"
+        },
+        {
+          "artist": "B.T. Express",
+          "variants": [
+            "B.T. Express"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "B.T. Express, the 1970s–80s Brooklyn funk/disco band (Do It ('Til You're Satisfied) 1974, Non-Stop 1975, Keep It Up 1982)",
+            "note": "The search tool limit ran out before any quotable source on the members' heritage was found.",
+            "checked_at": "2026-12-12T18:12:19Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T18:12:19Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: B.T. Express is a Black American funk band from Brooklyn.",
+          "claims_identity": false,
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "Founding member Kashif; Wikipedia category African-American Muslims (member per Pitchfork cite).",
+            "checked_at": "2026-12-21T20:23:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "replaced_at": "2026-12-29T06:28:33Z"
         }
       ]
     },
@@ -21027,19 +21092,15 @@
         "Crown Heights Affair"
       ],
       "blackArtist": true,
-      "basis": "model",
+      "basis": "manual",
       "evidence": {
-        "ancestry": null,
-        "self_id": null,
-        "negative": null,
-        "researched": "Crown Heights Affair, the Brooklyn disco/funk band (formed as New Day Express, lead singer Phil Thomas) behind Do It Your Way and Dream World. No other act uses this name.",
-        "note": "The pages I checked (Wikipedia, Apple Music, search results) never state the members' ancestry or Black identity, so I have no quotable evidence.",
-        "checked_at": "2026-12-12T18:14:07Z",
-        "method": "web-two-test"
+        "note": "Levi confirmed (Kwanzaa 2026 list, 12-28)",
+        "method": "manual",
+        "checked_at": "2026-12-29T06:28:30Z"
       },
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T18:14:07Z",
-      "verified": false,
+      "decided_by": "levi",
+      "decided_at": "2026-12-29T06:28:30Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Crown Heights Affair, a Black American band from Brooklyn.",
       "claims_identity": false,
       "research": {
@@ -21241,6 +21302,43 @@
             "basis": "model"
           },
           "replaced_at": "2026-12-21T20:23:36Z"
+        },
+        {
+          "artist": "Crown Heights Affair",
+          "variants": [
+            "Crown Heights Affair"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Crown Heights Affair, the Brooklyn disco/funk band (formed as New Day Express, lead singer Phil Thomas) behind Do It Your Way and Dream World. No other act uses this name.",
+            "note": "The pages I checked (Wikipedia, Apple Music, search results) never state the members' ancestry or Black identity, so I have no quotable evidence.",
+            "checked_at": "2026-12-12T18:14:07Z",
+            "method": "web-two-test"
+          },
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T18:14:07Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Crown Heights Affair, a Black American band from Brooklyn.",
+          "claims_identity": false,
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "replaced_at": "2026-12-29T06:28:30Z"
         }
       ]
     },
@@ -22428,11 +22526,15 @@
         "\"D\" Train"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: D Train was led by James Williams and Hubert Eaves III, both Black American musicians from Brooklyn.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:25:53Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi confirmed (Kwanzaa 2026 list, 12-28)",
+        "method": "manual",
+        "checked_at": "2026-12-29T06:28:32Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-29T06:28:32Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: D Train was led by James Williams and Hubert Eaves III, both Black American musicians from Brooklyn.",
       "prior_decision": {
         "blackArtist": true,
@@ -22517,6 +22619,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:36Z"
+        },
+        {
+          "artist": "\"D\" Train",
+          "variants": [
+            "\"D\" Train"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: D Train was led by James Williams and Hubert Eaves III, both Black American musicians from Brooklyn.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: D Train was led by James Williams and Hubert Eaves III, both Black American musicians from Brooklyn.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T06:28:32Z"
         }
       ]
     },
@@ -24113,11 +24243,15 @@
         "Deborah Washington"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Deborah Washington is an American jazz/soul vocalist with a Black American background.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:26:04Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi confirmed (Kwanzaa 2026 list, 12-28)",
+        "method": "manual",
+        "checked_at": "2026-12-29T06:28:39Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-29T06:28:39Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Deborah Washington is an American jazz/soul vocalist with a Black American background.",
       "prior_decision": {
         "blackArtist": true,
@@ -24202,6 +24336,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:36Z"
+        },
+        {
+          "artist": "Deborah Washington",
+          "variants": [
+            "Deborah Washington"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Deborah Washington is an American jazz/soul vocalist with a Black American background.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:26:04Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Deborah Washington is an American jazz/soul vocalist with a Black American background.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T06:28:39Z"
         }
       ]
     },
@@ -32240,11 +32402,15 @@
         "Fantastic Four"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Fantastic Four was a Black American disco/funk/soul vocal group.; first pass: unknown (claude-haiku-5-5: Name is shared by several acts, so I cannot identify this one.)",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:35:10Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi confirmed (Kwanzaa 2026 list, 12-28)",
+        "method": "manual",
+        "checked_at": "2026-12-29T06:28:37Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-29T06:28:37Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5 with library context: Fantastic Four was a Black American disco/funk/soul vocal group.; first pass: unknown (claude-haiku-5-5: Name is shared by several acts, so I cannot identify this one.)",
       "prior_decision": {
         "blackArtist": true,
@@ -32385,6 +32551,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:36Z"
+        },
+        {
+          "artist": "Fantastic Four",
+          "variants": [
+            "Fantastic Four"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Fantastic Four was a Black American disco/funk/soul vocal group.; first pass: unknown (claude-haiku-5-5: Name is shared by several acts, so I cannot identify this one.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:35:10Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Fantastic Four was a Black American disco/funk/soul vocal group.; first pass: unknown (claude-haiku-5-5: Name is shared by several acts, so I cannot identify this one.)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T06:28:37Z"
         }
       ]
     },
@@ -38672,11 +38866,15 @@
         "High Inergy"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: High Inergy is a Black American female vocal group.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:23:47Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi confirmed (Kwanzaa 2026 list, 12-28)",
+        "method": "manual",
+        "checked_at": "2026-12-29T06:28:25Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-29T06:28:25Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: High Inergy is a Black American female vocal group.",
       "prior_decision": {
         "blackArtist": true,
@@ -38817,6 +39015,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:36Z"
+        },
+        {
+          "artist": "High Inergy",
+          "variants": [
+            "High Inergy"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: High Inergy is a Black American female vocal group.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:23:47Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: High Inergy is a Black American female vocal group.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:35Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T06:28:25Z"
         }
       ]
     },
@@ -52935,11 +53161,15 @@
         "Lakeside"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Lakeside is an American funk band from Los Angeles whose members are African American.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:18:03Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi confirmed (Kwanzaa 2026 list, 12-28)",
+        "method": "manual",
+        "checked_at": "2026-12-29T06:28:26Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-29T06:28:26Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Lakeside is an American funk band from Los Angeles whose members are African American.",
       "prior_decision": {
         "blackArtist": true,
@@ -53080,6 +53310,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:36Z"
+        },
+        {
+          "artist": "Lakeside",
+          "variants": [
+            "Lakeside"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Lakeside is an American funk band from Los Angeles whose members are African American.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:18:03Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Lakeside is an American funk band from Los Angeles whose members are African American.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T06:28:26Z"
         }
       ]
     },
@@ -59982,11 +60240,15 @@
         "Marlon McClain"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5 with library context: Marlon McClain's boogie/funk/soul album Changes is by a Black American soul artist.; first pass: unknown (claude-haiku-5-5: I do not recognise Marlon McClain well enough to judge.)",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:36:50Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi confirmed (Kwanzaa 2026 list, 12-28)",
+        "method": "manual",
+        "checked_at": "2026-12-29T06:28:40Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-29T06:28:40Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5 with library context: Marlon McClain's boogie/funk/soul album Changes is by a Black American soul artist.; first pass: unknown (claude-haiku-5-5: I do not recognise Marlon McClain well enough to judge.)",
       "prior_decision": {
         "blackArtist": true,
@@ -60071,6 +60333,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:36Z"
+        },
+        {
+          "artist": "Marlon McClain",
+          "variants": [
+            "Marlon McClain"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5 with library context: Marlon McClain's boogie/funk/soul album Changes is by a Black American soul artist.; first pass: unknown (claude-haiku-5-5: I do not recognise Marlon McClain well enough to judge.)",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:36:50Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5 with library context: Marlon McClain's boogie/funk/soul album Changes is by a Black American soul artist.; first pass: unknown (claude-haiku-5-5: I do not recognise Marlon McClain well enough to judge.)",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T06:28:40Z"
         }
       ]
     },
@@ -60540,11 +60830,15 @@
         "Mass Production"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Mass Production is a Chicago funk band with predominantly Black members.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:26:04Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi confirmed (Kwanzaa 2026 list, 12-28)",
+        "method": "manual",
+        "checked_at": "2026-12-29T06:28:31Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-29T06:28:31Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Mass Production is a Chicago funk band with predominantly Black members.",
       "prior_decision": {
         "blackArtist": true,
@@ -60741,6 +61035,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:36Z"
+        },
+        {
+          "artist": "Mass Production",
+          "variants": [
+            "Mass Production"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Mass Production is a Chicago funk band with predominantly Black members.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:26:04Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Mass Production is a Chicago funk band with predominantly Black members.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T06:28:31Z"
         }
       ]
     },
@@ -68018,11 +68340,15 @@
         "Odyssey"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Odyssey was an American R&B/disco group whose members were predominantly Black.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:11Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi confirmed (Kwanzaa 2026 list, 12-28)",
+        "method": "manual",
+        "checked_at": "2026-12-29T06:28:29Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-29T06:28:29Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Odyssey was an American R&B/disco group whose members were predominantly Black.",
       "prior_decision": {
         "blackArtist": true,
@@ -68163,6 +68489,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:36Z"
+        },
+        {
+          "artist": "Odyssey",
+          "variants": [
+            "Odyssey"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Odyssey was an American R&B/disco group whose members were predominantly Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:11Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Odyssey was an American R&B/disco group whose members were predominantly Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T06:28:29Z"
         }
       ]
     },
@@ -81541,11 +81895,15 @@
         "Skyy"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Skyy is an American R&B/funk group whose members are Black.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:25:44Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi confirmed (Kwanzaa 2026 list, 12-28)",
+        "method": "manual",
+        "checked_at": "2026-12-29T06:28:28Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-29T06:28:28Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Skyy is an American R&B/funk group whose members are Black.",
       "prior_decision": {
         "blackArtist": true,
@@ -81630,6 +81988,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:36Z"
+        },
+        {
+          "artist": "Skyy",
+          "variants": [
+            "Skyy"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Skyy is an American R&B/funk group whose members are Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Skyy is an American R&B/funk group whose members are Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T06:28:28Z"
         }
       ]
     },
@@ -87026,11 +87412,15 @@
         "Terry Callier"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Terry Callier was a Black American folk-soul singer from Chicago.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:25:53Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi confirmed (Kwanzaa 2026 list, 12-28)",
+        "method": "manual",
+        "checked_at": "2026-12-29T06:28:38Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-29T06:28:38Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Terry Callier was a Black American folk-soul singer from Chicago.",
       "prior_decision": {
         "blackArtist": true,
@@ -87143,6 +87533,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:36Z"
+        },
+        {
+          "artist": "Terry Callier",
+          "variants": [
+            "Terry Callier"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Terry Callier was a Black American folk-soul singer from Chicago.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:53Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Terry Callier was a Black American folk-soul singer from Chicago.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T06:28:38Z"
         }
       ]
     },
@@ -88512,11 +88930,15 @@
         "The Choirs Of Mount Zion Baptist Church"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Choirs of Mount Zion Baptist Church are a Black church choir.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:25:44Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi confirmed (Kwanzaa 2026 list, 12-28)",
+        "method": "manual",
+        "checked_at": "2026-12-29T06:28:41Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-29T06:28:41Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: The Choirs of Mount Zion Baptist Church are a Black church choir.",
       "prior_decision": {
         "blackArtist": true,
@@ -88629,6 +89051,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:36Z"
+        },
+        {
+          "artist": "The Choirs Of Mount Zion Baptist Church",
+          "variants": [
+            "The Choirs Of Mount Zion Baptist Church"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Choirs of Mount Zion Baptist Church are a Black church choir.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:25:44Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The Choirs of Mount Zion Baptist Church are a Black church choir.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T06:28:41Z"
         }
       ]
     },
@@ -93053,11 +93503,15 @@
         "The Temprees"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: The Temprees were a 1970s American soul/R&B vocal group whose members are Black.",
-      "decided_by": "cto",
-      "decided_at": "2026-12-12T17:18:56Z",
-      "verified": false,
+      "basis": "manual",
+      "evidence": {
+        "note": "Levi confirmed (Kwanzaa 2026 list, 12-28)",
+        "method": "manual",
+        "checked_at": "2026-12-29T06:28:34Z"
+      },
+      "decided_by": "levi",
+      "decided_at": "2026-12-29T06:28:34Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: The Temprees were a 1970s American soul/R&B vocal group whose members are Black.",
       "prior_decision": {
         "blackArtist": true,
@@ -93213,6 +93667,34 @@
           },
           "inconclusive": true,
           "replaced_at": "2026-12-21T20:23:36Z"
+        },
+        {
+          "artist": "The Temprees",
+          "variants": [
+            "The Temprees"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: The Temprees were a 1970s American soul/R&B vocal group whose members are Black.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:18:56Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: The Temprees were a 1970s American soul/R&B vocal group whose members are Black.",
+          "prior_decision": {
+            "blackArtist": true,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Matched by row context albums/genres/era",
+            "note": "No quotable descent source found in browser pass.",
+            "checked_at": "2026-12-21T20:23:36Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T06:28:34Z"
         }
       ]
     },
