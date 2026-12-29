@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T12:33:28Z",
+  "updated_at": "2026-12-29T12:34:34Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -277576,13 +277576,44 @@
       "variants": [
         "Troubleboy Hitmaker"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://es.famousbirthdays.com/people/lord-wensky-jolissaint.html",
+          "quote": "Lugar de Nacimiento Haití Edad 37 años de edad"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Troubleboy Hitmaker (credits: Troubleboy Hitmaker; Qwote & Troubleboy Hitmaker)",
+        "note": "Haitian rapper born in Haiti; Viberate calls him Florida-based, unresolved.",
+        "checked_at": "2026-12-29T12:34:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T12:34:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Troubleboy Hitmaker",
+          "variants": [
+            "Troubleboy Hitmaker"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T12:34:34Z"
+        }
+      ]
     },
     "qwote": {
       "artist": "Qwote",
