@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T13:30:26Z",
+  "updated_at": "2026-12-29T13:31:36Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -140770,13 +140770,44 @@
       "variants": [
         "Kendrick Lamar/Colin Munroe"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Kendrick+Lamar%2FColin+Munroe/+wiki",
+          "quote": "Both of his parents are African Americans from the South Side of Chicago."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kendrick Lamar/Colin Munroe (credits: Kendrick Lamar/Colin Munroe)",
+        "note": "Collab credit; Kendrick Lamar is lead artist, parents African American.",
+        "checked_at": "2026-12-29T13:31:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T13:31:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kendrick Lamar/Colin Munroe",
+          "variants": [
+            "Kendrick Lamar/Colin Munroe"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T13:31:36Z"
+        }
+      ]
     },
     "stevie nicks vanessa carlton": {
       "artist": "Stevie Nicks/Vanessa Carlton",
@@ -140796,13 +140827,44 @@
       "variants": [
         "Kendrick Lamar/GLC"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Kendrick+Lamar%2FColin+Munroe/+wiki",
+          "quote": "Both of his parents are African Americans from the South Side of Chicago."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kendrick Lamar/GLC (credits: Kendrick Lamar/GLC)",
+        "note": "Collab credit; Kendrick Lamar is lead artist, parents African American.",
+        "checked_at": "2026-12-29T13:31:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T13:31:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kendrick Lamar/GLC",
+          "variants": [
+            "Kendrick Lamar/GLC"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T13:31:36Z"
+        }
+      ]
     },
     "lilly wood and the prick and robin schulz": {
       "artist": "Lilly Wood & The Prick and Robin Schulz",
@@ -149333,13 +149395,44 @@
       "variants": [
         "Kendrick Lamar/SchoolBoy Q"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Kendrick+Lamar%2FColin+Munroe/+wiki",
+          "quote": "Both of his parents are African Americans from the South Side of Chicago."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kendrick Lamar/SchoolBoy Q (credits: Kendrick Lamar/SchoolBoy Q)",
+        "note": "Collab credit; Kendrick Lamar is lead artist, parents African American.",
+        "checked_at": "2026-12-29T13:31:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T13:31:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kendrick Lamar/SchoolBoy Q",
+          "variants": [
+            "Kendrick Lamar/SchoolBoy Q"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T13:31:36Z"
+        }
+      ]
     },
     "thomas lizzara": {
       "artist": "Thomas Lizzara",
@@ -161625,13 +161718,44 @@
       "variants": [
         "Jarreau Vandal & Jay-Way"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Jay-Way/+wiki",
+          "quote": "Born to Ghanaian parents who met in Belgium but later divorced"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jarreau Vandal & Jay-Way (credits: Jarreau Vandal & Jay-Way)",
+        "note": "Fragment of Jarreau Vandal & Jay-Way; lead rapper has Ghanaian parents.",
+        "checked_at": "2026-12-29T13:31:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T13:31:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jarreau Vandal & Jay-Way",
+          "variants": [
+            "Jarreau Vandal & Jay-Way"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T13:31:36Z"
+        }
+      ]
     },
     "jarreau vandal and tala": {
       "artist": "Jarreau Vandal & Tala",
@@ -275500,13 +275624,44 @@
       "variants": [
         "Akofa Akoussah"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Akofa+Akoussah/+wiki",
+          "quote": "Born in Tsevie, Togo on April 12, 1950"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Akofa Akoussah (credits: Akofa Akoussah)",
+        "note": "Togolese singer born in Togo, a predominantly Black country.",
+        "checked_at": "2026-12-29T13:31:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T13:31:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Akofa Akoussah",
+          "variants": [
+            "Akofa Akoussah"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T13:31:36Z"
+        }
+      ]
     },
     "bella bellow": {
       "artist": "Bella Bellow",
@@ -275674,13 +275829,44 @@
       "variants": [
         "Roger Damawuzan"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Roger+Damawuzan/+wiki",
+          "quote": "born 1952 in Aného (région maritime), Togo in West Africa"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Roger Damawuzan (credits: Roger Damawuzan)",
+        "note": "Togolese singer born in Togo, a predominantly Black country.",
+        "checked_at": "2026-12-29T13:31:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T13:31:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Roger Damawuzan",
+          "variants": [
+            "Roger Damawuzan"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T13:31:36Z"
+        }
+      ]
     },
     "deep essentials": {
       "artist": "Deep Essentials",
@@ -297197,13 +297383,44 @@
       "variants": [
         "Selma Uamusse"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Selma+Uamusse/+wiki",
+          "quote": "Selma Uamusse is a Mozambican singer living in Portugal since 1988"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Selma Uamusse (credits: Selma Uamusse)",
+        "note": "Mozambican national, Mozambique predominantly Black; nationality rule",
+        "checked_at": "2026-12-29T13:31:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T13:31:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Selma Uamusse",
+          "variants": [
+            "Selma Uamusse"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T13:31:36Z"
+        }
+      ]
     },
     "jose chameleone": {
       "artist": "Jose Chameleone",
@@ -317498,13 +317715,44 @@
       "variants": [
         "spill tab"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T13:30:26Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/spill+tab/+wiki",
+          "quote": "Born to an Algerian father and a Korean mother, Chicha has spent time growing up in Paris"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "spill tab (credits: spill tab & Metronomy)",
+        "note": "Algerian father, which is African family heritage; North Africa counts.",
+        "checked_at": "2026-12-29T13:31:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T13:31:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "spill tab",
+          "variants": [
+            "spill tab"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T13:30:26Z",
+          "replaced_at": "2026-12-29T13:31:36Z"
+        }
+      ]
     },
     "maleigh zan": {
       "artist": "Maleigh Zan",
@@ -317537,13 +317785,44 @@
       "variants": [
         "SPINALL"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T13:30:26Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/SPINALL/+wiki",
+          "quote": "Born 2 June 1984 (age 42) Born In Lagos, Lagos, Nigeria"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "SPINALL (credits: SPINALL & Fireboy DML)",
+        "note": "Born in Lagos, Nigeria; Nigeria is predominantly Black, no contrary statement.",
+        "checked_at": "2026-12-29T13:31:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T13:31:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "SPINALL",
+          "variants": [
+            "SPINALL"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T13:30:26Z",
+          "replaced_at": "2026-12-29T13:31:36Z"
+        }
+      ]
     }
   }
 }
