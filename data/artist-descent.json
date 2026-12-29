@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T12:30:18Z",
+  "updated_at": "2026-12-29T12:31:46Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -221976,13 +221976,44 @@
       "variants": [
         "Bklava"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://www.last.fm/music/Bklava/+wiki",
+          "quote": "Bklava is a Brittish singer, DJ and producer of the Irish and Lebanese descent."
+        },
+        "researched": "Bklava (credits: Bklava)",
+        "note": "Stated Irish and Lebanese descent; no African descent",
+        "checked_at": "2026-12-29T12:31:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T12:31:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bklava",
+          "variants": [
+            "Bklava"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T12:31:46Z"
+        }
+      ]
     },
     "ayesha": {
       "artist": "Ayesha",
@@ -317252,13 +317283,44 @@
       "variants": [
         "Denzel Washington"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T12:29:06Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Denzel+Washington/+wiki",
+          "quote": "He is notable as the second African American man (after Sidney Poitier) to win the Academy"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Denzel Washington (credits: Denzel Washington, Wesley Snipes, Branford Marsalis Quartet & Terence Blanchard)",
+        "note": "Actor described as African American man",
+        "checked_at": "2026-12-29T12:31:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T12:31:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Denzel Washington",
+          "variants": [
+            "Denzel Washington"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T12:29:06Z",
+          "replaced_at": "2026-12-29T12:31:46Z"
+        }
+      ]
     }
   }
 }
