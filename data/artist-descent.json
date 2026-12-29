@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:04:28Z",
+  "updated_at": "2026-12-29T08:04:37Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -248013,13 +248013,44 @@
       "variants": [
         "Peter Tosh"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Peter_Tosh",
+          "quote": "Tosh was born Winston Hubert McIntosh on 19 October 1944 in Westmoreland, the westernmost parish of Jamaica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Peter Tosh (credits: Peter Tosh)",
+        "note": "Born and raised in Jamaica, a predominantly Black country; nationality only.",
+        "checked_at": "2026-12-29T08:04:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:04:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Peter Tosh",
+          "variants": [
+            "Peter Tosh"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T08:04:37Z"
+        }
+      ]
     },
     "soul scream": {
       "artist": "SOUL SCREAM",
