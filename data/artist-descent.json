@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T07:56:29Z",
+  "updated_at": "2026-12-29T07:56:55Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -128997,26 +128997,88 @@
       "variants": [
         "Rankin Trevor"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ranking_Trevor",
+          "quote": "Ranking Trevor and sometimes as Ranking Superstar , was a Jamaican reggae deejay"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rankin Trevor (credits: Rankin Trevor; The Jays & Rankin Trevor)",
+        "note": "Jamaican deejay; spelled Ranking; nationality only",
+        "checked_at": "2026-12-29T07:56:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rankin Trevor",
+          "variants": [
+            "Rankin Trevor"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "niney": {
       "artist": "Niney",
       "variants": [
         "Niney"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.com/wiki/Winston_Holness",
+          "quote": "is a Jamaican record producer and conscious roots reggae singer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Niney (credits: Niney; Max Romeo & Niney)",
+        "note": "Jamaican producer born Montego Bay; nationality only",
+        "checked_at": "2026-12-29T07:56:42Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:42Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Niney",
+          "variants": [
+            "Niney"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "glasford manning": {
       "artist": "Glasford Manning",
@@ -137110,13 +137172,44 @@
       "variants": [
         "Magnito"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.africanmusiclibrary.org/artist/Magnito",
+          "quote": "Muhammed Usman Adamu, with the stage name Magnito, is a prominent Nigerian singer-songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Magnito (credits: Magnito)",
+        "note": "Nigerian singer-songwriter; nationality only, no ancestry statement",
+        "checked_at": "2026-12-29T07:56:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Magnito",
+          "variants": [
+            "Magnito"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "singah": {
       "artist": "Singah",
@@ -160243,13 +160336,44 @@
       "variants": [
         "Tony Curtis"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://codamusic.me/artists/tony-curtis",
+          "quote": "Born in St. Catherine, Jamaica, West Indies"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tony Curtis (credits: Tony Curtis)",
+        "note": "Jamaican reggae singer born in Jamaica, lived there; Lover's Mood unconfirmed.",
+        "checked_at": "2026-12-29T07:56:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tony Curtis",
+          "variants": [
+            "Tony Curtis"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "amberlique": {
       "artist": "Amberlique",
@@ -206615,26 +206739,88 @@
       "variants": [
         "Valiant"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://riddimsworld.com/artist/valiant",
+          "quote": "Valiant was born Raheem Bowes and is from Mannings Hill in St Andrew, Jamaica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Valiant (credits: Valiant; Juls, Projexx & Valiant)",
+        "note": "Jamaican dancehall artist; nationality only, no ancestry statement.",
+        "checked_at": "2026-12-29T07:56:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Valiant",
+          "variants": [
+            "Valiant"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "iwaata": {
       "artist": "Iwaata",
       "variants": [
         "Iwaata"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://riddimsworld.com/artist/iwaata/",
+          "quote": "Iwaata is a Jamaican dancehall artist known for a hard-edged delivery"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Iwaata (credits: Iwaata)",
+        "note": "Jamaican dancehall artist raised in Kingston; nationality only",
+        "checked_at": "2026-12-29T07:56:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Iwaata",
+          "variants": [
+            "Iwaata"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "kraff gad": {
       "artist": "Kraff Gad",
@@ -211263,26 +211449,88 @@
       "variants": [
         "TMZY"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://the49thstreet.com/yiizi-tmzy-drop-debut-joint-ep-money-over-love",
+          "quote": "Rising Nigerian stars YIIZI and TMZY released their debut collaborative EP"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "TMZY (credits: Yiizi & TMZY; TMZY & Yiizi)",
+        "note": "Nigerian brother duo with Yiizi; nationality only",
+        "checked_at": "2026-12-29T07:56:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "TMZY",
+          "variants": [
+            "TMZY"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "yiizi": {
       "artist": "Yiizi",
       "variants": [
         "Yiizi"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://the49thstreet.com/yiizi-tmzy-drop-debut-joint-ep-money-over-love",
+          "quote": "Rising Nigerian stars YIIZI and TMZY released their debut collaborative EP"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yiizi (credits: Yiizi & TMZY; TMZY & Yiizi)",
+        "note": "Nigerian brother duo with Yiizi; nationality only",
+        "checked_at": "2026-12-29T07:56:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yiizi",
+          "variants": [
+            "Yiizi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "smoke dza": {
       "artist": "Smoke DZA",
@@ -212005,13 +212253,44 @@
       "variants": [
         "Fido"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thisdaylive.com/2025/01/11/assessing-fidos-rising-musical-talent/",
+          "quote": "one of Nigeria’s emerging artists with a viable career"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Fido (credits: Fido; Wande Coal & Fido)",
+        "note": "Nigerian artist born and raised in Ogun State and Lagos.",
+        "checked_at": "2026-12-29T07:56:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Fido",
+          "variants": [
+            "Fido"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "zlatan and fola": {
       "artist": "Zlatan & FOLA",
@@ -212511,26 +212790,88 @@
       "variants": [
         "Shoday"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://guardian.ng/life/music/shoday-on-leaving-home-at-17-and-building-fanbase-online/",
+          "quote": "the Lagos-bred musician Shoday"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Shoday (credits: Poco Lee, Shoday & Rahman Jago; Shoday)",
+        "note": "Lagos-raised Nigerian Afrobeats singer, per Guardian Nigeria.",
+        "checked_at": "2026-12-29T07:56:43Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:43Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Shoday",
+          "variants": [
+            "Shoday"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "king promise": {
       "artist": "King Promise",
       "variants": [
         "King Promise"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.ghanaweb.com/person/King-Promise-2188",
+          "quote": "He comes from Nungua in Accra Ghana"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "King Promise (credits: Mr Eazi, emPawa Africa & King Promise; King Promise)",
+        "note": "Born and raised in Accra, Ghana; no non-African ancestry stated",
+        "checked_at": "2026-12-29T07:56:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "King Promise",
+          "variants": [
+            "King Promise"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "odumodublvck bloody civilian and wale": {
       "artist": "ODUMODUBLVCK, Bloody Civilian & Wale",
@@ -212747,13 +213088,44 @@
       "variants": [
         "Remy Baggins"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://ynaija.com/remy-baggins-on-making-music-and-getting-inspiration-from-anime",
+          "quote": "Remy is from Delta but born and raised in Lagos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Remy Baggins (credits: Remy Baggins; Remy Baggins & Tellaman)",
+        "note": "Nigerian singer born and raised in Lagos; nationality only",
+        "checked_at": "2026-12-29T07:56:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Remy Baggins",
+          "variants": [
+            "Remy Baggins"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "tim lyre and manana": {
       "artist": "Tim Lyre & Manana",
@@ -212895,13 +213267,44 @@
       "variants": [
         "Tim Lyre"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.okayafrica.com/relatable-expressions-nigerian-musician-tim-lyre/",
+          "quote": "the Nigerian singer, rapper, and producer tells OkayAfrica"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tim Lyre (credits: RayTheBoffin, DAP The Contract & Tim Lyre; Tim Lyre & Wellz)",
+        "note": "Nigerian national; Nigeria is predominantly Black; no ancestry statement",
+        "checked_at": "2026-12-29T07:56:35Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:35Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tim Lyre",
+          "variants": [
+            "Tim Lyre"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "loti": {
       "artist": "Loti",
@@ -212999,13 +213402,44 @@
       "variants": [
         "Ess thee Legend"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.newsghana.com.gh/ess-thee-legend-named-apple-musics-up-next-artist/",
+          "quote": "Ghanaian singer-songwriter Ess thee Legend is the latest artist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ess thee Legend (credits: Ess thee Legend; $pacely & Ess thee Legend)",
+        "note": "Ghanaian singer-songwriter, Accra-based; lead solo artist.",
+        "checked_at": "2026-12-29T07:56:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ess thee Legend",
+          "variants": [
+            "Ess thee Legend"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "delis and supa gaeta": {
       "artist": "Delis & Supa Gaeta",
@@ -213391,13 +213825,44 @@
       "variants": [
         "Minz"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://codamusic.me/artists/minz",
+          "quote": "Raised in Lagos’s Surulere district, Dami Aminu started crafting"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Minz (credits: M3LON & Minz; Minz)",
+        "note": "Nigerian Afrobeats singer raised in Lagos; nationality only.",
+        "checked_at": "2026-12-29T07:56:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Minz",
+          "variants": [
+            "Minz"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "augustus pablo": {
       "artist": "Augustus Pablo",
@@ -217324,13 +217789,44 @@
       "variants": [
         "AratheJay"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.ghanaweb.com/person/AratheJay-3846",
+          "quote": "AratheJay was born on December 21 in Sekondi-Takoradi, Ghana"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "AratheJay (credits: AratheJay; Supa Gaeta, AratheJay & $pacely)",
+        "note": "Born and raised in Ghana; nationality only",
+        "checked_at": "2026-12-29T07:56:36Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:36Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "AratheJay",
+          "variants": [
+            "AratheJay"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "suki salaam": {
       "artist": "Suki Salaam",
@@ -217693,13 +218189,44 @@
       "variants": [
         "Somadina"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Somadina",
+          "quote": "Somadina was born in Port Harcourt , Nigeria on 22 March 2000 to Nigerian parents."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Somadina (credits: Somadina; SVM & Somadina)",
+        "note": "Born in Nigeria to Nigerian parents; documented African family heritage.",
+        "checked_at": "2026-12-29T07:56:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Somadina",
+          "variants": [
+            "Somadina"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "a q and ajebo hustlers": {
       "artist": "A-Q & Ajebo Hustlers",
@@ -218410,13 +218937,44 @@
       "variants": [
         "Rigo Kamp"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://recentmusic.com/artist/0n0e9TWjXHyTN3G1zU6Y6i/",
+          "quote": "Rigo Kamp is an Abuja-born, Lagos-based singer-songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rigo Kamp (credits: Rigo Kamp; kosi. & Rigo Kamp)",
+        "note": "Abuja-born Nigerian singer; nationality only, no ancestry stated.",
+        "checked_at": "2026-12-29T07:56:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rigo Kamp",
+          "variants": [
+            "Rigo Kamp"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "karah": {
       "artist": "KARAH",
@@ -233762,13 +234320,44 @@
       "variants": [
         "Mut4y"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thecityceleb.com/biography/celebrity/musician/record-producer/mut4y-biography-age-beatz-net-worth-songs-produced-wikipedia-pictures-legendury-beatz/",
+          "quote": "Okiemute Oniko known professionally as Mut4y was born and raised in Lagos"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mut4y (credits: Mut4y & Elhi; Mut4y)",
+        "note": "Nigerian producer born and raised in Lagos; no ancestry statement contrary.",
+        "checked_at": "2026-12-29T07:56:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mut4y",
+          "variants": [
+            "Mut4y"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "hamza": {
       "artist": "Hamza",
@@ -263732,13 +264321,44 @@
       "variants": [
         "BackRoad Gee"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.dazeddigital.com/music/article/53402/1/backroad-gee-is-shaking-up-uk-drill-with-infectious-energy",
+          "quote": "being born to Congolese parents played an integral part to his approach to rhythm"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "BackRoad Gee (credits: DarkoVibes, BackRoad Gee & Mowgs; BackRoad Gee)",
+        "note": "Congolese parents documented; DRC is an African country.",
+        "checked_at": "2026-12-29T07:56:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "BackRoad Gee",
+          "variants": [
+            "BackRoad Gee"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "backroad gee and d double e": {
       "artist": "BackRoad Gee & D Double E",
@@ -265613,13 +266233,44 @@
       "variants": [
         "Jiire Smith"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://getunruly.com/articles/outside-the-frequency-jiire-smith-and-the-sound-hes-building-from-elsewhere",
+          "quote": "engage with me as a Nigerian talent abroad"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Jiire Smith (credits: Jiire Smith; Anabel Rose & Jiire Smith)",
+        "note": "Self-described Nigerian; born Abuja per search; nationality only.",
+        "checked_at": "2026-12-29T07:56:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Jiire Smith",
+          "variants": [
+            "Jiire Smith"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "loaded honey": {
       "artist": "Loaded Honey",
@@ -267037,13 +267688,44 @@
       "variants": [
         "JoulesDaKid"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.musicmetricsvault.com/artists/joulesdakid/5NjVO0pGKBzb10hwlfFBWV",
+          "quote": "is a Nigerian hip hop recording artist and songwriter. Raised in Lagos, Nigeria."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "JoulesDaKid (credits: SGaWD & JoulesDaKid; JoulesDaKid & SGaWD)",
+        "note": "Nigerian artist raised in Lagos; nationality evidence only.",
+        "checked_at": "2026-12-29T07:56:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "JoulesDaKid",
+          "variants": [
+            "JoulesDaKid"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "the shacks": {
       "artist": "The Shacks",
@@ -268025,13 +268707,44 @@
       "variants": [
         "taves"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://viberate.com/artist/taves",
+          "quote": "taves is an African artist from Nigeria"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "taves (credits: Yarden & taves; Josiah Bassey & taves)",
+        "note": "Nigerian singer-songwriter; Qobuz also gives Nigerian origin.",
+        "checked_at": "2026-12-29T07:56:45Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:45Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "taves",
+          "variants": [
+            "taves"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "kuami eugene": {
       "artist": "Kuami Eugene",
@@ -269472,13 +270185,44 @@
       "variants": [
         "Olivetheboy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/OliveTheBoy",
+          "quote": "is a Ghanaian Afrobeats singer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Olivetheboy (credits: Olivetheboy & Qing Madi; KiDi, Olivetheboy & KOJO BLAK)",
+        "note": "Ghanaian singer born in Konongo, Ghana; nationality only.",
+        "checked_at": "2026-12-29T07:56:37Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:37Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Olivetheboy",
+          "variants": [
+            "Olivetheboy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "cina soul": {
       "artist": "Cina Soul",
@@ -269960,13 +270704,44 @@
       "variants": [
         "Yarden"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.africanmusiclibrary.org/artist/Yarden",
+          "quote": "is a rapidly emerging Nigerian musician"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yarden (credits: Yarden & taves; Yarden)",
+        "note": "Nigerian singer-songwriter, born Okereke Blessed Jordan, per bio.",
+        "checked_at": "2026-12-29T07:56:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yarden",
+          "variants": [
+            "Yarden"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "ekene": {
       "artist": "EKENE",
@@ -270612,13 +271387,44 @@
       "variants": [
         "Beeztrap Kotm"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Beeztrap_KOTM",
+          "quote": "is a Ghanaian rapper, singer, and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Beeztrap Kotm (credits: Reggie, Lasmid & Beeztrap Kotm; Beeztrap Kotm)",
+        "note": "Ghanaian rapper, born and raised in Kumasi; nationality only",
+        "checked_at": "2026-12-29T07:56:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Beeztrap Kotm",
+          "variants": [
+            "Beeztrap Kotm"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "rigiid": {
       "artist": "RiGiid",
@@ -270716,13 +271522,44 @@
       "variants": [
         "Anabel Rose"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.clashmusic.com/next-wave/next-wave-1208-anabel-rose/",
+          "quote": "Born to Ghanaian and Filipino parents"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Anabel Rose (credits: Anabel Rose; Anabel Rose & Dre Foryoursoul)",
+        "note": "Accra-based singer; one Ghanaian parent stated",
+        "checked_at": "2026-12-29T07:56:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Anabel Rose",
+          "variants": [
+            "Anabel Rose"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "supa gaeta": {
       "artist": "Supa Gaeta",
@@ -288309,78 +289146,264 @@
       "variants": [
         "Hawa"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:53:49Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.highsnobiety.com/p/hawa-interview/",
+          "quote": "the familiarity that comes with us both being West African"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Hawa (credits: _BY.ALEXANDER & Hawa; _BY.ALEXANDER, Hawa & Julius Rodriguez)",
+        "note": "Interview: Guinean family, describes herself as West African.",
+        "checked_at": "2026-12-29T07:56:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Hawa",
+          "variants": [
+            "Hawa"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:53:49Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "projexx": {
       "artist": "Projexx",
       "variants": [
         "Projexx"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:53:49Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.jamaicaobserver.com/2018/03/15/jamming-with-projexx/",
+          "quote": "The James dynasty has deep roots in the Kingston community of Waterhouse."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Projexx (credits: Juls, Black Sherif & Projexx; Wande Coal & Projexx)",
+        "note": "Jamaican, Kingston-raised; nationality evidence only, no ancestry statement",
+        "checked_at": "2026-12-29T07:56:34Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:34Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Projexx",
+          "variants": [
+            "Projexx"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:53:49Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "dap the contract": {
       "artist": "DAP The Contract",
       "variants": [
         "DAP The Contract"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:53:49Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://afropop.org/articles/dap-the-contract",
+          "quote": "DAP was born in Nigeria, and schooled in England"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "DAP The Contract (credits: DAP The Contract & Pan Tèrra; RayTheBoffin, DAP The Contract & Tim Lyre)",
+        "note": "Lagos-born artist; only nationality evidence, no ancestry statement.",
+        "checked_at": "2026-12-29T07:56:38Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:38Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DAP The Contract",
+          "variants": [
+            "DAP The Contract"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:53:49Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "winny": {
       "artist": "Winny",
       "variants": [
         "Winny"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:53:49Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.okayafrica.com/winny-interview-artist-to-watch/",
+          "quote": "we highlight Nigerian artist Winny, whose music explores"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Winny (credits: Fred again.., Sammy Virji & Winny; Uax & Winny)",
+        "note": "Nigerian singer raised in Jos; nationality only.",
+        "checked_at": "2026-12-29T07:56:41Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:41Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Winny",
+          "variants": [
+            "Winny"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:53:49Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "kojo blak": {
       "artist": "KOJO BLAK",
       "variants": [
         "KOJO BLAK"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:53:49Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/KOJOBLAK",
+          "quote": "KOJOBLAK was born and raised in Dansoman in the Greater Accra Region of Ghana"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "KOJO BLAK (credits: KiDi, Olivetheboy & KOJO BLAK; Juls, KOJO BLAK & Minz)",
+        "note": "Ghanaian singer born and raised in Accra; nationality only.",
+        "checked_at": "2026-12-29T07:56:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "KOJO BLAK",
+          "variants": [
+            "KOJO BLAK"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:53:49Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "his carousel 7": {
       "artist": "His Carousel 7",
       "variants": [
         "His Carousel 7"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:53:49Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/C._K._Mann",
+          "quote": "C. K. Mann was born in 1936 in Cape Coast in the Central Region of Ghana"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "His Carousel 7 (credits: C.K. Mann & His Carousel 7)",
+        "note": "Lead C.K. Mann is Ghanaian-born; nationality only",
+        "checked_at": "2026-12-29T07:56:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:56:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "His Carousel 7",
+          "variants": [
+            "His Carousel 7"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:53:49Z",
+          "replaced_at": "2026-12-29T07:56:55Z"
+        }
+      ]
     },
     "quavo": {
       "artist": "Quavo",
