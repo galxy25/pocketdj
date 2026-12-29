@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T10:17:39Z",
+  "updated_at": "2026-12-29T10:17:44Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -99614,12 +99614,43 @@
         "Vaughan Mason and Crew"
       ],
       "blackArtist": true,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Vaughan Mason is a Black American musician and producer.",
-      "decided_by": "claude-haiku-5-5",
-      "decided_at": "2026-12-12T17:23:23Z",
-      "verified": false,
-      "history": []
+      "basis": "web",
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Vaughan_Mason_%26_Crew",
+          "quote": "Categories : African-American musical groups American funk musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Vaughan Mason and Crew (credits: Vaughan Mason and Crew)",
+        "note": "Fragment of Vaughan Mason and Crew; category proof only",
+        "checked_at": "2026-12-29T10:17:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:17:44Z",
+      "verified": true,
+      "prior_evidence": "claude-haiku-5-5: Vaughan Mason is a Black American musician and producer.",
+      "prior_decision": {
+        "blackArtist": true,
+        "basis": "model"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Vaughan Mason and Crew",
+          "variants": [
+            "Vaughan Mason and Crew"
+          ],
+          "blackArtist": true,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Vaughan Mason is a Black American musician and producer.",
+          "decided_by": "claude-haiku-5-5",
+          "decided_at": "2026-12-12T17:23:23Z",
+          "verified": false,
+          "replaced_at": "2026-12-29T10:17:44Z"
+        }
+      ]
     },
     "vedo": {
       "artist": "VEDO",
@@ -316003,13 +316034,44 @@
       "variants": [
         "Vaughan Mason"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:15:12Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Vaughan_Mason_%26_Crew",
+          "quote": "Categories : African-American musical groups American funk musical groups"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Vaughan Mason (credits: Vaughan Mason and Crew)",
+        "note": "Act page category; no body or self statement found",
+        "checked_at": "2026-12-29T10:17:44Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:17:44Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Vaughan Mason",
+          "variants": [
+            "Vaughan Mason"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:15:12Z",
+          "replaced_at": "2026-12-29T10:17:44Z"
+        }
+      ]
     }
   }
 }
