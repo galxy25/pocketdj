@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T10:17:44Z",
+  "updated_at": "2026-12-29T10:34:08Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -316072,6 +316072,45 @@
           "replaced_at": "2026-12-29T10:17:44Z"
         }
       ]
+    },
+    "justice smith": {
+      "artist": "Justice Smith",
+      "variants": [
+        "Justice Smith"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T10:34:08Z",
+      "history": []
+    },
+    "lilocox": {
+      "artist": "LiloCox",
+      "variants": [
+        "LiloCox"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T10:34:08Z",
+      "history": []
+    },
+    "bobby saint": {
+      "artist": "Bobby Saint",
+      "variants": [
+        "Bobby Saint"
+      ],
+      "blackArtist": "unknown",
+      "basis": "pending",
+      "verified": false,
+      "evidence": "",
+      "decided_by": "cao-seed",
+      "decided_at": "2026-12-29T10:34:08Z",
+      "history": []
     }
   }
 }
