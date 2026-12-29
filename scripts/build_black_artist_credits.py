@@ -6,11 +6,11 @@ this list, so it holds only positives: every distinct raw `artist` string, acros
 for which artist_descent.resolve() returns "black" (eligible-black, collab rule: any lead). Nothing
 else is ever written: no not_black list, no unknown list.
 
-    build_black_artist_credits.py [--check] [--apply] [--allow-shrink] [--master PATH] [--out PATH] [--public-dir DIR]
+    build_black_artist_credits.py [--check] [--apply] [--allow-removals] [--master PATH] [--out PATH] [--public-dir DIR]
 
-  --check        print the counts only; write nothing.
-  --apply        write (the default; accepted so the nightly call reads explicitly).
-  --allow-shrink write even when the new list is more than 30% smaller than the file on disk.
+  --check            print the counts only; write nothing.
+  --apply            write (the default; accepted so the nightly call reads explicitly).
+  --allow-removals   write even when unexplained removals exceed the cap (see below).
   --master       artist-descent master (default: artist_descent's master, env ARTIST_DESCENT_MASTER).
   --out          output file (default: <repo>/public/black-artist-credits.json).
   --public-dir   directory holding the catalog indexes (default: <repo>/public).
@@ -20,12 +20,22 @@ generatedAt does not move.
 
 Never publishes a partial or empty result. Exit 2 (nothing written) when: the master is missing, unreadable
 or not on the CTO norm; any of the three indexes is missing, unreadable (truncated) or has no songs; the
-master has no eligible entries; the credit list comes out empty; or the new list is more than 30% smaller
-than the existing file (unless --allow-shrink). The write is temp file + fsync + os.replace.
+master has no eligible entries; the credit list comes out empty; or a credit that is in the existing file is
+dropped beyond the removal cap (unless --allow-removals).
+
+Removal rule. A credit the published file has and the new list drops is EXPLAINED when either
+  (a) the credit no longer occurs in the freshly read song indexes (a song was removed or retagged), or
+  (b) the master holds an entry behind it (the whole credit or one of its lead parts) that EXPLICITLY makes it
+      ineligible: decided not black (blackArtist false) or reset to undecided (blackArtist "unknown").
+      A missing entry is not a decision: a stale or partial master must not explain a removal.
+Every other removal is UNEXPLAINED. Unexplained removals are logged one by one and tolerated up to
+max(25, 1% of the live list). Above that the builder refuses (exit 2, nothing written). The write is
+temp file + fsync + os.replace.
 """
 import argparse
 import importlib.util
 import json
+import math
 import os
 import sys
 import uuid
@@ -43,7 +53,8 @@ INDEXES = ("current-index.json", "apple-music-index.json", "digital-index.json")
 SCHEMA = 1
 SOURCE = "data/artist-descent.json"
 RULE = "eligible-black: blackArtist true AND (verified OR manual); collab: any lead"
-SHRINK_LIMIT = 0.70  # the new list must keep at least this share of the existing one
+REMOVAL_FLOOR = 25        # unexplained removals always tolerated up to this many
+REMOVAL_PERCENT = 0.01    # ...or this share of the live list, whichever is larger
 
 
 def load_indexes(public_dir):
@@ -78,18 +89,64 @@ def existing_doc(out):
     return doc if isinstance(doc, dict) else None
 
 
-def publish(out, credits, allow_shrink=False):
+def removal_cap(live_count):
+    """How many unexplained removals one publish may drop: max(25, 1% of the live list)."""
+    return max(REMOVAL_FLOOR, math.ceil(REMOVAL_PERCENT * live_count))
+
+
+def _explicit_ineligible_behind(credit, artists):
+    """True when a master entry behind `credit` (whole credit, or any span of its lead) is decided not black or
+    reset to undecided. Spans are over-included on purpose: any explicit decision behind the credit counts."""
+    lead = ad.primary(credit)
+    if not lead:
+        return False
+    segs = ad._segments(lead)
+    keys = {ad.norm(lead)}
+    for a, _ in segs:
+        for _, b in segs:
+            if b > a:
+                keys.add(ad.norm(lead[a:b]))
+    return any(artists.get(k) and artists[k].get("blackArtist") in (False, "unknown") for k in keys)
+
+
+def unexplained_removals(cur, credits, artists, present):
+    """Credits the published document has that the new list drops and that no reason explains.
+
+    `present` is every raw credit in the freshly read indexes; `artists` is the master. See the module
+    docstring for the two explanations."""
+    if not isinstance(cur, dict) or not isinstance(cur.get("credits"), list):
+        return []
+    live = [c for c in cur["credits"] if isinstance(c, str)]
+    removed = sorted(set(live) - set(credits))
+    out = []
+    for c in removed:
+        if c not in present:
+            continue  # explained (a): no longer in the fresh indexes
+        if _explicit_ineligible_behind(c, artists):
+            continue  # explained (b): the master explicitly says not eligible (or undecided again)
+        out.append(c)
+    return out
+
+
+def publish(out, credits, artists=None, present=None, allow_removals=False):
     """Write the document unless its content already matches. Returns "wrote" or "unchanged".
-    Raises DescentError (nothing written) when the list would shrink by more than 30% without allow_shrink."""
+    Logs each unexplained removal it tolerates. Raises DescentError (nothing written) when the unexplained
+    removals exceed the cap, unless allow_removals."""
     out = Path(out)
     cur = existing_doc(out)
     if cur is not None and cur.get("credits") == credits and cur.get("schema") == SCHEMA \
             and cur.get("source") == SOURCE and cur.get("rule") == RULE:
         return "unchanged"
-    old_n = len(cur.get("credits") or []) if isinstance(cur, dict) and isinstance(cur.get("credits"), list) else 0
-    if old_n and len(credits) < SHRINK_LIMIT * old_n and not allow_shrink:
-        raise ad.DescentError(f"refusing to shrink the credit list from {old_n} to {len(credits)} "
-                              f"(more than 30% smaller); pass --allow-shrink if this is intended")
+    bad = unexplained_removals(cur, credits, artists or {}, present or set())
+    if bad:
+        live_n = len(cur.get("credits") or [])
+        cap = removal_cap(live_n)
+        for c in bad:
+            print(f"build_black_artist_credits: unexplained removal (tolerated): {c!r}", file=sys.stderr)
+        if len(bad) > cap and not allow_removals:
+            raise ad.DescentError(f"refusing to publish: {len(bad)} unexplained removals is above the cap of {cap} "
+                                  f"(max of {REMOVAL_FLOOR} and {int(REMOVAL_PERCENT * 100)}% of the {live_n} live "
+                                  f"credits); pass --allow-removals if intended")
     doc = {
         "schema": SCHEMA,
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -128,7 +185,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     ap.add_argument("--check", action="store_true", help="print counts only; write nothing")
     ap.add_argument("--apply", action="store_true", help="write the file (the default)")
-    ap.add_argument("--allow-shrink", action="store_true", help="write even if the list shrinks by more than 30%%")
+    ap.add_argument("--allow-removals", action="store_true",
+                    help="write even when unexplained removals exceed the cap")
     ap.add_argument("--master")
     ap.add_argument("--out", default=str(REPO / "public" / "black-artist-credits.json"))
     ap.add_argument("--public-dir", default=str(REPO / "public"))
@@ -157,7 +215,7 @@ def main(argv=None):
         old_n = len(old.get("credits") or []) if old and isinstance(old.get("credits"), list) else None
         print(f"build_black_artist_credits: new={len(black)} existing={old_n if old_n is not None else 'none'} "
               f"scanned={len(distinct)}", file=sys.stderr)
-        status = publish(a.out, black, allow_shrink=a.allow_shrink)
+        status = publish(a.out, black, artists=artists, present=distinct, allow_removals=a.allow_removals)
     except ad.DescentError as e:
         print(f"build_black_artist_credits: {e}", file=sys.stderr)
         return 2

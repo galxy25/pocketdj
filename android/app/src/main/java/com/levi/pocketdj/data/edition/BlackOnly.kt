@@ -3,6 +3,7 @@ package com.levi.pocketdj.data.edition
 import com.levi.pocketdj.data.catalog.IndexSong
 import com.levi.pocketdj.playback.sequencer.BLACK_ONLY_NOT_LOADED_NOTICE
 import com.levi.pocketdj.playback.sequencer.BLACK_ONLY_SKIP_NOTICE
+import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -14,13 +15,17 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 
 /**
  * The `black-artist-credits.json` list (docs/design/black-artists-only.md): the EXACT raw artist strings whose
  * credit is eligible-black. The list holds positives only; there is no inverse anywhere.
  */
-data class BlackArtistCredits(val credits: Set<String> = emptySet(), val loaded: Boolean = false) {
+data class BlackArtistCredits(
+    val credits: Set<String> = emptySet(),
+    val loaded: Boolean = false,
+    /** The installed document's `generatedAt` (null when it has none). An older document never replaces it. */
+    val generatedAt: String? = null,
+) {
     companion object {
         val NOT_LOADED = BlackArtistCredits()
     }
@@ -39,13 +44,31 @@ object BlackOnly {
     fun filter(ids: List<String>, songsById: Map<String, IndexSong>, credits: BlackArtistCredits): List<String> =
         ids.filterNot { isSkipped(songsById[it], credits) }
 
-    /** Decode `black-artist-credits.json`; null = undecodable (never cached). Only `credits` is read. */
-    fun decode(bytes: ByteArray): Set<String>? {
+    /** A decoded credits document. */
+    data class Decoded(val credits: Set<String>, val generatedAt: String?)
+
+    /**
+     * Decode `black-artist-credits.json`. Null (never installed, never cached) when the body is not a JSON object,
+     * has no `credits` array, the array is empty (it would unblock every song), any entry is not a string, or every
+     * entry is blank.
+     */
+    fun decodeDocument(bytes: ByteArray): Decoded? {
         val root = runCatching { Json.parseToJsonElement(bytes.decodeToString()) }.getOrNull() as? JsonObject
             ?: return null
         val list = root["credits"] as? JsonArray ?: return null
-        return list.mapNotNullTo(HashSet()) { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.contentOrNull }
+        val names = HashSet<String>()
+        for (el in list) {
+            val p = el as? JsonPrimitive ?: return null
+            if (!p.isString) return null
+            if (p.content.isNotBlank()) names += p.content
+        }
+        if (names.isEmpty()) return null
+        val generatedAt = (root["generatedAt"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        return Decoded(names, generatedAt)
     }
+
+    /** The credit strings only (see [decodeDocument]). */
+    fun decode(bytes: ByteArray): Set<String>? = decodeDocument(bytes)?.credits
 }
 
 /**
@@ -94,20 +117,57 @@ class BlackArtistCreditsStore(
     private val save: (ByteArray) -> Unit = {},
     /** Where the disk read runs; tests pass an inline dispatcher so virtual time is not advanced by a thread hop. */
     private val io: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO,
+    /** Wall clock for the foreground throttle; tests pass a hand-moved clock. */
+    private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val _state = MutableStateFlow(BlackArtistCredits.NOT_LOADED)
     val state: StateFlow<BlackArtistCredits> = _state.asStateFlow()
+
+    /** When the last network attempt began (launch, foreground, or a play-time refresh). Null until the first. */
+    private val attemptLock = Any()
+    private var lastAttemptMs: Long? = null
 
     /** Disk cache only. Takes no lock, so it never waits behind a network refresh. */
     suspend fun loadCached(): BlackArtistCredits {
         if (_state.value.loaded) return _state.value
         val bytes = runCatching { withContext(io) { cached() } }.getOrNull()
-        bytes?.let { BlackOnly.decode(it) }?.let { set -> if (!_state.value.loaded) _state.value = BlackArtistCredits(set, loaded = true) }
+        bytes?.let { BlackOnly.decodeDocument(it) }?.let { d ->
+            if (!_state.value.loaded) {
+                _state.value = BlackArtistCredits(d.credits, loaded = true,
+                    generatedAt = usableGeneratedAt(d.generatedAt, now()))
+            }
+        }
         return _state.value
+    }
+
+    /**
+     * Foreground refresh (ON_START). The network runs unless the last attempt began under [REFRESH_INTERVAL_MS]
+     * ago. A changed list reaches the same consumers as the launch load, because both go through [state] and
+     * [state] only emits when the set really changes (an identical list is an equal data class, no emission).
+     */
+    suspend fun refreshIfStale(): BlackArtistCredits {
+        if (!claimAttempt(throttleMs = REFRESH_INTERVAL_MS)) return _state.value
+        return fetchAndInstall(LAUNCH_TIMEOUT_MS)
     }
 
     /** Network refresh with a [timeoutMs] cap (launch uses the long cap; a play never waits on it). */
     suspend fun refresh(timeoutMs: Long = LAUNCH_TIMEOUT_MS): BlackArtistCredits {
+        claimAttempt(throttleMs = null)
+        return fetchAndInstall(timeoutMs)
+    }
+
+    /**
+     * Records an attempt and reports whether it may run. With a [throttleMs], an attempt that began inside that
+     * window is refused. The check and the mark happen under one lock, so two foregrounds cannot both pass.
+     */
+    private fun claimAttempt(throttleMs: Long?): Boolean = synchronized(attemptLock) {
+        val last = lastAttemptMs
+        if (throttleMs != null && last != null && now() - last < throttleMs) return@synchronized false
+        lastAttemptMs = now()
+        true
+    }
+
+    private suspend fun fetchAndInstall(timeoutMs: Long): BlackArtistCredits {
         val bytes = try {
             withTimeoutOrNull(timeoutMs) { fetch(timeoutMs) }
         } catch (e: CancellationException) {
@@ -115,13 +175,23 @@ class BlackArtistCreditsStore(
         } catch (_: Exception) {
             null
         }
-        val set = bytes?.let { BlackOnly.decode(it) }
-        if (set != null) {
-            _state.value = BlackArtistCredits(set, loaded = true)
+        val decoded = bytes?.let { BlackOnly.decodeDocument(it) }
+        val nowMs = now()
+        // A stale copy (an older generatedAt than the installed list) is refused, so it never rolls a decision back.
+        // A generatedAt far in the future (a fast clock) is ignored on both sides; see [usableGeneratedAt].
+        val incoming = decoded?.let { usableGeneratedAt(it.generatedAt, nowMs) }
+        val installed = usableGeneratedAt(_state.value.generatedAt, nowMs)
+        if (bytes != null && decoded != null && !isOlder(incoming, installed)) {
+            _state.value = BlackArtistCredits(decoded.credits, loaded = true,
+                generatedAt = incoming ?: _state.value.generatedAt)
             runCatching { save(bytes) }
         }
         return _state.value
     }
+
+    /** True only when both timestamps are usable and [incoming] is strictly earlier. */
+    private fun isOlder(incoming: String?, installed: String?): Boolean =
+        incoming != null && installed != null && Instant.parse(incoming) < Instant.parse(installed)
 
     /**
      * Credits for a decision that cannot wait: cache first, then the network for at most [timeoutMs] (default 3 s).
@@ -135,8 +205,23 @@ class BlackArtistCreditsStore(
         return _state.value
     }
 
+    /**
+     * The `generatedAt` as usable for ordering: null when absent, malformed (not ISO-8601 UTC), or more than
+     * [FUTURE_SKEW_MS] ahead of [nowMs]. A fast clock must not lock out correct lists, so a future date is ignored.
+     */
+    private fun usableGeneratedAt(generatedAt: String?, nowMs: Long): String? {
+        if (generatedAt == null || !ISO_UTC.matches(generatedAt)) return null
+        val at = runCatching { Instant.parse(generatedAt).toEpochMilli() }.getOrNull() ?: return null
+        return generatedAt.takeIf { at <= nowMs + FUTURE_SKEW_MS }
+    }
+
     companion object {
+        private val ISO_UTC = Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z""")
+        /** How far a `generatedAt` may run ahead of this device's clock before it is ignored. */
+        const val FUTURE_SKEW_MS: Long = 10 * 60 * 1000L
         const val ENSURE_TIMEOUT_MS: Long = 3_000
         const val LAUNCH_TIMEOUT_MS: Long = 20_000
+        /** Minimum gap between foreground refreshes (the nightly is the backstop). Matches the iOS value. */
+        const val REFRESH_INTERVAL_MS: Long = 10 * 60 * 1000L
     }
 }

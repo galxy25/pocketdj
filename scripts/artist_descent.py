@@ -985,12 +985,13 @@ def main(argv=None):
     try:
         if a.cmd == "upsert":
             return _finish(_transact(_load_results(a.results), by=a.by,
-                                     lock_timeout=a.lock_timeout, commit=a.commit))
+                                     lock_timeout=a.lock_timeout, commit=a.commit), publish=a.commit)
         if a.cmd == "set":
             return _finish(set_decision(a.name, a.value, a.why, by=a.by,
-                                        lock_timeout=a.lock_timeout, commit=a.commit))
+                                        lock_timeout=a.lock_timeout, commit=a.commit), publish=a.commit)
         if a.cmd == "import":
-            return _finish(import_cto(a.cto_file, a.overlay, lock_timeout=a.lock_timeout, commit=a.commit))
+            return _finish(import_cto(a.cto_file, a.overlay, lock_timeout=a.lock_timeout, commit=a.commit),
+                           publish=a.commit)
         if a.cmd == "export":
             _emit({"export": export(a.out, lock_timeout=a.lock_timeout)})
             return EXIT_OK
@@ -1013,9 +1014,13 @@ def main(argv=None):
             _emit(task_texts())
             return EXIT_OK
         if a.cmd == "commit":
-            return _finish(commit_cmd(a.lock_timeout))
+            return _finish(commit_cmd(a.lock_timeout), publish=True)
     except ExportFailed as f:
         _emit(f.result)
+        # The master was written, committed and (maybe) pushed; only the read copy failed. A pushed commit still
+        # changes the black-credits list, so it must publish exactly as a clean run would.
+        if a.cmd in ("upsert", "set", "import"):
+            _publish_black_credits_detached(f.result)
         print(f"artist_descent: export failed after the master write: {f}", file=sys.stderr)
         return EXIT_PUSH if f.result.get("push") == "failed" else EXIT_EXPORT
     except DescentError as e:
@@ -1036,12 +1041,38 @@ def main(argv=None):
     return EXIT_OK
 
 
-def _finish(res):
+def _finish(res, publish=False):
     _emit(res)
+    if publish:
+        _publish_black_credits_detached(res)
     if res.get("push") == "failed":
         print("artist_descent: push failed after the reconcile cycle; the commit is local", file=sys.stderr)
         return EXIT_PUSH
     return EXIT_OK
+
+
+BLACK_CREDITS_PUBLISH = Path(__file__).resolve().parent / "publish_black_artist_credits.sh"
+
+
+def _publish_black_credits_detached(res):
+    """After a SUCCESSFUL commit + push of the master, start the black-credits publish in the background.
+    Soft-fail by design: any problem here is swallowed, the writer's output and exit code never change, and
+    the publish script logs to ~/.pocketdj/black-credits-publish.log itself. Opt out with ARTIST_DESCENT_NO_PUBLISH=1 (tests do).
+    Only a real new commit that was pushed triggers it: "nothing", "skipped", "failed" or a refused push do not."""
+    try:
+        if os.environ.get("ARTIST_DESCENT_NO_PUBLISH") == "1":
+            return
+        if res.get("push") != "ok" or res.get("commit") in (None, "nothing", "skipped", "failed"):
+            return
+        if not BLACK_CREDITS_PUBLISH.is_file():
+            return
+        subprocess.Popen(
+            ["/bin/bash", str(BLACK_CREDITS_PUBLISH), "--master", str(master_path())],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            start_new_session=True, close_fds=True,
+        )
+    except Exception:  # noqa: BLE001 - a publish problem must never fail the writer
+        pass
 
 
 if __name__ == "__main__":

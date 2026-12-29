@@ -22,7 +22,7 @@ ad = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ad)
 
 ENV_KEYS = ("ARTIST_DESCENT_MASTER", "ARTIST_DESCENT_EXPORT", "ARTIST_DESCENT_NORM_PY",
-            "ARTIST_DESCENT_ALLOW_FALLBACK_NORM", "ARTIST_DESCENT_COMMIT_AUTHOR")
+            "ARTIST_DESCENT_ALLOW_FALLBACK_NORM", "ARTIST_DESCENT_COMMIT_AUTHOR", "ARTIST_DESCENT_NO_PUBLISH")
 
 
 def ent(artist, black=True, basis="web", verified=True, checked="2026-01-01T00:00:00Z", **extra):
@@ -53,6 +53,8 @@ class Base(unittest.TestCase):
         os.environ["ARTIST_DESCENT_NORM_PY"] = str(self.tmp / "no-such-norm.py")
         os.environ["ARTIST_DESCENT_ALLOW_FALLBACK_NORM"] = "1"
         os.environ.pop("ARTIST_DESCENT_COMMIT_AUTHOR", None)
+        # never start the real black-credits S3 publish from a test (it is detached and would publish to prod)
+        os.environ["ARTIST_DESCENT_NO_PUBLISH"] = "1"
 
     def tearDown(self):
         for k, v in self._saved.items():

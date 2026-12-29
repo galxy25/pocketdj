@@ -204,7 +204,15 @@ class AppGraph private constructor(context: Context) {
                         .use { r -> if (r.isSuccessful) r.body?.bytes() else null }
                 }
             },
-            save = { bytes -> runCatching { creditsFile().also { it.parentFile?.mkdirs() }.writeBytes(bytes) } },
+            // Temp file then rename: a process death mid-write can never leave a truncated cache behind.
+            save = { bytes ->
+                runCatching {
+                    val f = creditsFile().also { it.parentFile?.mkdirs() }
+                    val tmp = java.io.File(f.parentFile, "${f.name}.${System.nanoTime()}.tmp")
+                    tmp.writeBytes(bytes)
+                    if (!tmp.renameTo(f)) { f.delete(); if (!tmp.renameTo(f)) tmp.delete() }
+                }
+            },
         )
     }
 

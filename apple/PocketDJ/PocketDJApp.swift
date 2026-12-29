@@ -1001,9 +1001,11 @@ struct PocketDJApp: App {
         collections.app = app     // give realize()/playNow() the catalog to resolve ids
         collections.blackCredits = blackCredits   // "Black artists only" credit list (BlackOnly)
         // A list that installs late (launch fetch or a play-time reload) re-decides a running queue.
-        blackCredits.onLoaded = { [weak setlistPlayer, weak mix] in
+        // The crate downloads and the auto-mix membership are computed from the list too, so they re-decide.
+        blackCredits.onLoaded = { [weak setlistPlayer, weak mix, weak mixDownloader] in
             setlistPlayer?.reapplySessionGatesToUpcoming()
             mix?.reapplyBlackGateToUpcoming()          // a landing re-decides Mix's upcoming decks too
+            mixDownloader?.catalogDidChange()           // crate downloads re-resolve their membership
         }
         // Readiness seams (blind = credits not loaded OR catalog empty), and the switch's reach into Mix.
         collections.blackSessionOn = { [weak setlistPlayer] in setlistPlayer?.blackOnlySession ?? false }
@@ -2597,6 +2599,9 @@ struct PocketDJApp: App {
                         settleMotionSoon()
                         // Foreground re-check of the remote endpoint config (throttled to 15 min).
                         EndpointResolver.refreshAndLog()
+                        // "Black artists only" credit list: a decision made since launch reaches this
+                        // device on foreground (conditional GET, throttled to 10 min). Launch loads it too.
+                        Task { await blackCredits.refreshIfStale() }
                         // PLAY-COUNT CAPTURE — first run, and auto-resume.
                         //
                         // The Apple baseline ships empty, so until a capture lands Browse's

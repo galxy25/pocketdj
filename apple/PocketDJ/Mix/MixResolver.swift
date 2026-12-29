@@ -47,9 +47,9 @@ struct MixResolver {
                                     collections.playableIds(forPlaylist: id),
                                     on: collections.playlist(id)?.blackOnly == true))
         case .setlist(let id):
-            // Black artists only (session switch): a setlist's refused songs never load.
+            // Black artists only (session switch, or the take's parent playlist flag): refused songs never load.
             let rows = setlistLoadables(id)
-            let keep = Set(collections.blackOnlyFiltered(rows.map(\.songId), on: false))
+            let keep = Set(collections.blackOnlyFiltered(rows.map(\.songId), on: collections.isCollectionBlack(id)))
             return rows.filter { keep.contains($0.songId) }
         }
     }

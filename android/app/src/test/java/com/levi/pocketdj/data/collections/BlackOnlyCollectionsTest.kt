@@ -5,6 +5,7 @@ import com.levi.pocketdj.data.catalog.IndexSong
 import com.levi.pocketdj.data.edition.BlackArtistCredits
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -67,23 +68,39 @@ class BlackOnlyCollectionsTest {
     }
 
     @Test
-    fun freezeDropsNonBlackSongsAndKeepsCues_andIsIdentityWhenOff() {
+    fun savedTakeKeepsEverySong_andFollowsTheParentFlagAtPlay_untilTheCreditLands() {
         val store = CollectionsStore(File(tmp.root, CollectionsStore.FILE_NAME), now = { 1_750_000_000_000.0 })
-        val songs = mapOf("black" to song("black", "Jill Scott"), "other" to song("other", "Nobody"))
-        val setlist = Setlist(
-            tracks = listOf(
-                SetlistTrack(songId = "black", lengthMs = 1000),
-                SetlistTrack(songId = "", name = "cue", isText = true),
-                SetlistTrack(songId = "other", lengthMs = 2000),
-                SetlistTrack(songId = "ghost", lengthMs = 4000),
-            ),
-        )
-        val out = store.freezeBlackOnly(setlist, true, songs, credits)
-        assertEquals(listOf("black", ""), out.tracks.map { it.songId })
-        assertEquals(out.tracks.sumOf { it.shownMs }, out.totalMs)
-        assertEquals(setlist, store.freezeBlackOnly(setlist, false, songs, credits))
-        // not loaded: every song row goes (never fails open), the cue stays
-        assertEquals(listOf(""), store.freezeBlackOnly(setlist, true, songs, BlackArtistCredits.NOT_LOADED).tracks.map { it.songId })
+        var creds = BlackArtistCredits(setOf("Jill Scott"), loaded = true)
+        store.blackCreditsProvider = { creds }
+        val songs = listOf(song("sng_b1", "Jill Scott"), song("sng_b2", "Kendrick Lamar & SZA"), song("sng_w2", "Cobalt"))
+        store.catalogProvider = {
+            com.levi.pocketdj.data.catalog.MergedCatalog.merge(listOf(
+                com.levi.pocketdj.data.catalog.IndexJson(
+                    manifest = com.levi.pocketdj.data.catalog.IndexManifest(sourceName = "Black Crate"),
+                    songs = songs,
+                ),
+            ))
+        }
+        val pl = store.createPlaylist("Take Gate")
+        for (id in listOf("sng_b1", "sng_b2", "sng_w2")) store.addSongToPlaylist(id, pl.id)
+        store.setBlackOnlyForPlaylist(true, pl.id)
+
+        // Nothing is dropped at save: a song the list confirms later must come back on the next Play.
+        val take = store.realize(pl.id, seed = "take-gate")!!
+        assertEquals(listOf("sng_b1", "sng_b2", "sng_w2"), take.tracks.map { it.songId })
+
+        // The take resolves to its parent playlist's flag: the unconfirmed collab and the non-black Cobalt are gated.
+        assertTrue(store.isBlackOnlySource(take.id))
+        assertEquals(listOf("sng_b1"), store.playableIdsForSetlist(take.id))
+
+        // The list confirms the collab: it passes; the non-black song stays gated.
+        creds = BlackArtistCredits(setOf("Jill Scott", "Kendrick Lamar & SZA"), loaded = true)
+        assertEquals(listOf("sng_b1", "sng_b2"), store.playableIdsForSetlist(take.id))
+
+        // Flag off on the parent: the take is no longer gated by it.
+        store.setBlackOnlyForPlaylist(false, pl.id)
+        assertFalse(store.isBlackOnlySource(take.id))
+        assertEquals(listOf("sng_b1", "sng_b2", "sng_w2"), store.playableIdsForSetlist(take.id))
     }
 
     @Test

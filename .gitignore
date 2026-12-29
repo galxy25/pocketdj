@@ -98,3 +98,6 @@ www/android/
 
 # artist-descent master lock files (host-local flock files)
 data/*.lock
+
+# Python bytecode caches (the nightly builders must not dirty the sync clone; see streaming-links-nightly.sh)
+__pycache__/
