@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T10:35:16Z",
+  "updated_at": "2026-12-29T10:36:34Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -174506,13 +174506,44 @@
       "variants": [
         "Yung Bae"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://www.thecityceleb.com/biography/entertainer/disk-jockey/yung-bae-biography-net-worth-parents-songs-albums-girlfriend-age-height-youtube/",
+          "quote": "Coming from a white American background in the Pacific Northwest"
+        },
+        "researched": "Yung Bae (credits: Yung Bae; Yung Bae & ​​​​​​​axxa*)",
+        "note": "Stated white American background; Portland producer matches Wikipedia Bae series.",
+        "checked_at": "2026-12-29T10:36:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:36:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yung Bae",
+          "variants": [
+            "Yung Bae"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:36:34Z"
+        }
+      ]
     },
     "portugal the man": {
       "artist": "Portugal. The Man",
@@ -193631,13 +193662,44 @@
       "variants": [
         "Elvis Costello & The Attractions"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": false,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Elvis_Costello",
+          "quote": "Costello's father was of Irish descent and a Roman Catholic , while his mother was English"
+        },
+        "researched": "Elvis Costello & The Attractions (credits: Elvis Costello & The Attractions)",
+        "note": "Whole act Elvis Costello & The Attractions; both parents' ancestry stated, non-African.",
+        "checked_at": "2026-12-29T10:36:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:36:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Elvis Costello & The Attractions",
+          "variants": [
+            "Elvis Costello & The Attractions"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:36:34Z"
+        }
+      ]
     },
     "drugdealer": {
       "artist": "Drugdealer",
@@ -210572,13 +210634,44 @@
       "variants": [
         "Erick the Architect"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Erick+The+Architect/+wiki",
+          "quote": "is an American rapper and record producer of Jamaican descent from Brooklyn, New York"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Erick the Architect (credits: Girl Talk & Erick the Architect; Erick the Architect)",
+        "note": "Bio states Jamaican descent; Wikipedia categories also list African-American and Jamaican descent.",
+        "checked_at": "2026-12-29T10:36:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:36:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Erick the Architect",
+          "variants": [
+            "Erick the Architect"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:36:34Z"
+        }
+      ]
     },
     "erick the architect and haile supreme": {
       "artist": "Erick the Architect & Haile Supreme",
@@ -246837,13 +246930,44 @@
       "variants": [
         "Rosario Dawson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://blackpast.org/african-american-history/rosario-isabel-dawson-1979/",
+          "quote": "a writer and singer of Afro Cuban and Puerto Rican ancestry"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rosario Dawson (credits: Adam Pascal & Rosario Dawson; Rosario Dawson, Adam Pascal, Taye Diggs, Idina Menzel, Tracie Thoms, Anthony Rapp & Jesse L. Martin)",
+        "note": "Mother of Afro-Cuban ancestry; Rent soundtrack credit matches actress.",
+        "checked_at": "2026-12-29T10:36:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:36:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rosario Dawson",
+          "variants": [
+            "Rosario Dawson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:36:34Z"
+        }
+      ]
     },
     "wayne wilcox adam pascal aaron lohr and rent": {
       "artist": "Wayne Wilcox, Adam Pascal, Aaron Lohr & Rent",
@@ -316140,13 +316264,44 @@
       "variants": [
         "Justice Smith"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:34:08Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Justice_Smith",
+          "quote": "to a French Canadian - Italian mother and an African-American father"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Justice Smith (credits: The Get Down Brothers (Skylan Brooks, TJ Brown, Jr., Jaden Smith, Justice Smith & Shameik Moore))",
+        "note": "Wikipedia states African-American father; Get Down credit matches actor.",
+        "checked_at": "2026-12-29T10:36:33Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:36:33Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Justice Smith",
+          "variants": [
+            "Justice Smith"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:34:08Z",
+          "replaced_at": "2026-12-29T10:36:34Z"
+        }
+      ]
     },
     "lilocox": {
       "artist": "LiloCox",
