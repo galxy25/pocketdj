@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T07:51:11Z",
+  "updated_at": "2026-12-29T07:51:30Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -107604,13 +107604,44 @@
       "variants": [
         "Pip Millett"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Pip_Millett",
+          "quote": "Her Jamaican father died when she was a teenager."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Pip Millett (credits: Pip Millett)",
+        "note": "Jamaican father stated in prose.",
+        "checked_at": "2026-12-29T07:51:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pip Millett",
+          "variants": [
+            "Pip Millett"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "dj harrison": {
       "artist": "DJ Harrison",
@@ -113600,13 +113631,44 @@
       "variants": [
         "Andrew Ashong"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Andrew_Ashong",
+          "quote": "Andrew Ashong is a British-Ghanaian soul singer-songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Andrew Ashong (credits: Andrew Ashong)",
+        "note": "Lead describes him as British-Ghanaian, documenting Ghanaian heritage.",
+        "checked_at": "2026-12-29T07:51:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Andrew Ashong",
+          "variants": [
+            "Andrew Ashong"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "electric wire hustle": {
       "artist": "Electric Wire Hustle",
@@ -123189,13 +123251,44 @@
       "variants": [
         "Salaam Remi"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Salaam_Remi",
+          "quote": "Salaam Remi Gibbs was born in Queens, New York to a Trinidadian mother and Barbadian father"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Salaam Remi (credits: Salaam Remi)",
+        "note": "Trinidadian mother and Barbadian father",
+        "checked_at": "2026-12-29T07:51:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:21Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Salaam Remi",
+          "variants": [
+            "Salaam Remi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "alton ellis": {
       "artist": "Alton Ellis",
@@ -126014,13 +126107,44 @@
       "variants": [
         "Anthony Johnson"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Anthony_Johnson_(musician)",
+          "quote": "his father was a Barbadian who worked as a waiter at the Sombero Club in Kingston"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Anthony Johnson (credits: Anthony Johnson)",
+        "note": "Barbadian father, predominantly Black Caribbean country",
+        "checked_at": "2026-12-29T07:51:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Anthony Johnson",
+          "variants": [
+            "Anthony Johnson"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "rod taylor": {
       "artist": "Rod Taylor",
@@ -126273,13 +126397,44 @@
       "variants": [
         "Shay Lia"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Shay_Lia",
+          "quote": "was born September 8, 1993 in France to an ethnic Afar father"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Shay Lia (credits: Shay Lia)",
+        "note": "Afar father, Djiboutian per lead; African heritage, weaker body sentence.",
+        "checked_at": "2026-12-29T07:51:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Shay Lia",
+          "variants": [
+            "Shay Lia"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "talib kweli": {
       "artist": "Talib Kweli",
@@ -133105,13 +133260,44 @@
       "variants": [
         "Tinie Tempah"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tinie_Tempah",
+          "quote": "the son of Igbo parents from Nigeria"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tinie Tempah (credits: Tinie Tempah)",
+        "note": "Igbo Nigerian parents documented.",
+        "checked_at": "2026-12-29T07:51:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:18Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tinie Tempah",
+          "variants": [
+            "Tinie Tempah"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "electrik red": {
       "artist": "Electrik Red",
@@ -133183,13 +133369,44 @@
       "variants": [
         "Young M.A"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Young_M.A",
+          "quote": "Her mother is Jamaican , and her father is Puerto Rican ."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Young M.A (credits: Young M.A)",
+        "note": "Jamaican mother documented; Puerto Rican father also stated.",
+        "checked_at": "2026-12-29T07:51:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:18Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Young M.A",
+          "variants": [
+            "Young M.A"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "yo gotti": {
       "artist": "Yo Gotti",
@@ -137552,13 +137769,44 @@
       "variants": [
         "Mr Eazi"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mr_Eazi",
+          "quote": "He grew up in an entrepreneurial home and is a member of the Yoruba ethnic group."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mr Eazi (credits: J Balvin & Mr Eazi; J Balvin, Bad Bunny & Mr Eazi)",
+        "note": "Prose states membership of Yoruba, an African ethnic group.",
+        "checked_at": "2026-12-29T07:51:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:16Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mr Eazi",
+          "variants": [
+            "Mr Eazi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "santi": {
       "artist": "Santi",
@@ -138055,13 +138303,44 @@
       "variants": [
         "Rupee"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Rupee_(musician)",
+          "quote": "to a German mother and a Bajan father"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rupee (credits: Rupee)",
+        "note": "Bajan (Barbadian) father; German mother also stated, so mixed.",
+        "checked_at": "2026-12-29T07:51:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:21Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rupee",
+          "variants": [
+            "Rupee"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "tanto metro and devonte and tony cd kelly": {
       "artist": "Tanto Metro & Devonte & Tony \"CD\" Kelly",
@@ -152957,13 +153236,44 @@
       "variants": [
         "Paperboy Fabe"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Paperboy_Fabe",
+          "quote": "began to travel back and forth to his homeland in West Africa by way of Côte d'Ivoire"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Paperboy Fabe (credits: Paperboy Fabe)",
+        "note": "Body names West Africa as his homeland; also Ivorian/Jamaican descent categories.",
+        "checked_at": "2026-12-29T07:51:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Paperboy Fabe",
+          "variants": [
+            "Paperboy Fabe"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "feist": {
       "artist": "Feist",
@@ -161347,13 +161657,44 @@
       "variants": [
         "Octavian"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Octavian_(rapper)",
+          "quote": "Lille, France, to an Angolan and Ivorian family"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Octavian (credits: Octavian)",
+        "note": "Lead states Angolan and Ivorian family heritage",
+        "checked_at": "2026-12-29T07:51:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:18Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Octavian",
+          "variants": [
+            "Octavian"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "jammz": {
       "artist": "Jammz",
@@ -163980,13 +164321,44 @@
       "variants": [
         "Michael Kiwanuka"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Michael_Kiwanuka",
+          "quote": "His parents were Ugandan immigrants who had escaped Idi Amin 's regime."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Michael Kiwanuka (credits: Michael Kiwanuka)",
+        "note": "Both parents Ugandan immigrants, per page prose",
+        "checked_at": "2026-12-29T07:51:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:16Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Michael Kiwanuka",
+          "variants": [
+            "Michael Kiwanuka"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "raury and jaden": {
       "artist": "Raury & Jaden",
@@ -175555,13 +175927,44 @@
       "variants": [
         "Theon Cross"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Theon_Cross",
+          "quote": "to a Jamaican father and Saint Lucian mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Theon Cross (credits: Theon Cross)",
+        "note": "Jamaican father and Saint Lucian mother stated in prose",
+        "checked_at": "2026-12-29T07:51:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Theon Cross",
+          "variants": [
+            "Theon Cross"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "nubya garcia": {
       "artist": "Nubya Garcia",
@@ -176909,13 +177312,44 @@
       "variants": [
         "Amber Mark"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Amber_Mark",
+          "quote": "to a Jamaican father and a German mother from Kaiserslautern"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Amber Mark (credits: Amber Mark)",
+        "note": "Jamaican father stated; German mother also noted",
+        "checked_at": "2026-12-29T07:51:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Amber Mark",
+          "variants": [
+            "Amber Mark"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "kareem ali": {
       "artist": "Kareem Ali",
@@ -192495,13 +192929,44 @@
       "variants": [
         "Lemar"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Lemar",
+          "quote": "Lemar Obika was born in Tottenham, North London, England, to Nigerian parents."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lemar (credits: Lemar)",
+        "note": "Born to Nigerian parents, stated in prose.",
+        "checked_at": "2026-12-29T07:51:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lemar",
+          "variants": [
+            "Lemar"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "harold melvin and the blue notes and arranged by bobby martin": {
       "artist": "Harold Melvin & The Blue Notes & arranged by Bobby Martin",
@@ -192547,13 +193012,44 @@
       "variants": [
         "Heather Small"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Heather_Small",
+          "quote": "Heather Small was born in London to parents who came from Barbados in the early 1960s."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Heather Small (credits: Heather Small)",
+        "note": "Parents from Barbados, a predominantly Black Caribbean country.",
+        "checked_at": "2026-12-29T07:51:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Heather Small",
+          "variants": [
+            "Heather Small"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "sananda maitreya": {
       "artist": "Sananda Maitreya",
@@ -192586,13 +193082,44 @@
       "variants": [
         "Gregory Abbott"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Gregory_Abbott",
+          "quote": "Abbott's parents were from Venezuela and Antigua."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Gregory Abbott (credits: Gregory Abbott)",
+        "note": "One parent's family from Antigua, a predominantly Black Caribbean country.",
+        "checked_at": "2026-12-29T07:51:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Gregory Abbott",
+          "variants": [
+            "Gregory Abbott"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "billy griffin": {
       "artist": "Billy Griffin",
@@ -204532,13 +205059,44 @@
       "variants": [
         "Tiana Major9"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tiana_Major9",
+          "quote": "grew up in a Jamaican household, listening and singing gospel in church"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tiana Major9 (credits: Tiana Major9)",
+        "note": "Jamaican household per lead; category also Black British",
+        "checked_at": "2026-12-29T07:51:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tiana Major9",
+          "variants": [
+            "Tiana Major9"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "pheo": {
       "artist": "Pheo",
@@ -226565,13 +227123,44 @@
       "variants": [
         "Ali Hassan Kuban"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Ali_Hassan_Kuban",
+          "quote": "Qurta, Egypt – 2001) was a Nubian singer and bandleader."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ali Hassan Kuban (credits: Ali Hassan Kuban)",
+        "note": "Nubian descent from North Africa, category only",
+        "checked_at": "2026-12-29T07:51:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ali Hassan Kuban",
+          "variants": [
+            "Ali Hassan Kuban"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "lovage nathaniel merriweather and dan the automator": {
       "artist": "Lovage, Nathaniel Merriweather & Dan the Automator",
@@ -230878,13 +231467,44 @@
       "variants": [
         "Dino d'Santiago"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dino_D%27Santiago",
+          "quote": "The son of immigrants from the island of Santiago in Cape Verde"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dino d'Santiago (credits: Dino d'Santiago)",
+        "note": "Parents from Cape Verde, an African country.",
+        "checked_at": "2026-12-29T07:51:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dino d'Santiago",
+          "variants": [
+            "Dino d'Santiago"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "dkvpz and ellah": {
       "artist": "DKVPZ & Ellah",
@@ -238106,13 +238726,44 @@
       "variants": [
         "Howard Hewett"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Howard_Hewett",
+          "quote": "According to a DNA analysis, Hewett is descended from the people of Guinea Bissau and of the Limba of Sierra Leone."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Howard Hewett (credits: Howard Hewett)",
+        "note": "Lead vocalist of Shalamar; prose says descended from West African peoples.",
+        "checked_at": "2026-12-29T07:51:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:18Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Howard Hewett",
+          "variants": [
+            "Howard Hewett"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "tyla gunna and skillibeng": {
       "artist": "Tyla, Gunna & Skillibeng",
@@ -248479,13 +249130,44 @@
       "variants": [
         "Tony Yayo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Tony_Yayo",
+          "quote": "His parents were Haitian immigrants; he was the youngest of three children."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tony Yayo (credits: Tony Yayo)",
+        "note": "Haitian parents (predominantly Black Caribbean country) stated in prose.",
+        "checked_at": "2026-12-29T07:51:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tony Yayo",
+          "variants": [
+            "Tony Yayo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "young buck": {
       "artist": "Young Buck",
@@ -249306,13 +249988,44 @@
       "variants": [
         "Shaybo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Shaybo",
+          "quote": "she uses it as a way to connect with her Nigerian roots"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Shaybo (credits: Shaybo; BackRoad Gee & Shaybo)",
+        "note": "Nigerian-born; prose cites Nigerian roots.",
+        "checked_at": "2026-12-29T07:51:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Shaybo",
+          "variants": [
+            "Shaybo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "skillibeng": {
       "artist": "Skillibeng",
@@ -249376,13 +250089,44 @@
       "variants": [
         "Silkie"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Silkie_(musician)",
+          "quote": "Solomon Rose was born on April 15, 1986 in Hammersmith, a district of West London in England, to British Jamaican parents."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Silkie (credits: Silkie)",
+        "note": "Body states British Jamaican parents.",
+        "checked_at": "2026-12-29T07:51:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Silkie",
+          "variants": [
+            "Silkie"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "serpentwithfeet": {
       "artist": "serpentwithfeet",
@@ -250348,13 +251092,44 @@
       "variants": [
         "Seal"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Seal_(musician)",
+          "quote": "to a Nigerian mother of Yoruba origin, Adebisi Ogundeji"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Seal (credits: Seal)",
+        "note": "Body: Nigerian mother of Yoruba origin.",
+        "checked_at": "2026-12-29T07:51:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Seal",
+          "variants": [
+            "Seal"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "lakeith stanfield and regina king": {
       "artist": "Lakeith Stanfield & Regina King",
@@ -251158,13 +251933,44 @@
       "variants": [
         "Morad"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Morad_(rapper)",
+          "quote": "born on 5 March 1999 in the La Florida neighbourhood of L'Hospitalet de Llobregat, Barcelona, to Moroccan parents"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Morad (credits: Morad)",
+        "note": "Body: born to Moroccan parents; North African heritage counts.",
+        "checked_at": "2026-12-29T07:51:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Morad",
+          "variants": [
+            "Morad"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "joey xl": {
       "artist": "Joey XL",
@@ -253678,13 +254484,44 @@
       "variants": [
         "Dizzee Rascal"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dizzee_Rascal",
+          "quote": "His Nigerian father died when he was two years old"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dizzee Rascal (credits: Dizzee Rascal)",
+        "note": "Nigerian father and Ghanaian mother documented in prose.",
+        "checked_at": "2026-12-29T07:51:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dizzee Rascal",
+          "variants": [
+            "Dizzee Rascal"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "avicii and sebastien drums": {
       "artist": "Avicii & Sebastien Drums",
@@ -263288,13 +264125,44 @@
       "variants": [
         "Christopher Williams"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Christopher_Williams_(singer)",
+          "quote": "Williams mother was Jamaican American"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Christopher Williams (credits: Christopher Williams)",
+        "note": "Mother Jamaican American; father described as white.",
+        "checked_at": "2026-12-29T07:51:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Christopher Williams",
+          "variants": [
+            "Christopher Williams"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "compton s most wanted": {
       "artist": "Compton's Most Wanted",
@@ -264418,13 +265286,44 @@
       "variants": [
         "TÖME"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/T%C3%B6me",
+          "quote": "to a Nigerian father from Osun state and a Canadian mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "TÖME (credits: TÖME, Bolu Ajibade & Godflow; TÖME)",
+        "note": "Nigerian father; parent from an African country",
+        "checked_at": "2026-12-29T07:51:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:18Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "TÖME",
+          "variants": [
+            "TÖME"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "mark william lewis": {
       "artist": "mark william lewis",
@@ -268524,13 +269423,44 @@
       "variants": [
         "JAE5"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Jae5",
+          "quote": "is a British-Ghanaian record producer and mixing engineer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "JAE5 (credits: JAE5)",
+        "note": "Lead says British-Ghanaian; categories say Ghanaian descent",
+        "checked_at": "2026-12-29T07:51:29Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:29Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "JAE5",
+          "variants": [
+            "JAE5"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "oluwamillar": {
       "artist": "OluwaMillar",
@@ -269485,13 +270415,44 @@
       "variants": [
         "O'Kenneth"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/O%27Kenneth",
+          "quote": "Kenneth Opoku was born on August 13, 1998, in Santasi , Ashanti Region, to Ghanaian parents."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "O'Kenneth (credits: O'Kenneth & Medikal; O'Kenneth)",
+        "note": "Born in Ghana to Ghanaian parents",
+        "checked_at": "2026-12-29T07:51:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:16Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "O'Kenneth",
+          "variants": [
+            "O'Kenneth"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "boj": {
       "artist": "Boj",
@@ -277045,13 +278006,44 @@
       "variants": [
         "DJ Marfox"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/DJ_Marfox",
+          "quote": "Silva was born in Lisbon, Portugal to parents from São Tomé e Príncipe."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "DJ Marfox (credits: DJ Marfox)",
+        "note": "Parents from São Tomé e Príncipe, an African country.",
+        "checked_at": "2026-12-29T07:51:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DJ Marfox",
+          "variants": [
+            "DJ Marfox"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "lura": {
       "artist": "Lura",
@@ -278351,13 +279343,44 @@
       "variants": [
         "Miriam Makeba"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Miriam_Makeba",
+          "quote": "Born in Johannesburg to Swazi and Xhosa parents, Makeba was forced to find employment as a child"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Miriam Makeba (credits: Miriam Makeba)",
+        "note": "States African Swazi and Xhosa parentage.",
+        "checked_at": "2026-12-29T07:51:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Miriam Makeba",
+          "variants": [
+            "Miriam Makeba"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "the mith": {
       "artist": "The Mith",
@@ -278745,13 +279768,44 @@
       "variants": [
         "Redsan"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Redsan",
+          "quote": "he belongs to the Mijikenda tribe of Duruma."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Redsan (credits: Redsan)",
+        "note": "Kenyan national; no ancestry statement.",
+        "checked_at": "2026-12-29T07:51:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Redsan",
+          "variants": [
+            "Redsan"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "shanks vivie d": {
       "artist": "Shanks Vivie 'D",
@@ -278981,13 +280035,44 @@
       "variants": [
         "Yvonne Chaka Chaka"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Yvonne_Chaka_Chaka",
+          "quote": "was born in Dobsonville in Soweto to a Swazi mother and a Pedi father"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yvonne Chaka Chaka (credits: Yvonne Chaka Chaka)",
+        "note": "States African Swazi mother and Pedi father.",
+        "checked_at": "2026-12-29T07:51:20Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:20Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yvonne Chaka Chaka",
+          "variants": [
+            "Yvonne Chaka Chaka"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "zaiko langa langa": {
       "artist": "Zaïko Langa Langa",
@@ -279561,13 +280646,44 @@
       "variants": [
         "Pa Salieu"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:00Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Pa_Salieu",
+          "quote": "His parents moved to the UK from The Gambia"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Pa Salieu (credits: Juls, Kida Kudz, Ms Banks & Pa Salieu; BIA, Pa Salieu & ODUMODUBLVCK)",
+        "note": "Gambian parents stated in prose",
+        "checked_at": "2026-12-29T07:51:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:16Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pa Salieu",
+          "variants": [
+            "Pa Salieu"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:00Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "sarkodie": {
       "artist": "Sarkodie",
@@ -279924,13 +281040,44 @@
       "variants": [
         "Izzy Bizu"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:09Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Izzy_Bizu",
+          "quote": "Her mother is Ethiopian and her father is English ."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Izzy Bizu (credits: HONNE & Izzy Bizu; BUNT., The Chainsmokers & Izzy Bizu)",
+        "note": "Ethiopian mother stated in prose.",
+        "checked_at": "2026-12-29T07:51:16Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:16Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Izzy Bizu",
+          "variants": [
+            "Izzy Bizu"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:09Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "anuel aa": {
       "artist": "Anuel AA",
@@ -280025,13 +281172,44 @@
       "variants": [
         "Allison Russell"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:09Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Allison_Russell",
+          "quote": "Russell was born in Montreal to a Grenadian father"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Allison Russell (credits: Orville Peck & Allison Russell; Emmylou Harris, Noah Cyrus, Allison Russell & Orville Peck)",
+        "note": "Grenadian father; Grenada is predominantly Black.",
+        "checked_at": "2026-12-29T07:51:17Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:17Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Allison Russell",
+          "variants": [
+            "Allison Russell"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:09Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "terence blanchard": {
       "artist": "Terence Blanchard",
@@ -280890,13 +282068,44 @@
       "variants": [
         "Corinne Bailey Rae"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:09Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Corinne_Bailey_Rae",
+          "quote": "Her father is from Saint Kitts and Nevis and her mother is English,"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Corinne Bailey Rae (credits: Tracey Thorn & Corinne Bailey Rae)",
+        "note": "Father from Saint Kitts and Nevis, predominantly Black Caribbean.",
+        "checked_at": "2026-12-29T07:51:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:21Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Corinne Bailey Rae",
+          "variants": [
+            "Corinne Bailey Rae"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:09Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "dumbfoundead": {
       "artist": "Dumbfoundead",
@@ -283357,13 +284566,44 @@
       "variants": [
         "Mohombi"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Mohombi",
+          "quote": "and his family left the war-torn Congo and emigrated to Stockholm"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Mohombi (credits: Far East Movement & Mohombi)",
+        "note": "Family from DR Congo; he was raised there until 13",
+        "checked_at": "2026-12-29T07:51:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Mohombi",
+          "variants": [
+            "Mohombi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "asiahn": {
       "artist": "Asiahn",
@@ -283409,26 +284649,88 @@
       "variants": [
         "Slimka"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Slimka",
+          "quote": "Born in Geneva, Switzerland to an Italian-German mother and a Senegalese-Malian father"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Slimka (credits: Danitsa, Di-Meh & Slimka)",
+        "note": "Senegalese-Malian father stated in prose",
+        "checked_at": "2026-12-29T07:51:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Slimka",
+          "variants": [
+            "Slimka"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "art blakey": {
       "artist": "Art Blakey",
       "variants": [
         "Art Blakey"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Art_Blakey",
+          "quote": "at a time when other African Americans were being influenced by the Ahmadi missionary"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Art Blakey (credits: Art Blakey & The Jazz Messengers)",
+        "note": "Category only; no prose states his ancestry.",
+        "checked_at": "2026-12-29T07:51:25Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:25Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Art Blakey",
+          "variants": [
+            "Art Blakey"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "cyprien katsaris": {
       "artist": "Cyprien Katsaris",
@@ -284124,13 +285426,44 @@
       "variants": [
         "Slick Rick"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Slick_Rick",
+          "quote": "was born January 14, 1965, in the southwest London area of Mitcham to Jamaican parents."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Slick Rick (credits: DJ Premier & Slick Rick)",
+        "note": "Born to Jamaican parents; Jamaica is predominantly Black.",
+        "checked_at": "2026-12-29T07:51:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Slick Rick",
+          "variants": [
+            "Slick Rick"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "marlon williams": {
       "artist": "Marlon Williams",
@@ -284313,13 +285646,44 @@
       "variants": [
         "Amr Diab"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Amr_Diab",
+          "quote": "to a middle-class Egyptian Muslim family from the Nile Delta countryside of Menia Elamh"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Amr Diab (credits: Marshmello & Amr Diab)",
+        "note": "Family from Egypt, an African country (North Africa counts).",
+        "checked_at": "2026-12-29T07:51:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Amr Diab",
+          "variants": [
+            "Amr Diab"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "julius rodriguez": {
       "artist": "Julius Rodriguez",
@@ -284370,13 +285734,44 @@
       "variants": [
         "Dadju"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Dadju",
+          "quote": "is a French-Congolese singer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dadju (credits: Soolking & Dadju)",
+        "note": "Congolese (DRC) national identity; DRC predominantly Black. Categories also list DRC descent.",
+        "checked_at": "2026-12-29T07:51:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dadju",
+          "variants": [
+            "Dadju"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "ghali": {
       "artist": "Ghali",
@@ -284800,13 +286195,44 @@
       "variants": [
         "Michaël Brun"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Micha%C3%ABl_Brun",
+          "quote": "born and raised in Port-au-Prince, Haiti, to a Guyanese mother and Haitian father"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Michaël Brun (credits: Mellissa & Michaël Brun)",
+        "note": "Haitian father; Haiti predominantly Black Caribbean; body states it.",
+        "checked_at": "2026-12-29T07:51:29Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:29Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Michaël Brun",
+          "variants": [
+            "Michaël Brun"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "lil shaker": {
       "artist": "Lil Shaker",
@@ -285023,13 +286449,44 @@
       "variants": [
         "Sefa"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T07:47:15Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/S3fa",
+          "quote": "comes from Akoefe a town in Volta Region, Ghana. Her father is an Ewe"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Sefa (credits: Sefa & King Paluta)",
+        "note": "Page is S3fa, Ghanaian; nationality evidence only.",
+        "checked_at": "2026-12-29T07:51:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T07:51:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Sefa",
+          "variants": [
+            "Sefa"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T07:47:15Z",
+          "replaced_at": "2026-12-29T07:51:30Z"
+        }
+      ]
     },
     "skaiwater": {
       "artist": "skaiwater",
