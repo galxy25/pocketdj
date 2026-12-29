@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T10:15:12Z",
+  "updated_at": "2026-12-29T10:16:30Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -161539,13 +161539,44 @@
       "variants": [
         "Prince Miller"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Count_Prince_Miller",
+          "quote": "was a Jamaican-born British actor and musician"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Prince Miller (credits: Prince Miller)",
+        "note": "Born near Port Maria, Jamaica; Wikipedia lead.",
+        "checked_at": "2026-12-29T10:16:18Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:18Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Prince Miller",
+          "variants": [
+            "Prince Miller"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "the naturals": {
       "artist": "The Naturals",
@@ -164684,13 +164715,44 @@
       "variants": [
         "Yo Trane"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.last.fm/music/Yo+Trane/+wiki",
+          "quote": "who was born in Liberville, Gabon, raised in France"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yo Trane (credits: Yo Trane)",
+        "note": "Born in Gabon, an African country.",
+        "checked_at": "2026-12-29T10:16:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yo Trane",
+          "variants": [
+            "Yo Trane"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "sam amidon": {
       "artist": "Sam Amidon",
@@ -217208,13 +217270,44 @@
       "variants": [
         "Léa Sen"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.theguardian.com/music/2023/apr/22/one-to-watch-lea-sen",
+          "quote": "The French-Martiniquan musician has made waves alongside Joy Orbison and Wu-Lu"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Léa Sen (credits: Léa Sen)",
+        "note": "Described as French-Martiniquan; Martinique is a predominantly Black territory.",
+        "checked_at": "2026-12-29T10:16:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Léa Sen",
+          "variants": [
+            "Léa Sen"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "sessa": {
       "artist": "Sessa",
@@ -260599,13 +260692,44 @@
       "variants": [
         "John Alone"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thepitldn.com/pitnews/artist-spotlight-john-alone",
+          "quote": "I was born in Nigeria and lived there until I was 10."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "John Alone (credits: John Alone)",
+        "note": "Born in Nigeria; Nigerian-born artist, lived there to age 10",
+        "checked_at": "2026-12-29T10:16:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "John Alone",
+          "variants": [
+            "John Alone"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "erok": {
       "artist": "Erok",
@@ -280812,13 +280936,44 @@
       "variants": [
         "April Maey"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://genius.com/artists/April-maey",
+          "quote": "April Maey is a Nigerian Alternative musician from Ghent, Belgium"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "April Maey (credits: April Maey)",
+        "note": "Called a Nigerian musician; nationality evidence only",
+        "checked_at": "2026-12-29T10:16:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "April Maey",
+          "variants": [
+            "April Maey"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "the buttshakers": {
       "artist": "The Buttshakers",
@@ -281222,13 +281377,44 @@
       "variants": [
         "Wale the Sage"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://audibletreats.com/wale-the-sage/",
+          "quote": "the Nigerian-born lyricist signed with Morray’s Pick Six Records"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Wale the Sage (credits: Wale the Sage)",
+        "note": "Nigerian-born per bio; nationality evidence only",
+        "checked_at": "2026-12-29T10:16:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:21Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Wale the Sage",
+          "variants": [
+            "Wale the Sage"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "ginger johnson and his african messengers": {
       "artist": "Ginger Johnson and His African Messengers",
@@ -281752,13 +281938,44 @@
       "variants": [
         "Gonaboy"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://agyedin.com/people/gona-boy/",
+          "quote": "is a Ghanaian rapper, singer and songwriter working in hip hop and trap"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Gonaboy (credits: Gonaboy)",
+        "note": "Ghanaian and born in Upper West Region, Ghana; nationality",
+        "checked_at": "2026-12-29T10:16:21Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:21Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Gonaboy",
+          "variants": [
+            "Gonaboy"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "guy blackman": {
       "artist": "Guy Blackman",
@@ -283180,13 +283397,44 @@
       "variants": [
         "John Glacier"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.theguardian.com/music/2022/jan/03/john-glacier-the-hackney-rapper-mingling-catharsis-and-mystery",
+          "quote": "Glacier is from Hackney, London, born to Jamaican parents, the second eldest of seven."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "John Glacier (credits: John Glacier)",
+        "note": "Born to Jamaican parents, Guardian profile",
+        "checked_at": "2026-12-29T10:16:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "John Glacier",
+          "variants": [
+            "John Glacier"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "eddie suzuki and new hawaii": {
       "artist": "Eddie Suzuki & New Hawaii",
@@ -285934,13 +286182,44 @@
       "variants": [
         "OluwaMillar"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://oluwamillar.com/",
+          "quote": "OluwaMillar is a Nigerian-born, Stoke-on-Trent-based rapper, raconteur & performer."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "OluwaMillar (credits: OluwaMillar)",
+        "note": "Nigerian-born rapper; born in Nigeria per official bio",
+        "checked_at": "2026-12-29T10:16:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "OluwaMillar",
+          "variants": [
+            "OluwaMillar"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "somadina winny and le mav": {
       "artist": "Somadina, Winny & Le Mav",
@@ -286738,13 +287017,44 @@
       "variants": [
         "Owelu Dreamhouse"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://jazzapedia.com/artists/owelu-dreamhouse",
+          "quote": "vocalist Nkechi Anele, who is Nigerian-Irish"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Owelu Dreamhouse (credits: Owelu Dreamhouse)",
+        "note": "Lead vocalist described as Nigerian-Irish; Nigerian heritage",
+        "checked_at": "2026-12-29T10:16:29Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:29Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Owelu Dreamhouse",
+          "variants": [
+            "Owelu Dreamhouse"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "siraheem bloody civilian teni and deto black": {
       "artist": "Siraheem, Bloody Civilian, Teni & DETO BLACK",
@@ -286912,13 +287222,44 @@
       "variants": [
         "Xlimkid"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://beatznation.com/video/xlimkid-plenty-wahala-official-music-video/",
+          "quote": "Ghana’s Afro-trap sensation Xlimkid is back with a striking new official music video"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Xlimkid (credits: Xlimkid)",
+        "note": "Ghanaian artist, Kumasi-based per same page; nationality only",
+        "checked_at": "2026-12-29T10:16:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Xlimkid",
+          "variants": [
+            "Xlimkid"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "arooj aftab beck and war child records": {
       "artist": "Arooj Aftab, Beck & War Child Records",
@@ -287436,13 +287777,44 @@
       "variants": [
         "StressGods"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://rollingout.com/2025/09/05/stressgods-talk-mental-health-and-music/",
+          "quote": "With deep African and Jamaican roots, the duo creates immersive spaces"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "StressGods (credits: StressGods)",
+        "note": "Duo Mo Haze and Steve Ricks; article states African and Jamaican roots.",
+        "checked_at": "2026-12-29T10:16:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "StressGods",
+          "variants": [
+            "StressGods"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "tommy guerrero": {
       "artist": "Tommy Guerrero",
@@ -287615,13 +287987,44 @@
       "variants": [
         "Kayode"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://bulaba.com.ng/kayode-biography-2026/",
+          "quote": "He was born in Abeokuta, Ogun State , and grew up in Ikorodu, Lagos State , Nigeria."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kayode (credits: Kayode)",
+        "note": "Nigerian rapper born and raised in Nigeria; Yoruba. Source is a bio blog.",
+        "checked_at": "2026-12-29T10:16:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kayode",
+          "variants": [
+            "Kayode"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "natse": {
       "artist": "Natse",
@@ -290253,13 +290656,44 @@
       "variants": [
         "Tomi Thomas"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.modernghana.com/entertainment/84776/meet-tomi-thomas-the-nigerian-singer-who-has-capt.html",
+          "quote": "Born in Lagos, Nigeria, on November 9, 1992"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tomi Thomas (credits: Tomi Thomas)",
+        "note": "Nigerian singer born in Lagos; also cites Yoruba and Igbo ancestry.",
+        "checked_at": "2026-12-29T10:16:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tomi Thomas",
+          "variants": [
+            "Tomi Thomas"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "anaiis": {
       "artist": "anaiis",
@@ -314585,13 +315019,44 @@
       "variants": [
         "Heuss L'enfoire"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:15:12Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://fr.wikipedia.org/wiki/Heuss_l%27Enfoir%C3%A9",
+          "quote": "D'origine algérienne précisément de la Wilaya d' Ain Temouchent"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Heuss L'enfoire (credits: Soolking & Heuss L'enfoire)",
+        "note": "Algerian family origin (North Africa counts); Soolking also Algerian",
+        "checked_at": "2026-12-29T10:16:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Heuss L'enfoire",
+          "variants": [
+            "Heuss L'enfoire"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:15:12Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "azuquita": {
       "artist": "Azuquita",
@@ -314611,26 +315076,88 @@
       "variants": [
         "Conducta"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:15:12Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://djmag.com/longreads/conducta-follow-leader",
+          "quote": "Born in Bristol to Nigerian parents"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Conducta (credits: Sammy Virji & Conducta)",
+        "note": "Bristol-born UK garage artist; family from Nigeria per DJ Mag",
+        "checked_at": "2026-12-29T10:16:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Conducta",
+          "variants": [
+            "Conducta"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:15:12Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "othello beats": {
       "artist": "Othello Beats",
       "variants": [
         "Othello Beats"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:15:12Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://blog.beatstars.com/posts/pay-the-creators-podcast-othello-beats",
+          "quote": "the son of Liberian immigrants discusses spirituality"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Othello Beats (credits: Ovi Wood & Othello Beats)",
+        "note": "Producer; son of Liberian immigrants per BeatStars",
+        "checked_at": "2026-12-29T10:16:28Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:28Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Othello Beats",
+          "variants": [
+            "Othello Beats"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:15:12Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "pimmie": {
       "artist": "Pimmie",
@@ -314650,39 +315177,135 @@
       "variants": [
         "KWESI AMEWUGA"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:15:12Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://afroyard.net/artists/kwesi-amewuga/",
+          "quote": "Kwesi Amewuga is a Ghanaian rapper from Sefwi Wiawso in the Western North Region, with Ewe roots through his father"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "KWESI AMEWUGA (credits: KWESI AMEWUGA & AratheJay)",
+        "note": "Ghanaian rapper; Ewe roots via father also noted",
+        "checked_at": "2026-12-29T10:16:29Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:29Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "KWESI AMEWUGA",
+          "variants": [
+            "KWESI AMEWUGA"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:15:12Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "femi koleoso": {
       "artist": "Femi Koleoso",
       "variants": [
         "Femi Koleoso"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:15:12Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.everybodywiki.com/Femi_Koleoso",
+          "quote": "Tope Koleoso, originally from Lagos Nigeria"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Femi Koleoso (credits: Jordan Rakei & Femi Koleoso)",
+        "note": "Father from Lagos, Nigeria; artist is Nigerian-British",
+        "checked_at": "2026-12-29T10:16:29Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:29Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Femi Koleoso",
+          "variants": [
+            "Femi Koleoso"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:15:12Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "kaylan arnold": {
       "artist": "Kaylan Arnold",
       "variants": [
         "Kaylan Arnold"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:15:12Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://voyagemia.com/interview/conversations-with-kaylan-arnold/",
+          "quote": "My mom was born in Haiti and my dad was born in Belize."
+        },
+        "self_id": {
+          "url": "https://voyagemia.com/interview/conversations-with-kaylan-arnold/",
+          "quote": "My mom was born in Haiti and my dad was born in Belize."
+        },
+        "negative": null,
+        "researched": "Kaylan Arnold (credits: Kaylan Arnold & Leo Manzari)",
+        "note": "Her own words: mother born in Haiti, a predominantly Black country.",
+        "checked_at": "2026-12-29T10:16:30Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:30Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": true,
+      "history": [
+        {
+          "artist": "Kaylan Arnold",
+          "variants": [
+            "Kaylan Arnold"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:15:12Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "black joe lewis": {
       "artist": "Black Joe Lewis",
@@ -314702,117 +315325,396 @@
       "variants": [
         "Pan Tèrra"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:15:12Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://bubbl.music/artist/Pan%20T%C3%A8rra",
+          "quote": "singer + songwriter + producer from Lagos, Nigeria based in New York and Providence, RI"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Pan Tèrra (credits: DAP The Contract & Pan Tèrra)",
+        "note": "Lagos origin per bio; birth not explicitly stated.",
+        "checked_at": "2026-12-29T10:16:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Pan Tèrra",
+          "variants": [
+            "Pan Tèrra"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:15:12Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "paa kofi": {
       "artist": "Paa Kofi",
       "variants": [
         "Paa Kofi"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:15:12Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.viberate.com/artist/paa-kofi/",
+          "quote": "Born in Ghana and raised in Amsterdam"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Paa Kofi (credits: Paa Kofi & Rebiere)",
+        "note": "Born in Ghana, raised in Amsterdam.",
+        "checked_at": "2026-12-29T10:16:19Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:19Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Paa Kofi",
+          "variants": [
+            "Paa Kofi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:15:12Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "tomi obanure": {
       "artist": "Tomi Obanure",
       "variants": [
         "Tomi Obanure"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:15:12Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://mightyciti.com/ng/artist/tomi-obanure/118331",
+          "quote": "Tomi Obanure is a British Nigerian artist."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Tomi Obanure (credits: Tomi Obanure & Lobi)",
+        "note": "Nigerian artist per African Entertainment Database; nationality only",
+        "checked_at": "2026-12-29T10:16:22Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:22Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Tomi Obanure",
+          "variants": [
+            "Tomi Obanure"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:15:12Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "ketu": {
       "artist": "KETU",
       "variants": [
         "KETU"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:15:12Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.guinrecords.com/artist/ketu",
+          "quote": "Anthony Ketuojor Ikediuba, better known as Ketu, is a Nigerian multidisciplinary artist, designer, and singer/songwriter."
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "KETU (credits: KETU & Biako)",
+        "note": "Described as Nigerian artist; nationality only",
+        "checked_at": "2026-12-29T10:16:23Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:23Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "KETU",
+          "variants": [
+            "KETU"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:15:12Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "skyface sdw": {
       "artist": "Skyface SDW",
       "variants": [
         "Skyface SDW"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:15:12Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.nydjlive.com/apple-music-reveals-skyface-sdw-as-the-first-up-next-artist-in-ghana/",
+          "quote": "Born and raised in Kumasi, the capital city of the Ashanti Region, in southern Ghana,"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Skyface SDW (credits: Skyface SDW & Lamoula$)",
+        "note": "Ghanaian rapper born and raised in Kumasi, Ghana.",
+        "checked_at": "2026-12-29T10:16:24Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:24Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Skyface SDW",
+          "variants": [
+            "Skyface SDW"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:15:12Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "bosom p yung": {
       "artist": "Bosom P-Yung",
       "variants": [
         "Bosom P-Yung"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:15:12Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://mdundo.com/a/199077",
+          "quote": "Born on February 20, 1997, in Accra, Ghana,"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Bosom P-Yung (credits: Joey B & Bosom P-Yung)",
+        "note": "Ghanaian musician and rapper born in Accra, Ghana.",
+        "checked_at": "2026-12-29T10:16:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Bosom P-Yung",
+          "variants": [
+            "Bosom P-Yung"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:15:12Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "worlasi": {
       "artist": "Worlasi",
       "variants": [
         "Worlasi"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:15:12Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://jazzapedia.com/artists/juls-worlasi-and-cina-soul",
+          "quote": "Worlasi (born Worlasi Langani) is a Ghanaian rapper, singer, songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Worlasi (credits: Sarkodie & Worlasi)",
+        "note": "Ghanaian rapper from Volta Region; credit is Sarkodie & Worlasi.",
+        "checked_at": "2026-12-29T10:16:26Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:26Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Worlasi",
+          "variants": [
+            "Worlasi"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:15:12Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "herman suede": {
       "artist": "Herman Suede",
       "variants": [
         "Herman Suede"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:15:12Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://yfmghana.com/meet-herman-suede-the-16-year-old-pop-star-prodigy/",
+          "quote": "the young Ghanaian musician, composer and song writer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Herman Suede (credits: Anabel Rose, Herman Suede & Ria Boss)",
+        "note": "Ghanaian musician, born in Ghana per Ghanaian press.",
+        "checked_at": "2026-12-29T10:16:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Herman Suede",
+          "variants": [
+            "Herman Suede"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:15:12Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "ria boss": {
       "artist": "Ria Boss",
       "variants": [
         "Ria Boss"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T10:15:12Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.xtrafrica.com/news/ria-boss-biography-real-name-songs-album-career",
+          "quote": "Ria Boss is a Ghanaian-Burkinabé singer, songwriter, producer"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Ria Boss (credits: Anabel Rose, Herman Suede & Ria Boss)",
+        "note": "Ghanaian national, raised in Accra; Ghana predominantly Black",
+        "checked_at": "2026-12-29T10:16:27Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T10:16:27Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Ria Boss",
+          "variants": [
+            "Ria Boss"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T10:15:12Z",
+          "replaced_at": "2026-12-29T10:16:30Z"
+        }
+      ]
     },
     "vaughan mason": {
       "artist": "Vaughan Mason",
