@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:33:53Z",
+  "updated_at": "2026-12-29T08:33:57Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -312454,13 +312454,44 @@
       "variants": [
         "JuJu Rogers"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:23:25Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.popmatters.com/juju-rogers-interview-2645475465.html",
+          "quote": "Born to an African-American father and a German mother, Rogers grew up speaking both English and German"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "JuJu Rogers (credits: JuJu Rogers, Bluestaeb & Regis Molina; JuJu Rogers, Bluestaeb & Ivan Ave)",
+        "note": "PopMatters interview: father is African-American, mother German.",
+        "checked_at": "2026-12-29T08:33:57Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T08:33:57Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "JuJu Rogers",
+          "variants": [
+            "JuJu Rogers"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:23:25Z",
+          "replaced_at": "2026-12-29T08:33:57Z"
+        }
+      ]
     },
     "yiigaa": {
       "artist": "Yiigaa",
