@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T08:20:27Z",
+  "updated_at": "2026-12-29T08:20:32Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -2825,11 +2825,22 @@
         "Alanis Morissette"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Alanis Morissette is a white Canadian singer.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Alanis_Morissette",
+          "quote": "Alan is of French and Irish descent, while Georgia, who fled Hungary during the anti-Soviet uprising in 1956, has Jewish ancestry."
+        },
+        "researched": "Alanis Morissette (credits: Alanis Morissette)",
+        "note": "Parents: French and Irish; Hungarian-Jewish ancestry; no African",
+        "checked_at": "2026-12-29T08:20:31Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:16:53Z",
-      "verified": false,
+      "decided_at": "2026-12-29T08:20:31Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Alanis Morissette is a white Canadian singer.",
       "prior_decision": {
         "blackArtist": false,
@@ -2845,6 +2856,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Alanis Morissette",
@@ -2858,6 +2870,34 @@
           "decided_at": "2026-12-12T17:16:53Z",
           "verified": false,
           "replaced_at": "2026-12-13T07:41:25Z"
+        },
+        {
+          "artist": "Alanis Morissette",
+          "variants": [
+            "Alanis Morissette"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Alanis Morissette is a white Canadian singer.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:16:53Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Alanis Morissette is a white Canadian singer.",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Alanis Morissette (Canadian singer, Jagged Little Pill 1995); Wikipedia page matches",
+            "note": "Hungarian-Jewish and Irish ancestry per Wikipedia",
+            "checked_at": "2026-12-13T07:41:19Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T08:20:32Z"
         }
       ]
     },
@@ -66014,11 +66054,22 @@
         "Nancy Sinatra"
       ],
       "blackArtist": false,
-      "basis": "model",
-      "evidence": "claude-haiku-5-5: Nancy Sinatra is a white American singer.",
+      "basis": "web",
+      "evidence": {
+        "ancestry": null,
+        "self_id": null,
+        "negative": {
+          "url": "https://en.wikipedia.org/wiki/Nancy_Sinatra",
+          "quote": "Both of her parents were of Italian ancestry."
+        },
+        "researched": "Nancy Sinatra (credits: Nancy Sinatra)",
+        "note": "Page states Italian ancestry for both parents",
+        "checked_at": "2026-12-29T08:20:32Z",
+        "method": "web-two-test"
+      },
       "decided_by": "cto",
-      "decided_at": "2026-12-12T17:24:58Z",
-      "verified": false,
+      "decided_at": "2026-12-29T08:20:32Z",
+      "verified": true,
       "prior_evidence": "claude-haiku-5-5: Nancy Sinatra is a white American singer.",
       "prior_decision": {
         "blackArtist": false,
@@ -66034,6 +66085,7 @@
         "method": "web-two-test"
       },
       "inconclusive": true,
+      "claims_identity": false,
       "history": [
         {
           "artist": "Nancy Sinatra",
@@ -66047,6 +66099,34 @@
           "decided_at": "2026-12-12T17:24:58Z",
           "verified": false,
           "replaced_at": "2026-12-12T19:34:19Z"
+        },
+        {
+          "artist": "Nancy Sinatra",
+          "variants": [
+            "Nancy Sinatra"
+          ],
+          "blackArtist": false,
+          "basis": "model",
+          "evidence": "claude-haiku-5-5: Nancy Sinatra is a white American singer.",
+          "decided_by": "cto",
+          "decided_at": "2026-12-12T17:24:58Z",
+          "verified": false,
+          "prior_evidence": "claude-haiku-5-5: Nancy Sinatra is a white American singer.",
+          "prior_decision": {
+            "blackArtist": false,
+            "basis": "model"
+          },
+          "research": {
+            "ancestry": null,
+            "self_id": null,
+            "negative": null,
+            "researched": "Singer, Country, My Way 1967 (Wikipedia)",
+            "note": "Wikipedia: both parents of Italian ancestry.",
+            "checked_at": "2026-12-12T19:34:18Z",
+            "method": "web-two-test"
+          },
+          "inconclusive": true,
+          "replaced_at": "2026-12-29T08:20:32Z"
         }
       ]
     },
