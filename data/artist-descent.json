@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updated_at": "2026-12-29T09:18:42Z",
+  "updated_at": "2026-12-29T09:18:55Z",
   "norm_source": "cto",
   "artists": {
     "100 proof aged in soul": {
@@ -159217,13 +159217,44 @@
       "variants": [
         "Melky & Day"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Melky_Sedeck",
+          "quote": "Melky Sedeck is a Haitian-American R&B hip hop sibling duo"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Melky & Day (credits: Melky & Day)",
+        "note": "Act Melky & Day; Haitian-American family, Haiti predominantly Black.",
+        "checked_at": "2026-12-29T09:18:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Melky & Day",
+          "variants": [
+            "Melky & Day"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:55Z"
+        }
+      ]
     },
     "lincoln center jazz orchestra": {
       "artist": "Lincoln Center Jazz Orchestra",
@@ -167243,13 +167274,44 @@
       "variants": [
         "Yaadman fka Yung L"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://mightyciti.com/ng/artist/yaadman-fka-yung-l/35965",
+          "quote": "Country Nigeria Category Music Artist"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Yaadman fka Yung L (credits: Yaadman fka Yung L)",
+        "note": "Nigerian artist; nationality only, no ancestry statement contradicts it.",
+        "checked_at": "2026-12-29T09:18:49Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:49Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Yaadman fka Yung L",
+          "variants": [
+            "Yaadman fka Yung L"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:55Z"
+        }
+      ]
     },
     "hurricane and airborn gav": {
       "artist": "Hurricane & Airborn Gav",
@@ -182872,13 +182934,44 @@
       "variants": [
         "Rodger Collins"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://eastbaymusic.omeka.net/items/show/4",
+          "quote": "his family was among the massive migration of Southern African-Americans who came to the Bay Area"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Rodger Collins (credits: Rodger Collins)",
+        "note": "Family described as Southern African-American; Foxy Girls in Oakland match",
+        "checked_at": "2026-12-29T09:18:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Rodger Collins",
+          "variants": [
+            "Rodger Collins"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:55Z"
+        }
+      ]
     },
     "calif malibus": {
       "artist": "Calif Malibus",
@@ -183916,13 +184009,44 @@
       "variants": [
         "Lucas Coly"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.thefamouspeople.com/profiles/kid-lucas-33004.php",
+          "quote": "his father is a West African man born in Senegal, while his mother is a white woman born in France"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lucas Coly (credits: Lucas Coly)",
+        "note": "Father West African (Senegal); mixed heritage, Fly Love 2017",
+        "checked_at": "2026-12-29T09:18:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lucas Coly",
+          "variants": [
+            "Lucas Coly"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:55Z"
+        }
+      ]
     },
     "omeretta the great": {
       "artist": "Omeretta the Great",
@@ -210912,13 +211036,44 @@
       "variants": [
         "Chelsie Denise"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://achivmizikayisyen.com/AMH-C-000159?lang=en",
+          "quote": "Born to Haitian immigrant parents"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Chelsie Denise (credits: Chelsie Denise)",
+        "note": "R&B singer; born to Haitian immigrant parents per Haitian Music Archive.",
+        "checked_at": "2026-12-29T09:18:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Chelsie Denise",
+          "variants": [
+            "Chelsie Denise"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:55Z"
+        }
+      ]
     },
     "ciscero": {
       "artist": "Ciscero",
@@ -211847,13 +212002,44 @@
       "variants": [
         "Kixx Alphah"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://mdundo.com/a/363235",
+          "quote": "Born 8th April 1992, Owusu Richard is a Ghanaian singer and songwriter"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Kixx Alphah (credits: Kixx Alphah)",
+        "note": "Ghanaian singer by birth; nationality only, no ancestry statement",
+        "checked_at": "2026-12-29T09:18:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Kixx Alphah",
+          "variants": [
+            "Kixx Alphah"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:55Z"
+        }
+      ]
     },
     "oliver heldens": {
       "artist": "Oliver Heldens",
@@ -269396,13 +269582,44 @@
       "variants": [
         "Dj Yk Beats"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-12T19:16:52Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.viberate.com/artist/dj-yk-beats-fka-dj-yk-mule",
+          "quote": "is an African artist from Nigeria with 707K Spotify monthly listeners"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dj Yk Beats (credits: Dj Yk Beats)",
+        "note": "Nigerian; formerly Dj Yk Mule; Full of Joy not found",
+        "checked_at": "2026-12-29T09:18:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dj Yk Beats",
+          "variants": [
+            "Dj Yk Beats"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-12T19:16:52Z",
+          "replaced_at": "2026-12-29T09:18:55Z"
+        }
+      ]
     },
     "kizz daniel and davido": {
       "artist": "Kizz Daniel & Davido",
@@ -296878,13 +297095,44 @@
       "variants": [
         "Radio & Weasel"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-15T13:24:24Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://en.wikipedia.org/wiki/Goodlyfe_Crew",
+          "quote": "was a Ugandan music Duo that performed under their music record label"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Radio & Weasel (credits: Radio & Weasel)",
+        "note": "Whole act Radio & Weasel; Ugandan duo, nationality only.",
+        "checked_at": "2026-12-29T09:18:51Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:51Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Radio & Weasel",
+          "variants": [
+            "Radio & Weasel"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-15T13:24:24Z",
+          "replaced_at": "2026-12-29T09:18:55Z"
+        }
+      ]
     },
     "ragga dee": {
       "artist": "Ragga Dee",
@@ -311002,13 +311250,44 @@
       "variants": [
         "DJ Yk Mule"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T08:03:50Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.viberate.com/artist/dj-yk-beats-fka-dj-yk-mule",
+          "quote": "is an African artist from Nigeria with 707K Spotify monthly listeners"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "DJ Yk Mule (credits: Slimcase, DJ Yk Mule & Kashcoming)",
+        "note": "Nigerian; Oblee Remix credit matches; same act as Dj Yk Beats",
+        "checked_at": "2026-12-29T09:18:50Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:50Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "DJ Yk Mule",
+          "variants": [
+            "DJ Yk Mule"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T08:03:50Z",
+          "replaced_at": "2026-12-29T09:18:55Z"
+        }
+      ]
     },
     "tr1gga": {
       "artist": "TR1GGA",
@@ -313152,13 +313431,44 @@
       "variants": [
         "Dreebo"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T09:08:27Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://voyagela.com/interview/conversations-homie-dreebo/",
+          "quote": "his parents immigrated from Jamaica to New York in the 60’s and then to Los Angeles in the 80’s"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Dreebo (credits: Traffic & Dreebo)",
+        "note": "Interview says his parents immigrated from Jamaica; Jamaican family heritage stated.",
+        "checked_at": "2026-12-29T09:18:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Dreebo",
+          "variants": [
+            "Dreebo"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T09:08:27Z",
+          "replaced_at": "2026-12-29T09:18:55Z"
+        }
+      ]
     },
     "caid jones": {
       "artist": "Caid Jones",
@@ -313253,13 +313563,44 @@
       "variants": [
         "Lekan"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T09:08:27Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://jazzin.nyc/artist/lekan",
+          "quote": "in a family that had immigrated from Nigeria"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Lekan (credits: Jessie Reyez, Lekan & Saint Harison)",
+        "note": "R&B singer; family immigrated from Nigeria, a documented African family heritage.",
+        "checked_at": "2026-12-29T09:18:52Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:52Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Lekan",
+          "variants": [
+            "Lekan"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T09:08:27Z",
+          "replaced_at": "2026-12-29T09:18:55Z"
+        }
+      ]
     },
     "lil pete": {
       "artist": "Lil Pete",
@@ -313310,26 +313651,88 @@
       "variants": [
         "SABRI"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T09:08:27Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.sxswlondon.com/music-artists/2025/sabri-a9f210d7",
+          "quote": "Raised in a multicultural household by a Moroccan father and an Algerian mother"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "SABRI (credits: Yung Bleu & SABRI)",
+        "note": "R&B singer-songwriter; Moroccan father and Algerian mother, North Africa counts.",
+        "checked_at": "2026-12-29T09:18:53Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:53Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "SABRI",
+          "variants": [
+            "SABRI"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T09:08:27Z",
+          "replaced_at": "2026-12-29T09:18:55Z"
+        }
+      ]
     },
     "maky lavender": {
       "artist": "Maky Lavender",
       "variants": [
         "Maky Lavender"
       ],
-      "blackArtist": "unknown",
-      "basis": "pending",
-      "verified": false,
-      "evidence": "",
-      "decided_by": "cao-seed",
-      "decided_at": "2026-12-29T09:08:27Z",
-      "history": []
+      "blackArtist": true,
+      "basis": "web",
+      "verified": true,
+      "evidence": {
+        "ancestry": {
+          "url": "https://www.tickets.ca/maky-lavender-tickets",
+          "quote": "Born Makendal St-Félix in Montreal to Haitian parents"
+        },
+        "self_id": null,
+        "negative": null,
+        "researched": "Maky Lavender (credits: KALLITECHNIS, Maky Lavender & Intalekt)",
+        "note": "Montreal rapper born to Haitian parents, per tickets.ca bio.",
+        "checked_at": "2026-12-29T09:18:54Z",
+        "method": "web-two-test"
+      },
+      "decided_by": "cto",
+      "decided_at": "2026-12-29T09:18:54Z",
+      "prior_evidence": "",
+      "prior_decision": {
+        "blackArtist": "unknown",
+        "basis": "pending"
+      },
+      "claims_identity": false,
+      "history": [
+        {
+          "artist": "Maky Lavender",
+          "variants": [
+            "Maky Lavender"
+          ],
+          "blackArtist": "unknown",
+          "basis": "pending",
+          "verified": false,
+          "evidence": "",
+          "decided_by": "cao-seed",
+          "decided_at": "2026-12-29T09:08:27Z",
+          "replaced_at": "2026-12-29T09:18:55Z"
+        }
+      ]
     },
     "trillville": {
       "artist": "Trillville",
