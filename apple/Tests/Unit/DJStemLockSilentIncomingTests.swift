@@ -210,4 +210,56 @@ final class DJStemLockSilentIncomingTests: XCTestCase {
         }
         XCTAssertLessThan(Date().timeIntervalSince(t0), 0.5, "it sounds at its lead, not seconds later")
     }
+
+    // MARK: - The jump-back (a 48 kHz song on a node first connected at 44.1 kHz)
+
+    /// The mixer's sample time must not be read on a voice whose timeline runs at another rate
+    /// behind the same rate label (STICKY RATE LABEL): the position is off by uptime × 8 %.
+    func testPlayheadIgnoresTheMixersClockAfterAReformat() async throws {
+        let engine = AVAudioEngine()
+        let mixer = AVAudioMixerNode()
+        engine.attach(mixer)
+        engine.connect(mixer, to: engine.mainMixerNode, format: AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2)!)
+        let node = AVAudioPlayerNode()
+        let canon = try loopBuffer(44_100), hi = try loopBuffer(48_000)
+        engine.attach(node)
+        engine.connect(node, to: mixer, format: canon.format)
+        engine.prepare()
+        do { try engine.start() } catch { throw XCTSkip("no audio device on this test host") }
+        defer { engine.stop() }
+        func played(_ sr: Double) -> Double {
+            Double(node.lastRenderTime.flatMap { node.playerTime(forNodeTime: $0) }?.sampleTime ?? 0) / sr
+        }
+        node.scheduleBuffer(canon, at: nil, options: .loops, completionHandler: nil)
+        node.play()
+        await waitUntil("44.1 kHz renders a while (the error scales with uptime)", timeout: 10) { played(44_100) > 5 }
+        node.stop()
+        engine.connect(node, to: mixer, format: hi.format)
+        node.scheduleBuffer(hi, at: nil, options: .loops, completionHandler: nil)
+        let from = StemSync.startTogether([node], clocks: [mixer], lead: 0.05, sampleAccurate: false)
+        await waitUntil("the 48 kHz voice under way") { played(48_000) > 1 }
+        let start = try XCTUnwrap(StemSync.sampleStart(clocks: [mixer], lead: 0.1))
+        let at = try XCTUnwrap(StemSync.voicePlayhead(node, sampleRate: 48_000, segmentStart: 0, rate: 1, at: start))
+        let truth = AVAudioTime.seconds(forHostTime: start.hostTime) - AVAudioTime.seconds(forHostTime: from.hostTime)
+        XCTAssertEqual(at, truth, accuracy: 0.12, "the voice's own position, not the mixer's clock read on it")
+    }
+
+    /// The same on the player: a 48 kHz song after a 44.1 kHz one hands over to the DJ tail where
+    /// it is — the playhead never goes back.
+    func testDJTailCarriesOnWhereTheSongIsAfterAFormatChange() async throws {
+        let a = try wav(12, hz: 440, sampleRate: 44_100), b = try wav(20, hz: 440, sampleRate: 48_000)
+        let c = try wav(6, hz: 660, sampleRate: 44_100)
+        let d = NowPlayingDSP(burns: makeBurns())
+        addTeardownBlock { @MainActor in d.disengage() }
+        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "pdj_first", play: true)
+        try XCTSkipUnless(d.isReady, "no audio device on this test host")
+        await waitUntil("the first song a while in", timeout: 14) { d.currentTime > 8 }
+        d.engage(url: b, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "pdj_second", play: true)
+        await waitUntil("the 48 kHz song under way") { d.currentTime > 3 }
+        d.onDJFadeStart = { _ in true }
+        let before = d.currentTime
+        XCTAssertNil(d.beginDJTransition(spec(c)))
+        XCTAssertGreaterThan(d.currentTime, before - 0.05, "the tail starts where the song is")
+        await waitUntil("the fade started") { d.loadedSongId == "B" }
+    }
 }

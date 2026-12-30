@@ -430,7 +430,10 @@ Mix tab's Auto-DJ transitions on ONE engine. Two graph changes, both on the Now 
   mixer's inputs: `beginDJTransition` attaches its 7 nodes, connects the flanger to
   `mainMixerNode.nextAvailableInputBus`, opens its OWN `AVAudioFile` on the outgoing file (two
   player nodes never pull from one ExtAudioFile), schedules it from the frame the main voice
-  will be at on a shared future host time (`StemSync.sampleStart` + `voicePlayhead`, 120 ms out),
+  will be at on a shared future host time (`StemSync.sampleStart` + `voicePlayhead`, 120 ms out —
+  read by host time when the voice's own clock and the mixer's disagree: a 48 kHz song on a node
+  first connected at 44.1 kHz carries the old rate label, and the mixer's sample time read on it
+  put the tail minutes back),
   starts it there and crosses main → tail over a 60 ms linear handover (`StemSync.crossfade` —
   identical audio on identical settings, inaudible); then the main voices stop (generation bumped
   first, so their armed end is stale) and the deck's clock (`clockNode`) rides the tail. While it
