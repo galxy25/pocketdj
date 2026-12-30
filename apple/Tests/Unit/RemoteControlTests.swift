@@ -336,6 +336,25 @@ final class RemoteControlTests: XCTestCase {
         withExtendedLifetime(app) {}
     }
 
+    /// `play` for the set that is loaded but paused starts it again, where it was.
+    func testPlayingThePausedSetResumesIt() async throws {
+        let (services, collections, app) = await makeServices()
+        _ = try nia(collections, set: ["sng_1", "sng_2", "sng_3"], alternates: ["sng_4"])
+        let x = RemoteCommandExecutor(services: { services })
+        let p = services.setlistPlayer
+        _ = try await run(x, ["play", "nia", "--section", "Set"])
+        p.skipNext(fast: true)
+        _ = try await run(x, ["pause"])
+        XCTAssertTrue(p.isHeldForResume)
+        let identity = p.runIdentity, row = p.index
+        let again = try await run(x, ["go-live", "nia", "--section", "Set"])
+        XCTAssertTrue(again.ok, "\(String(describing: again.error))")
+        XCTAssertFalse(p.isHeldForResume, "paused must not stay silent")
+        XCTAssertEqual(p.runIdentity, identity, "it resumes; it does not start over")
+        XCTAssertEqual(p.index, row)
+        withExtendedLifetime(app) {}
+    }
+
     func testAddressesShownAreReachableOnes() {
         XCTAssertEqual(LocalAddresses.usable([("lo0", "127.0.0.1"), ("pdp_ip0", "10.1.2.3"), ("utun4", "100.101.1.2"),
                                               ("utun5", "10.8.0.2"), ("en1", "169.254.3.4"), ("bridge100", "172.20.10.1"),

@@ -105,14 +105,18 @@ enum RemoteRunner {
         }
         var last: StreamRemoteError?
         for t in targets {
-            do {
-                let link = try await StreamRemoteClient.connect(t)
-                return try await StreamRemoteClient.send(request, link: link, pairing: p, timeout: inv.timeout ?? 30)
-            } catch let e as StreamRemoteError {
-                switch e {
-                case .unreachable, .wrongPeer, .notPaired: last = e
-                default: throw e
+            for attempt in 1...2 {
+                do {
+                    let link = try await StreamRemoteClient.connect(t)
+                    return try await StreamRemoteClient.send(request, link: link, pairing: p, timeout: inv.timeout ?? 30)
+                } catch let e as StreamRemoteError {
+                    switch e {
+                    case .droppedBeforeCommand where attempt == 1: last = e; continue
+                    case .unreachable, .wrongPeer, .notPaired, .droppedBeforeCommand: last = e
+                    default: throw e
+                    }
                 }
+                break
             }
         }
         throw last ?? .unreachable("\(p.serverName) was not found on this network\(failure.map { " (\($0))" } ?? "")")

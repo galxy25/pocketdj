@@ -46,6 +46,8 @@ enum StreamRemoteError: Error, Equatable {
     case wrongPeer
     case declined(String)
     case unreachable(String)
+    /// The connection went away before the command was sent: trying again is safe.
+    case droppedBeforeCommand
     case timeout
     case closed
 
@@ -59,6 +61,8 @@ enum StreamRemoteError: Error, Equatable {
         case .unreachable(let m):
             return CLIErrorBody(.agentUnreachable, m,
                                 hint: "on the phone: open PocketDJ, Settings > Remote control, Allow remote control; same Wi-Fi (or the phone's hotspot), or pass --host ADDRESS")
+        case .droppedBeforeCommand:
+            return CLIErrorBody(.agentUnreachable, "the connection dropped before the command was sent; nothing was changed", hint: "try again")
         case .timeout: return CLIErrorBody(.timeout, "the other PocketDJ did not answer in time; check `pocketdj remote status` before repeating a command")
         case .closed: return CLIErrorBody(.agentUnreachable, "the other PocketDJ closed the connection; check `pocketdj remote status` before repeating a command")
         }

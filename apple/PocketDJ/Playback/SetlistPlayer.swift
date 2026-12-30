@@ -3712,6 +3712,13 @@ final class SetlistPlayer {
                                           outgoingBeat: ba, incoming: incoming)
     }
 
+    /// A ⏭ now would be ignored: a skip's mix is starting, or the new song is still fading in.
+    /// A remote waits for this instead of losing the skip.
+    var isSkipBlending: Bool {
+        guard djActive, isRunning, mixEngaged, !isHeldForResume, let dsp else { return false }
+        return djSkipPending != nil || dsp.djPhase == .fade
+    }
+
     /// ⏭ with DJ Mode on (np-dj-mode §3 transport) — the Mix tab's Skip on the Now Playing
     /// decks. True when the skip was taken here; false ⇒ the caller's immediate advance (DJ off or
     /// suspended, the current row not on the DSP, the next row not a complete local file, the

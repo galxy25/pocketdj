@@ -16,6 +16,8 @@ final class RemoteCommandExecutor {
     private var resumedAt: Date?
     /// Queue the `--then` section when this many songs are left after the current one.
     static let followUpAt = 2
+    /// How long `next` waits for a blend in progress (tenths of a second).
+    static let blendWaitTenths = 100
 
     init(services: @escaping () -> IntentServices?) { resolve = services }
 
@@ -44,12 +46,23 @@ final class RemoteCommandExecutor {
             return .object(["collections": .array(Self.list(s.collections))])
         case "remote.next":
             guard p.isRunning else { throw CLIControlFailure.nothingPlaying }
+            // DJ mode ignores a skip during a blend: wait it out, so every `next` counts. No await
+            // between the check and the skip: two waiting commands can't take the same turn.
+            for _ in 0..<Self.blendWaitTenths where p.isSkipBlending { try? await Task.sleep(nanoseconds: 100_000_000) }
+            guard p.isRunning else { throw CLIControlFailure.nothingPlaying }
+            guard !p.isSkipBlending else {
+                throw CLIControlFailure.unavailable(p.isAudiblyPlaying ? "still blending into this song; try next again"
+                                                                       : "paused in the middle of a blend; resume, then next")
+            }
             // Past the last song a skip ENDS the set, and a stopped phone soon stops answering.
             guard p.index + 1 < p.queue.count || p.repeatMode == .all else {
                 throw CLIControlFailure.unavailable("this is the last song; start something else instead")
             }
             p.keepAlive.release(.remote, why: "next")
+            let from = (p.runIdentity, p.index)
             p.skipNext(fast: true)
+            // The blend moves on a moment later: answer with the song it goes to.
+            for _ in 0..<20 where p.isSkipBlending && (p.runIdentity, p.index) == from { try? await Task.sleep(nanoseconds: 100_000_000) }
             return answer("next", s)
         case "remote.previous":
             guard p.isRunning else { throw CLIControlFailure.nothingPlaying }
@@ -108,6 +121,12 @@ final class RemoteCommandExecutor {
             if let on = r.args["mix"]?.boolValue { p.setMixMode(on) }
             if let on = r.args["dj"]?.boolValue { p.setDJMode(on) }
             if let then, queuedRun != c.run { followUp = (c.run, target.id, then); startTicking() }
+            // Paused on it: "play" means play (Neo, 2026-12-30: it answered "already on" and stayed silent).
+            if !p.isAudiblyPlaying, !p.isStartInFlight, resumedAt.map({ Date().timeIntervalSince($0) > 5 }) ?? true {
+                p.remoteSetPlaying(true); resumedAt = Date()
+                startTicking()
+                return answer("resumed \(target.name)\(section.map { ", \($0)" } ?? "")", s)
+            }
             return answer("already on \(target.name)\(section.map { ", \($0)" } ?? ""); add --restart to start it over", s)
         }
         var dj = r.args["dj"]?.boolValue ?? (p.isRunning && p.djMode.enabled)

@@ -22,12 +22,14 @@ pocketdj remote go-live "dec 30 nia" --section Set --then Alternates
 - A name matches exactly, or as the ONE name that contains every word. Several matches: refused, nothing changes.
 - `play` and `go-live` are the same action. Both keep DJ / Mix as they are unless told otherwise. The
   change is a cut, not a blend.
-- Repeating the command for the set that is already on changes only the modes given; `--restart` starts it over.
+- Repeating the command for the set that is already on changes only the modes given, and resumes it if it was paused;
+  `--restart` starts it over.
+- In DJ mode a skip blends into the next song. `next` during a blend waits for it (10 s at most), then skips.
 - `--then` queues a section when two songs are left. DJ mode re-orders up to 40 upcoming songs, so a
   section queued at the start would be mixed into the live set.
 - `next` on the last song is refused: ending the set lets iOS suspend the app, which ends remote control.
 - After a timeout, check `status` before repeating `next`: the command may have run. The tool never repeats a
-  command it has sent.
+  command it has sent; a connection that drops before that is tried once more.
 - Exit codes and `--json` are the tool's usual ones (docs/design/pocketdj-cli.md).
 
 ## Reach

@@ -120,9 +120,11 @@ enum StreamRemoteClient {
         let pub = key.publicKey.rawRepresentation, nonce = StreamRemoteCrypto.randomNonce()
         var hello = StreamRemoteMessage(.hello)
         hello.clientId = pairing.clientId; hello.pub = pub; hello.nonce = nonce
-        try await link.send(hello)
-
-        let s = try await link.expect(.helloServer)
+        let s: StreamRemoteMessage
+        do {
+            try await link.send(hello)
+            s = try await link.expect(.helloServer)
+        } catch StreamRemoteError.closed { throw StreamRemoteError.droppedBeforeCommand }
         guard let spub = s.pub, let snonce = s.nonce else { throw StreamRemoteError.protocolError("incomplete hello") }
         let t = StreamRemoteCrypto.helloTranscript(clientId: pairing.clientId, serverId: pairing.serverId, clientPub: pub,
                                              serverPub: spub, clientNonce: nonce, serverNonce: snonce)
