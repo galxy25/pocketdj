@@ -311,6 +311,18 @@ final class RemoteControlTests: XCTestCase {
         withExtendedLifetime(app) {}
     }
 
+    /// A song that is still loading must not start by itself after a pause.
+    func testPauseWhileLoadingIsAccepted() async throws {
+        let (services, collections, app) = await makeServices()
+        _ = try nia(collections, set: ["sng_1", "sng_2", "sng_3"], alternates: ["sng_4"])
+        let x = RemoteCommandExecutor(services: { services })
+        _ = try await run(x, ["play", "nia", "--section", "Set"])
+        let paused = try await run(x, ["pause"])
+        XCTAssertTrue(paused.ok, "\(String(describing: paused.error))")
+        XCTAssertFalse(services.setlistPlayer.isAudiblyPlaying)
+        withExtendedLifetime(app) {}
+    }
+
     func testNextNeverEndsTheSet() async throws {
         let (services, collections, app) = await makeServices()
         _ = try nia(collections, set: ["sng_1"], alternates: ["sng_2"])

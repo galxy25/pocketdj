@@ -63,6 +63,9 @@ struct SettingsView: View {
             sourcesSection
             collectionsSection
             playbackSection
+            #if os(iOS) || os(macOS)
+            RemoteControlSettingsSection()
+            #endif
             smartShuffleSection
             appleMusicSection
             #if !os(tvOS)
@@ -81,9 +84,6 @@ struct SettingsView: View {
             editsSection
             backupSection
             resetSection
-            #if os(iOS) || os(macOS)
-            RemoteControlSettingsSection()
-            #endif
             #if os(macOS)
             cliSection
             #endif

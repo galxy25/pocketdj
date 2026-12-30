@@ -14,6 +14,8 @@ final class RemoteCommandExecutor {
     private var current: (run: String, playlistId: String, section: String?)?
     /// Sound can take a moment to register; a second resume in that time must not pause it again.
     private var resumedAt: Date?
+    /// A pause waiting for a song that is still loading.
+    private var loadingPause: Task<Void, Never>?
     /// Queue the `--then` section when this many songs are left after the current one.
     static let followUpAt = 2
 
@@ -24,7 +26,9 @@ final class RemoteCommandExecutor {
             return .failure(id: r.id, CLIErrorBody(.setupIncomplete, "PocketDJ is still starting; try again"))
         }
         do { return .success(id: r.id, data: try await run(r, s)) } catch {
-            return .failure(id: r.id, CLIControlFailure.from(error).body)
+            var body = CLIControlFailure.from(error).body
+            if case .nothingPlaying? = error as? CLIControlFailure { body.hint = "start a set: pocketdj remote play NAME" }
+            return .failure(id: r.id, body)
         }
     }
 
@@ -35,6 +39,8 @@ final class RemoteCommandExecutor {
         if r.command != "remote.status", r.command != "remote.collections", s.mix.autoMixing {
             throw CLIControlFailure.busy("the Mix tab is playing on that device")
         }
+        // A newer transport command replaces a pause that is still waiting for its song.
+        if ["remote.next", "remote.previous", "remote.resume", "remote.play", "remote.go-live"].contains(r.command) { cancelLoadingPause() }
         switch r.command {
         case "remote.status": return answer(nil, s)
         case "remote.collections":
@@ -56,10 +62,14 @@ final class RemoteCommandExecutor {
             return answer("previous", s)
         case "remote.pause":
             guard p.isRunning else { throw CLIControlFailure.nothingPlaying }
-            guard p.isAudiblyPlaying || !p.isStartInFlight else {
-                throw CLIControlFailure.busy("a song is still loading; pause again in a moment")
-            }
             resumedAt = nil
+            if !p.isAudiblyPlaying, p.isStartInFlight {
+                // A loading song would start by itself later: catch it the moment it does.
+                pauseWhenLoaded(s)
+                for _ in 0..<80 where loadingPause != nil { try? await Task.sleep(nanoseconds: 100_000_000) }
+                if loadingPause != nil { return answer("the song is still loading; it will pause as soon as it starts", s) }
+                return answer(p.isAudiblyPlaying ? "playing" : "paused", s)
+            }
             p.remoteSetPlaying(false)
             // iOS suspends a silent app: stay reachable for the resume (bounded, see PlaybackKeepAlive).
             p.keepAlive.hold(.remote)
@@ -155,6 +165,27 @@ final class RemoteCommandExecutor {
         queuedRun = f.run
         let n = s.appendPlaylistSection(id: f.playlistId, section: f.section)
         DiagLog.shared.log("remote", "follow-up queued songs=\(n)")
+    }
+
+    private func cancelLoadingPause() { loadingPause?.cancel(); loadingPause = nil }
+
+    private func pauseWhenLoaded(_ s: IntentServices) {
+        cancelLoadingPause()
+        let p = s.setlistPlayer, run = p.runIdentity
+        loadingPause = Task { [weak self] in
+            for _ in 0..<1200 {                                    // 2 minutes
+                if Task.isCancelled { return }
+                guard p.isRunning, p.runIdentity == run, p.isAudiblyPlaying || p.isStartInFlight else { break }
+                if p.isAudiblyPlaying {
+                    p.remoteSetPlaying(false)
+                    p.keepAlive.hold(.remote)
+                    self?.startTicking()
+                    break
+                }
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+            if !Task.isCancelled { self?.loadingPause = nil }
+        }
     }
 
     private func startTicking() {

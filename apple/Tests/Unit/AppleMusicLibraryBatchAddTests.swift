@@ -491,8 +491,8 @@ final class AppleMusicLibraryBatchAddTests: XCTestCase {
         #if os(macOS)
         CLIAgentBootstrap.registerHandlers(on: router)
         let registered = Set(router.registeredCommands)
-        // `setup`, `mcp` and `remote` run entirely inside the tool; the agent never sees them.
-        let toolOnly: Set<String> = [SetupCommand.wireCommand, MCPCommand.wireCommand, StreamRemoteCommand.wireCommand]
+        // `setup`, `mcp`, `settings list` and `remote` run entirely inside the tool; the agent never sees them.
+        let toolOnly: Set<String> = [SetupCommand.wireCommand, MCPCommand.wireCommand, SettingsListCommand.wireCommand, StreamRemoteCommand.wireCommand]
         let wanted = Set(CLICommandRegistry.all.map { $0.wireCommand }).subtracting(toolOnly)
         XCTAssertTrue(wanted.isSuperset(of: ["library.add", "library.has", "search", "status"]), "\(wanted)")
         XCTAssertTrue(registered.isSuperset(of: wanted), "missing handlers: \(wanted.subtracting(registered).sorted())")

@@ -205,6 +205,15 @@ final class CollectionsStore {
         if let raw = ProcessInfo.processInfo.environment["PDJ_SEED_COLLECTIONS"], playlists.isEmpty {
             if raw == "showcase" {
                 seedShowcaseCollections()
+            } else if raw == "stream" {
+                // Two sections, for the stream remote's pairing walk.
+                let pl = createPlaylist("Stream Night")
+                if let first = pl.sequences.first?.nodeId { renameSequence(first, "Set", inPlaylist: pl.id) }
+                addSequence("Alternates", toPlaylist: pl.id)
+                let ids = (playlist(pl.id)?.sequences ?? []).map(\.nodeId)
+                for (section, songs) in zip(ids, [["sng_1", "sng_2", "sng_3", "sng_4"], ["sng_5", "sng_6"]]) {
+                    for song in songs { addSong(song, toPlaylist: pl.id, sequenceId: section) }
+                }
             } else {
                 let pl = createPlaylist("Seeded Set")
                 addSong("sng_1", toPlaylist: pl.id)

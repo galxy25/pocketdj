@@ -511,7 +511,8 @@ struct PocketDJApp: App {
         let settings = SettingsStore(defaults: sharedDefaults)
         #if os(iOS) || os(macOS)
         // Stream remote (`pocketdj remote`): off unless the owner turned it on in Settings.
-        if ProcessInfo.processInfo.environment["PDJ_USE_FIXTURE"] == nil {
+        // A fixture launch stays off the network unless the pairing walk asks for it (PDJ_REMOTE=1).
+        if ProcessInfo.processInfo.environment["PDJ_USE_FIXTURE"] == nil || ProcessInfo.processInfo.environment["PDJ_REMOTE"] == "1" {
             let remoteCommands = RemoteCommandExecutor(services: { IntentServices.shared })
             RemoteControlServer.shared.execute = { await remoteCommands.handle($0) }
             if UserDefaults.standard.bool(forKey: RemoteControlServer.enabledKey) { RemoteControlServer.shared.setEnabled(true) }
