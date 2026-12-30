@@ -106,6 +106,7 @@ struct CLICommandRegistry {
         AppOpenCommand.self,
         AppQuitCommand.self,
         AppAuthorizeMusicCommand.self,
+        StreamRemoteCommand.self,
     ]
 
     /// The wire commands the app must answer when it is the full app (`needsFullApp`). The headless

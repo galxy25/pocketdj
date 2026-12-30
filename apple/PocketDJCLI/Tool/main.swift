@@ -30,6 +30,7 @@ func localSetupFacts() -> CLISetupFacts {
                          consoleSession: nil, screenLocked: nil, appURL: app, cliURL: cliURL)
 }
 CLISetupProbe.local = { localSetupFacts() }
+StreamRemoteCommand.runner = { RemoteRunner.run($0) }
 
 func emit(_ response: CLIResponse, command: String, type: (any CLICommand.Type)?, code: CLIExitCode, json: Bool) -> Never {
     if json {

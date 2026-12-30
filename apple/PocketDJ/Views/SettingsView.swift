@@ -81,6 +81,9 @@ struct SettingsView: View {
             editsSection
             backupSection
             resetSection
+            #if os(iOS) || os(macOS)
+            RemoteControlSettingsSection()
+            #endif
             #if os(macOS)
             cliSection
             #endif

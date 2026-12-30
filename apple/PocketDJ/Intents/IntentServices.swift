@@ -219,6 +219,25 @@ final class IntentServices {
         return playlist.name
     }
 
+    /// ▶ ONE section of a playlist, in order, through the same gates as the whole playlist.
+    func playPlaylistSection(id: String, section: String) async throws {
+        try vetoDuringOnboarding()
+        await ensureReady()
+        guard collections.playlist(id) != nil else { throw PocketDJIntentError.playlistNotFound }
+        guard !collections.sectionTracks(playlistId: id, section: section).isEmpty,
+              let set = collections.playNow(playlistId: id, section: section), !set.tracks.isEmpty else {
+            throw PocketDJIntentError.emptyCollection(section)
+        }
+        startNowPlaying(set)
+    }
+
+    /// Queue a playlist section after the running set. Returns how many songs were offered.
+    func appendPlaylistSection(id: String, section: String) -> Int {
+        let items = Self.items(collections.sectionTracks(playlistId: id, section: section))
+        setlistPlayer.appendRunRows(items)
+        return items.count
+    }
+
     /// ▶/🔀 a pocket (DAG-resolved order). Returns the pocket's name for the dialog.
     @discardableResult
     func playPocket(id: String, shuffle: Bool) async throws -> String {
@@ -352,12 +371,14 @@ final class IntentServices {
 
     /// Start the sequencer on the freshly-upserted Now Playing setlist — the same
     /// track→item mapping SetlistDetailView.playableItems does (text cues stripped).
-    private func startNowPlaying(_ set: Setlist) {
-        let items = set.tracks
-            .filter { $0.isText != true && !$0.songId.isEmpty }
+    private static func items(_ tracks: [SetlistTrack]) -> [SetlistPlayer.Item] {
+        tracks.filter { $0.isText != true && !$0.songId.isEmpty }
             .map { SetlistPlayer.Item(id: $0.songId, title: $0.name, artist: $0.artist,
                                       lengthMs: $0.shownMs, variant: $0.songVariant) }
-        setlistPlayer.play(items, sourceSetlistId: nowPlayingSetlistId,
+    }
+
+    private func startNowPlaying(_ set: Setlist) {
+        setlistPlayer.play(Self.items(set.tracks), sourceSetlistId: nowPlayingSetlistId,
                            shuffleMode: collections.nowPlayingShuffleMode)
     }
 

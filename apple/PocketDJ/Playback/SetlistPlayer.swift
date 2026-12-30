@@ -6556,6 +6556,17 @@ final class SetlistPlayer {
     /// session snapshot records).
     var songPositionMs: Int { sessionPositionMs() }
     var isAudiblyPlaying: Bool { sessionIsPlaying() }
+    /// Changes with every fresh `play` ("" when stopped): "is this still the set I started?"
+    var runIdentity: String { sessionId }
+
+    /// A paired remote's explicit ▶ / ⏸ (never a blind toggle: a repeated command must not flip it).
+    /// Same routing as the panel's ▶ (`NowPlayingPanel.togglePlayPause`).
+    func remoteSetPlaying(_ on: Bool) {
+        guard isRunning else { return }
+        if isHeldForResume { if on { _ = routeListenerPlayPause(.setPlaying(true)); resumeFromHold() }; return }
+        guard on != isAudiblyPlaying, !(on && isStartInFlight) else { return }
+        NowPlayingPanel.togglePlayPause(sequencer: self, coordinator: coordinator, player: player)
+    }
 
     private func sessionIsPlaying() -> Bool {
         if isHeldForResume { return false }

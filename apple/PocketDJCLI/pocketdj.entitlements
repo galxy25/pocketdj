@@ -5,13 +5,16 @@
 
   Every Mac App Store executable must be sandboxed (ITMS-90296). The ONLY capability the tool
   needs is the team-prefixed app group that holds the agent socket + the enabled/headless-request
-  files. No network (the agent does all network I/O), no files.* keys, nothing restricted — so no
+  files. Outgoing network is for `pocketdj remote` only (the agent does all other network I/O); no files.* keys, nothing restricted — so no
   provisioning profile is required to embed it. A team-prefixed (macOS style) group id needs no
   profile, which is why `group.com.levi.pocketdj` (iOS style) is NOT reused.
 -->
 <plist version="1.0">
 <dict>
   <key>com.apple.security.app-sandbox</key>
+  <true/>
+  <!-- `pocketdj remote` talks to a paired PocketDJ on the local network. -->
+  <key>com.apple.security.network.client</key>
   <true/>
   <key>com.apple.security.application-groups</key>
   <array>

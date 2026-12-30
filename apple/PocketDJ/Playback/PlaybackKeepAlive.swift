@@ -21,7 +21,8 @@ import UIKit
 /// forever.
 @MainActor
 final class PlaybackKeepAlive {
-    enum Reason: String, CaseIterable { case start, routeHold, watchdog }
+    /// `remote`: a paired remote paused the set and must be able to resume it.
+    enum Reason: String, CaseIterable { case start, routeHold, watchdog, remote }
 
     /// The thing that renders silence (seam: tests count starts/stops).
     @MainActor
@@ -33,7 +34,7 @@ final class PlaybackKeepAlive {
     }
 
     /// Longest a hold keeps the app alive (seconds).
-    static var maxHoldSeconds: [Reason: Double] = [.start: 10 * 60, .routeHold: 30 * 60, .watchdog: 10 * 60]
+    static var maxHoldSeconds: [Reason: Double] = [.start: 10 * 60, .routeHold: 30 * 60, .watchdog: 10 * 60, .remote: 60 * 60]
 
     private let renderer: Renderer
     /// Is the app in the background (the only time silence is needed)?
@@ -54,6 +55,7 @@ final class PlaybackKeepAlive {
     }
 
     var isHeld: Bool { !holds.isEmpty }
+    func isHeld(_ r: Reason) -> Bool { holds[r] != nil }
     var isRendering: Bool { renderer.isRendering }
 
     func hold(_ reason: Reason) {

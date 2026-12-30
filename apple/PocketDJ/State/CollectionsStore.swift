@@ -2568,6 +2568,36 @@ final class CollectionsStore {
                 name: playlist(playlistId)?.name ?? "Now Playing", shuffle: shuffle, source: .playlist,
                 repeats: playlistRepeatMap(playlistId), originId: playlistId, variants: variants)
     }
+    /// One section of a playlist resolved like `playNow(playlistId:)`: BlackOnly, then CleanOnly.
+    private func sectionRows(playlistId: String, section: String)
+        -> (ids: [String], variants: [String: SongVariant], repeats: [String: Int])? {
+        guard var pl = playlist(playlistId) else { return nil }
+        pl.sequences = Array(pl.sequences.filter { $0.name == section }.prefix(1))
+        var ids = blackOnlyFiltered(catalog().songs(inPlaylist: pl).map(\.id), on: pl.blackOnly == true)
+        var variants: [String: SongVariant] = [:]
+        if pl.cleanOnly == true, let app {
+            let r = CleanOnly.resolve(ids: ids, songsById: app.songsById)
+            ids = r.ids; variants = r.variants
+        }
+        return (ids, variants, Self.repeatMap(for: pl))
+    }
+
+    func sectionTracks(playlistId: String, section: String) -> [SetlistTrack] {
+        guard let app, let r = sectionRows(playlistId: playlistId, section: section) else { return [] }
+        return Self.buildNowPlayingTracks(songIds: r.ids, songsById: app.songsById, repeats: r.repeats,
+                                          variants: r.variants, studioInfo: studioInfoSnapshot(for: r.ids),
+                                          studioArtist: studioArtist, shuffle: false).0
+    }
+
+    /// ▶ one section of a playlist (the stream remote's warmup and live sets).
+    @discardableResult
+    func playNow(playlistId: String, section: String) -> Setlist? {
+        guard let pl = playlist(playlistId), let r = sectionRows(playlistId: playlistId, section: section) else { return nil }
+        markPlayed(playlistId: playlistId)
+        return playNow(songIds: r.ids, name: "\(pl.name) · \(section)", source: .playlist,
+                       repeats: r.repeats, originId: playlistId, variants: r.variants)
+    }
+
     /// ▶ Play a pocket into the reusable Now Playing setlist (DAG-resolved order).
     /// `playableIds` for the same reason as the playlist variant above.
     @discardableResult

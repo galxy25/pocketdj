@@ -509,6 +509,14 @@ struct PocketDJApp: App {
             sharedDefaults.set(false, forKey: "nowPlayingShowPlayed")
         }
         let settings = SettingsStore(defaults: sharedDefaults)
+        #if os(iOS) || os(macOS)
+        // Stream remote (`pocketdj remote`): off unless the owner turned it on in Settings.
+        if ProcessInfo.processInfo.environment["PDJ_USE_FIXTURE"] == nil {
+            let remoteCommands = RemoteCommandExecutor(services: { IntentServices.shared })
+            RemoteControlServer.shared.execute = { await remoteCommands.handle($0) }
+            if UserDefaults.standard.bool(forKey: RemoteControlServer.enabledKey) { RemoteControlServer.shared.setEnabled(true) }
+        }
+        #endif
         #if os(macOS)
         // pocketdj command-line agent: publish enabled.json and (when allowed) open the socket, so
         // the CLI works against the full app too. Skipped for fixture/UI-test launches.
@@ -2623,6 +2631,9 @@ struct PocketDJApp: App {
                         // Remote debug: run-marker phase + an inbox poll on every foreground.
                         DiagRemoteDebug.shared.scenePhaseChanged(.active)
                         streaming.onScenePhaseActive()
+                        #if os(iOS)
+                        RemoteControlServer.shared.noteForeground()
+                        #endif
                         // Pocket Wheel motion settle — one CoreMotion history query per
                         // foreground, write-once stamps (inert unless opted in + permitted).
                         settleMotionSoon()
@@ -2695,6 +2706,11 @@ struct PocketDJApp: App {
                             await storage.sweepTemporaryIfDue(reason: "foreground", minIntervalMs: 5 * 60 * 1000)
                         }
                     case .background:
+                        #if os(iOS)
+                        RemoteControlServer.shared.noteBackground()
+                        // Paused by a remote, then locked: start the silence now, before iOS suspends the app.
+                        if setlistPlayer.keepAlive.isHeld(.remote) { setlistPlayer.keepAlive.reevaluate(why: "background") }
+                        #endif
                         DeadAirMeter.shared.flush()   // persist + summary line before suspension
                         streaming.onScenePhaseBackground()
                         // Diag/telemetry tail: the debounce window would otherwise die with the
