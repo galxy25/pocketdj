@@ -221,6 +221,24 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("above the cap of 25", r.stderr)
         self.assertEqual(self.out.read_bytes(), before)
 
+    def test_pending_seeds_do_not_explain_removals_end_to_end(self):
+        # A pending seed only queues an artist for research; it is no decision, so 30 of them exceed the cap.
+        names = self.seed_many(30)
+        before = self.out.read_bytes()
+        artists = base_artists()
+        for name in names:
+            artists[key(name)] = ent(name, "unknown", verified=False, basis="pending")
+        self.write_master(artists)
+        r = self.run_builder()
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertEqual(self.out.read_bytes(), before)
+        for name in names:                       # a real reset to undecided still explains the removal
+            artists[key(name)] = ent(name, "unknown", verified=False, basis="web")
+        self.write_master(artists)
+        r = self.run_builder()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.credits(), ["Jill Scott"])
+
     def test_missing_entries_up_to_the_cap_are_tolerated_end_to_end(self):
         self.seed_many(25)
         self.write_master(base_artists())   # 25 unexplained removals: at the cap, so tolerated and logged

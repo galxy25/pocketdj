@@ -5,7 +5,8 @@ A truncated or emptied index would make the builder drop artists from the list. 
 the fetched indexes, this gate checks each one:
   - it must parse as JSON and hold a `songs` array;
   - its song count must be at least 90% of the same index's count at the last successful publish (the state
-    file, written by `record`). With no state yet, the reference is the committed copy (--reference DIR).
+    file, written by `record`). With no state, or a damaged or incomplete one, the reference is the committed
+    copy (--reference DIR).
 
     black_credits_index_gate.py check  --src DIR --state FILE [--reference DIR] [--allow-shrink]
     black_credits_index_gate.py record --src DIR --state FILE
@@ -39,12 +40,15 @@ def song_count(path):
 
 
 def load_state(state):
+    """The recorded counts, or None unless the file holds a whole-number count for every index."""
     try:
         doc = json.loads(Path(state).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     counts = doc.get("counts") if isinstance(doc, dict) else None
-    return counts if isinstance(counts, dict) else None
+    if not isinstance(counts, dict) or not all(type(counts.get(n)) is int for n in INDEXES):
+        return None
+    return counts
 
 
 def check(src, state, reference=None, allow_shrink=False):

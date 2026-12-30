@@ -124,6 +124,17 @@ class GateUnitTest(unittest.TestCase):
         self.assertEqual(rc, 2)
         self.assertIn("committed copy", err)
 
+    def test_a_damaged_or_incomplete_state_falls_back_to_the_committed_copy(self):
+        committed = self.root / "committed"
+        write_indexes(committed, {n: 100 for n in NAMES})
+        src = self.root / "fetched"
+        write_indexes(src, {"current-index.json": 5, "apple-music-index.json": 100, "digital-index.json": 100})
+        for bad in ("{broken", '{"counts": {}}', '{"counts": {"digital-index.json": 100}}', "[]"):
+            self.state.write_text(bad, encoding="utf-8")
+            rc, err = self.check(src, reference=str(committed))
+            self.assertEqual(rc, 2, bad)
+            self.assertIn("committed copy", err)
+
     def test_allow_shrink_overrides_a_refusal(self):
         write_state(self.state, {n: 100 for n in NAMES})
         src = self.root / "fetched"
@@ -209,6 +220,27 @@ class PublishGateEndToEndTest(unittest.TestCase):
         self.assertTrue(self.live.exists())
         self.assertEqual(json.loads(self.live.read_text(encoding="utf-8"))["credits"], ["Jill Scott"])
         self.assertEqual(len(self.uploads()), 1)
+
+    def test_a_damaged_state_file_does_not_switch_the_check_off(self):
+        # The reference is then this repo's own committed indexes, which hold thousands of songs.
+        self.state.write_text("{broken", encoding="utf-8")
+        write_indexes(self.public, {n: 4 for n in NAMES})
+        r = self.publish()
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertEqual(self.uploads(), [])
+        self.assertIn("committed copy", Path(self.env["BLACK_CREDITS_PUBLISH_LOG"]).read_text(encoding="utf-8"))
+
+    def test_a_dry_run_never_moves_the_size_check_reference(self):
+        write_indexes(self.public, {n: 95 for n in NAMES})
+        self.assertEqual(self.publish().returncode, 0)          # live now matches what the fake builder makes
+        write_state(self.state, {n: 100 for n in NAMES})
+        before = self.state.read_bytes()
+        r = subprocess.run(["/bin/bash", str(SCRIPT), "--dry-run", "--master", str(self.master),
+                            "--public-dir", str(self.public)], env=self.env, capture_output=True, text=True,
+                           timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("unchanged", r.stderr)
+        self.assertEqual(self.state.read_bytes(), before)
 
     def test_allow_index_shrink_flag_publishes_a_refused_truncation(self):
         write_indexes(self.public, {"current-index.json": 4, "apple-music-index.json": 100,

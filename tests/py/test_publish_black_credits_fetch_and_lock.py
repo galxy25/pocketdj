@@ -225,6 +225,34 @@ esac
                 pass
             a.wait(timeout=10)
 
+    def test_killing_the_publisher_stops_its_running_upload(self):
+        # A left-over upload could land after a newer publish and put the older list back.
+        pidfile = self.bin / "upload.pid"
+        (self.bin / "aws").write_text(FAKE_AWS.replace(
+            '      cp "$3" "$FAKE_LIVE"; exit 0 ;;',
+            f'      echo $$ > "{pidfile}.tmp"; mv "{pidfile}.tmp" "{pidfile}"\n'
+            '      sleep 4; cp "$3" "$FAKE_LIVE" || echo stale > "$FAKE_LIVE"; exit 0 ;;'), encoding="utf-8")
+        for sig in (signal.SIGKILL, signal.SIGTERM):
+            with self.subTest(signal=sig):
+                pidfile.unlink(missing_ok=True)
+                a = self.start(new_session=True)
+                deadline = time.time() + 20
+                while not pidfile.exists() and time.time() < deadline:
+                    time.sleep(0.05)
+                upload = int(pidfile.read_text())
+                os.kill(a.pid, sig)          # the publisher only, not its group
+                a.wait(timeout=10)
+                deadline = time.time() + 3
+                alive = True
+                while alive and time.time() < deadline:
+                    try:
+                        os.kill(upload, 0)
+                        time.sleep(0.05)
+                    except ProcessLookupError:
+                        alive = False
+                self.assertFalse(alive, "the upload outlived its publisher")
+                self.assertFalse(self.live.exists())
+
     def test_lock_wait_is_bounded(self):
         holder = self.start({"FAKE_BUILD_SLEEP": "30"}, new_session=True)
         try:
