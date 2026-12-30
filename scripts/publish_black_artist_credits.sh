@@ -91,20 +91,51 @@ LOCK_WAIT="${BLACK_CREDITS_LOCK_WAIT:-1800}"
 # timed SECS CMD...: run CMD in its own process group with a wall-clock limit. On timeout the whole group is
 # killed (so an ssh helper or any other grandchild goes too) and the exit status is 124. The lock descriptor is
 # closed for the wrapper (9>&-) and, through close_fds, for CMD: no child of the publisher holds the lock.
+# The wrapper also watches the publisher ($$, which stays the script's own pid inside $(...)): when the publisher
+# is gone, or the wrapper itself is told to stop, the group is killed too. Otherwise an upload left behind by a
+# killed publisher could land after a newer publish and put the older list back.
 timed() {
   local secs="$1"; shift
   "$PY" -I -c '
-import os, signal, subprocess, sys
-secs = float(sys.argv[1]); cmd = sys.argv[2:]
+import os, signal, subprocess, sys, time
+secs = float(sys.argv[1]); publisher = int(sys.argv[2]); cmd = sys.argv[3:]
+def stop(signum, frame):
+    raise SystemExit(128 + signum)
+for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+    signal.signal(s, stop)
+def publisher_alive():
+    try:
+        os.kill(publisher, 0)
+        return True
+    except ProcessLookupError:
+        return False
+parent = os.getppid()
+if not publisher_alive():
+    sys.exit(125)
+deadline = time.monotonic() + secs
 p = subprocess.Popen(cmd, start_new_session=True)
+done = False
 try:
-    rc = p.wait(timeout=secs)
-except subprocess.TimeoutExpired:
-    os.killpg(p.pid, signal.SIGKILL)
-    p.wait()
-    sys.stderr.write("publish_black_artist_credits: timed out after %ss: %s\n" % (sys.argv[1], cmd[0]))
-    sys.exit(124)
-sys.exit(rc)' "$secs" "$@" 9>&-
+    while True:
+        try:
+            rc = p.wait(timeout=max(0.0, min(0.5, deadline - time.monotonic())))
+            done = True
+            break
+        except subprocess.TimeoutExpired:
+            pass
+        if time.monotonic() >= deadline:
+            sys.stderr.write("publish_black_artist_credits: timed out after %ss: %s\n" % (sys.argv[1], cmd[0]))
+            sys.exit(124)
+        if os.getppid() != parent or not publisher_alive():
+            sys.exit(125)
+finally:
+    if not done:
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        p.wait()
+sys.exit(rc)' "$secs" "$$" "$@" 9>&-
 }
 
 # Normalized JSON for comparison: generatedAt is ignored, keys sorted.
@@ -132,19 +163,17 @@ fetch_indexes() {
 
 # Size check (see black_credits_index_gate.py). $1 = fetched indexes. Nothing is published on failure.
 gate_indexes() {
-  local src="$1" ref_args=()
-  if [ ! -s "$STATE_FILE" ]; then
-    # No state yet: the reference is the committed copy in this clone.
-    mkdir -p "$TMP/committed"
-    for f in "${INDEXES[@]}"; do
-      timed 60 "$GIT" -C "$REPO" show "HEAD:public/$f" > "$TMP/committed/$f" 2>/dev/null || rm -f "$TMP/committed/$f"
-    done
-    ref_args=(--reference "$TMP/committed")
-  fi
+  local src="$1"
+  # The gate falls back to the committed copy in this clone when the state file is missing or damaged. It is
+  # always handed over, so only the gate decides whether the state file is usable.
+  mkdir -p "$TMP/committed"
+  for f in "${INDEXES[@]}"; do
+    timed 60 "$GIT" -C "$REPO" show "HEAD:public/$f" > "$TMP/committed/$f" 2>/dev/null || rm -f "$TMP/committed/$f"
+  done
   local shrink_args=()
   [ "$ALLOW_INDEX_SHRINK" = 1 ] && shrink_args=(--allow-shrink)
   timed 60 "$PY" -I "$SELF_DIR/black_credits_index_gate.py" check --src "$src" --state "$STATE_FILE" \
-    ${ref_args[@]+"${ref_args[@]}"} ${shrink_args[@]+"${shrink_args[@]}"} >>"$LOG" 2>&1
+    --reference "$TMP/committed" ${shrink_args[@]+"${shrink_args[@]}"} >>"$LOG" 2>&1
 }
 
 # ONE publish against the master as it is now. Returns 0 published-or-unchanged, 2 refused, 1 failure.
@@ -194,7 +223,8 @@ publish_once() {
   # 4. Compare the normalized content. Equal = the live object already says this.
   if [ "$HAVE_LIVE" = 1 ] && [ "$(norm "$LIVE")" = "$(norm "$OUT")" ]; then
     log "unchanged — live $KEY already matches the master"
-    record_state "$SRC"; rm -rf "$TMP"; return 0
+    if [ "$DRY_RUN" != 1 ]; then record_state "$SRC"; fi   # a dry run never moves the size-check reference
+    rm -rf "$TMP"; return 0
   fi
 
   credits="$("$PY" -I -c 'import json,sys;print(len(json.load(open(sys.argv[1]))["credits"]))' "$OUT")"

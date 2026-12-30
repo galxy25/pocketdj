@@ -27,7 +27,8 @@ Removal rule. A credit the published file has and the new list drops is EXPLAINE
   (a) the credit no longer occurs in the freshly read song indexes (a song was removed or retagged), or
   (b) the master holds an entry behind it (the whole credit or one of its lead parts) that EXPLICITLY makes it
       ineligible: decided not black (blackArtist false) or reset to undecided (blackArtist "unknown").
-      A missing entry is not a decision: a stale or partial master must not explain a removal.
+      A missing entry is not a decision: a stale or partial master must not explain a removal. Neither is a
+      "pending" seed (basis "pending"): it only queues an artist for research.
 Every other removal is UNEXPLAINED. Unexplained removals are logged one by one and tolerated up to
 max(25, 1% of the live list). Above that the builder refuses (exit 2, nothing written). The write is
 temp file + fsync + os.replace.
@@ -106,7 +107,8 @@ def _explicit_ineligible_behind(credit, artists):
         for _, b in segs:
             if b > a:
                 keys.add(ad.norm(lead[a:b]))
-    return any(artists.get(k) and artists[k].get("blackArtist") in (False, "unknown") for k in keys)
+    return any(artists.get(k) and artists[k].get("blackArtist") in (False, "unknown")
+               and artists[k].get("basis") != "pending" for k in keys)
 
 
 def unexplained_removals(cur, credits, artists, present):
