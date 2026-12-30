@@ -36,6 +36,13 @@ final class RemoteControlServer {
     private(set) var pending: PairingRequest?
     private(set) var lastCommandAt: Date?
     private(set) var port: UInt16?
+    /// The system confirmed this device's name on the network. `ready` alone doesn't say so: a name
+    /// registered while the Local Network question is still open is dropped without an error, and
+    /// tapping Allow does not bring it back (Neo, 2026-12-29 21:40).
+    private(set) var advertised = false
+    private(set) var advertiseRetries = 0
+    /// Working, but remotes can only reach it by address.
+    var isHidden: Bool { advertise && state == .ready && !advertised && advertiseRetries >= 2 }
 
     @ObservationIgnored var store: RemoteControlStore
     @ObservationIgnored var execute: (CLIRequest) async -> CLIResponse
@@ -49,6 +56,7 @@ final class RemoteControlServer {
     @ObservationIgnored private var windowTask: Task<Void, Never>?
     @ObservationIgnored private var retryTask: Task<Void, Never>?
     @ObservationIgnored private var retries = 0
+    @ObservationIgnored private var advertiseTask: Task<Void, Never>?
     @ObservationIgnored private var wasInBackground = false
 
     init(store: RemoteControlStore = RemoteControlStore(),
@@ -63,6 +71,7 @@ final class RemoteControlServer {
 
     func setEnabled(_ on: Bool) {
         enabled = on
+        advertiseRetries = 0
         if on {
             clients = store.load()?.clients ?? []
             ensureListening()
@@ -110,6 +119,19 @@ final class RemoteControlServer {
             txt[StreamRemoteWire.txtServerId] = serverId
             // No name given: the system uses the device's own Bonjour name.
             l.service = NWListener.Service(type: StreamRemoteWire.serviceType, txtRecord: txt)
+            l.serviceRegistrationUpdateHandler = { [weak self] change in
+                Task { @MainActor in
+                    guard let self, gen == self.generation else { return }
+                    if case .add = change {
+                        self.advertised = true; self.advertiseRetries = 0
+                        self.advertiseTask?.cancel(); self.advertiseTask = nil
+                        DiagLog.shared.log("remote", "advertised")
+                    } else {
+                        self.advertised = false
+                        self.checkAdvertised()
+                    }
+                }
+            }
         }
         // No system limit: it counts down and would stop the listener for good. The caps below do the work.
         l.newConnectionLimit = NWListener.InfiniteConnectionLimit
@@ -120,6 +142,7 @@ final class RemoteControlServer {
                 case .ready:
                     self.state = .ready; self.retries = 0; self.port = l.port?.rawValue
                     DiagLog.shared.log("remote", "listening")
+                    if self.advertise, !self.advertised { self.checkAdvertised() }
                 case .waiting(let e): self.state = .failed(e.localizedDescription)
                 case .failed(let e):
                     self.stopListener()
@@ -143,6 +166,28 @@ final class RemoteControlServer {
         l.start(queue: .main)
     }
 
+    /// Replace the listener until its name is really out there; never while a remote is connected.
+    private func checkAdvertised() {
+        advertiseTask?.cancel()
+        advertiseTask = Task { [weak self] in
+            var waited = 0
+            while true {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                guard !Task.isCancelled, let self, self.enabled, !self.advertised else { return }
+                waited += 1
+                // Somebody is waiting at the pairing screen: be quick.
+                let due = self.pairingOpenUntil != nil ? 4 : min(60, 4 << min(self.advertiseRetries, 4))
+                guard waited >= due, self.links.isEmpty else { continue }
+                self.advertiseRetries += 1
+                DiagLog.shared.log("remote", "name not published; registering again (\(self.advertiseRetries))")
+                self.advertiseTask = nil
+                self.stopListener()
+                self.ensureListening()
+                return
+            }
+        }
+    }
+
     private static func host(_ e: NWEndpoint) -> String {
         if case .hostPort(let h, _) = e { return "\(h)" }
         return "\(e)"
@@ -151,6 +196,8 @@ final class RemoteControlServer {
     private func stopListener() {
         generation += 1
         retryTask?.cancel(); retryTask = nil
+        advertiseTask?.cancel(); advertiseTask = nil
+        advertised = false
         listener?.cancel(); listener = nil
         port = nil
         state = .off

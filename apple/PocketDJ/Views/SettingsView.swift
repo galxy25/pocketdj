@@ -628,9 +628,7 @@ struct SettingsView: View {
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 #endif
                 .accessibilityIdentifier("settings-rip-url")
-            TextField("Token (optional)", text: $settings.ripToken)
-                .pocketField()
-                .accessibilityIdentifier("settings-rip-token")
+            MaskedTokenField(title: "Token (optional)", text: $settings.ripToken, identifier: "settings-rip-token")
             // #TOUPDATE: delete this toggle. The target state has no Apple Music capture, so there
             // is no "cloud source" to rip from and nothing for this switch to mean. It is left in
             // place ONLY because removing it today would strand the persisted flag — three things
@@ -730,9 +728,7 @@ struct SettingsView: View {
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 #endif
                 .accessibilityIdentifier("settings-jukebox-url")
-            TextField("Token (optional)", text: $settings.jukeboxToken)
-                .pocketField()
-                .accessibilityIdentifier("settings-jukebox-token")
+            MaskedTokenField(title: "Token (optional)", text: $settings.jukeboxToken, identifier: "settings-jukebox-token")
             Toggle(isOn: Binding(
                 get: { settings.jukeboxTokensRequiredByDefault },
                 set: { settings.jukeboxTokensRequiredByDefault = $0; settings.persist() })) {

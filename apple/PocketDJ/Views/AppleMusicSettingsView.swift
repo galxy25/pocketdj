@@ -914,16 +914,7 @@ struct AppleMusicSettingsView: View {
                     .keyboardType(.URL)
                     #endif
                     .accessibilityIdentifier("am-import-server-url")
-                // Plain TextField ON PURPOSE, matching the root Import-server section (same
-                // binding — masking one view of a value readable one pane over buys nothing, and
-                // iOS secure fields clear on edit, making token tweaks destructive).
-                TextField("Token (optional)", text: $settings.ripToken)
-                    .pocketField()
-                    #if os(iOS)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    #endif
-                    .accessibilityIdentifier("am-import-server-token")
+                MaskedTokenField(title: "Token (optional)", text: $settings.ripToken, identifier: "am-import-server-token")
                 HStack {
                     Button {
                         Task { await testImportServer() }

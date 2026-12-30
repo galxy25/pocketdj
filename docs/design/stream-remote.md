@@ -33,7 +33,8 @@ pocketdj remote go-live "dec 30 nia" --section Set --then Alternates
 ## Reach
 
 Bonjour `_pdjremote._tcp`, also over peer-to-peer Wi-Fi. If venue Wi-Fi hides devices from each other,
-use the phone's hotspot, or `--host ADDRESS` (port 47353; a Tailscale address works).
+use the phone's hotspot, or `--host ADDRESS` (port 47353; a Tailscale address works). Settings ▸ Remote
+control shows the address. A pairing made with `--host` remembers it; pass `--host` again after a network change.
 
 iOS keeps the app running while music plays. A remote pause holds a silent keep-alive (at most an hour)
 so a resume can arrive. If the set ends, or the app is quit, open PocketDJ on the phone. If the

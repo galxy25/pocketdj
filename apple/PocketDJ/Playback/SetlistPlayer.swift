@@ -617,6 +617,9 @@ final class SetlistPlayer {
     /// the one-main-actor-turn gap before `playCurrent` opens the start window included.
     var isStartInFlight: Bool { startQueued || startWindow != nil }
     @ObservationIgnored private var startQueued = false
+    /// Where the latest requested start begins (nil = the top of the song). A pause that cancels the
+    /// start resumes here: the engine's position may still be the PREVIOUS song's.
+    @ObservationIgnored private var startingAtMs: Int?
 
     /// The silent keep-alive (see `PlaybackKeepAlive`). Built on first use; tests install a fake.
     @ObservationIgnored private var _keepAlive: PlaybackKeepAlive?
@@ -5887,6 +5890,7 @@ final class SetlistPlayer {
         reconcileRipWindow()     // the playhead (may have) moved: rips outside the window go
         playTask?.cancel()
         startQueued = true
+        startingAtMs = resumeAtMs
         playTask = Task { await playCurrent(fresh: fresh, resumeAtMs: resumeAtMs) }
     }
 
@@ -6564,6 +6568,17 @@ final class SetlistPlayer {
     func remoteSetPlaying(_ on: Bool) {
         guard isRunning else { return }
         if isHeldForResume { if on { _ = routeListenerPlayPause(.setPlaying(true)); resumeFromHold() }; return }
+        // A song still starting: a plain ⏸ races the start (it stayed "loading", and ▶ then waited
+        // for it forever: Neo, 2026-12-29 21:44). Cancel the start and hold the row; ▶ starts it again.
+        if isStartInFlight, !on || !player.listenerIntentPlaying {
+            let at = startingAtMs
+            if routeListenerPlayPause(.setPlaying(on)) { return }
+            cancelStartAndSilence(reason: "remote-pause")
+            isHeldForResume = true
+            pendingResumeMs = at
+            if on { resumeFromHold() }
+            return
+        }
         guard on != isAudiblyPlaying, !(on && isStartInFlight) else { return }
         NowPlayingPanel.togglePlayPause(sequencer: self, coordinator: coordinator, player: player)
     }

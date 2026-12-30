@@ -317,10 +317,30 @@ final class RemoteControlTests: XCTestCase {
         _ = try nia(collections, set: ["sng_1", "sng_2", "sng_3"], alternates: ["sng_4"])
         let x = RemoteCommandExecutor(services: { services })
         _ = try await run(x, ["play", "nia", "--section", "Set"])
+        let p = services.setlistPlayer
+        p.skipNext(fast: true)                                   // Neo 2026-12-29: next, then pause at once
+        XCTAssertTrue(p.isStartInFlight)
+        let row = p.index
         let paused = try await run(x, ["pause"])
         XCTAssertTrue(paused.ok, "\(String(describing: paused.error))")
-        XCTAssertFalse(services.setlistPlayer.isAudiblyPlaying)
+        XCTAssertFalse(p.isAudiblyPlaying)
+        XCTAssertFalse(p.isStartInFlight, "the start is cancelled, not left loading")
+        XCTAssertTrue(p.isHeldForResume)
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertFalse(p.isStartInFlight, "nothing restarts it by itself")
+        XCTAssertEqual(p.index, row)
+        // ▶ must really start the row again, not just claim to.
+        p.remoteSetPlaying(true)
+        XCTAssertFalse(p.isHeldForResume)
+        XCTAssertTrue(p.isStartInFlight)
         withExtendedLifetime(app) {}
+    }
+
+    func testAddressesShownAreReachableOnes() {
+        XCTAssertEqual(LocalAddresses.usable([("lo0", "127.0.0.1"), ("pdp_ip0", "10.1.2.3"), ("utun4", "100.101.1.2"),
+                                              ("utun5", "10.8.0.2"), ("en1", "169.254.3.4"), ("bridge100", "172.20.10.1"),
+                                              ("bridge101", "192.168.64.1"), ("en0", "192.168.1.20")]),
+                       ["192.168.1.20", "172.20.10.1", "100.101.1.2"])
     }
 
     func testNextNeverEndsTheSet() async throws {

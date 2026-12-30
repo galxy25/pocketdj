@@ -113,6 +113,7 @@
 		171C6D713A8AFF0A8787D0BB /* MixSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABB46E91695FD287931A0856 /* MixSessionStore.swift */; };
 		17EB263AFF6D69540965564F /* CLISettingsBindingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53F7869D20961EB462353859 /* CLISettingsBindingTests.swift */; };
 		17EE559695205756AB7931AD /* ListeningPocketsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2687820339BB7DB44750AB88 /* ListeningPocketsService.swift */; };
+		184A3ACE2EDBC945BD069AB7 /* MaskedTokenField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E2BCAF12EC19150FDB56593 /* MaskedTokenField.swift */; };
 		1863453108DDB7DCE70B6292 /* ShuffleMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A85850FC0E1D262509EF6AD /* ShuffleMode.swift */; };
 		186AE1D888D628002DC1B877 /* BlackOnlyMenuItems.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D17C21372F76BE3F28B8580 /* BlackOnlyMenuItems.swift */; };
 		1887C6DFE042A3D4D72FBE8A /* CLISettingsAllowlist.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6229DE52E19BE138752E61C5 /* CLISettingsAllowlist.swift */; };
@@ -440,6 +441,7 @@
 		79077DE77DA19996E79E74CE /* StudioMIDIImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A638839E33F70B5BB606068 /* StudioMIDIImportTests.swift */; };
 		794547876D71984E56CA1D50 /* screenshot-index.json in Resources */ = {isa = PBXBuildFile; fileRef = BDA19C9A2241AAE0FA6941A6 /* screenshot-index.json */; };
 		795FD609679C7C11A4F7F170 /* StudioStepModeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C408F5E0FE5F2891C7B35D7 /* StudioStepModeTests.swift */; };
+		796799D9DE35BA687AFB2155 /* LocalAddresses.swift in Sources */ = {isa = PBXBuildFile; fileRef = A713C1297861EC108D204AA0 /* LocalAddresses.swift */; };
 		798E50C301DAFDD54862DFEC /* JukeboxModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 394BC3F5EEF6BB8C34A8903A /* JukeboxModels.swift */; };
 		79C3B32F7D074CD5D11AEB6B /* PlaylistsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE97BCE395E79206B4AF1156 /* PlaylistsView.swift */; };
 		79FF6F486727A52BA47C6E59 /* OnlineSearchPagingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44184ACAC7222E4C700046EE /* OnlineSearchPagingTests.swift */; };
@@ -1080,6 +1082,7 @@
 		1D664CA7347D6586CFB4A535 /* NewWindowButtonUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewWindowButtonUITests.swift; sourceTree = "<group>"; };
 		1D85CCE524AD235D0C3489E3 /* ReleaseFeedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseFeedTests.swift; sourceTree = "<group>"; };
 		1E22A82BD4C95BFACBFEF01F /* AlbumPreviewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumPreviewTests.swift; sourceTree = "<group>"; };
+		1E2BCAF12EC19150FDB56593 /* MaskedTokenField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MaskedTokenField.swift; sourceTree = "<group>"; };
 		1E8E69F5B0CD8F0D9434D7A2 /* AppleMusicRecognitionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleMusicRecognitionTests.swift; sourceTree = "<group>"; };
 		1F9420242E7FD65A29BF5F25 /* TrackPlaybackProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackPlaybackProvider.swift; sourceTree = "<group>"; };
 		1F9E044812623719A5FB6245 /* TracklistCSVTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TracklistCSVTests.swift; sourceTree = "<group>"; };
@@ -1560,6 +1563,7 @@
 		A481831CB941A46AA464A00D /* AppleMusicCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleMusicCatalogTests.swift; sourceTree = "<group>"; };
 		A62A487907C22B5E4D565F18 /* HistoryEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryEngineTests.swift; sourceTree = "<group>"; };
 		A693332318F7E6B5BB345407 /* fixture-index.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "fixture-index.json"; sourceTree = "<group>"; };
+		A713C1297861EC108D204AA0 /* LocalAddresses.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalAddresses.swift; sourceTree = "<group>"; };
 		A7202567F184C6F8A2497CC4 /* RecSyncRoundTripTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecSyncRoundTripTests.swift; sourceTree = "<group>"; };
 		A778FF33449B005A639E2218 /* SkipTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkipTrackerTests.swift; sourceTree = "<group>"; };
 		A787F4A7AB15B9FB5C47A65A /* CatalogService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogService.swift; sourceTree = "<group>"; };
@@ -2596,6 +2600,7 @@
 				7266D9DD5E60E6B11B393E85 /* JukeboxView.swift */,
 				25741D198A372D9021096109 /* KeyChip.swift */,
 				D9E4E8BAE1E2BAFEDF76C1C1 /* ListeningPocketsView.swift */,
+				1E2BCAF12EC19150FDB56593 /* MaskedTokenField.swift */,
 				89D7175D93D0ACB73F7B71B1 /* MixingSettingsView.swift */,
 				02AE25A0F889C29EFF74A434 /* MixSessionsView.swift */,
 				AA3EAF9917E426DEDE1C3173 /* MushroomCloud.swift */,
@@ -2906,6 +2911,7 @@
 		CA2753170AA22CF0926096F6 /* Remote */ = {
 			isa = PBXGroup;
 			children = (
+				A713C1297861EC108D204AA0 /* LocalAddresses.swift */,
 				DF5736F9131009A753BBE19E /* RemoteCommandExecutor.swift */,
 				14B8B45B8BAF65E2A5F87F0C /* RemoteControlServer.swift */,
 				676B89CA4896A2E913687AA1 /* RemoteControlStore.swift */,
@@ -4004,10 +4010,12 @@
 				EAB5D27B1EE6E234FF83FD79 /* ListeningPocketsModels.swift in Sources */,
 				17EE559695205756AB7931AD /* ListeningPocketsService.swift in Sources */,
 				617E9F0F67F8B0B99D0B6051 /* ListeningPocketsView.swift in Sources */,
+				796799D9DE35BA687AFB2155 /* LocalAddresses.swift in Sources */,
 				AD7B64A32631290877A5202A /* LoudnessAnalyzer.swift in Sources */,
 				5FCFD11EF0E507D083FE771E /* LyricsStore.swift in Sources */,
 				50013C2443A7710337C12CD4 /* MCPCommand.swift in Sources */,
 				12F4DE84A71C1E6CEFEDBBC7 /* MainThreadStallWatchdog.swift in Sources */,
+				184A3ACE2EDBC945BD069AB7 /* MaskedTokenField.swift in Sources */,
 				FCB1ABFCDC5E1DC9E47B03BF /* MasterFX.swift in Sources */,
 				97AA9807DA89998D23B41C7D /* MelodyTracker.swift in Sources */,
 				E378C74F6220B74F7ED6351C /* MixBufferingBadge.swift in Sources */,

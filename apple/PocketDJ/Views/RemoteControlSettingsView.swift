@@ -20,6 +20,26 @@ struct RemoteControlSettingsSection: View {
                     Text("Remotes can’t connect right now. Check that PocketDJ may use the local network in the system’s Privacy settings.")
                         .font(.caption).foregroundStyle(Theme.fgDim)
                 }
+                if server.isHidden {
+                    Text("Remotes can’t find this device by itself. Check that PocketDJ may use the local network in the system’s Privacy settings.")
+                        .font(.caption).foregroundStyle(Theme.fgDim)
+                }
+                if server.state == .ready, let port = server.port {
+                    // Re-read now and then: joining a network or turning on the hotspot changes it.
+                    TimelineView(.periodic(from: .now, by: 5)) { _ in
+                        let list = LocalAddresses.current().map { port == StreamRemoteWire.defaultPort ? $0 : "\($0):\(port)" }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(list.isEmpty ? "No local network. Join Wi-Fi or turn on the hotspot." : "Address: " + list.joined(separator: " or "))
+                                .textSelection(.enabled)
+                                .accessibilityIdentifier("settings-remote-address")
+                            if !list.isEmpty {
+                                Text("If the remote can’t find this device, add --host and this address to its command.")
+                                    .foregroundStyle(Theme.fgDim)
+                            }
+                        }
+                        .font(.caption)
+                    }
+                }
                 if let p = server.pending {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("“\(p.clientName)” wants to control playback here.")
