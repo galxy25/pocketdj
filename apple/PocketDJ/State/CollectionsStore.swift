@@ -486,21 +486,33 @@ final class CollectionsStore {
         save()
     }
 
-    /// A restore or import puts a playlist or pocket on this device. The sync ledger has to say it is present, or the next
-    /// merge applies the old delete record, tombstone and removal records again. Everything inside the item gets a present
-    /// record at the next revision: the item itself, and every keyed item of every list at any depth (songs, albums, chapters,
-    /// chapter members, pocket notes, and any list added later), whether or not a removal record exists for it, since a
-    /// removal this device has not seen yet must not beat the restore. Each import path calls this (importCollection,
-    /// mergeBackupCollections, insertImported). A playlist's setlist tombstones are cleared where the setlists are restored.
+    /// A restore or import of an existing or deleted item writes ONE item-level revision: the highest revision known for the
+    /// item or anything inside it, plus one, as the item's present record. A removal inside the item at or below that revision
+    /// is undone (the restored copy holds the member); removals made after it apply (the ledger writes them above it). Removal
+    /// records for things the restored copy does NOT hold are re-stamped above the restore, so a stale device cannot bring them
+    /// back. Nothing is written per member. Fresh ids (insertImported) never call this: they have no ledger entries.
+    /// Accepted cost: a removal made on another device that has not seen this restore yet can come back once. An id the ledger
+    /// has never seen writes nothing.
     private func reviveInSyncLedger<T: Encodable>(_ kind: String, _ id: String, _ item: T) {
         guard let data = try? JSONEncoder().encode(item), let json = try? SyncJSON.parse(data) else { return }
         let t = Date().timeIntervalSince1970 * 1000
+        let prefix = "\(kind)/\(id)/"
+        var highest = syncMemberRecords[kind]?[id]?.rev ?? 0
+        var known = syncMemberRecords[kind]?[id] != nil
+        for scope in syncMemberRecords.keys where scope.hasPrefix(prefix) {
+            for rec in (syncMemberRecords[scope] ?? [:]).values { highest = max(highest, rec.rev); known = true }
+        }
+        // The ledger has never seen this id (a fresh id, or a copy with no deletes or removals behind it): nothing to restore.
+        guard known else { return }
+        let rev = highest + 1
         syncTombstones[kind]?[id] = nil
-        let rev = (syncMemberRecords[kind]?[id]?.rev ?? 0) + 1
         syncMemberRecords[kind, default: [:]][id] = MemberRecord(rev: rev, present: true, at: t, seenMembers: nil, unfinished: nil)
-        for (scope, key) in CollectionsSyncMerge.memberScopes(kind: kind, id: id, json) {
-            let next = (syncMemberRecords[scope]?[key]?.rev ?? 0) + 1
-            syncMemberRecords[scope, default: [:]][key] = MemberRecord(rev: next, present: true, at: t, seenMembers: nil, unfinished: nil)
+        let held = Set(CollectionsSyncMerge.memberScopes(kind: kind, id: id, json).map { "\($0.scope)\u{1}\($0.key)" })
+        for scope in syncMemberRecords.keys where scope.hasPrefix(prefix) {
+            for (key, rec) in syncMemberRecords[scope] ?? [:] where !rec.present && !held.contains("\(scope)\u{1}\(key)") {
+                syncMemberRecords[scope]?[key] = MemberRecord(rev: rev + 1, present: false, at: t,
+                                                              seenMembers: rec.seenMembers, unfinished: rec.unfinished)
+            }
         }
     }
 
@@ -3006,9 +3018,8 @@ final class CollectionsStore {
     /// `.playlist.pocketdj.zip`). Pockets are added only if their (fresh) id is absent;
     /// the playlist is always appended under its fresh id (never clobbers an existing one).
     func insertImported(playlist: Playlist, pockets: [Pocket]) {
-        for p in pockets where pocket(p.id) == nil { self.pockets.append(p); reviveInSyncLedger("pockets", p.id, p) }
+        for p in pockets where pocket(p.id) == nil { self.pockets.append(p) }
         playlists.append(playlist)
-        reviveInSyncLedger("playlists", playlist.id, playlist)
         save()
     }
 
