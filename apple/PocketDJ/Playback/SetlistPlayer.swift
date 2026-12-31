@@ -5775,13 +5775,6 @@ final class SetlistPlayer {
         skipPrevious()
     }
 
-    /// Move to the next track (or end the set) — the NON-repeating advance. Used by an explicit
-    /// skip, a dead/unresolvable source, and the end of a track's repeats.
-    /// WHY the set is advancing — the cascade breaker's input. `.user`: a transport the listener
-    /// pressed (resets the breaker). `.auto`: the sequencer moved on by itself after a start
-    /// attempt (end of track, dead source, a stream that never started) — counted. A row this
-    /// device can't play at all (device mode with no burn, an unresolvable studio/profile row)
-    /// is `.unplayableHere`: an instant, deliberate skip, neither counted nor resetting.
     /// The repeat-ALL wrap to the top of the set: the step `advanceToNext` and a single's wrap outcome both run.
     /// Reshuffles the whole queue on a shuffle wrap so the next pass differs (standard player behaviour);
     /// `canonicalOrder` is untouched so shuffle-OFF still restores. Sprinkled recs are never part of the source
@@ -5799,6 +5792,13 @@ final class SetlistPlayer {
         }
     }
 
+    /// Move to the next track (or end the set) — the NON-repeating advance. Used by an explicit
+    /// skip, a dead/unresolvable source, and the end of a track's repeats.
+    /// WHY the set is advancing — the cascade breaker's input. `.user`: a transport the listener
+    /// pressed (resets the breaker). `.auto`: the sequencer moved on by itself after a start
+    /// attempt (end of track, dead source, a stream that never started) — counted. A row this
+    /// device can't play at all (device mode with no burn, an unresolvable studio/profile row)
+    /// is `.unplayableHere`: an instant, deliberate skip, neither counted nor resetting.
     enum AdvanceCause { case user, auto, unplayableHere }
 
     private func advanceToNext(_ cause: AdvanceCause = .auto) {

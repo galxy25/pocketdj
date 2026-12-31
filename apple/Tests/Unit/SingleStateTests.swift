@@ -366,14 +366,20 @@ final class SingleStateTests: XCTestCase {
         let rig = makeRig()
         let items = [item("s1"), item("s2"), item("s3")]
         rig.seq.seedRunningSetForTests(items, index: 1)
-        rig.seq.setSingleForTests(item("single"), capture: rig.seq.captureForSingleForTests())
         // Every later row starts instantly, so without the single guard the hop has a ready row to move to.
         rig.seq.startsInstantlyOverrideForTesting = { _ in true }
+        // Positive control: with no single, the same set does hop, so the refusal below is the guard's doing.
+        XCTAssertTrue(rig.seq.hopToOnDeviceRowForTests(reason: "control"), "control: the hop moves with no single set")
+        XCTAssertNotEqual(rig.seq.queue.map(\.uid), items.map(\.uid), "control: the queue order changed")
+
+        let itemsAgain = [item("s1"), item("s2"), item("s3")]
+        rig.seq.seedRunningSetForTests(itemsAgain, index: 1)
+        rig.seq.setSingleForTests(item("single"), capture: rig.seq.captureForSingleForTests())
 
         let hopped = rig.seq.hopToOnDeviceRowForTests(reason: "stall")
 
         XCTAssertFalse(hopped, "a stall hop is refused while a single owns the sound")
-        XCTAssertEqual(rig.seq.queue.map(\.uid), items.map(\.uid))
+        XCTAssertEqual(rig.seq.queue.map(\.uid), itemsAgain.map(\.uid))
         XCTAssertEqual(rig.seq.index, 1)
     }
 
@@ -381,11 +387,18 @@ final class SingleStateTests: XCTestCase {
         let rig = makeRig()
         let items = [item("s1"), item("s2"), item("s3")]
         rig.seq.seedRunningSetForTests(items, index: 0)
+        rig.seq.startsInstantlyOverrideForTesting = { _ in true }   // an eligible row exists, so only the guard stops the hop
+        // Positive control: with no single, the escalation does reorder the set.
+        rig.seq.supervisorEscalate()
+        XCTAssertNotEqual(rig.seq.queue.map(\.uid), items.map(\.uid), "control: the escalation moves the queue with no single set")
+
+        let again = [item("s1"), item("s2"), item("s3")]
+        rig.seq.seedRunningSetForTests(again, index: 0)
         rig.seq.setSingleForTests(item("single"), capture: rig.seq.captureForSingleForTests())
 
         rig.seq.supervisorEscalate()
 
-        XCTAssertEqual(rig.seq.queue.map(\.uid), items.map(\.uid), "an escalation during a single must not reorder the set")
+        XCTAssertEqual(rig.seq.queue.map(\.uid), again.map(\.uid), "an escalation during a single must not reorder the set")
         XCTAssertEqual(rig.seq.index, 0)
     }
 }
