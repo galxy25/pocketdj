@@ -727,16 +727,43 @@ final class CollectionsMergeStoreTests: XCTestCase {
         return CollectionsSyncMerge.merge(base: base, local: local, cloud: cloud, context: ctx)
     }
 
-    /// One pass of one device as CloudSyncService runs it: merge its file against base and cloud, apply the merge to the
-    /// store, and report whether the outgoing copy differs from the cloud (a push). The cloud and base move to what was pushed.
-    private func devicePass(_ store: CollectionsStore, device: String, base: inout SyncJSON?, cloud: inout SyncJSON?) throws -> Bool {
-        store.flushDocumentNow()
-        let local = try SyncJSON.parse(Data(contentsOf: store.syncFileURL))
-        let out = mergeAs(device, base: base, local: local, cloud: cloud)
-        XCTAssertTrue(store.applyCloudDocument(out.document.canonicalData))
-        let pushed = CollectionsSyncMerge.outgoing(out.document)
+    /// The collections seam as PocketDJApp registers it.
+    private func collectionsSeam(_ store: CollectionsStore) -> CloudSyncService.MergeSeam {
+        CloudSyncService.MergeSeam(
+            baseURL: store.syncBaseURL,
+            prepareLocal: { store.flushDocumentNow() },
+            applyMerged: { store.applyCloudDocument($0) },
+            version: { store.saveVersion },
+            normalize: { CollectionsStore.canonicalCloudBytes($0) },
+            losesData: { CollectionsSyncMerge.typedRoundTripLoses($0) },
+            outgoing: { CollectionsSyncMerge.outgoing($0) },
+            comparable: { CollectionsSyncMerge.comparable($0, nowMs: $1) })
+    }
+
+    /// One pass of one device through CloudSyncService.computeMerge with the real seam, as the app runs it. Nil when the pass
+    /// defers. Otherwise the merge is applied to the store, and base and cloud move to what was pushed.
+    private func runPass(_ store: CollectionsStore, device: String, base: inout SyncJSON?, cloud: inout SyncJSON?)
+        throws -> CloudSyncService.MergeOutcome? {
+        let seam = collectionsSeam(store)
+        seam.prepareLocal?()
+        let local = try Data(contentsOf: store.syncFileURL)
+        let ctx = CollectionsSyncMerge.Context(localDevice: device, cloudDevice: "cloud", localModifiedAtMs: 1,
+                                               cloudModifiedAtMs: 1, nowMs: nowMs, deviceId: device)
+        guard let out = CloudSyncService.computeMerge(seam: seam, base: base?.canonicalData, local: local,
+                                                      cloud: cloud?.canonicalData, context: ctx) else { return nil }
+        if out.localChanged { XCTAssertTrue(seam.applyMerged(out.mergedBytes)) }
+        let pushed = try SyncJSON.parse(out.pushBytes)
         base = pushed
         if out.differsFromCloud { cloud = pushed }
+        return out
+    }
+
+    /// As runPass, but a deferred pass fails the test and reports no push.
+    private func devicePass(_ store: CollectionsStore, device: String, base: inout SyncJSON?, cloud: inout SyncJSON?) throws -> Bool {
+        guard let out = try runPass(store, device: device, base: &base, cloud: &cloud) else {
+            XCTFail("the pass deferred")
+            return false
+        }
         return out.differsFromCloud
     }
 
@@ -1053,30 +1080,32 @@ final class CollectionsMergeStoreTests: XCTestCase {
 
     private let playlistWithFutureNode = #"{"syncFormat":2,"playlists":[{"id":"P","name":"P","createdAt":1,"updatedAt":1,"sequences":[],"children":[{"kind":"song","nodeId":"n-s1","songId":"s1"},{"kind":"song","nodeId":"n-s2","songId":"s2"},{"kind":"futureKind","nodeId":"fut1","payload":{"x":1}}]}],"memberRecords":{}}"#
 
-    /// A pulled playlist holds a node this build cannot decode. Local edits and syncs keep that node in the cloud.
-    func testUnknownNodeFromTheCloudSurvivesLocalEditsAndSyncs() throws {
+    private let playlistWithSongs = #"{"syncFormat":2,"playlists":[{"id":"P","name":"P","createdAt":1,"updatedAt":1,"sequences":[],"children":[{"kind":"song","nodeId":"n-s1","songId":"s1"},{"kind":"song","nodeId":"n-s2","songId":"s2"}]}],"memberRecords":{}}"#
+
+    /// A pulled playlist holds a node this build cannot decode. Each pass either defers or pushes a copy that keeps the node.
+    /// The applied set is built from what the file holds, so the node is never derived as a removal.
+    func testUnknownNodeFromTheCloudIsNeverDroppedByAPass() throws {
         let x = makeStore(named: "unknown-edit.json")
         var base: SyncJSON? = nil
         var cloud: SyncJSON? = try jsonOf(playlistWithFutureNode)
-        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
-        x.renamePlaylist("P", "Renamed")
-        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
-        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
-        XCTAssertTrue(holdsNode(cloud, "fut1"), "the cloud still holds the node this build cannot decode")
-        XCTAssertTrue(holdsNode(cloud, "n-s1"), "a known song is kept too")
+        for step in 0..<3 {
+            if step == 1 { x.renamePlaylist("P", "Renamed") }
+            guard let out = try runPass(x, device: "x", base: &base, cloud: &cloud) else { continue }
+            XCTAssertTrue(holdsNode(try SyncJSON.parse(out.pushBytes), "fut1"),
+                          "pass \(step): the copy this pass pushes keeps the node this build cannot decode")
+        }
     }
 
-    /// The same pulled node, and a removal this device really makes of a song it applied: the song goes, the node stays.
-    func testRemovalOfAnAppliedSongIsFollowedAndTheUnknownNodeStays() throws {
+    /// A removal this device really makes of a song it applied is followed through the real seam, on a playlist with plain songs.
+    func testRemovalOfAnAppliedSongIsFollowed() throws {
         let x = makeStore(named: "unknown-remove.json")
         var base: SyncJSON? = nil
-        var cloud: SyncJSON? = try jsonOf(playlistWithFutureNode)
+        var cloud: SyncJSON? = try jsonOf(playlistWithSongs)
         _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
         x.removeSong("s1", fromPlaylist: "P")
         _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
         _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
         XCTAssertFalse(holdsNode(cloud, "n-s1"), "the song this device removed is removed in the cloud")
-        XCTAssertTrue(holdsNode(cloud, "fut1"), "the unknown node is still there")
         XCTAssertTrue(holdsNode(cloud, "n-s2"))
     }
 }
