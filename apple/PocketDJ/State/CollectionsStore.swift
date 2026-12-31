@@ -565,7 +565,28 @@ final class CollectionsStore {
         mutatePlaylist(id) { pl in if let i = pl.sequences.firstIndex(where: { $0.nodeId == sequenceId }) { pl.sequences[i].name = name } }
     }
     func removeSequence(_ sequenceId: String, fromPlaylist id: String) {
+        guard let pl = playlist(id), pl.sequences.count > 1,
+              let chapter = pl.sequences.first(where: { $0.nodeId == sequenceId }) else { return }
+        recordChapterRemoval(chapter, playlistId: id)
         mutatePlaylist(id) { pl in if pl.sequences.count > 1 { pl.sequences.removeAll { $0.nodeId == sequenceId } } }
+    }
+
+    /// A chapter delete writes the chapter's removal with the member keys this device saw, and a removal record for each member
+    /// (CollectionsSyncMerge.memberScopes). A member a stale device added to the chapter is not in the list, so the merge moves
+    /// it to the previous chapter instead of removing it (CollectionsSyncMerge.reseatUnseenChapterMembers).
+    private func recordChapterRemoval(_ chapter: PlaylistNode, playlistId: String) {
+        guard let data = try? JSONEncoder().encode(chapter),
+              let chapterJSON = try? SyncJSON.parse(data) else { return }
+        let holder = SyncJSON.object(["sequences": .array([chapterJSON])])
+        let seen = CollectionsSyncMerge.memberKeys(ofPlaylist: holder).sorted()
+        let chapterScope = "playlists/\(playlistId)/sequences"
+        let t = Date().timeIntervalSince1970 * 1000
+        for (scope, key) in CollectionsSyncMerge.memberScopes(kind: "playlists", id: playlistId, holder) {
+            let rev = (syncMemberRecords[scope]?[key]?.rev ?? 0) + 1
+            let isChapter = scope == chapterScope
+            syncMemberRecords[scope, default: [:]][key] = MemberRecord(rev: rev, present: false, at: t,
+                                                                       seenMembers: isChapter ? seen : nil, unfinished: nil)
+        }
     }
     func setSequenceTarget(_ sequenceId: String, ms: Int?, inPlaylist id: String) {
         mutatePlaylist(id) { pl in if let i = pl.sequences.firstIndex(where: { $0.nodeId == sequenceId }) { pl.sequences[i].targetMs = ms } }
