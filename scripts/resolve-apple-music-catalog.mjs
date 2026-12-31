@@ -22,6 +22,9 @@
 //     [--delay-ms 2000] [--limit N] [--retry-misses] [--save-every 250] [--out FILE]
 //     [--prefer-explicitness clean|explicit]   # edition TIE-BREAK (+5, below album +25)
 //        for FUTURE resolutions only — cache hits are never re-resolved. Default 'clean'.
+//     [--min-score 35]     # 85 = same title and artist; a remix the library title lacks never passes
+//     [--newest-first]     # most recently added songs first (the nightly's order)
+//     [--first-ids FILE]   # song ids (one per line) to resolve before everything else
 //
 // Resume: just re-run the same command. Songs already in the cache (hit OR miss)
 // are skipped; pass --retry-misses to re-attempt prior misses (e.g. after a
@@ -58,6 +61,9 @@ function parseArgs(argv) {
     else if (k === '--retry-misses') a.retryMisses = true;
     else if (k === '--only-missing-id') a.onlyMissingId = true;
     else if (k === '--prefer-explicitness') a.preferExplicitness = next();
+    else if (k === '--min-score') a.minScore = parseInt(next(), 10);
+    else if (k === '--newest-first') a.newestFirst = true;
+    else if (k === '--first-ids') a.firstIds = next();
   }
   return a;
 }
@@ -93,7 +99,7 @@ const setEq = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
 
 // ---------- match scoring ----------
 // Pick the best catalog row for a library song. Returns {storeId, collectionId, ...} or null.
-export function bestMatch(song, albumName, results, preferExplicitness = null) {
+export function bestMatch(song, albumName, results, preferExplicitness = null, minScore = 35) {
   const aArtist = normalize(song.artist);
   const aTitle = normalize(song.name);
   const aCore = coreTitle(song.name);
@@ -133,7 +139,7 @@ export function bestMatch(song, albumName, results, preferExplicitness = null) {
 
     if (score > bestScore) { bestScore = score; best = r; }
   }
-  if (!best || bestScore < 35) return null;
+  if (!best || bestScore < minScore) return null;
   return {
     storeId: String(best.trackId),
     // The SAME catalog row that gives the song's trackId also carries the album's
@@ -204,6 +210,12 @@ function atomicWriteJSON(file, obj) {
   renameSync(tmp, file);
 }
 
+/** Order the work list in place: `first` ids, then newest added (undated last); stable otherwise. */
+export function orderWork(todo, { newestFirst = false, first = new Set() } = {}) {
+  return todo.sort((a, b) => (first.has(b.id) - first.has(a.id))
+    || (newestFirst ? (b.dateAdded || 0) - (a.dateAdded || 0) : 0));
+}
+
 async function main() {
   const args = parseArgs(process.argv);
   curDelay = args.delayMs;
@@ -244,6 +256,9 @@ async function main() {
     todo.push(s);
   }
   console.error(`  to resolve: ${todo.length}${args.limit ? ` (capped at ${args.limit})` : ''}`);
+  const first = args.firstIds && existsSync(args.firstIds)
+    ? new Set(readFileSync(args.firstIds, 'utf8').split('\n').map((l) => l.trim()).filter(Boolean)) : new Set();
+  orderWork(todo, { newestFirst: args.newestFirst, first });
   const work = args.limit ? todo.slice(0, args.limit) : todo;
 
   let done = 0, hits = 0, misses = 0;
@@ -256,7 +271,7 @@ async function main() {
       // hard failure for this term — record nothing (will retry next run)
       misses++;
     } else {
-      const m = bestMatch(s, albumName.get(s.albumId), results, args.preferExplicitness);
+      const m = bestMatch(s, albumName.get(s.albumId), results, args.preferExplicitness, args.minScore ?? 35);
       // `collectionId` (the album catalog id) is written next to `storeId`; JSON.stringify
       // omits it when undefined, so the record stays backward-compatible. On re-runs, cache
       // HITS are skipped below (never re-appended), so an already-captured collectionId is

@@ -189,6 +189,18 @@ run "$GIT" pull --ff-only origin main || { log "git pull failed — skipping thi
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/streaming-links-nightly.XXXXXX")"   # removed by cleanup EXIT trap
 mkdir -p "$(dirname "$CACHE")"
 
+# ---- stage 0: Apple Music ids for songs added since the last run --------------------
+# A song without an appleMusicId has no cover in the app (its album ships none, and the app looks the
+# cover up by id) and streams by a loose title search. Nothing ran this resolver after 2026-08-09, so
+# every song added from then to 2026-12-30 showed a blank cover. Newest first, bounded, resumable: the cache lives
+# outside the clone. Soft-fail: covers must not block the links.
+AMID_CACHE="${POCKETDJ_AMID_CACHE:-$HOME/.pocketdj/apple-music/catalog-cache.ndjson}"
+AMID_BATCH="${POCKETDJ_AMID_BATCH:-600}"
+log "stage 0: resolve Apple Music ids for up to $AMID_BATCH new songs → $AMID_CACHE"
+run "$NODE" "$REPO/scripts/resolve-apple-music-catalog.mjs" --index "$REPO/public/apple-music-index.json" \
+  --cache "$AMID_CACHE" --only-missing-id --newest-first --min-score 85 --limit "$AMID_BATCH" 2>&1 | tee -a "$LOG" \
+  || log "⚠ Apple Music id resolve failed — new songs stay without covers tonight"
+
 # ---- stage 1: Apple Music links (free, id-derived) --------------------------------
 log "stage 1: fold Apple Music links (appleMusicId → appleMusicUrl)"
 run "$NODE" "$REPO/scripts/fold-apple-music-links.mjs" --apply 2>&1 | tee -a "$LOG"
