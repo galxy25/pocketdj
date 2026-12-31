@@ -918,7 +918,9 @@ final class CollectionsMergeStoreTests: XCTestCase {
     /// The applied set never leaves the device: the outgoing copy has no applied set, and the cloud comparison ignores it.
     func testOutgoingPayloadNeverCarriesTheAppliedSet() throws {
         let base = try songsDoc(["s1"])
-        let cloud = try songsDoc(["s1", "s2"])
+        var cloudObj = try songsDoc(["s1", "s2"]).objectValue ?? [:]
+        cloudObj["schemaVersion"] = .number(1)   // the merge always writes schemaVersion (max of both sides)
+        let cloud = SyncJSON.object(cloudObj)
         let out = mergeAs("x", base: base, local: localWithApplied(base, applied: base, device: "x"), cloud: cloud)
         XCTAssertNotNil(out.document.objectValue?[CollectionsSyncMerge.appliedMembersKey], "the local copy keeps the set")
         let outgoing = CollectionsSyncMerge.outgoing(out.document)
@@ -999,6 +1001,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
                                        "key": .string("songId:s1#0"), "after": .null])
         guard case .object(var o) = conflictDoc(songs: [], present: true, rev: 2, restoredAt: nil) else { return XCTFail("shape") }
         o["conflicts"] = .array([entry])
+        o["syncFormat"] = .number(Double(CollectionsSyncMerge.writerFormat))   // the merge always writes the marker
         let doc = SyncJSON.object(o)
         func merge(_ device: String, at now: Double) -> CollectionsSyncMerge.Output {
             let ctx = CollectionsSyncMerge.Context(localDevice: device, cloudDevice: "other", localModifiedAtMs: 1,
