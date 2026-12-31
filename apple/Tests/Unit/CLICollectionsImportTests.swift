@@ -33,11 +33,11 @@ final class CLICollectionsImportTests: XCTestCase {
     override func setUpWithError() throws {
         tmp = FileManager.default.temporaryDirectory.appendingPathComponent("cli-import-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
-        CollectionsStore.versionActionsEnabled = true
+        MainActor.assumeIsolated { CollectionsStore.versionActionsEnabled = true }
     }
 
     override func tearDownWithError() throws {
-        CollectionsStore.versionActionsEnabled = false
+        MainActor.assumeIsolated { CollectionsStore.versionActionsEnabled = false }
         try? FileManager.default.removeItem(at: tmp)
     }
 
