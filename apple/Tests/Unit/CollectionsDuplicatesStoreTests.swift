@@ -428,8 +428,9 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
 
     // MARK: - Review items 9-15 and the same-name fold
 
-    /// Item 14: a stored version under the same key with other pockets is refused (not silently kept as the first one).
-    func testAStoredVersionUnderTheSameKeyWithOtherPocketsIsRefused() {
+    /// Item 14: a stored version with the same payload but other pockets is a separate stored version (its own key), and
+    /// the same version twice is still one entry. Fails without the pockets' key: both would share one key.
+    func testAStoredVersionWithOtherPocketsIsASeparateVersion() {
         let store = CollectionsStore(fileURL: tempURL("dedupe-pockets"))
         let library = store.createPlaylist("Mix", songIds: [songId(1)])
         let p = filePlaylist(nodes: [])
@@ -437,8 +438,15 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
         XCTAssertNotNil(store.storeVersion(kind: .playlist, id: library.id, content: VersionContent(playlist: p),
                                            resolution: "kept", at: at))
         let child = Pocket(id: "pk_child", name: "Kid", songIds: [])
-        XCTAssertNil(store.storeVersion(kind: .playlist, id: library.id,
-                                        content: VersionContent(playlist: p, pockets: [child]), resolution: "kept", at: at))
+        let withPockets = VersionContent(playlist: p, pockets: [child])
+        let second = store.storeVersion(kind: .playlist, id: library.id, content: withPockets, resolution: "kept", at: at)
+        XCTAssertNotNil(second)
+        XCTAssertNotEqual(second, store.storeVersion(kind: .playlist, id: library.id, content: VersionContent(playlist: p),
+                                                     resolution: "kept", at: at))
+        XCTAssertEqual(store.syncConflicts.count, 2, "two versions, one entry each")
+        XCTAssertEqual(store.storeVersion(kind: .playlist, id: library.id, content: withPockets, resolution: "kept", at: at),
+                       second, "the same version again is the same entry")
+        XCTAssertEqual(store.syncConflicts.count, 2)
     }
 
     /// Item 9: keep both on a stored version (a clash) adds the other version as "NAME (other version)" and records it.

@@ -38,6 +38,12 @@ final class FakeControlBackend: CLIControlBackend {
         return .object(["outcome": .string("already_imported")])
     }
 
+    var undone: [String] = []
+    func undoCollection(key: String) throws -> CLIJSONValue {
+        undone.append(key)
+        return .object(["outcome": .string("undone")])
+    }
+
     func addSongs(collectionId: String, songIds: [String], appleMusic: Bool) async throws -> [CLIJSONValue] {
         addedTo.append((collectionId, songIds))
         return songIds.map { .object(["songId": .string($0), "outcome": .string("added")]) }
@@ -89,7 +95,7 @@ final class CLIControlServiceTests: XCTestCase {
         let expected: Set<String> = [
             "playback.now-playing", "playback.play", "playback.pause", "playback.toggle", "playback.next",
             "playback.previous", "playback.enqueue", "catalog.find", "rip.queue", "rip.status",
-            "collections.list", "collections.add", "collections.import", "settings.get", "settings.set",
+            "collections.list", "collections.add", "collections.import", "collections.undo", "settings.get", "settings.set",
             "app.open", "app.quit", "app.authorize-music",
         ]
         XCTAssertEqual(Set(service().handlers().keys), expected)
@@ -204,6 +210,19 @@ final class CLIControlServiceTests: XCTestCase {
         XCTAssertEqual(backend.imported.first?.0, Data("hello".utf8))
         XCTAssertEqual(backend.imported.first?.1, true)
         XCTAssertEqual(r.data?["outcome"]?.stringValue, "already_imported")
+    }
+
+    /// The undo key a resolved import reports goes to the backend unchanged; without a key nothing is called.
+    func testCollectionsUndoPassesTheKeyToTheBackend() async {
+        let was = CollectionsStore.versionActionsEnabled
+        CollectionsStore.versionActionsEnabled = true
+        defer { CollectionsStore.versionActionsEnabled = was }
+        let r = await call("collections.undo", ["undo": .string("pl|key")])
+        XCTAssertEqual(backend.undone, ["pl|key"])
+        XCTAssertEqual(r.data?["outcome"]?.stringValue, "undone")
+        let missing = await call("collections.undo", [:])
+        XCTAssertEqual(code(missing), .badRequest)
+        XCTAssertEqual(backend.undone, ["pl|key"], "no key, nothing reaches the backend")
     }
 
     func testMergeAndReplaceAreRefusedBeforeTheBackendWhileVersionActionsAreOff() async {

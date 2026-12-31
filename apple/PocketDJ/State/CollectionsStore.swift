@@ -3643,11 +3643,16 @@ final class CollectionsStore {
         }
         if let folded { fields["from"] = .string(folded) }
         if !setlistIds.isEmpty { fields["setlists"] = .array(setlistIds.map { .string($0) }) }
+        if !content.pockets.isEmpty {
+            // conflictKey hashes the payload but not the pockets, so two versions that differ only in their pockets would
+            // share a key. The entry's own `key` field tells them apart (conflictKey itself is unchanged).
+            let pocketsText = SyncJSON.array(content.pockets.compactMap { encodedJSON($0) }).canonicalData
+            fields["key"] = .string("pockets|" + String(decoding: pocketsText, as: UTF8.self))
+        }
         let entry: SyncJSON = .object(fields)
         let key = CollectionsSyncMerge.conflictKey(entry)
         if let existing = syncConflicts.first(where: { CollectionsSyncMerge.conflictKey($0) == key }) {
-            // The same key is the same version only when the whole entry is (its pockets too). A different entry under the
-            // same key is refused, and nothing is written, rather than silently keeping the first one.
+            // The same key with the same entry is the same version; the store keeps one copy.
             return existing.canonicalData == entry.canonicalData ? key : nil
         }
         syncConflicts.append(entry)
