@@ -132,6 +132,9 @@ final class CloudSyncService {
     private(set) var syncing = false
     /// Set by account deletion (pauseForErase): no pass or push starts while it is true. Cleared by resumeAfterErase().
     private(set) var erasing = false
+    /// Bumped by every pauseForErase. A pass or restore that began before it stops before it applies or uploads anything, even when
+    /// the erase has already finished by the time its fetch returns (`erasing` is cleared by then, the generation is not).
+    private var eraseGeneration = 0
     /// Pushes running. pushDirty is not a pass, so it is counted on its own for the erase pause.
     private var pushesInFlight = 0
     private(set) var lastSyncAt: Date?
@@ -259,10 +262,11 @@ final class CloudSyncService {
 
     /// Account deletion, before its cloud delete: blocks new passes and pushes, then waits (bounded by `timeout`) for a running
     /// one. Returns true when nothing was running at the end of the wait. Always paired with `resumeAfterErase()`. A pass that
-    /// outlives the wait can still save; the erase's own check (CollectionsStore.eraseCount) keeps it from applying or recording
-    /// anything after the erase.
+    /// outlives the wait can still save (a save already in flight can still land after the cloud delete: an existing limit). The
+    /// erase's own check (CollectionsStore.eraseCount) keeps a merge from applying or recording anything after the erase.
     func pauseForErase(timeout: TimeInterval = 10) async -> Bool {
         erasing = true
+        eraseGeneration += 1
         let deadline = Date().addingTimeInterval(timeout)
         while (syncing || pushesInFlight > 0) && Date() < deadline {
             try? await Task.sleep(for: .milliseconds(50))
@@ -272,6 +276,9 @@ final class CloudSyncService {
 
     /// Ends the erase pause. Account deletion calls it from a defer, so it runs on every exit.
     func resumeAfterErase() { erasing = false }
+
+    /// True when an erase started after `generation` was taken, including one that began and ended while a fetch was held open.
+    private func erasedSince(_ generation: Int) -> Bool { erasing || eraseGeneration != generation }
 
     // MARK: - Onboarding (zero-to-hero stage 1)
 
@@ -337,6 +344,7 @@ final class CloudSyncService {
         guard mayRun, !syncing else { return nil }
         syncing = true
         defer { syncing = false }
+        let generation = eraseGeneration
         lastError = nil
         restoreShowedPartial = false
         restoreFoundNothingReadable = false
@@ -354,7 +362,7 @@ final class CloudSyncService {
         do {
             let meta = try await database.fetchMeta(keys: entries.map(\.key))
             for entry in entries where meta[entry.key] != nil {
-                if erasing { break }
+                if erasedSince(generation) { break }
                 // A merge-synced document this device already holds is UNIONED with the cloud copy (a merge pass that may push),
                 // never replaced: local items the cloud lacks stay and go up. Only a device with no local copy pulls.
                 if let seam = entry.merge, fileMtimeMs(entry.fileURL) != nil {
@@ -368,17 +376,17 @@ final class CloudSyncService {
                     }
                 } else {
                     // The erase count is taken BEFORE the fetch: an erase during the fetch makes the copy stale, so nothing is applied.
-                    // An entry with no merge seam has no counter: only `erasing` is checked (the remaining limit for those documents).
+                    // An entry with no merge seam has no counter of its own: the generation check covers it.
                     let erasedBefore = entry.merge?.eraseCount?()
                     guard let doc = try await database.fetch(entry.key) else { continue }
-                    if erasing || entry.merge?.eraseCount?() != erasedBefore { break }
+                    if erasedSince(generation) || entry.merge?.eraseCount?() != erasedBefore { break }
                     switch try applyPull(doc, to: entry) {
                     case .applied: pulled.append(entry.key)
                     case .unreadable:
                         let step: MergeStep
                         if let seam = entry.merge {
                             step = await showReadablePart(entry.key, seam: seam, payload: doc.payload,
-                                                          stillValid: { !erasing && seam.eraseCount?() == erasedBefore })
+                                                          stillValid: { !erasedSince(generation) && seam.eraseCount?() == erasedBefore })
                         } else {
                             step = .deferred(.unsupported)
                         }
@@ -435,6 +443,7 @@ final class CloudSyncService {
         guard mayRun, !syncing else { return }
         syncing = true
         defer { syncing = false }
+        let generation = eraseGeneration
         lastError = nil
         lastPassAt = Date().timeIntervalSince1970 * 1000
 
@@ -449,7 +458,7 @@ final class CloudSyncService {
         do {
             let meta = try await database.fetchMeta(keys: entries.map(\.key))
             for entry in entries {
-                if erasing || (Task.isCancelled && !manual) { break }
+                if erasedSince(generation) || (Task.isCancelled && !manual) { break }
                 if let seam = entry.merge {
                     let step = try await syncMergeEntry(entry, seam: seam, cloudMs: meta[entry.key],
                                                         mayPush: pushAllowed?() ?? true)
@@ -462,6 +471,8 @@ final class CloudSyncService {
                 let cloudMs = meta[entry.key]
                 if let cloudMs, cloudMs > (localMs ?? 0) + Self.skewMs {
                     if let doc = try await database.fetch(entry.key) {
+                        // Erased during the fetch: the copy is from before the erase, so nothing is applied (and the loop stops).
+                        if erasedSince(generation) { break }
                         if try applyPull(doc, to: entry) == .applied { pulled.append(entry.key) }
                     }
                 } else if let localMs,
@@ -495,6 +506,7 @@ final class CloudSyncService {
         guard !erasing, pushAllowed?() ?? true else { return }
         pushesInFlight += 1
         defer { pushesInFlight -= 1 }
+        let generation = eraseGeneration
         guard await database.accountAvailable() else { return }
         let candidates = entries.filter { entry in
             guard let localMs = fileMtimeMs(entry.fileURL) else { return false }
@@ -513,7 +525,8 @@ final class CloudSyncService {
 
         var pushed = false
         for entry in candidates {
-            if erasing { break }
+            // The probe is an await: an erase during it (even one that has already ended) means nothing is uploaded from it.
+            if erasedSince(generation) { break }
             if let seam = entry.merge {
                 // A merge document never falls back to a blind push: without a probe it waits for the
                 // next pass (its file stays dirty, so it is still a candidate then).
@@ -614,14 +627,15 @@ final class CloudSyncService {
             // No local copy (fresh device): a cloud copy is simply pulled, as before.
             guard cloudMs != nil else { return .idle }
             // The erase count is taken BEFORE the fetch (see restoreForOnboarding): an erase during the fetch leaves nothing applied.
+            let generation = eraseGeneration
             let erasedBefore = seam.eraseCount?()
             guard let doc = try await database.fetch(key) else { return .idle }
-            if erasing || seam.eraseCount?() != erasedBefore { return .deferred(.busy) }
+            if erasedSince(generation) || seam.eraseCount?() != erasedBefore { return .deferred(.busy) }
             switch try applyPull(doc, to: entry) {
             case .applied: return .pulled
             case .unreadable:
                 return await showReadablePart(key, seam: seam, payload: doc.payload,
-                                              stillValid: { !erasing && seam.eraseCount?() == erasedBefore })
+                                              stillValid: { !erasedSince(generation) && seam.eraseCount?() == erasedBefore })
             case .writeFailed: return .deferred(.busy)
             }
         }
@@ -631,8 +645,11 @@ final class CloudSyncService {
         let baseData = baseExists ? try? Data(contentsOf: seam.baseURL) : nil
         // An erase after this point cancels the pass: nothing it computed may be applied, uploaded or recorded as the base.
         // "Erasing" (the pause is on) counts too, so a pass held past the pause's wait stops at its next check.
+        // Both checks are kept: the generation covers every pause, and the store's own count also moves on its erase, which does not
+        // depend on the pause having run.
+        let generationAtStart = eraseGeneration
         let erasedAtStart = seam.eraseCount?()
-        func erasedSinceStart() -> Bool { erasing || seam.eraseCount?() != erasedAtStart }
+        func erasedSinceStart() -> Bool { erasedSince(generationAtStart) || seam.eraseCount?() != erasedAtStart }
         var attempt = 0
         var editRetries = 0
         while attempt < 3 {

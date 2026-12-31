@@ -772,6 +772,51 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: dev.file.path), "the pass applies nothing from the copy fetched before the erase")
     }
 
+    /// A document with no merge seam (the profile), fetched while an erase starts AND finishes: the copy is from before the erase, so
+    /// nothing is applied. The erase also deletes the cloud copy, as account deletion does, and the next pass then finds no copy: it
+    /// neither applies the stale copy nor uploads it. Removing the generation check after the fetch makes applyPull write the file,
+    /// and the next pass then uploads it, so both assertions fail.
+    func testEraseDuringAPlainEntryFetchOnARestoreAppliesNothing() async {
+        await assertPlainEntryEraseDuringFetch(restore: true)
+    }
+
+    func testEraseDuringAPlainEntryFetchOnAPassAppliesNothing() async {
+        await assertPlainEntryEraseDuringFetch(restore: false)
+    }
+
+    private func assertPlainEntryEraseDuringFetch(restore: Bool) async {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("profile", payload: Data(#"{"name":"Cloud"}"#.utf8), modifiedAtMs: clock, device: "other")
+        let dir = root.appendingPathComponent(restore ? "plainRestore" : "plainPass", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let file = dir.appendingPathComponent("profile.json")
+        let svc = CloudSyncService(database: cloud, enabled: { true }, stateURL: dir.appendingPathComponent("state.json"))
+        svc.register("profile", fileURL: file)
+        let (enteredStream, enteredCont) = AsyncStream<Void>.makeStream()
+        let (releaseStream, releaseCont) = AsyncStream<Void>.makeStream()
+        await cloud.setFetchRacer {
+            enteredCont.yield(())                       // the fetch has started and is held here
+            var held = releaseStream.makeAsyncIterator()
+            _ = await held.next()
+        }
+        let work = Task { if restore { _ = await svc.restoreForOnboarding() } else { await svc.syncNow() } }
+        var entered = enteredStream.makeAsyncIterator()
+        _ = await entered.next()
+        _ = await svc.pauseForErase(timeout: 0.01)      // the erase starts while the fetch is held
+        try? await cloud.delete("profile")              // account deletion removes the cloud copy
+        svc.resumeAfterErase()                          // and the erase ends, before the fetch returns
+        releaseCont.yield(())                           // the fetch returns the copy from before the erase
+        await work.value
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "the stale copy is not applied")
+        let savesBefore = await cloud.count()
+        await svc.syncNow()                             // the next pass
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "the next pass applies nothing")
+        let cloudHoldsProfile = await cloud.payload("profile") != nil
+        XCTAssertFalse(cloudHoldsProfile, "the next pass uploads nothing")
+        let savesAfter = await cloud.count()
+        XCTAssertEqual(savesAfter, savesBefore, "the next pass saves nothing")
+    }
+
     /// The same wait, for a pass that is at its first await (the metadata fetch) when the erase starts.
     func testErasePausesAPassAtItsMetadataFetch() async {
         let cloud = SharedCloud()
