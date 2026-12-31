@@ -1151,6 +1151,7 @@ final class CarPlayController {
             _ = p.isRunning
             _ = p.index
             _ = p.queue          // any queue edit (remove, move, insert) rebuilds the rows, not only a count change
+            _ = p.nowShowingSongId   // a single starting or ending changes the snapshot's sounding song
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self, self.upNextArmGeneration == arm else { return }

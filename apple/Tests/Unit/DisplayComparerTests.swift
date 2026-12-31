@@ -43,6 +43,16 @@ final class DisplayComparerTests: XCTestCase {
         XCTAssertEqual(f, [])
     }
 
+    func testASingleOnTheDeckAgreesWithTheModelAndAMismatchStillShows() {
+        // The DisplayWatch model reads what sounds (nowShowingItem). A single on the deck is not a mismatch; a deck that
+        // still shows the row while the single sounds is.
+        let single = model("x", title: "Single")
+        XCTAssertEqual(compare(model: single, audio: model("x", title: "Single"),
+                               shown: [shown(.deck, "x", title: "Single")]), [])
+        XCTAssertFalse(compare(model: single, audio: model("x", title: "Single"),
+                               shown: [shown(.deck, "s2", title: "Row")]).isEmpty)
+    }
+
     func testOffScreenSurfaceIsNotCompared() {
         // The mini bar is stale, but it is not on screen, so it is not checked.
         let f = compare(shown: [shown(.deck), shown(.miniBar, "old")], visible: [.deck])

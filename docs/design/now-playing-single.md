@@ -621,9 +621,11 @@ reorder, removal, session save, eviction of the row's own files, the watchdog an
 | `Views/JukeboxView.swift:340` | jukebox strip | moved | what sounds |
 | `Jukebox/JukeboxStore.swift:419` | jukebox state (on air, position) | moved | what sounds |
 | `Services/CLI/CLIControlBackendLive.swift:117` | CLI `nowPlaying()` song | moved | what sounds; `upNext` (`dropFirst(index+1)`) kept on the row |
-| `Services/Remote/RemoteCommandExecutor.swift:200-203` | state title, artist | moved | what sounds; `remaining`, `upNext` kept on the row |
+| `Services/Remote/RemoteCommandExecutor.swift:200-203` | state title, artist | moved | what sounds; `remaining` and `next` (the row after the interrupted one, Up Next's meaning) kept on the row |
 | `Intents/IntentServices.swift:567` | `currentRecTarget` (widget and CarPlay 👍/👎, Siri like) | moved | what sounds |
 | `Intents/IntentServices+Siri.swift:23` | Siri "this song" | moved | what sounds |
+| `Intents/IntentServices+Siri.swift:28-35` | `songEntity(id:)` | added nowShowingItem lookup | a non-catalog single must resolve for Siri add "this song" |
+| `CarPlay/CarPlayScene.swift:1150-1156` | Up Next observation | added `nowShowingSongId` to the tracked reads | a single starting or ending refreshes the list |
 | `Intents/IntentServices+Siri.swift:42, 91`, `Intents/NowPlayingSiriContext.swift:15`, `Intents/SiriEntities.swift:203` | inherit `currentSongId()` | inherit | they read the Siri "this song" above |
 | `CarPlay/CarPlayModel.swift:191` | `nowPlaying()` (the pinned current track) | moved | what sounds |
 | `CarPlay/CarPlayModel.swift:200` | `currentSongId()` (favorite, verdict, Up Next mark, snapshot songId) | moved | what sounds |
@@ -675,6 +677,7 @@ Headless tests cover ordering, state and token rules. These need a real device:
 - Every mounted row showing the song id alerts on a failure, including a row that Browse started (known gap, accepted).
 - Tap-unreachable hop (a tapped row that cannot be reached, with a ready buffer): the failure notice replaces "playing from your seed" on the deck. Check the notice text is the one shown.
 - No-set YouTube caller start: the row's spinner ends once the YouTube lane accepts the start; no headless test drives this lane (it needs the web player).
+- Phase 3, device: Up Next refreshes when a single starts and ends over the same row (CarPlayScene observation, no headless seam); Siri "this song" names a non-catalog single (songEntity); the DisplayWatch model shows no mismatch while a single sounds on the deck.
 - No-set YouTube video that refuses after the lane accepted it: no failure is reported to the caller (the mark was cleared at accept). Device only.
 - Phase 3 readers on the device: the lock screen, widget and CarPlay Now Playing show the single's title while it sounds, and the set's row returns on the single's end. The Siri "this song" and the widget 👍/👎 act on the single's song.
 - Caller one-song set on Apple Music that MusicKit accepts but never sounds: the row spinner stays until the never-started verdict, then the failure is shown once and the set ends. Pausing before sound keeps the spinner (as a single's does); pausing after sound shows ▶. Device only: the AM verdict path (handleAppleMusicEnded) is not headless.

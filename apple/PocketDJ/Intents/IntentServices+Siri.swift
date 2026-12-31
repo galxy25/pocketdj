@@ -27,6 +27,9 @@ extension IntentServices {
     /// running queue knows about it.
     func songEntity(id: String) -> SongEntity? {
         if let s = app.songsById[id] { return SongEntity(s) }
+        if let it = setlistPlayer.nowShowingItem, it.id == id {   // a single over the set: what sounds, even not in the catalog
+            return SongEntity(id: id, title: it.title, artist: it.artist)
+        }
         if let it = setlistPlayer.queue.first(where: { $0.id == id }) {
             return SongEntity(id: id, title: it.title, artist: it.artist)
         }
