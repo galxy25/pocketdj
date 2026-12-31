@@ -227,17 +227,19 @@ final class PlaybackCoordinator {
     /// and its catalog Song is pre-resolved (`.appleMusic` — it still STREAMS, and MusicKit may
     /// refuse it: see `AppleMusicPlaybackProvider.isFailingRecently`).
     enum InstantStart: Equatable { case none, rip, appleMusic }
-    func instantStart(id: String, resolveId: String, title: String, artist: String, variant: SongVariant?) -> InstantStart {
+    func instantStart(id: String, resolveId: String, title: String, artist: String, variant: SongVariant?,
+                      editionLocked: Bool = false) -> InstantStart {
         if ripProvider.canPlayImmediately(resolveId) { return .rip }
-        let song = projectedSong(id: id, title: title, artist: artist, variant: variant)
+        let song = projectedSong(id: id, title: title, artist: artist, variant: variant, editionLocked: editionLocked)
         return providers(for: song).first?.backend == .appleMusic && appleMusic.isPrefetched(song) ? .appleMusic : .none
     }
 
     /// Pre-resolve the upcoming rows that will stream from Apple Music (see
     /// `AppleMusicPlaybackProvider.prefetch`). Rows that would go rip-first are left alone.
-    func prefetchAppleMusic(_ rows: [(id: String, title: String, artist: String, variant: SongVariant?)]) {
+    func prefetchAppleMusic(_ rows: [(id: String, title: String, artist: String, variant: SongVariant?, editionLocked: Bool)]) {
         let songs = rows
-            .map { projectedSong(id: $0.id, title: $0.title, artist: $0.artist, variant: $0.variant) }
+            .map { projectedSong(id: $0.id, title: $0.title, artist: $0.artist, variant: $0.variant,
+                                 editionLocked: $0.editionLocked) }
             .filter { providers(for: $0).first?.backend == .appleMusic }
         if !songs.isEmpty { appleMusic.prefetch(songs) }
     }
@@ -369,8 +371,10 @@ final class PlaybackCoordinator {
     /// becomes "<id>_clean|_explicit" and its `appleMusicId` the edition's catalog id —
     /// while `statsId` keeps history/stats keyed on the base song.
     func play(id: String, title: String, artist: String, atMs: Int? = nil,
-              variant: SongVariant? = nil, preferLocalAudio: Bool = false, ripFirst: Bool = false) async {
-        let song = projectedSong(id: id, title: title, artist: artist, variant: variant)
+              variant: SongVariant? = nil, preferLocalAudio: Bool = false, ripFirst: Bool = false,
+              editionLocked: Bool = false) async {
+        let song = projectedSong(id: id, title: title, artist: artist, variant: variant,
+                                 editionLocked: editionLocked)
         // A variant play resolves under its variant identity but must still SCORE as the
         // base song, so history/stats/favorites key the real catalog identity.
         await play(song, atMs: atMs, statsId: variant == nil ? nil : id, preferLocalAudio: preferLocalAudio,
@@ -384,7 +388,7 @@ final class PlaybackCoordinator {
     /// which streams the clean cut with the prefer-explicit toggle on. Testing the pure
     /// resolver instead of this projection is exactly how that shipped once already.
     func projectedSong(id: String, title: String, artist: String,
-                       variant: SongVariant?) -> IndexSong {
+                       variant: SongVariant?, editionLocked: Bool = false) -> IndexSong {
         if let variant {
             return IndexSong.minimal(id: SongVariant.variantId(id, variant),
                                      name: title, artist: artist,
@@ -395,11 +399,13 @@ final class PlaybackCoordinator {
         // EDITION fields, without which `AppleMusicProvider.streamCandidates` can only ever
         // offer the primary id and the prefer-explicit preference silently does nothing.
         let ed = editionsOfSong(id)
-        return IndexSong.minimal(id: id, name: title, artist: artist,
-                                 appleMusicId: appleMusicIdOfSong(id),
-                                 explicit: ed.explicit,
-                                 appleMusicIdExplicit: ed.explicitId,
-                                 appleMusicIdClean: ed.cleanId)
+        var song = IndexSong.minimal(id: id, name: title, artist: artist,
+                                     appleMusicId: appleMusicIdOfSong(id),
+                                     explicit: ed.explicit,
+                                     appleMusicIdExplicit: ed.explicitId,
+                                     appleMusicIdClean: ed.cleanId)
+        song.editionLocked = editionLocked ? true : nil
+        return song
     }
 
     /// Whether a cue offset passed to `play(_:atMs:)` would actually be APPLIED for

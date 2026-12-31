@@ -254,8 +254,13 @@ final class AppleMusicProvider: StreamingProvider, StreamingSearch, SongRecogniz
         //    and ultimately let PlaybackCoordinator degrade to ripping. This is the fast
         //    path that lets "Apple Music (Local)" songs (ids shaped `sng_…`, which 2
         //    can't decode) stream instead of always falling through to a rip.
+        // A clean-only LOCK (`editionLocked`) replaces the preference order: only the primary id, and
+        // only as a CLEAN claim (below), never the explicit cut the global preference would pick.
+        let locked = song.editionLocked == true
         var unmetClaim: Bool?   // an edition the index says exists but no held id delivered
-        for candidate in Self.streamCandidates(for: song, preference: preferExplicitVersions()) {
+        let candidates = locked ? Self.lockedCleanOnlyCandidates(for: song)
+                                : Self.streamCandidates(for: song, preference: preferExplicitVersions())
+        for candidate in candidates {
             if let row = try? await Self.fetchRow(storeID: candidate.id) {
                 // An edition-CLAIMING candidate must have its claim verified against the row
                 // MusicKit actually returned — an existence hit alone is no edition check,
@@ -281,6 +286,17 @@ final class AppleMusicProvider: StreamingProvider, StreamingSearch, SongRecogniz
             if let hit = rows.first(where: {
                 Self.editionMatches($0, name: song.name, artist: song.artist,
                                     lengthMs: song.length, wantExplicit: want)
+            }) {
+                return AppleMusicCatalog.track(from: hit)
+            }
+            return nil
+        }
+        // A locked row never reaches the unconstrained steps below: its clean cut or nothing.
+        if locked {
+            let rows = (try? await Self.searchRows(term: "\(song.name) \(song.artist)", limit: 15)) ?? []
+            if let hit = rows.first(where: {
+                Self.editionMatches($0, name: song.name, artist: song.artist,
+                                    lengthMs: song.length, wantExplicit: false)
             }) {
                 return AppleMusicCatalog.track(from: hit)
             }
@@ -682,8 +698,9 @@ extension AppleMusicProvider {
     /// The preferred-edition decision itself is `EditionPolicy.decide` — the ONE precedence
     /// function the stored-file + rip paths also route through, so the streamed edition and
     /// the stored edition can never disagree about which cut is playing. (No collection
-    /// context here: a clean-only collection substitutes upstream, at `CleanOnly.resolve`,
-    /// and reaches this provider as an already-VARIANT song handled by `resolve`'s branch 0.)
+    /// context here. A clean-only run reaches this provider as a VARIANT song (the clean cut, handled by
+    /// `resolve`'s branch 0), or as a row LOCKED by the run with no variant (`editionLocked`, handled
+    /// by `lockedCleanOnlyCandidates`). A locked row must not take this preference order.)
     static func streamCandidates(for song: IndexSong, preference: Bool?) -> [StreamCandidate] {
         var out: [StreamCandidate] = []
         let d = EditionPolicy.decide(song: song, collectionCleanOnly: false,
@@ -695,6 +712,14 @@ extension AppleMusicProvider {
             out.append(.init(id: p, wantExplicit: primaryEditionClaim(for: song, preference: preference)))
         }
         return out
+    }
+
+    /// The candidates for a clean-only LOCKED row with no variant: its primary id only, claimed as CLEAN.
+    /// An explicit row (`explicit == true`) gets no candidate at all. The claim makes an explicit row fail,
+    /// and `resolve` then uses the clean-constrained search, or returns nil (the rip path decides).
+    static func lockedCleanOnlyCandidates(for song: IndexSong) -> [StreamCandidate] {
+        guard song.explicit != true, let p = song.appleMusicId, !p.isEmpty else { return [] }
+        return [.init(id: p, wantExplicit: false)]
     }
 
     /// The edition the PRIMARY id must PROVE, or nil to keep its existence-only check.

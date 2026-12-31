@@ -105,4 +105,46 @@ final class AppleMusicProviderCandidatesTests: XCTestCase {
             row(title: "Late Night", artist: "Childish Gambino & Jaden", seconds: 289, explicitFlag: true),
             name: "Late Night", artist: "Childish Gambino", lengthMs: 289_000, wantExplicit: true))
     }
+    // MARK: clean-only lock (a clean-only run's row with no variant, `IndexSong.editionLocked`)
+
+    private func lockedSong(_ json: String) -> IndexSong {
+        var s = song(json)
+        s.editionLocked = true
+        return s
+    }
+
+    /// A clean base whose explicit cut is resolved: a clean-only run locks it with no variant, so the
+    /// explicit id must never be offered (Prefer explicit on). Outside the run it still streams explicit.
+    func testCleanOnlyLockedCleanBaseStreamsCleanEvenWhenPreferExplicit() {
+        let json = #"{"id":"sng_1a7f6bc854af","artist":"A","name":"N","explicit":false,"appleMusicId":"P","appleMusicIdExplicit":"E"}"#
+        let plan = AppleMusicProvider.lockedCleanOnlyCandidates(for: lockedSong(json))
+        XCTAssertEqual(plan.map(\.id), ["P"], "the locked row offers its clean primary only")
+        XCTAssertEqual(plan.first?.wantExplicit, false, "and the primary must prove it is clean")
+        XCTAssertEqual(ids(song(json), true), ["E", "P"], "outside a clean-only run the explicit cut still streams first")
+    }
+
+    /// An explicit base under a clean-only lock with no clean variant: nothing is offered, so the explicit
+    /// cut is never played (resolve then uses the clean search, or returns nil).
+    func testCleanOnlyLockedExplicitBaseOffersNothing() {
+        let json = #"{"id":"sng_1a7f6bc854af","artist":"A","name":"N","explicit":true,"appleMusicId":"P"}"#
+        XCTAssertEqual(AppleMusicProvider.lockedCleanOnlyCandidates(for: lockedSong(json)).map(\.id), [])
+        XCTAssertEqual(AppleMusicProvider.lockedCleanOnlyCandidates(for: song(json)).map(\.id), [],
+                       "an unlocked explicit base still goes through the normal candidates")
+    }
+
+    /// The preference is unchanged: an unlocked clean base streams its primary under unset and false,
+    /// and the locked plan ignores the preference entirely.
+    func testPreferenceUnsetAndFalseUnchangedForCleanBase() {
+        let json = #"{"id":"sng_1a7f6bc854af","artist":"A","name":"N","explicit":false,"appleMusicId":"P","appleMusicIdExplicit":"E"}"#
+        XCTAssertEqual(ids(song(json), nil), ["P"])
+        XCTAssertEqual(ids(song(json), false), ["P"])
+        XCTAssertEqual(AppleMusicProvider.lockedCleanOnlyCandidates(for: lockedSong(json)).map(\.id), ["P"])
+    }
+
+    /// A locked row and an unlocked row of the same song must not share a prefetched result.
+    func testPrefetchKeyDiffersWhenLocked() {
+        let json = #"{"id":"sng_1a7f6bc854af","artist":"A","name":"N","explicit":false,"appleMusicId":"P","appleMusicIdExplicit":"E"}"#
+        XCTAssertNotEqual(AppleMusicPlaybackProvider.prefetchKey(lockedSong(json)),
+                          AppleMusicPlaybackProvider.prefetchKey(song(json)))
+    }
 }

@@ -5695,7 +5695,7 @@ final class SetlistPlayer {
         guard !rows.isEmpty else { return }
         // AM first: the presign prefetch caches rip URLs, which would flip a fallback-only AM
         // row to rip-first — decide the AM set on the ordering the start will see NOW.
-        coordinator.prefetchAppleMusic(rows.map { ($0.id, $0.title, $0.artist, $0.variant) })
+        coordinator.prefetchAppleMusic(rows.map { ($0.id, $0.title, $0.artist, $0.variant, cleanOnlyLocked($0)) })
         rips.prefetchPresigned(rows.map(\.resolveId))
     }
 
@@ -5787,6 +5787,13 @@ final class SetlistPlayer {
     /// silent 47 s with nothing to hop to (drive log 2026-10-25 05:15, "icameisaww").
     private func rowStartsInstantly(_ it: Item) -> Bool { rowInstantStart(it) != .none }
 
+    /// A row whose edition a CLEAN-ONLY run locked (no variant): its play must never stream the explicit
+    /// cut. Only a row of a clean-only set carries the lock: `editionLocked` alone is also set on frozen
+    /// variants of ordinary rows, which keep their current behaviour.
+    func cleanOnlyLocked(_ it: Item) -> Bool {
+        it.editionLocked && (cleanOnlyOrigin?(sourceSetlistId) ?? false)
+    }
+
     /// `rowStartsInstantly` with the reason. The test override models a prefetched APPLE MUSIC row.
     private func rowInstantStart(_ it: Item) -> PlaybackCoordinator.InstantStart {
         #if DEBUG
@@ -5794,7 +5801,8 @@ final class SetlistPlayer {
         #endif
         if StudioFactory.isStudioId(it.id) || ProfileSourceStore.isProfileSongId(it.id) { return .none }
         return coordinator.instantStart(id: it.id, resolveId: it.resolveId, title: it.title,
-                                        artist: it.artist, variant: it.variant)
+                                        artist: it.artist, variant: it.variant,
+                                        editionLocked: cleanOnlyLocked(it))
     }
 
     /// Pure hop-target eligibility (drive 2026-12-16 01:48, ios-3712BFDE): a row is a stall-hop
@@ -6203,7 +6211,8 @@ final class SetlistPlayer {
                 fresh && resumeAtMs == nil && albumLeadIn(it, startMs: rips.effectiveStartMs(it.id)) ? it.id : nil
             await coordinator.play(id: it.id, title: it.title, artist: it.artist,
                                    atMs: resumeAtMs, variant: substituted ? nil : it.variant,
-                                   preferLocalAudio: mixModeBuffering, ripFirst: substituted)
+                                   preferLocalAudio: mixModeBuffering, ripFirst: substituted,
+                                   editionLocked: cleanOnlyLocked(it))
             coordinator.ripProvider.leadInSongId = nil   // one-shot: never outlives this resolve
             if resolvingGeneration == playGen { resolvingGeneration = nil }
             if playGen == playGeneration { resolveStallTask?.cancel(); resolveStallTask = nil }

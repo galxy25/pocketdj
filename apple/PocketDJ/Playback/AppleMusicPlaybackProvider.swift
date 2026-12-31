@@ -282,7 +282,7 @@ final class AppleMusicPlaybackProvider: TrackPlaybackProvider {
     /// to another edition is a different resolve.
     nonisolated static func prefetchKey(_ song: IndexSong) -> String {
         [song.id, song.appleMusicId ?? "", song.appleMusicIdExplicit ?? "", song.appleMusicIdClean ?? "",
-         song.explicit.map { $0 ? "e" : "c" } ?? ""].joined(separator: "|")
+         song.explicit.map { $0 ? "e" : "c" } ?? "", song.editionLocked == true ? "locked" : ""].joined(separator: "|")
     }
 
     /// The polling task that watches `ApplicationMusicPlayer` for end-of-track. Cancelled on

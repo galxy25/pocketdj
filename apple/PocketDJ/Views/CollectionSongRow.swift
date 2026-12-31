@@ -824,7 +824,7 @@ struct RowTransport: View {
             // under the variant id. A surfaced failure (no rip server / rip error) comes back
             // on `coordinator.lastErrorMessage`.
             await coordinator.play(id: song.id, title: song.title, artist: song.artist,
-                                   variant: decision.edition)
+                                   variant: decision.edition, editionLocked: cleanOnlyCollection)
             if let msg = coordinator.lastErrorMessage { alertMessage = msg }
             busy = nil
         }

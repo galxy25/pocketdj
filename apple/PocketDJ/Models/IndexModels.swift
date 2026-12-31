@@ -229,6 +229,11 @@ struct IndexSong: Decodable, Identifiable, Hashable {
     /// and keeps the synthesized memberwise init source-compatible for `applying(_:)`.
     var dateAdded: Double? = nil
 
+    /// Set ONLY on a play-time projection, never in index.json: the row is locked by a clean-only run
+    /// with no variant, so its edition was decided by the clean-only rule. The global "prefer
+    /// explicit" preference must not stream the explicit cut for it (`AppleMusicProvider.resolve`).
+    var editionLocked: Bool? = nil
+
     /// A minimal `IndexSong` carrying only the fields the playback engine needs (id +
     /// title + artist). `IndexSong` is Decodable-only (no memberwise init), so — like
     /// `AppleMusicCatalog.indexSong` — we build it by decoding a JSON object. Used when a
