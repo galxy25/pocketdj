@@ -3415,8 +3415,8 @@ final class CollectionsStore {
                                       folders: folders, lastAddTarget: lastAddTarget,
                                       recentAddTargets: recentAddTargets.isEmpty ? nil : recentAddTargets,
                                       tombstones: syncTombstones.isEmpty ? nil : syncTombstones,
-                                      memberRecords: syncMemberRecords.isEmpty ? nil : syncMemberRecords,
-                                      conflicts: syncConflicts.isEmpty ? nil : syncConflicts)
+                                      conflicts: syncConflicts.isEmpty ? nil : syncConflicts,
+                                      memberRecords: syncMemberRecords.isEmpty ? nil : syncMemberRecords)
         saveVersion &+= 1
         let v = saveVersion, url = fileURL, w = writer
         let enroller = timbreEnrollment
@@ -3512,8 +3512,8 @@ final class CollectionsStore {
                                       folders: folders, lastAddTarget: lastAddTarget,
                                       recentAddTargets: recentAddTargets.isEmpty ? nil : recentAddTargets,
                                       tombstones: syncTombstones.isEmpty ? nil : syncTombstones,
-                                      memberRecords: syncMemberRecords.isEmpty ? nil : syncMemberRecords,
-                                      conflicts: syncConflicts.isEmpty ? nil : syncConflicts)
+                                      conflicts: syncConflicts.isEmpty ? nil : syncConflicts,
+                                      memberRecords: syncMemberRecords.isEmpty ? nil : syncMemberRecords)
         saveVersion &+= 1
         let v = saveVersion, url = fileURL, w = writer
         let barrier = DispatchSemaphore(value: 0)
