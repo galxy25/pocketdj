@@ -103,8 +103,9 @@ final class CloudSyncService {
         var comparable: (SyncJSON, Double) -> SyncJSON = { $0 }
     }
 
-    /// Why a pass deferred a document. `unsupported`: the copy is one this build cannot read whole, so nothing was applied or
-    /// pushed. `busy`: an edit, a save conflict, a missing file or an erase stopped the pass; nothing was pushed, and it runs again.
+    /// Why a pass deferred a document. `unsupported`: the cloud copy is one this build cannot read whole, so nothing was written
+    /// or pushed. `busy`: an edit, a save conflict, a missing or failed local write, or an erase stopped the pass; nothing was
+    /// pushed, and it runs again.
     enum DeferReason: Equatable { case unsupported, busy }
 
     /// What one merge pass did for a merge-synced document.
@@ -315,7 +316,11 @@ final class CloudSyncService {
                     case .idle: break
                     }
                 } else if let doc = try await database.fetch(entry.key) {
-                    if try applyPull(doc, to: entry) { pulled.append(entry.key) } else { deferred.append((key: entry.key, reason: .unsupported)) }
+                    switch try applyPull(doc, to: entry) {
+                    case .applied: pulled.append(entry.key)
+                    case .unreadable: deferred.append((key: entry.key, reason: .unsupported))
+                    case .writeFailed: deferred.append((key: entry.key, reason: .busy))
+                    }
                 }
             }
             lastSyncAt = Date()
@@ -369,8 +374,7 @@ final class CloudSyncService {
                 let cloudMs = meta[entry.key]
                 if let cloudMs, cloudMs > (localMs ?? 0) + Self.skewMs {
                     if let doc = try await database.fetch(entry.key) {
-                        try applyPull(doc, to: entry)
-                        pulled.append(entry.key)
+                        if try applyPull(doc, to: entry) == .applied { pulled.append(entry.key) }
                     }
                 } else if let localMs,
                           localMs > (cloudMs ?? 0) + Self.skewMs,
@@ -439,7 +443,11 @@ final class CloudSyncService {
     /// cannot read whole is shown as far as it reads, but it is never made the base, and nothing is pushed for it: the device
     /// stays deferred until it is updated (the merge pass defers on the same check, see computeMerge).
     @discardableResult
-    private func applyPull(_ doc: CloudDoc, to entry: Entry) throws -> Bool {
+    /// What a pull did with a cloud copy. `unreadable`: this build cannot read the copy whole, so nothing was written. `writeFailed`:
+    /// the copy was readable but the local write failed; nothing was recorded, and the next pass pulls it again.
+    enum PullOutcome: Equatable { case applied, unreadable, writeFailed }
+
+    private func applyPull(_ doc: CloudDoc, to entry: Entry) throws -> PullOutcome {
         // Data safety: the pre-pull local copy survives as <name>.pre-cloud.
         let fm = FileManager.default
         if fm.fileExists(atPath: entry.fileURL.path) {
@@ -447,12 +455,11 @@ final class CloudSyncService {
             try? fm.removeItem(at: backup)
             try? fm.copyItem(at: entry.fileURL, to: backup)
         }
-        var applied = true
-        var readable = true
         if let seam = entry.merge {
-            // A merge document goes through its store, so the live state and the file both change.
-            readable = Self.pullReadable(seam, doc.payload)
-            applied = seam.applyMerged(doc.payload)
+            // A merge document goes through its store, so the live state and the file both change. An unreadable copy is never
+            // written: a lossy write would reach the store before the report says nothing changed.
+            guard Self.pullReadable(seam, doc.payload) else { return .unreadable }
+            guard seam.applyMerged(doc.payload) else { return .writeFailed }
         } else if let applyPayload = entry.applyPayload {
             applyPayload(doc.payload)   // the store's serialized writer — see Entry.applyPayload
         } else {
@@ -469,7 +476,7 @@ final class CloudSyncService {
         // and the peers never learned the other's rows. Capturing it here means a merge-on-reload
         // legitimately leaves the file dirty, so it rides the next push exactly as it should.
         let pulledMtime = fileMtimeMs(entry.fileURL) ?? doc.modifiedAtMs
-        if let seam = entry.merge, applied, readable {
+        if let seam = entry.merge {
             // The pulled bytes ARE the cloud copy now: they become the base for the next merge.
             writeBase(doc.payload, to: seam)
             knownCloudMs[entry.key] = doc.modifiedAtMs
@@ -489,7 +496,7 @@ final class CloudSyncService {
             // doesn't bounce them straight back up.
             pushedMtimeMs[entry.key] = pulledMtime
         }
-        return applied && readable
+        return .applied
     }
 
     // MARK: - Merge documents
@@ -514,7 +521,11 @@ final class CloudSyncService {
         guard fileMtimeMs(entry.fileURL) != nil else {
             // No local copy (fresh device): a cloud copy is simply pulled, as before.
             guard cloudMs != nil, let doc = try await database.fetch(key) else { return .idle }
-            return try applyPull(doc, to: entry) ? .pulled : .deferred(.unsupported)
+            switch try applyPull(doc, to: entry) {
+            case .applied: return .pulled
+            case .unreadable: return .deferred(.unsupported)
+            case .writeFailed: return .deferred(.busy)
+            }
         }
         let localDirty = (fileMtimeMs(entry.fileURL) ?? 0) > (pushedMtimeMs[key] ?? 0) + 1
         if !cloudChanged && !localDirty { return .idle }

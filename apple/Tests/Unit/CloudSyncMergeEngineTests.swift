@@ -644,6 +644,9 @@ private func appendEdit(file: URL, id: String, mtimeMs: Double, counter: EditCou
         XCTAssertFalse(FileManager.default.fileExists(atPath: base.path), "the lossy copy is not written as the base")
         let after = await cloud.count()
         XCTAssertEqual(after, before, "nothing is pushed for it")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dev.file.path), "the unreadable copy is not written to the file")
+        XCTAssertTrue(dev.svc.lastSummary?.contains("Nothing was changed") ?? false,
+                      "the report says nothing was changed, and that is true: the copy was not written")
     }
 
     /// Onboarding restore on a device that already holds a copy: local items the cloud lacks are kept and pushed, and the
