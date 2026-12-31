@@ -100,9 +100,25 @@ orchestrator, unchanged.
 
 ### 8. Imported songs
 
-NOT DONE in this change. The plan is a union by `songId` and `albumId` with a tombstone list for
-`userRemove` and `remove(songIds:)`, so a removed song is not resurrected by a union. It needs the
-same seam and its own tests.
+The imported-songs document (`ImportedSongsStore`, `pocketdj-imported-songs.json`) is merged with
+`ImportedSongsSyncMerge`, using the same engine seam as collections. A playlist that uses an
+out-of-catalog song is only playable where that song's details exist, so the two documents must travel
+together.
+
+- Songs and albums are a union by id. Where both sides hold an id, the copy with the newer `addedAtMs`
+  wins (a tie goes to the larger canonical bytes, so both devices agree).
+- `userRemove` and the supersede `remove(songIds:)` record `tombstones.songs[id] = now`. An entry is alive
+  only while its `addedAtMs` is later than its tombstone. A stale copy from an old build cannot bring a
+  removed song back.
+- A re-import is stamped past its tombstone (`ImportedSongsSyncMerge.stamp`), so it does come back.
+- Tombstones are pruned after the same 180-day window as collections.
+- `clear()` (account erase) also clears tombstones. The merge base file is removed by
+  `clearLocalSyncState`, as for collections.
+- A removal that arrives from a peer ejects the song from the live catalog (`onPeerRemoved`).
+
+Known limit: the timestamps come from each device's clock. A device whose clock runs far behind can
+lose a re-import to an older tombstone. `stamp` already floors a re-import past the tombstone it can see,
+which covers the common case.
 
 ## Known limits
 
@@ -125,8 +141,15 @@ this change tolerates, but it cannot prevent). The release note must say so.
 - `Tests/Unit/CollectionsSyncMergeTests.swift`: 17 pure merge cases, including symmetry over 400
   generated pairs and the fixed-point check. Run through a local assertion shim with `swiftc`
   (no xcodebuild): all pass.
-- `Tests/Unit/CloudSyncMergeEngineTests.swift`: 13 engine cases with 2–3 simulated devices on one
-  in-memory cloud: import while another device plays (both orders), offline device, play-only third
+- `Tests/Unit/ImportedSongsSyncMergeTests.swift`: 11 pure cases for the imported-songs union and
+  tombstones (removal vs stale copy, old-build re-save, re-import, pruning, symmetry).
+- `Tests/Unit/CollectionsOldBuildResaveTests.swift`: 7 pure cases. An old build's re-save that drops
+  import identity or tombstones is not an edit and erases nothing. Checked by disabling the backfill:
+  8 assertions fail.
+- `Tests/Unit/CloudSyncMergeEngineTests.swift`: 14 engine cases with 2–3 simulated devices on one
+  in-memory cloud. The imported-songs case: an import with an out-of-catalog song on A, a play on B,
+  a removal on B and a re-import on A, all reaching both devices. Checked by swapping in
+  last-writer-wins: it fails. Also: import while another device plays (both orders), offline device, play-only third
   device, delete while playing, delete while editing, both edit, both add, old-build overwrite,
   first run without base, save race with retry, settling, onboarding gate and forced restore,
   clearing the base. Run through the same shim: all pass.

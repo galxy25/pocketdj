@@ -127,9 +127,16 @@ enum CollectionsSyncMerge {
     /// Merge `local` and `cloud` against `base` (the last bytes known to be in the cloud; nil on
     /// the first run after updating). Every argument is a JSON object document.
     static func merge(base: SyncJSON?, local: SyncJSON, cloud: SyncJSON?, context: Context) -> Output {
-        let localObj = local.objectValue ?? [:]
-        let cloudObj = cloud?.objectValue ?? [:]
         let baseObj = base?.objectValue
+        var localObj = local.objectValue ?? [:]
+        var cloudObj = cloud?.objectValue ?? [:]
+        // Fields an OLDER build does not know (import identity) are restored from the other side or
+        // the base before anything is compared, so a re-save that dropped them is not an edit.
+        for kind in entityKinds {
+            let l0 = localObj[kind], c0 = cloudObj[kind], b0 = baseObj?[kind]
+            if let l0 { localObj[kind] = backfilledArray(l0, donors: [c0, b0]) }
+            if let c0 { cloudObj[kind] = backfilledArray(c0, donors: [l0, b0]) }
+        }
 
         // Tombstones: union of both sides, the later deletion wins, then pruned.
         var tombs = mergedTombstones(local: localObj["tombstones"], cloud: cloudObj["tombstones"])
@@ -316,6 +323,31 @@ enum CollectionsSyncMerge {
     }
 
     private static func numberOf(_ v: SyncJSON?) -> Double? { v?.numberValue }
+
+    /// Per-entity fields that a build older than the field itself drops on re-save. They are restored
+    /// from a donor copy (the other side, then the base) when missing, and never count as an edit.
+    static let preservedEntityKeys: [String] = ["importSourceId", "importFingerprint"]
+
+    /// `v` (an array of entities) with each preserved field restored from the first donor that has it.
+    /// Entities are matched by id; donors are arrays in the same shape (nil = no donor).
+    static func backfilledArray(_ v: SyncJSON, donors: [SyncJSON?]) -> SyncJSON {
+        guard case .array(let items) = v else { return v }
+        let donorIndexes = donors.map { indexById($0) }
+        return .array(items.map { item in
+            guard let id = item.objectValue?["id"]?.stringValue else { return item }
+            return backfilled(item, donors: donorIndexes.map { $0[id] })
+        })
+    }
+
+    private static func backfilled(_ item: SyncJSON, donors: [SyncJSON?]) -> SyncJSON {
+        guard case .object(var obj) = item else { return item }
+        for key in preservedEntityKeys where obj[key] == nil {
+            if let value = donors.lazy.compactMap({ $0?.objectValue?[key] }).first {
+                obj[key] = value
+            }
+        }
+        return .object(obj)
+    }
 
     private static func indexById(_ v: SyncJSON?) -> [String: SyncJSON] {
         var out: [String: SyncJSON] = [:]
