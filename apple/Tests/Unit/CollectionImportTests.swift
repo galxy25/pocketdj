@@ -8,6 +8,17 @@ import ZIPFoundation
 @MainActor
 final class CollectionImportTests: XCTestCase {
 
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     // MARK: Fixtures
 
     private var dir: URL!
@@ -291,6 +302,17 @@ final class CollectionImportTests: XCTestCase {
 // MARK: - Pure planner (no store)
 
 final class CollectionImportPlannerTests: XCTestCase {
+
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
 
     private func parsed(name: String = "Set", sourceId: String = "pls_a", fingerprint: String = "fp1",
                         songs: [String]) -> ParsedCollectionImport {

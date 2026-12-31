@@ -8,6 +8,17 @@ import UniformTypeIdentifiers
 /// pairing guard (no silent 403s), and delete-after-import.
 @MainActor
 final class DiagKeyImportTests: XCTestCase {
+
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
     private var tempDir: URL!
     private let greenAccount = "623170744161"
     private let blueAccount = "011183829623"
