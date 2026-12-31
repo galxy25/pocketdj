@@ -697,4 +697,205 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let after = try Data(contentsOf: store.syncFileURL).count
         XCTAssertLessThan(after - before, 64_000, "the removal conflicts add \(after - before) bytes")
     }
+
+    // MARK: Joined ties, moved members, and the applied set (failing first; not type-checked, not run)
+
+    private func jsonOf(_ text: String) throws -> SyncJSON { try SyncJSON.parse(Data(text.utf8)) }
+
+    /// A playlist with chapter-less songs, as a merged cloud document holds it.
+    private func songsDoc(_ songs: [String], records: String = "{}") throws -> SyncJSON {
+        let children = songs.map { "{\"kind\":\"song\",\"nodeId\":\"n-\($0)\",\"songId\":\"\($0)\"}" }.joined(separator: ",")
+        return try jsonOf("{\"syncFormat\":2,\"playlists\":[{\"id\":\"P\",\"name\":\"P\",\"children\":[\(children)]}],\"memberRecords\":\(records)}")
+    }
+
+    /// A playlist with chapters (sequences), each holding songs.
+    private func chaptersDoc(_ chapters: [(id: String, songs: [String])], records: String = "{}") throws -> SyncJSON {
+        let seqs = chapters.map { ch -> String in
+            let kids = ch.songs.map { "{\"kind\":\"song\",\"nodeId\":\"n-\($0)\",\"songId\":\"\($0)\"}" }.joined(separator: ",")
+            return "{\"nodeId\":\"\(ch.id)\",\"children\":[\(kids)]}"
+        }.joined(separator: ",")
+        return try jsonOf("{\"syncFormat\":2,\"playlists\":[{\"id\":\"P\",\"name\":\"P\",\"children\":[],\"sequences\":[\(seqs)]}],\"memberRecords\":\(records)}")
+    }
+
+    /// A local copy whose applied set is the one `applied` gives on `device` (the state this device last applied).
+    private func localWithApplied(_ local: SyncJSON, applied: SyncJSON, device: String) -> SyncJSON {
+        guard case .object(var o) = local else { return local }
+        o[CollectionsSyncMerge.appliedMembersKey] = CollectionsSyncMerge.appliedObject(of: applied, device: device)
+        return .object(o)
+    }
+
+    private func mergeAs(_ device: String, base: SyncJSON?, local: SyncJSON, cloud: SyncJSON?) -> CollectionsSyncMerge.Output {
+        let ctx = CollectionsSyncMerge.Context(localDevice: device, cloudDevice: "cloud", localModifiedAtMs: 1,
+                                               cloudModifiedAtMs: 1, nowMs: Date().timeIntervalSince1970 * 1000,
+                                               deviceId: device)
+        return CollectionsSyncMerge.merge(base: base, local: local, cloud: cloud, context: ctx)
+    }
+
+    /// One pass of one device as CloudSyncService runs it: merge its file against base and cloud, apply the merge to the
+    /// store, and report whether the outgoing copy differs from the cloud (a push). The cloud and base move to what was pushed.
+    private func devicePass(_ store: CollectionsStore, device: String, base: inout SyncJSON?, cloud: inout SyncJSON?) throws -> Bool {
+        store.flushDocumentNow()
+        let local = try SyncJSON.parse(Data(contentsOf: store.syncFileURL))
+        let out = mergeAs(device, base: base, local: local, cloud: cloud)
+        XCTAssertTrue(store.applyCloudDocument(out.document.canonicalData))
+        let pushed = CollectionsSyncMerge.outgoing(out.document)
+        base = pushed
+        if out.differsFromCloud { cloud = pushed }
+        return out.differsFromCloud
+    }
+
+    /// Tied records (same revision, same presence) join the same way whichever is read first.
+    func testTiedRecordsJoinTheSameInEitherOrder() throws {
+        let a = try jsonOf(#"{"playlists":{"p1":{"rev":2,"present":false,"at":100,"seenMembers":["x"]}}}"#)
+        let b = try jsonOf(#"{"playlists":{"p1":{"rev":2,"present":false,"at":200,"seenMembers":["y"],"unfinished":true}}}"#)
+        let ab = CollectionsSyncMerge.MemberLedger(nowMs: 300)
+        ab.absorb(a); ab.absorb(b)
+        let ba = CollectionsSyncMerge.MemberLedger(nowMs: 300)
+        ba.absorb(b); ba.absorb(a)
+        XCTAssertEqual(ab.json(), ba.json(), "the same bytes whichever record is read first")
+        XCTAssertEqual(ab.record("playlists", "p1")?.at, 200)
+        XCTAssertEqual(Set(ab.record("playlists", "p1")?.seen ?? []), ["x", "y"], "the seen sets are joined")
+        XCTAssertEqual(ab.record("playlists", "p1")?.unfinished, false, "unfinished only when both sides are")
+    }
+
+    /// A present record beats a removal at the same revision, whichever is read first.
+    func testPresentBeatsRemovedAtTheSameRevisionInEitherOrder() throws {
+        let gone = try jsonOf(#"{"playlists":{"p1":{"rev":4,"present":false,"at":100}}}"#)
+        let back = try jsonOf(#"{"playlists":{"p1":{"rev":4,"present":true,"at":50}}}"#)
+        let ab = CollectionsSyncMerge.MemberLedger(nowMs: 300)
+        ab.absorb(gone); ab.absorb(back)
+        let ba = CollectionsSyncMerge.MemberLedger(nowMs: 300)
+        ba.absorb(back); ba.absorb(gone)
+        XCTAssertEqual(ab.json(), ba.json())
+        XCTAssertFalse(ab.isRemoved("playlists", "p1"))
+    }
+
+    /// Two devices delete the same playlist and sync alternately: once both hold the same record, nothing is pushed again.
+    func testTwoDevicesDeletingTheSamePlaylistStopUploading() throws {
+        let x = makeStore(named: "x.json"), y = makeStore(named: "y.json")
+        _ = x.createPlaylist("Shared", songIds: ["s1", "s2"])
+        x.flushDocumentNow()
+        let seed = try SyncJSON.parse(Data(contentsOf: x.syncFileURL))
+        XCTAssertTrue(y.applyCloudDocument(seed.canonicalData))
+        let pid = try XCTUnwrap(playlistIds(seed).first)
+        x.deletePlaylist(pid)
+        y.deletePlaylist(pid)
+        var base: SyncJSON? = seed, cloud: SyncJSON? = seed
+        var pushed: [Bool] = []
+        for (store, device) in [(x, "x"), (y, "y"), (x, "x"), (y, "y")] {
+            pushed.append(try devicePass(store, device: device, base: &base, cloud: &cloud))
+        }
+        XCTAssertFalse(pushed[2], "the third pass pushes nothing: \(pushed)")
+        XCTAssertFalse(pushed[3], "the fourth pass pushes nothing: \(pushed)")
+        XCTAssertFalse(playlistIds(try XCTUnwrap(cloud)).contains(pid))
+    }
+
+    /// Y deletes chapter B without having seen X move song s3 from chapter A into B. The song must stay in the playlist
+    /// through every later sync, including a sync on X, which still holds the old removal of s3 from A.
+    func testMemberMovedIntoADeletedChapterSurvivesLaterSyncs() throws {
+        let doc0 = try chaptersDoc([(id: "A", songs: ["s3"]), (id: "B", songs: ["s9"])])
+        // X moves s3 from A to B.
+        let xLocal = localWithApplied(try chaptersDoc([(id: "A", songs: []), (id: "B", songs: ["s9", "s3"])]),
+                                      applied: doc0, device: "x")
+        let doc1 = mergeAs("x", base: doc0, local: xLocal, cloud: doc0).document
+        // Y deletes B (its record holds the one member it saw, s9) and never saw the move.
+        let yRecords = #"{"playlists/P/sequences":{"nodeId:B#0":{"rev":1,"present":false,"at":1,"seenMembers":["songId:s9#0"]}}}"#
+        let yLocal = localWithApplied(try chaptersDoc([(id: "A", songs: ["s3"])], records: yRecords),
+                                      applied: doc0, device: "y")
+        let doc2 = mergeAs("y", base: doc0, local: yLocal, cloud: doc1).document
+        XCTAssertEqual(songIdsIn(doc2, chapter: "A"), ["s3"], "the song survives the delete of its new chapter")
+        // Round 3: X pulls doc2 and syncs again.
+        let xLocal3 = localWithApplied(doc1, applied: doc1, device: "x")
+        let doc3 = mergeAs("x", base: doc1, local: xLocal3, cloud: doc2).document
+        XCTAssertEqual(songIdsIn(doc3, chapter: "A"), ["s3"], "still in chapter A after X's next sync")
+        // Round 4: Y syncs the result again.
+        let doc4 = mergeAs("y", base: doc2, local: localWithApplied(doc2, applied: doc2, device: "y"), cloud: doc3).document
+        XCTAssertEqual(songIdsIn(doc4, chapter: "A"), ["s3"], "and after Y's sync too")
+    }
+
+    private func songIdsIn(_ doc: SyncJSON, chapter: String) -> [String] {
+        let seqs = doc.objectValue?["playlists"]?.arrayValue?.first?.objectValue?["sequences"]?.arrayValue ?? []
+        let ch = seqs.first { $0.objectValue?["nodeId"]?.stringValue == chapter }
+        return (ch?.objectValue?["children"]?.arrayValue ?? []).compactMap { $0.objectValue?["songId"]?.stringValue }
+    }
+
+    // MARK: The applied set (decision c)
+
+    /// Killed after a pull was applied and before anything was pushed: the pulled songs are not seen as removed.
+    func testKilledAfterApplyingAPullDerivesNoRemovalForPulledItems() throws {
+        let base = try songsDoc(["s1"])
+        let cloud = try songsDoc(["s1", "s2"])
+        let pulled = mergeAs("x", base: base, local: localWithApplied(base, applied: base, device: "x"), cloud: cloud).document
+        // Applied to the file, then killed: the base is still the old copy.
+        let relaunched = mergeAs("x", base: base, local: pulled, cloud: cloud).document
+        let songs = playlistSongs(relaunched)
+        XCTAssertEqual(songs, ["s1", "s2"], "nothing pulled is seen as removed after a relaunch")
+        XCTAssertNil(relaunched.objectValue?[CollectionsSyncMerge.memberRecordsKey]?.objectValue?["playlists/P/children"],
+                     "no removal record is written for a pulled song")
+    }
+
+    private func playlistSongs(_ doc: SyncJSON) -> [String] {
+        let p = doc.objectValue?["playlists"]?.arrayValue?.first?.objectValue
+        return (p?["children"]?.arrayValue ?? []).compactMap { $0.objectValue?["songId"]?.stringValue }
+    }
+
+    /// A push failed after a pull was applied, then this device removed a pulled song locally: the removal is still derived,
+    /// although the base (the last pushed copy) never held the song.
+    func testFailedPushThenLocalRemovalStillDerivesIt() throws {
+        let base = try songsDoc(["s1"])
+        let cloud = try songsDoc(["s1", "s2"])                    // another device pushed s2
+        let pulled = mergeAs("x", base: base, local: localWithApplied(base, applied: base, device: "x"), cloud: cloud).document
+        XCTAssertEqual(playlistSongs(pulled), ["s1", "s2"])        // applied; the push that would follow fails, so base stays
+        let removedHere = try songsDoc(["s1"])                    // the local edit: s2 removed here
+        let next = mergeAs("x", base: base, local: localWithApplied(removedHere, applied: pulled, device: "x"), cloud: cloud).document
+        XCTAssertEqual(playlistSongs(next), ["s1"], "the local removal of a pulled song wins")
+        XCTAssertTrue(next.objectValue?[CollectionsSyncMerge.memberRecordsKey]?.objectValue?["playlists/P/children"]?.objectValue?["songId:s2#0"] != nil)
+    }
+
+    /// A copy whose applied set is tagged with another device derives no removals: a song it lacks stays.
+    func testCopiedFileWithAnotherDeviceIdDerivesNothing() throws {
+        let base = try songsDoc(["s1", "s2"])
+        let cloud = try songsDoc(["s1", "s2"])
+        let local = localWithApplied(try songsDoc(["s1"]), applied: base, device: "some-other-device")
+        let out = mergeAs("x", base: base, local: local, cloud: cloud).document
+        XCTAssertEqual(playlistSongs(out), ["s1", "s2"], "a foreign applied set derives no removal")
+    }
+
+    /// The first merge after the upgrade has no applied set, so it derives no removal, even against a base that held the song.
+    func testFirstRunWithoutAnAppliedSetDerivesNothing() throws {
+        let base = try songsDoc(["s1", "s2"])
+        let local = try songsDoc(["s1"])
+        let out = mergeAs("x", base: base, local: local, cloud: base).document
+        XCTAssertEqual(playlistSongs(out), ["s1", "s2"])
+        XCTAssertEqual(out.objectValue?[CollectionsSyncMerge.appliedMembersKey]?.objectValue?["device"]?.stringValue, "x",
+                       "the merge writes its applied set for the next pass")
+    }
+
+    /// The applied set never leaves the device: the outgoing copy has no applied set, and the cloud comparison ignores it.
+    func testOutgoingPayloadNeverCarriesTheAppliedSet() throws {
+        let base = try songsDoc(["s1"])
+        let cloud = try songsDoc(["s1", "s2"])
+        let out = mergeAs("x", base: base, local: localWithApplied(base, applied: base, device: "x"), cloud: cloud)
+        XCTAssertNotNil(out.document.objectValue?[CollectionsSyncMerge.appliedMembersKey], "the local copy keeps the set")
+        let outgoing = CollectionsSyncMerge.outgoing(out.document)
+        XCTAssertNil(outgoing.objectValue?[CollectionsSyncMerge.appliedMembersKey], "the outgoing copy has no set")
+        XCTAssertFalse(out.differsFromCloud, "the merge equals the cloud copy except for the set")
+    }
+
+    /// The set changes only when a merge is applied: a local edit keeps the stored set as it was.
+    func testLocalEditKeepsTheAppliedSet() throws {
+        let store = makeStore()
+        _ = store.createPlaylist("Before", songIds: ["s1"])
+        store.flushDocumentNow()
+        let doc = try SyncJSON.parse(Data(contentsOf: store.syncFileURL))
+        XCTAssertTrue(store.applyCloudDocument(CollectionsSyncMerge.merge(base: nil, local: doc, cloud: nil,
+            context: CollectionsSyncMerge.Context(localDevice: "this", cloudDevice: "other", localModifiedAtMs: 1,
+                                                  cloudModifiedAtMs: 1, nowMs: 1, deviceId: "this")).document.canonicalData))
+        let before = try SyncJSON.parse(Data(contentsOf: store.syncFileURL)).objectValue?[CollectionsSyncMerge.appliedMembersKey]
+        XCTAssertNotNil(before)
+        _ = store.createPlaylist("After", songIds: ["s2"])
+        store.flushDocumentNow()
+        let after = try SyncJSON.parse(Data(contentsOf: store.syncFileURL)).objectValue?[CollectionsSyncMerge.appliedMembersKey]
+        XCTAssertEqual(before, after, "a local edit does not change the applied set")
+    }
 }
