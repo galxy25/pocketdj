@@ -840,7 +840,9 @@ enum CollectionsCodec {
         let doc = try JSONDecoder().decode(CollectionsDocument.self, from: data)
         return doc.schemaVersion < collectionsSchemaVersion ? CollectionsMigration.migrate(doc) : doc
     }
-    static func encode(_ doc: CollectionsDocument) throws -> Data {
+    /// `mergeRecords` false (the "Merge playlists across devices" switch OFF) writes the document exactly as the
+    /// last-writer-wins build did: no writer marker, tombstones, conflicts, member records or applied set.
+    static func encode(_ doc: CollectionsDocument, mergeRecords: Bool = true) throws -> Data {
         // COMPACT, not pretty-printed. This document is re-encoded and rewritten in full on
         // every collection mutation, and on a real library it is big: measured 6.97 MB
         // pretty-printed vs 4.02 MB compact — 42% of every write was indentation whitespace,
@@ -849,7 +851,15 @@ enum CollectionsCodec {
         // stable key order is load-bearing; indentation never was.
         let e = JSONEncoder(); e.outputFormatting = [.sortedKeys]
         var stamped = doc
-        stamped.syncFormat = CollectionsSyncMerge.writerFormat
+        if mergeRecords {
+            stamped.syncFormat = CollectionsSyncMerge.writerFormat
+        } else {
+            stamped.syncFormat = nil
+            stamped.tombstones = nil
+            stamped.conflicts = nil
+            stamped.memberRecords = nil
+            stamped.appliedMembers = nil
+        }
         return try e.encode(stamped)
     }
 }

@@ -74,6 +74,8 @@ final class CollectionsStore {
     var syncApplied: AppliedMembers?
     /// The off-main encode+write pipeline behind `save()` — see `CollectionsDocumentWriter`.
     @ObservationIgnored private let writer = CollectionsDocumentWriter()
+    /// "Merge playlists across devices" (see CloudSyncService.mergeAcrossDevicesDefault). Read on the main actor at each write.
+    @ObservationIgnored var writesMergeRecords: () -> Bool = { CloudSyncService.mergeAcrossDevicesDefault }
     /// Monotonic version stamped on every writer operation so writes land in mutation order
     /// even when their tasks are scheduled out of order.
     /// Bumped by every document save (see `save()`); read by the sync merge to detect edits made during a merge.
@@ -3870,10 +3872,10 @@ final class CollectionsStore {
                                       memberRecords: syncMemberRecords.isEmpty ? nil : syncMemberRecords,
                                       appliedMembers: syncApplied)
         saveVersion &+= 1
-        let v = saveVersion, url = fileURL, w = writer
+        let v = saveVersion, url = fileURL, w = writer, merges = writesMergeRecords()
         let enroller = timbreEnrollment
         Task.detached(priority: .userInitiated) {
-            await w.write(doc, version: v, to: url)
+            await w.write(doc, version: v, to: url, mergeRecords: merges)
             // CLOUD TIMBRE ENROLLMENT — deliberately inside the DETACHED task, after the write.
             // The membership union walks every playlist's node tree, and a source playlist can
             // hold 26,821 tracks; doing that on the main actor for every mutation is exactly the
@@ -4008,7 +4010,7 @@ final class CollectionsStore {
         // Bounded block of the caller (the actor runs on the cooperative pool, never on this
         // thread, so this cannot deadlock; the timeout is a belt against a wedged executor).
         _ = barrier.wait(timeout: .now() + 5)
-        guard let data = try? CollectionsCodec.encode(doc) else { return false }
+        guard let data = try? CollectionsCodec.encode(doc, mergeRecords: writesMergeRecords()) else { return false }
         do { try data.write(to: url, options: .atomic); return true } catch { return false }
     }
 
@@ -4087,10 +4089,10 @@ final class CollectionsStore {
 actor CollectionsDocumentWriter {
     private var latest = 0
 
-    func write(_ doc: CollectionsDocument, version: Int, to url: URL) {
+    func write(_ doc: CollectionsDocument, version: Int, to url: URL, mergeRecords: Bool) {
         guard version > latest else { return }
         latest = version
-        guard let data = try? CollectionsCodec.encode(doc) else { return }
+        guard let data = try? CollectionsCodec.encode(doc, mergeRecords: mergeRecords) else { return }
         try? data.write(to: url, options: .atomic)
     }
 

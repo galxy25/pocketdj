@@ -7,6 +7,17 @@ import XCTest
 
 final class CollectionsTombstoneSeenTests: XCTestCase {
 
+    /// The merge tests exercise the merge: the switch's default is ON for this class (the shipped default is OFF).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     private typealias M = CollectionsSyncMerge
 
     private let now: Double = 1_800_000_000_000
