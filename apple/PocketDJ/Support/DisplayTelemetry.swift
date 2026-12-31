@@ -39,12 +39,18 @@ final class DisplayTelemetry {
         timeline.append("shown \(surface.rawValue) song=\(songId ?? "none")", at: now)
     }
 
-    /// Runs one comparison and returns only the findings that survived the second look.
-    func compare(model: DisplayLayer?, audio: DisplayLayer?, card: DisplayLayer?, widget: DisplayLayer?,
-                 expect: DisplayExpectations = .none, at now: Date = Date()) -> [DisplayFinding] {
+    /// Runs one comparison and reports this look: new incidents, still-showing mismatches, resolved ones.
+    func lookReport(model: DisplayLayer?, audio: DisplayLayer?, card: DisplayLayer?, widget: DisplayLayer?,
+                    expect: DisplayExpectations = .none, at now: Date = Date()) -> DisplayLookReport {
         let raw = DisplayComparer.compare(model: model, audio: audio, card: card, widget: widget,
                                           shown: Array(shownBy.values), visible: visible, expect: expect)
-        return looks.observe(raw, at: now)
+        return looks.look(raw, at: now)
+    }
+
+    /// Only the new incidents of one look (each confirmed mismatch once).
+    func compare(model: DisplayLayer?, audio: DisplayLayer?, card: DisplayLayer?, widget: DisplayLayer?,
+                 expect: DisplayExpectations = .none, at now: Date = Date()) -> [DisplayFinding] {
+        lookReport(model: model, audio: audio, card: card, widget: widget, expect: expect, at: now).incidents
     }
 
     /// Adds a line to the timeline. The timeline itself stays private to the store.
@@ -57,8 +63,9 @@ final class DisplayTelemetry {
         DiagLog.shared.log("display", text)
     }
 
-    /// Forget pending looks, for example when the song changes.
-    func resetLooks() { looks.reset() }
+    /// Forget pending looks when the song changes. Open mismatches resolve; their durations are returned for logging.
+    @discardableResult
+    func resetLooks(at now: Date = Date()) -> [DisplayResolvedLine] { looks.reset(at: now) }
 
     /// A difference is waiting for its second look (the watch must look again in `secondLookDelay`).
     var hasPendingLook: Bool { looks.hasPending }
@@ -248,7 +255,7 @@ final class DisplayWatch {
             lastSong = model.songId
             songSince = now
             DisplayTelemetry.shared.note("song now \(model.songId ?? "none") \(model.title ?? "")", at: now)
-            DisplayTelemetry.shared.resetLooks()
+            logResolved(DisplayTelemetry.shared.resetLooks(at: now))
             nextLook = now.addingTimeInterval(DisplayWatch.songSettle)
         }
         if let due = nextLook, now >= due {
@@ -261,6 +268,13 @@ final class DisplayWatch {
         }
     }
 
+    /// One "resolved" line per mismatch that cleared (or was open when the song changed).
+    private func logResolved(_ lines: [DisplayResolvedLine]) {
+        for r in lines {
+            DiagLog.shared.log("display", "resolved key=\(DisplayRedact.clean(r.key, limit: 120)) lastedS=\(r.lastedS)")
+        }
+    }
+
     private func look(_ now: Date) {
         guard let s = sources, let model = s.model() else { return }
         // Mix owns the card and the audio while it plays: the setlist model is not what sounds, so no comparison.
@@ -269,18 +283,25 @@ final class DisplayWatch {
         checkCarPlayRow(model: model, now: now)
         var m = model
         m.at = songSince
-        let findings = DisplayTelemetry.shared.compare(
+        let report = DisplayTelemetry.shared.lookReport(
             model: m, audio: s.audio(), card: s.card(), widget: widgetLayer(), expect: s.expect(), at: now)
         // A difference seen for the first time waits for its second look, whether or not anything plays
         // (a paused deck, an Apple Music row). The follow-up is `secondLookDelay` later, not the periodic look.
         if DisplayTelemetry.shared.hasPendingLook {
             nextLook = now.addingTimeInterval(DisplayComparer.secondLookDelay)
         }
-        if findings.isEmpty {
+        logResolved(report.resolved)
+        for still in report.stillShowing {
+            DiagLog.shared.log("display", "still-mismatched key=\(DisplayRedact.clean(still.key, limit: 120)) forS=\(still.forS)")
+        }
+        // "ok" only when nothing is open: a mismatch still on screen is never reported as ok.
+        if report.incidents.isEmpty && report.stillShowing.isEmpty && report.resolved.isEmpty {
             DiagLog.shared.log("display", "ok song=\(model.songId ?? "none")")
             return
         }
-        for f in findings {
+        guard !report.incidents.isEmpty else { return }
+        // One incident per confirmed mismatch: this line, the report and the timeline are written once.
+        for f in report.incidents {
             let line = "MISMATCH place=\(f.place) kind=\(f.kind.rawValue) field=\(f.field?.rawValue ?? "-") "
                 + "expected=\(DisplayRedact.clean(f.expected ?? "-", limit: 80)) "
                 + "actual=\(DisplayRedact.clean(f.actual ?? "-", limit: 80)) "

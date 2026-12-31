@@ -215,48 +215,88 @@ enum DisplayComparer {
     }
 }
 
+/// One look's result. Each confirmed mismatch is an incident once, when it is confirmed. While it lasts it
+/// is only `stillShowing` (a log line, never an incident). When it clears, or the song changes, it is `resolved`
+/// with how long it lasted.
+struct DisplayLookReport: Equatable, Sendable {
+    var incidents: [DisplayFinding] = []
+    var stillShowing: [DisplayStillLine] = []
+    var resolved: [DisplayResolvedLine] = []
+}
+
+struct DisplayStillLine: Equatable, Sendable {
+    let key: String
+    let forS: Int
+}
+
+struct DisplayResolvedLine: Equatable, Sendable {
+    let key: String
+    let lastedS: Int
+}
+
 /// Keeps a finding only when a second look, `DisplayComparer.secondLookDelay` seconds later,
 /// still sees the same problem. A late update clears the pending entry, so it never counts.
 struct DisplayLookTracker: Sendable {
+    private struct Episode: Sendable {
+        let since: Date
+    }
+    /// First sighting of a difference that is not confirmed yet.
     private var firstSeen: [String: Date] = [:]
-    /// Keys already confirmed. They are not reported again until the problem goes away.
-    private var confirmed: Set<String> = []
+    /// Confirmed mismatches. A key here is one incident, however many looks it survives.
+    private var episodes: [String: Episode] = [:]
 
-    mutating func observe(_ findings: [DisplayFinding], at now: Date) -> [DisplayFinding] {
+    /// Runs one look and reports what changed. The watch logs from this.
+    mutating func look(_ findings: [DisplayFinding], at now: Date) -> DisplayLookReport {
+        var report = DisplayLookReport()
         let currentKeys = Set(findings.map(\.key))
-        // A problem that is gone is forgotten, so it can confirm again later if it returns.
-        firstSeen = firstSeen.filter { currentKeys.contains($0.key) }
-        confirmed = confirmed.intersection(currentKeys)
 
-        var out: [DisplayFinding] = []
+        // A confirmed problem that is gone has resolved; its duration is from its first sighting.
+        for key in episodes.keys.sorted() where !currentKeys.contains(key) {
+            if let ep = episodes[key] {
+                report.resolved.append(DisplayResolvedLine(key: key, lastedS: Int(now.timeIntervalSince(ep.since))))
+            }
+        }
+        episodes = episodes.filter { currentKeys.contains($0.key) }
+        // A difference that went away before its second look never counts; it can confirm again later.
+        firstSeen = firstSeen.filter { currentKeys.contains($0.key) }
+
         for finding in findings {
-            // A confirmed problem is still showing: report it on every look until it goes away, so a
-            // look never logs "ok" while a mismatch is on screen.
-            if confirmed.contains(finding.key) {
-                out.append(finding)
+            if let ep = episodes[finding.key] {
+                report.stillShowing.append(DisplayStillLine(key: finding.key,
+                                                            forS: Int(now.timeIntervalSince(ep.since))))
             } else if let start = firstSeen[finding.key] {
                 if now.timeIntervalSince(start) >= DisplayComparer.secondLookDelay {
-                    confirmed.insert(finding.key)
-                    out.append(finding)
+                    firstSeen[finding.key] = nil
+                    episodes[finding.key] = Episode(since: start)
+                    report.incidents.append(finding)
                 }
             } else {
                 firstSeen[finding.key] = now
             }
         }
-        return out
+        return report
+    }
+
+    /// The incidents of one look: each confirmed mismatch is returned once, when it is confirmed.
+    mutating func observe(_ findings: [DisplayFinding], at now: Date) -> [DisplayFinding] {
+        look(findings, at: now).incidents
     }
 
     /// True while a difference waits for its second look. Confirmed problems do not count: they are
     /// reported on each look but do not schedule a faster one.
-    var hasPending: Bool { firstSeen.keys.contains { !confirmed.contains($0) } }
+    var hasPending: Bool { !firstSeen.isEmpty }
 
-    /// Forget everything, for example when the song changes or the app comes back.
-    mutating func reset() {
+    /// The song changed: every open episode resolves (with its duration), and pending looks are forgotten.
+    mutating func reset(at now: Date = Date()) -> [DisplayResolvedLine] {
+        let resolved = episodes.keys.sorted().compactMap { key -> DisplayResolvedLine? in
+            guard let ep = episodes[key] else { return nil }
+            return DisplayResolvedLine(key: key, lastedS: Int(now.timeIntervalSince(ep.since)))
+        }
         firstSeen = [:]
-        confirmed = []
+        episodes = [:]
+        return resolved
     }
 }
-
 
 /// Which engine answers "is something playing" for the watch. The audio closure and the playing
 /// closure both use this, so they cannot disagree. Burned and stream-rip files play through the engine
