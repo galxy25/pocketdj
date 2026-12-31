@@ -1,4 +1,3 @@
-#if os(iOS) || os(macOS)
 import SwiftUI
 
 /// A server token: masked, so a screen share or a screenshot can't leak it. The eye shows it for editing
@@ -26,4 +25,3 @@ struct MaskedTokenField: View {
         .onDisappear { shown = false }
     }
 }
-#endif
