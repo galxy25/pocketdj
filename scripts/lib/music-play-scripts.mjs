@@ -2,26 +2,26 @@
 // compiled in tests and run READ-ONLY against a real library ({ play: false } picks the row and
 // reports it without playing).
 //
-// DEAD FILE ROWS (2026-12-30). A `file track` whose `location` is missing value is a download whose
-// file is gone from disk. It still answers `duration`, has a non-empty kind and says cloud status
-// "subscription", so it passes every other check, but `play` raises Music's modal "original file
-// could not be found / Locate" alert. That alert blocks the AppleEvent, the rip dies with ETIMEDOUT,
-// and the alert stays up and blocks the songs after it. Streaming rows are `shared track`s, which
-// have no location at all, so this test never rejects them.
-const IS_DEAD_HANDLER = `on isDead(a)
+// FILELESS ROWS (2026-12-30). A `file track` whose `location` is missing value is a download whose file
+// is gone from disk. MANY STILL PLAY by streaming: the iMac library has 6,700 of them, and dozens of
+// songs with no other row have ripped fine, so a fileless row must never be refused up front. But some
+// raise Music's modal "original file could not be found / Locate" alert, which blocks the AppleEvent
+// and every song after it. So: prefer a row that has its file (or is a `shared track`, which streams),
+// fall back to a fileless one, and cancel the alert if it appears (DISMISS_LOCATE_SCRIPT).
+const IS_FILELESS_HANDLER = `on isFileless(a)
   tell application "Music"
     try
       if (class of a) is file track then return ((location of a) is missing value)
     end try
   end tell
   return false
-end isDead
+end isFileless
 `;
 export const PLAYABLE_CLAUSE = 'kind is not "" and cloud status is not no longer available';
 export const EDITION_TOL_S = 4;
 export function editionTolS(expectedSec) { return Math.max(EDITION_TOL_S, expectedSec * 0.02); }
 
-// Output: "UNPLAYABLE" | "MISSINGFILE" | "<duration>|<persistent ID>|retired" | "<duration>|<persistent ID>|ok".
+// Output: "UNPLAYABLE" | "<duration>|<persistent ID>|retired" | "<duration>|<persistent ID>|ok".
 // strictEdition (explicit/clean rips): play exactly the named row or nothing. AppleScript cannot read
 // a row's explicit flag, so ANY duplicate swapped in could be the other edition.
 export function playByIdScript(pid, { expectedSec = 0, baseTitle = '', strictEdition = false, play = true } = {}) {
@@ -34,28 +34,32 @@ export function playByIdScript(pid, { expectedSec = 0, baseTitle = '', strictEdi
       repeat with a in (every track of library playlist 1 whose name is nm and artist is ar)
         if (kind of a) is not "" and ((cloud status of a) is not no longer available) then
           set da to (duration of a)
-          if (da - d0) < ${EDITION_TOL_S} and (d0 - da) < ${EDITION_TOL_S} and not (my isDead(contents of a)) then
-            set picked to contents of a
-            exit repeat
+          if (da - d0) < ${EDITION_TOL_S} and (d0 - da) < ${EDITION_TOL_S} then
+            if not (my isFileless(contents of a)) then
+              set picked to contents of a
+              exit repeat
+            else if spare is missing value then
+              set spare to contents of a
+            end if
           end if
         end if
       end repeat
     end try`;
-  return `${IS_DEAD_HANDLER}tell application "Music"
+  return `${IS_FILELESS_HANDLER}tell application "Music"
   set t to first track of library playlist 1 whose persistent ID is ${JSON.stringify(pid)}
   set d0 to (duration of t)
   set k0 to (kind of t)
-  set dead0 to my isDead(t)
   set verdict to "ok"
-  if (k0 is "") or dead0 or ((cloud status of t) is no longer available) then
-    set picked to missing value${swap}
+  if (k0 is "") or (my isFileless(t)) or ((cloud status of t) is no longer available) then
+    set picked to missing value
+    set spare to missing value${swap}
+    -- a fileless row may still stream, so it beats a row that is empty or retired
+    if picked is missing value and ((k0 is "") or ((cloud status of t) is no longer available)) then set picked to spare
     if picked is not missing value then
       set t to picked
     else if k0 is "" then
       return "UNPLAYABLE"
-    else if dead0 then
-      return "MISSINGFILE"
-    else
+    else if (cloud status of t) is no longer available then
       set verdict to "retired"
     end if
   end if
@@ -74,7 +78,7 @@ export function playByIdScript(pid, { expectedSec = 0, baseTitle = '', strictEdi
           if da < 0 then set da to -da
           -- prefer a real file over an HLS stream row on a near-tie (HLS rows have no-op'd play before)
           if (kind of a) is "HLS media" then set da to da + 1
-          if da <= best and not (my isDead(contents of a)) then
+          if (da <= best) and not (my isFileless(contents of a)) then
             set best to da
             set t to contents of a
             set verdict to "ok"
@@ -90,26 +94,34 @@ export function playByIdScript(pid, { expectedSec = 0, baseTitle = '', strictEdi
 end tell`;
 }
 
-// Output: "NONE" | "MISSINGFILE" (every match is a dead file row) | "<duration>".
+// Output: "NONE" | "<duration>". A fileless row loses to any match that is not fileless.
 export function searchPlayScript(artist, title, { expectedSec = 0, play = true } = {}) {
-  return `${IS_DEAD_HANDLER}tell application "Music"
+  return `${IS_FILELESS_HANDLER}tell application "Music"
   set matches to (every track of library playlist 1 whose name is ${JSON.stringify(title)} and artist contains ${JSON.stringify(artist)} and ${PLAYABLE_CLAUSE})
   if (count of matches) is 0 then set matches to (every track of library playlist 1 whose name contains ${JSON.stringify(title)} and artist contains ${JSON.stringify(artist)} and ${PLAYABLE_CLAUSE})
   if (count of matches) is 0 then return "NONE"
   set t to missing value
+  set spare to missing value
   set want to ${Number(expectedSec) > 0 ? Number(expectedSec).toFixed(1) : '0'}
   set best to 1.0E+9
+  set bestSpare to 1.0E+9
   repeat with a in matches
     set dd to 0
     if want > 0 then set dd to (duration of a) - want
     if dd < 0 then set dd to -dd
-    if dd < best and not (my isDead(contents of a)) then
-      set best to dd
-      set t to contents of a
-      if want is 0 then exit repeat
+    if dd < best then
+      if not (my isFileless(contents of a)) then
+        set best to dd
+        set t to contents of a
+        if want is 0 then exit repeat
+      else if dd < bestSpare then
+        set bestSpare to dd
+        set spare to contents of a
+      end if
     end if
   end repeat
-  if t is missing value then return "MISSINGFILE"
+  -- a much closer fileless match is the right EDITION; a live row of another length is not
+  if t is missing value or (spare is not missing value and (best - bestSpare) > ${EDITION_TOL_S}) then set t to spare
   set dur to (duration of t)
   ${play ? 'play t' : '-- dry: no play'}
   return dur as text
@@ -144,13 +156,22 @@ export const DISMISS_LOCATE_SCRIPT = `tell application "System Events" to tell p
   return found
 end tell`;
 
-// How many modal dialogs Music has up: sheets, plus stand-alone alerts (the missing-file alert can be
-// either). The Cancel-button test keeps ordinary Music windows out of the count.
+// How many blocking dialogs Music has up: sheets, plus the missing-file alert when it is a stand-alone
+// window. Other stand-alone windows (progress, sign-in) are not counted: this check pauses the Mac.
 export const COUNT_DIALOGS_SCRIPT = `tell application "System Events" to tell process "Music"
   set n to 0
   repeat with w in windows
     set n to n + (count of sheets of w)
-    if (subrole of w) is "AXDialog" and (exists button "Cancel" of w) then set n to n + 1
+    if (subrole of w) is "AXDialog" then
+      repeat with x in static texts of w
+        try
+          if (value of x) contains "original file could not be found" then
+            set n to n + 1
+            exit repeat
+          end if
+        end try
+      end repeat
+    end if
   end repeat
   return n as text
 end tell`;

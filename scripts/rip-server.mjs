@@ -1692,10 +1692,10 @@ async function runDigitalJob(job, song) {
     setPhase(job, 'queued', { message: `${slot.id} returned a foreign result; retrying on another host` });
     return;
   }
-  // Song-level refusals (no-match, system) from EITHER host get one retry on the other usable host before an
+  // Song-level refusals (no-match, system, unplayable-row: which files exist differs per Mac) from EITHER host get one retry on the other usable host before an
   // attempt is spent: a song fails only when it fails on both hosts. A remote `system` also feeds a streak:
   // 3 in a row mean the host itself is sick (host-level).
-  if (!ok && (st.reason === 'no-match' || st.reason === 'system')) {
+  if (!ok && (st.reason === 'no-match' || st.reason === 'system' || st.reason === 'unplayable-row')) {
     if (slot.host && st.reason === 'system') {
       slot.systemStreak = (slot.systemStreak || 0) + 1;
       if (slot.systemStreak >= REMOTE_SYSTEM_STREAK_MAX) {

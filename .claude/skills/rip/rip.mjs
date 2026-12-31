@@ -299,7 +299,6 @@ function playByPersistentID(pid, expectedSec = 0, baseTitle = '') {
   if (r.ok && r.out === 'UNPLAYABLE') {
     return { ok: false, durationSec: 0, err: 'library row has no playable asset (empty kind) and no playable same-edition duplicate' };
   }
-  if (r.ok && r.out === 'MISSINGFILE') return { ok: false, durationSec: 0, err: MISSING_FILE_ERR };
   if (!r.ok) return playError(r);
   const [durS, playedPid, verdict] = String(r.out || '').split('|');
   if (playedPid && playedPid !== pid) {
@@ -328,7 +327,6 @@ function baseTitleOf(title) { return String(title || '').split(' (')[0].split(' 
 function searchAndPlay(artist, title, expectedSec = 0) {
   const r = osa(searchPlayScript(artist, title, { expectedSec }), PLAY_TIMEOUT_MS);
   if (r.out === 'NONE') return { ok: false, durationSec: 0, err: 'no search match' };
-  if (r.out === 'MISSINGFILE') return { ok: false, durationSec: 0, err: MISSING_FILE_ERR };
   if (!r.ok) return playError(r);
   return { ok: true, durationSec: parseFloat(r.out) || 0, err: r.err };
 }
