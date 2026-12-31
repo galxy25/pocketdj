@@ -50,10 +50,10 @@ final class CollectionsStore {
     /// deletedAt (epoch ms). Every delete path records here; the cloud merge reads it (see
     /// `CollectionsDocument.tombstones`). Cleared by `clear()` ("Erase everything").
     private(set) var syncTombstones: [String: [String: Double]] = [:]
-    /// True when nothing in this store would be replaced by a cloud copy: no pocket, playlist, setlist, folder or tombstone.
-    /// A partial restore is allowed only onto such a store.
-    /// True when the store holds nothing a cloud copy could lose. The Now Playing setlist is a per-session scratch set (it is
-    /// dropped on load and kept through a partial apply by applyCloudDocument), so it does not count.
+    /// True when the store holds nothing a cloud copy could lose: no pocket, playlist, folder or tombstone, and no setlist
+    /// other than the Now Playing one (a per-session scratch set, dropped on load and kept through a partial apply by
+    /// applyCloudDocument). A partial restore is allowed only onto such a store, so a store holding a readable part is never
+    /// partially re-applied.
     var holdsNoCollections: Bool {
         pockets.isEmpty && playlists.isEmpty && folders.isEmpty && syncTombstones.values.allSatisfy { $0.isEmpty }
             && setlists.allSatisfy { $0.id == nowPlayingSetlistId || $0.playlistId == nowPlayingPlaylistId }

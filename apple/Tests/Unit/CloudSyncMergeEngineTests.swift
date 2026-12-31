@@ -862,6 +862,24 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertFalse(dev.svc.restoreShowedPartial, "nothing was brought in, so no partial-restore notice")
     }
 
+    /// A readable part holding only a setlist is applied once. A later restore sees a local copy that now holds the setlist,
+    /// so the partial path (which needs an empty store) is closed and the setlist is not written again.
+    func testASetlistOnlyPartialRestoreIsNotAppliedAgain() async throws {
+        let cloud = SharedCloud()
+        guard case .object(var newer) = playlist("n", name: "Newer", updatedAt: 100) else { return XCTFail("shape") }
+        newer["futureField"] = .string("kept by the newer build")
+        var copy = rawDoc(["setlists": .array([.object(["id": .string("S1"), "playlistId": .string("P"), "name": .string("Set"),
+                                                        "seed": .string("x"), "tracks": .array([])])])]).objectValue ?? [:]
+        copy["playlists"] = .array([.object(newer)])
+        await cloud.externalWrite("collections", payload: SyncJSON.object(copy).canonicalData, modifiedAtMs: clock, device: "newer")
+        let dev = device("setlistPartialTwice", cloud: cloud, checksLoss: true)
+        _ = await dev.svc.restoreForOnboarding()
+        XCTAssertTrue(String(decoding: try Data(contentsOf: dev.file), as: UTF8.self).contains("\"S1\""), "the readable setlist is applied")
+        let afterFirst = try Data(contentsOf: dev.file)
+        _ = await dev.svc.restoreForOnboarding()
+        XCTAssertEqual(try Data(contentsOf: dev.file), afterFirst, "a later restore does not apply the setlist-only part again")
+    }
+
     func testDeviceHoldingOnlyASetlistKeepsItAndWritesNothing() async throws {
         let cloud = SharedCloud()
         await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData, modifiedAtMs: clock, device: "newer")
