@@ -292,7 +292,7 @@ final class CLIControlBackendLive: CLIControlBackend {
         let action: DuplicateAction = resolve == .merge
             ? .merge(baseVersion: CollectionsStore.libraryVersionId, putBackRemoved: false)
             : .keep(version: CollectionsStore.fileVersionId)
-        let outcome = store.resolve(group, action)
+        let outcome = await store.resolve(group, action)
         return CollectionImportJSON.resolved(outcome, resolve: resolve,
                                              unresolved: Array(unresolved.prefix(CollectionImportPlanner.listLimit)),
                                              unresolvedCount: unresolved.count, title: lib.catalogTitle)

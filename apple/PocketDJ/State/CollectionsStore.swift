@@ -3496,12 +3496,15 @@ final class CollectionsStore {
     /// Replaces the contents of one playlist or pocket with `content` (ids kept: the merge keeps the survivor's). Each member
     /// slot that went away gets a removal record at rev + 1; each slot that is in the new contents and has a removal record
     /// gets a present record at rev + 1 over it. A device without the applied set still sees the removals, because they are
-    /// written, not inferred. Returns the number of removal records written.
+    /// written, not inferred. Returns the number of songs the collection no longer has (the songs that really went away,
+    /// not the removal records, which a re-minted chapter id would inflate).
     @discardableResult
     func replaceContents(kind: CollectionImportKind, id: String, with content: VersionContent, at t: Double) -> Int {
         guard Self.versionActionsEnabled else { return 0 }
         let ledgerKind = kind == .pocket ? "pockets" : "playlists"
         guard let before = entityJSON(kind: kind, id: id) else { return 0 }
+        let songsBefore = VersionMerge.songIds(in: libraryVersion(kind: kind, id: id)?.content ?? VersionContent())
+        let chaptersBefore = playlist(id)?.sequences ?? []   // read before the playlist is overwritten below
         let after: SyncJSON
         switch kind {
         case .playlist:
@@ -3524,23 +3527,39 @@ final class CollectionsStore {
         }
 
         func slot(_ scope: String, _ key: String) -> String { scope + "\u{1}" + key }
+        // A chapter that went away carries the member keys this write saw in it, as recordChapterRemoval does, so a
+        // stale device's added member is moved rather than removed (CollectionsSyncMerge.reseatUnseenChapterMembers).
+        var chapterSeen: [String: [String]] = [:]
+        if kind == .playlist {
+            let keptChapters = Set(content.playlist?.sequences.map(\.nodeId) ?? [])
+            let chapterScope = "playlists/\(id)/sequences"
+            for chapter in chaptersBefore where !keptChapters.contains(chapter.nodeId) {
+                guard let data = try? JSONEncoder().encode(chapter), let json = try? SyncJSON.parse(data) else { continue }
+                let holder = SyncJSON.object(["sequences": .array([json])])
+                let seen = CollectionsSyncMerge.memberKeys(ofPlaylist: holder).sorted()
+                for (scope, key) in CollectionsSyncMerge.memberScopes(kind: "playlists", id: id, holder) where scope == chapterScope {
+                    chapterSeen[slot(scope, key)] = seen
+                }
+            }
+        }
         let beforeSlots = CollectionsSyncMerge.memberScopes(kind: ledgerKind, id: id, before)
         let afterSlots = CollectionsSyncMerge.memberScopes(kind: ledgerKind, id: id, after)
         let stillThere = Set(afterSlots.map { slot($0.scope, $0.key) })
-        var removals = 0
         var written = Set<String>()
         for (scope, key) in beforeSlots where !stillThere.contains(slot(scope, key)) && written.insert(slot(scope, key)).inserted {
             let rev = (syncMemberRecords[scope]?[key]?.rev ?? 0) + 1
             syncMemberRecords[scope, default: [:]][key] = MemberRecord(rev: rev, present: false, at: t,
-                                                                       seenMembers: nil, unfinished: nil)
-            removals += 1
+                                                                       seenMembers: chapterSeen[slot(scope, key)], unfinished: nil)
         }
         for (scope, key) in afterSlots {
             guard let rec = syncMemberRecords[scope]?[key], !rec.present else { continue }
             syncMemberRecords[scope]?[key] = MemberRecord(rev: rec.rev + 1, present: true, at: t,
                                                           seenMembers: nil, unfinished: nil)
         }
-        return removals
+        noteBlackFlags()
+        let songsAfter = VersionMerge.songIds(in: VersionContent(playlist: content.playlist, pocket: content.pocket,
+                                                                 pockets: content.pockets))
+        return songsBefore.subtracting(songsAfter).count
     }
 
     /// The member keys (`song:ID`, `album:ID`, `pocket:ID`) that this collection's removal records say are gone.

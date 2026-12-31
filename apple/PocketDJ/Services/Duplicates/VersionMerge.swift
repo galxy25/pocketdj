@@ -6,10 +6,11 @@ struct SameRecording: Equatable, Sendable {
     var other: String
 }
 
-/// What the judge needs about a song: its identity (name, artist, album, Apple Music id) and whether it is explicit.
+/// What the matcher needs about a song: its identity (name, artist, album, Apple Music id) and its explicit flag.
+/// `explicit` nil means unknown: an unknown flag matches another unknown flag, and never an explicit or a clean one.
 struct SongFacts: Equatable, Sendable {
     var identity: SongDuplicateJudge.Identity
-    var explicit: Bool
+    var explicit: Bool?
 }
 
 /// Merge unique, exactly (spec §5). Pure: values in, values out, no store and no UI.
@@ -39,13 +40,13 @@ enum VersionMerge {
 
     static func merge(base: VersionContent, others: [VersionContent], removedKeys: Set<String>,
                       facts: (String) -> SongFacts?, options: Options) -> Result {
-        var known: [String: SongFacts] = [:]
+        var prepared: [String: Prepared] = [:]
         for content in [base] + others {
-            for id in songIds(in: content) {
-                if known[id] == nil, let f = facts(id) { known[id] = f }
+            for id in songIds(in: content) where prepared[id] == nil {
+                if let f = facts(id) { prepared[id] = Prepared(f) }
             }
         }
-        var context = Context(removedKeys: removedKeys, facts: known, options: options)
+        var context = Context(removedKeys: removedKeys, prepared: prepared, options: options)
         var content = base
         for other in others {
             content = mergeOne(base: content, other: other, context: &context)
@@ -78,30 +79,237 @@ enum VersionMerge {
         }
     }
 
-    /// Pairs chapters: by node id first, then by name, each base chapter used once.
-    /// Returns the matched (base index, other index) pairs and the other indices with no partner.
+    /// Pairs chapters: by node id, then by name, then by content overlap (a renamed chapter that shares a member with an
+    /// unpaired base chapter). Each base chapter is used once. Returns the matched (base index, other index) pairs and the
+    /// other indices with no partner.
     static func pairChapters(_ base: [PlaylistNode], _ other: [PlaylistNode]) -> (matched: [(Int, Int)], unmatched: [Int]) {
         var used = Set<Int>()
-        var matched: [(Int, Int)] = []
-        var unmatched: [Int] = []
+        var pairs: [(Int, Int)] = []
+        var pending: [Int] = []
         for (oi, theirs) in other.enumerated() {
             let byId = base.indices.first { !used.contains($0) && base[$0].nodeId == theirs.nodeId }
             let byName = base.indices.first { !used.contains($0) && (base[$0].name ?? "") == (theirs.name ?? "") }
             if let bi = byId ?? byName {
                 used.insert(bi)
-                matched.append((bi, oi))
+                pairs.append((bi, oi))
+            } else {
+                pending.append(oi)
+            }
+        }
+        var unmatched: [Int] = []
+        for oi in pending {
+            let mine = chapterMemberKeys(other[oi])
+            var best: Int?
+            var bestShared = 0
+            for bi in base.indices where !used.contains(bi) {
+                let shared = chapterMemberKeys(base[bi]).intersection(mine).count
+                if shared > bestShared {
+                    best = bi
+                    bestShared = shared
+                }
+            }
+            if let bi = best {
+                used.insert(bi)
+                pairs.append((bi, oi))
             } else {
                 unmatched.append(oi)
             }
         }
-        return (matched, unmatched)
+        return (pairs.sorted { $0.1 < $1.1 }, unmatched)
+    }
+
+    /// The member keys of a chapter's leaves.
+    private static func chapterMemberKeys(_ chapter: PlaylistNode) -> Set<String> {
+        Set((chapter.children ?? []).compactMap(memberKey))
+    }
+
+    /// The content with ids taken from the library where it is the same thing: a matched chapter takes the library's node id,
+    /// and a matched leaf takes the id of the library leaf with the same member key. Nothing else changes. This keeps the
+    /// survivor's ids, so a later sync reads the write as the same chapters and songs (spec §7.3).
+    static func adoptIds(_ content: Playlist, from library: Playlist) -> Playlist {
+        var out = content
+        for (bi, fi) in pairChapters(library.sequences, content.sequences).matched {
+            var chapter = out.sequences[fi]
+            chapter.nodeId = library.sequences[bi].nodeId
+            chapter.children = adoptLeafIds(library.sequences[bi].children ?? [], chapter.children ?? [])
+            out.sequences[fi] = chapter
+        }
+        return out
+    }
+
+    private static func adoptLeafIds(_ library: [PlaylistNode], _ leaves: [PlaylistNode]) -> [PlaylistNode] {
+        let libraryKeys = occurrenceKeys(library.map(memberKey))
+        let leafKeys = occurrenceKeys(leaves.map(memberKey))
+        var nodeIdByKey: [String: String] = [:]
+        for (i, key) in libraryKeys.enumerated() {
+            if let key = key { nodeIdByKey[key] = library[i].nodeId }
+        }
+        return leaves.enumerated().map { i, leaf in
+            var out = leaf
+            if let key = leafKeys[i], let id = nodeIdByKey[key] { out.nodeId = id }
+            return out
+        }
+    }
+
+    /// Maps a content's embedded pockets onto the library pockets they are the same as, and rewrites every reference to them
+    /// (chapter nodes, child pocket lists). Same content key (the planner's `CollectionFingerprint.pocket`) is the same
+    /// pocket. A pocket with no content match is also the same as a library pocket of the same name and kind whose songs
+    /// already include all of its songs (a merge already took them in), so re-running a merge finds it again. Pockets
+    /// with no match keep their ids.
+    static func alignPockets(_ content: VersionContent, libraryPockets: [Pocket]) -> VersionContent {
+        guard !content.pockets.isEmpty else { return content }
+        var libraryByKey: [String: String] = [:]
+        for lp in libraryPockets {
+            let key = contentKey(lp, among: libraryPockets)
+            if libraryByKey[key] == nil { libraryByKey[key] = lp.id }
+        }
+        var map: [String: String] = [:]
+        for fp in content.pockets {
+            if let target = libraryByKey[contentKey(fp, among: content.pockets)] { map[fp.id] = target }
+        }
+        for fp in content.pockets where map[fp.id] == nil && !fp.songIds.isEmpty {
+            let songs = Set(fp.songIds)
+            if let lp = libraryPockets.first(where: { $0.name == fp.name && $0.kind == fp.kind && songs.isSubset(of: Set($0.songIds)) }) {
+                map[fp.id] = lp.id
+            }
+        }
+        guard !map.isEmpty else { return content }
+        var out = content
+        out.pockets = content.pockets.map { remapped($0, map) }
+        if var playlist = content.playlist {
+            playlist.sequences = remapNodes(playlist.sequences, map)
+            out.playlist = playlist
+        }
+        if let pocket = content.pocket { out.pocket = remapped(pocket, map) }
+        return out
+    }
+
+    /// The content key the planner uses for a pocket: its content and the child pockets it references.
+    private static func contentKey(_ pocket: Pocket, among pockets: [Pocket]) -> String {
+        let children = pockets.filter { pocket.childPocketIds.contains($0.id) && $0.id != pocket.id }
+        return CollectionFingerprint.pocket(pocket, children: children)
+    }
+
+    private static func remapped(_ pocket: Pocket, _ map: [String: String]) -> Pocket {
+        var out = pocket
+        if let target = map[pocket.id] { out.id = target }
+        out.childPocketIds = pocket.childPocketIds.map { map[$0] ?? $0 }
+        return out
+    }
+
+    private static func remapNodes(_ nodes: [PlaylistNode], _ map: [String: String]) -> [PlaylistNode] {
+        nodes.map { node in
+            var out = node
+            if let pocketId = node.pocketId, let target = map[pocketId] { out.pocketId = target }
+            if let children = node.children { out.children = remapNodes(children, map) }
+            return out
+        }
+    }
+
+    /// A file's content on the library's object: the library's own fields (Apple Music playlist id, folder, sync direction,
+    /// source links, recs, last played, created at) stay, and only the content fields come from the file. A pocket is the
+    /// same: its library object, with the file's content.
+    static func onLibraryShell(_ content: VersionContent, library: VersionContent) -> VersionContent {
+        var out = content
+        if let lp = library.playlist, let cp = content.playlist {
+            var p = lp
+            p.name = cp.name
+            p.description = cp.description
+            p.targetMs = cp.targetMs
+            p.sequences = cp.sequences
+            p.cleanOnly = cp.cleanOnly
+            p.blackOnly = cp.blackOnly
+            out.playlist = p
+        }
+        if let lk = library.pocket, let ck = content.pocket {
+            out.pocket = pocketShell(ck, lk)
+        }
+        let libraryPockets = Dictionary(library.pockets.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        out.pockets = content.pockets.map { child in libraryPockets[child.id].map { pocketShell(child, $0) } ?? child }
+        return out
+    }
+
+    private static func pocketShell(_ content: Pocket, _ library: Pocket) -> Pocket {
+        var out = library
+        out.name = content.name
+        out.kind = content.kind
+        out.description = content.description
+        out.songIds = content.songIds
+        out.albumIds = content.albumIds
+        out.childPocketIds = content.childPocketIds
+        out.notes = content.notes
+        out.songRepeats = content.songRepeats
+        out.cleanOnly = content.cleanOnly
+        out.blackOnly = content.blackOnly
+        return out
+    }
+
+    /// Switches on in the library stay on in the content (library OR content). Returns the names that were turned on.
+    static func carryLibrarySwitches(_ content: VersionContent, library: VersionContent) -> (VersionContent, [String]) {
+        var out = content
+        var kept: [String] = []
+        if var p = out.playlist, let lp = library.playlist {
+            if lp.cleanOnly == true, p.cleanOnly != true { p.cleanOnly = true; kept.append("cleanOnly") }
+            if lp.blackOnly == true, p.blackOnly != true { p.blackOnly = true; kept.append("blackOnly") }
+            out.playlist = p
+        }
+        if var k = out.pocket, let lk = library.pocket {
+            if lk.cleanOnly == true, k.cleanOnly != true { k.cleanOnly = true; kept.append("cleanOnly") }
+            if lk.blackOnly == true, k.blackOnly != true { k.blackOnly = true; kept.append("blackOnly") }
+            out.pocket = k
+        }
+        return (out, unique(kept))
     }
 
     // MARK: - Private
 
+    /// A song's comparable parts, computed once per song. The regex work happens here, not for each pair.
+    fileprivate struct Prepared {
+        let key: String
+        let album: String?
+        let apple: String?
+        let explicit: Bool?
+        let releaseKey: String?
+        let artists: Set<String>
+        let feat: Set<String>?
+        let bucket: String
+
+        init(_ facts: SongFacts) {
+            let id = facts.identity
+            key = SongDuplicateJudge.key(name: id.name, artist: id.artist)
+            let album = id.album.map(SongDuplicateJudge.loose)
+            self.album = (album?.isEmpty ?? true) ? nil : album
+            apple = (id.appleMusicId?.isEmpty ?? true) ? nil : id.appleMusicId
+            explicit = facts.explicit
+            releaseKey = SongDuplicateJudge.releaseKey(id)
+            artists = SongDuplicateJudge.artistTokens(name: id.name, artist: id.artist)
+            feat = SongDuplicateJudge.featTokens(name: id.name)
+            bucket = Prepared.squash(id.name) + "|" + Prepared.squash(id.artist)
+        }
+
+        /// Lower-cased letters and digits of the judge's normalized text, first three of each part: the bucket.
+        private static func squash(_ text: String) -> String {
+            String(String(SongDuplicateJudge.normalized(text).lowercased().filter { $0.isLetter || $0.isNumber }).prefix(3))
+        }
+    }
+
+    /// Same recording (spec §5). Tier 1: the same title and artist AND the same album or the same Apple Music id. Tier 2:
+    /// the judge's same-release rule. An unknown explicit flag matches only an unknown one.
+    fileprivate static func sameRecording(_ a: Prepared, _ b: Prepared) -> Bool {
+        guard a.explicit == b.explicit else { return false }
+        let sameAlbum = a.album != nil && a.album == b.album
+        let sameApple = a.apple != nil && a.apple == b.apple
+        if a.key == b.key && (sameAlbum || sameApple) { return true }
+        guard let ka = a.releaseKey, ka == b.releaseKey else { return false }
+        if let ia = a.apple, let ib = b.apple, ia != ib { return false }
+        if a.artists.isDisjoint(with: b.artists) { return false }
+        if let fa = a.feat, let fb = b.feat, !fa.isEmpty, !fb.isEmpty, fa.isDisjoint(with: fb) { return false }
+        return true
+    }
+
     private struct Context {
         var removedKeys: Set<String>
-        var facts: [String: SongFacts]
+        var prepared: [String: Prepared]
         var options: Options
         var added = 0
         var sameRecording: [SameRecording] = []
@@ -173,7 +381,7 @@ enum VersionMerge {
         for (i, node) in base.enumerated() where node.kind == .song {
             if let songId = node.songId { candidates.append((slot: i, songId: songId)) }
         }
-        let recordings = RecordingIndex(candidates: candidates, facts: context.facts)
+        let recordings = RecordingIndex(candidates: candidates, prepared: context.prepared)
 
         var anchor = -1
         var inserts: [Int: [PlaylistNode]] = [:]
@@ -186,8 +394,11 @@ enum VersionMerge {
             }
             if theirs.kind == .song, let songId = theirs.songId,
                let bi = recordings.match(songId, excluding: used) {
+                // The same recording: the base's node stays and takes the other's note and the larger repeat count.
                 used.insert(bi)
                 anchor = bi
+                merged[bi].repeatCount = maxCount(merged[bi].repeatCount, theirs.repeatCount)
+                merged[bi].note = mergeText(merged[bi].note, theirs.note)
                 context.sameRecording.append(SameRecording(kept: "song:" + (base[bi].songId ?? ""), other: "song:" + songId))
                 continue
             }
@@ -196,7 +407,7 @@ enum VersionMerge {
                 continue
             }
             inserts[anchor, default: []].append(theirs)
-            context.added += 1
+            if theirs.kind == .song { context.added += 1 }   // `added` counts songs
         }
 
         var out: [PlaylistNode] = inserts[-1] ?? []
@@ -215,7 +426,7 @@ enum VersionMerge {
                 continue
             }
             kept.append(leaf)
-            context.added += 1
+            if leaf.kind == .song { context.added += 1 }
         }
         return kept
     }
@@ -225,29 +436,37 @@ enum VersionMerge {
         out.description = mergeText(base.description, other.description)
         out.cleanOnly = switchMerge(base.cleanOnly, other.cleanOnly, "cleanOnly", context: &context)
         out.blackOnly = switchMerge(base.blackOnly, other.blackOnly, "blackOnly", context: &context)
-        out.songIds = unionIds(base.songIds, other.songIds, prefix: "song:", recording: true, context: &context)
-        out.albumIds = unionIds(base.albumIds, other.albumIds, prefix: "album:", recording: false, context: &context)
-        out.childPocketIds = unionIds(base.childPocketIds, other.childPocketIds, prefix: "pocket:", recording: false, context: &context)
+        let songs = unionIds(base.songIds, other.songIds, prefix: "song:", recording: true, context: &context)
+        out.songIds = songs.ids
+        out.albumIds = unionIds(base.albumIds, other.albumIds, prefix: "album:", recording: false, context: &context).ids
+        out.childPocketIds = unionIds(base.childPocketIds, other.childPocketIds, prefix: "pocket:", recording: false,
+                                      context: &context).ids
         out.notes = mergeNotes(base.notes, other.notes)
-        for (songId, count) in other.songRepeats where out.songIds.contains(songId) {
-            out.songRepeats[songId] = max(out.songRepeats[songId] ?? 1, count)
+        // A repeat count follows its song: a same-recording song's count goes to the base's song.
+        for (songId, count) in other.songRepeats {
+            let target = songs.aliases[songId] ?? songId
+            guard out.songIds.contains(target) else { continue }
+            out.songRepeats[target] = max(out.songRepeats[target] ?? 1, count)
         }
         return out
     }
 
-    /// Set semantics: a member is in the result once. Same recording and removal rules as the playlist.
+    /// Set semantics: a member is in the result once. Same recording and removal rules as the playlist. `aliases` maps
+    /// each other-side id that was taken as a base song's same recording to that base song's id.
     private static func unionIds(_ base: [String], _ other: [String], prefix: String, recording: Bool,
-                                 context: inout Context) -> [String] {
+                                 context: inout Context) -> (ids: [String], aliases: [String: String]) {
         var out = base
         var present = Set(base)
         var used = Set<Int>()
+        var aliases: [String: String] = [:]
         let index: RecordingIndex? = recording
-            ? RecordingIndex(candidates: base.enumerated().map { (slot: $0.offset, songId: $0.element) }, facts: context.facts)
+            ? RecordingIndex(candidates: base.enumerated().map { (slot: $0.offset, songId: $0.element) }, prepared: context.prepared)
             : nil
         for id in other where !present.contains(id) {
             present.insert(id)
             if let index = index, let slot = index.match(id, excluding: used) {
                 used.insert(slot)
+                aliases[id] = base[slot]
                 context.sameRecording.append(SameRecording(kept: prefix + base[slot], other: prefix + id))
                 continue
             }
@@ -258,7 +477,7 @@ enum VersionMerge {
             out.append(id)
             context.added += 1
         }
-        return out
+        return (out, aliases)
     }
 
     /// Pockets with the same id merge; a pocket only the other version has is added whole (spec §5, rule 1).
@@ -316,13 +535,21 @@ enum VersionMerge {
         return base
     }
 
-    /// Equal: one. One empty: the other. Different: both, base first, on separate lines.
+    /// Equal: one. One empty: the other. Different: base first, then each line of the other that the base does not already
+    /// have, on its own line. Running it again with the same other adds nothing.
     static func mergeText(_ base: String?, _ other: String?) -> String? {
         let left = base ?? "", right = other ?? ""
         if right.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return base }
         if left.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return other }
-        if left == right { return base }
-        return left + "\n" + right
+        var lines = left.components(separatedBy: "\n")
+        var seen = Set(lines.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) })
+        for line in right.components(separatedBy: "\n") {
+            let key = line.trimmingCharacters(in: .whitespacesAndNewlines)
+            if key.isEmpty || seen.contains(key) { continue }
+            seen.insert(key)
+            lines.append(line)
+        }
+        return lines.joined(separator: "\n")
     }
 
     private static func maxCount(_ a: Int?, _ b: Int?) -> Int? {
@@ -331,7 +558,8 @@ enum VersionMerge {
         return max(a, b)
     }
 
-    private static func songIds(in content: VersionContent) -> Set<String> {
+    /// Every song id a version names: its items, its chapters' songs, and its pockets' songs.
+    static func songIds(in content: VersionContent) -> Set<String> {
         var out = Set(content.items.songs.map(\.id))
         func collect(_ nodes: [PlaylistNode]) {
             for node in nodes {
@@ -352,43 +580,35 @@ enum VersionMerge {
     }
 }
 
-/// Finds the base song that is the same recording as a given song. Buckets by name and artist prefix and by
-/// Apple Music id, so a 5,000-row merge does not judge every pair. A song the judge calls the same recording
-/// must share a bucket: the bucket is the first three letters of the name and of the artist.
-private struct RecordingIndex {
-    private let facts: [String: SongFacts]
+/// Finds the base song that is the same recording as a given song. Buckets by the squashed name and artist prefixes and by
+/// Apple Music id, so a 5,000-row merge does not judge every pair. A bucket miss can only keep a song that a merge would
+/// have dropped as a twin, never lose one: the song is then added.
+fileprivate struct RecordingIndex {
+    private let prepared: [String: VersionMerge.Prepared]
     private var buckets: [String: [(slot: Int, songId: String)]] = [:]
     private var appleIds: [String: [(slot: Int, songId: String)]] = [:]
 
-    init(candidates: [(slot: Int, songId: String)], facts: [String: SongFacts]) {
-        self.facts = facts
+    init(candidates: [(slot: Int, songId: String)], prepared: [String: VersionMerge.Prepared]) {
+        self.prepared = prepared
         for candidate in candidates {
-            guard let f = facts[candidate.songId] else { continue }
-            buckets[Self.bucket(f.identity), default: []].append(candidate)
-            if let apple = f.identity.appleMusicId { appleIds[apple, default: []].append(candidate) }
+            guard let p = prepared[candidate.songId] else { continue }
+            buckets[p.bucket, default: []].append(candidate)
+            if let apple = p.apple { appleIds[apple, default: []].append(candidate) }
         }
     }
 
     /// The lowest slot not in `used` whose song is the same recording, or nil.
     func match(_ songId: String, excluding used: Set<Int>) -> Int? {
-        guard let mine = facts[songId] else { return nil }
-        var pool = buckets[Self.bucket(mine.identity)] ?? []
-        if let apple = mine.identity.appleMusicId { pool += appleIds[apple] ?? [] }
+        guard let mine = prepared[songId] else { return nil }
+        let byApple = mine.apple.flatMap { appleIds[$0] } ?? []
         var best: Int?
-        for candidate in pool where !used.contains(candidate.slot) {
-            if let current = best, current <= candidate.slot { continue }
-            guard let theirs = facts[candidate.songId], theirs.explicit == mine.explicit,
-                  SongDuplicateJudge.isDuplicate(mine.identity, theirs.identity) else { continue }
-            best = candidate.slot
+        for pool in [buckets[mine.bucket] ?? [], byApple] {
+            for candidate in pool where !used.contains(candidate.slot) {
+                if let current = best, current <= candidate.slot { continue }
+                guard let theirs = prepared[candidate.songId], VersionMerge.sameRecording(mine, theirs) else { continue }
+                best = candidate.slot
+            }
         }
         return best
-    }
-
-    static func bucket(_ identity: SongDuplicateJudge.Identity) -> String {
-        String(normalized(identity.name).prefix(3)) + "|" + String(normalized(identity.artist).prefix(3))
-    }
-
-    private static func normalized(_ text: String) -> String {
-        String(text.lowercased().filter { $0.isLetter || $0.isNumber })
     }
 }

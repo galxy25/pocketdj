@@ -1889,4 +1889,59 @@ extension CollectionsSyncMerge {
         o[appliedMembersKey] = appliedObject(of: base, device: context.deviceId ?? context.localDevice)
         return merge(base: base, local: .object(o), cloud: cloud, context: context)
     }
+
+    /// Review item 1 and required tests: device X resolves a duplicate (keep the file) with the real resolve, then syncs
+    /// with base = cloud = the document from before the resolve. Device Y, holding that same pre-resolve document, pulls
+    /// what X pushed. Both must end with the file's songs: the replace is not undone by the next sync.
+    func testResolvedKeepFileSurvivesTheNextSyncOnBothDevices() async throws {
+        let x = makeStore(named: "dupres-x.json")
+        let lib = x.createPlaylist("Shared", songIds: [dupSong1, dupSong2])
+        x.flushDocumentNow()
+        var base: SyncJSON? = nil
+        var cloud: SyncJSON? = nil
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        let pre = try XCTUnwrap(base, "the first pass pushes the pre-resolve document")
+        let chapterId = x.playlist(lib.id)!.sequences[0].nodeId
+
+        let file = Playlist(id: "pl_file", name: "Shared",
+                            sequences: [PlaylistNode(nodeId: "fc", kind: .sequence, name: "Main", children: [
+                                PlaylistNode(nodeId: "f1", kind: .song, songId: dupSong1),
+                                PlaylistNode(nodeId: "f3", kind: .song, songId: dupSong3)])])
+        var fileP = file
+        fileP.importSourceId = "pls_x"
+        fileP.importFingerprint = "fp"
+        let libraryVersion = x.libraryVersion(kind: .playlist, id: lib.id)!
+        let fileVersion = CollectionVersion(id: "file", origin: .importedFile, collectionId: nil,
+                                            content: VersionContent(playlist: fileP, items: PortableItems.Payload()))
+        let parsed = ParsedCollectionImport(kind: .playlist, name: "Shared", sourceId: "pls_x", fingerprint: "fp",
+                                            songIds: [dupSong1, dupSong3], memberKeys: [], playlist: fileP, pocket: nil,
+                                            pockets: [], items: PortableItems.Payload())
+        let group = DuplicateGroup(id: "g", kind: .playlist, reason: .importConflict, survivorId: lib.id,
+                                   versions: [libraryVersion, fileVersion], importedFile: parsed)
+        let outcome = await x.resolve(group, .keep(version: "file"))
+        guard case .done(_, _, let gone, _, _, _, _) = outcome else { return XCTFail("expected done, got \(outcome)") }
+        XCTAssertEqual(gone, 1, "song 2 went away and nothing else")
+        XCTAssertEqual(x.playlist(lib.id)?.sequences[0].nodeId, chapterId, "the survivor's chapter id is kept")
+
+        // X syncs with the pre-resolve document as base and cloud, as the next pass would see it.
+        base = pre
+        cloud = pre
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        XCTAssertEqual(resolvedSongs(x.playlist(lib.id)), [dupSong1, dupSong3], "the next sync does not undo the replace")
+
+        // Y holds the pre-resolve document and pulls the cloud copy X pushed.
+        let yPre = makeStore(named: "dupres-y.json")
+        try pre.canonicalData.write(to: yPre.syncFileURL, options: .atomic)
+        let y = makeStore(named: "dupres-y.json")
+        var yBase: SyncJSON? = pre
+        var yCloud: SyncJSON? = cloud
+        _ = try devicePass(y, device: "y", base: &yBase, cloud: &yCloud)
+        XCTAssertEqual(resolvedSongs(y.playlist(lib.id)), [dupSong1, dupSong3], "device Y takes the replace")
+    }
+
+    /// The songs a playlist holds, direct song nodes only (the fixture has no pockets).
+    private func resolvedSongs(_ pl: Playlist?) -> Set<String> {
+        Set((pl?.sequences ?? []).flatMap { $0.children ?? [] }.compactMap(\.songId))
+    }
 }
+
