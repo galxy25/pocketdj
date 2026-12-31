@@ -55,8 +55,9 @@ struct CoverImage: View {
     }
 
     /// The streaming fallback (lazy, on-display): resolve the album's art through the store, which
-    /// memoizes hits and real misses. With no track carrying a catalog id, the store looks the album
-    /// up by title and artist (tight match only).
+    /// memoizes hits and real misses. Up to a few of the album's tracks that carry a catalog id are
+    /// tried first, each accepted only when its album is ours; then the store looks the album up by
+    /// title and artist (tight match only).
     private func streamingArtworkURL() async -> URL? {
         guard let artStore, let app else { return nil }
         let candidates = album.trackList

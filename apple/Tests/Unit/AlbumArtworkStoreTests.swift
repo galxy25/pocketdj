@@ -11,8 +11,15 @@ final class AlbumArtworkStoreTests: XCTestCase {
     private func song(_ id: String) -> IndexSong { IndexSong.minimal(id: id, name: "X", artist: "Y") }
     /// Our album, as the store is asked for it (its title is what each track's album must match).
     private let ours = (title: "Album", artist: "Y")
-    private func hit(_ url: String, album: String? = "Album") -> ArtworkHit {
-        ArtworkHit(url: URL(string: url)!, albumTitle: album)
+    /// Builds a hit from a fixture URL. A malformed fixture fails the test with the bad string
+    /// (not a bare force unwrap crash) and returns a valid placeholder so the test can finish.
+    private func hit(_ url: String, album: String? = "Album",
+                     file: StaticString = #filePath, line: UInt = #line) -> ArtworkHit {
+        guard let parsed = URL(string: url) else {
+            XCTFail("test fixture is not a valid URL: \(url)", file: file, line: line)
+            return ArtworkHit(url: URL(string: "https://art.test/invalid.jpg")!, albumTitle: album)
+        }
+        return ArtworkHit(url: parsed, albumTitle: album)
     }
 
     func testResolvesViaCandidateAndMemoizesHit() async {
@@ -73,7 +80,7 @@ final class AlbumArtworkStoreTests: XCTestCase {
                                           startOrder.append(s.id)
                                           try? await Task.sleep(nanoseconds: 100_000_000)
                                           concurrent -= 1
-                                          return self.hit("https://\(s.id).jpg")
+                                          return self.hit("https://art.test/\(s.id.replacingOccurrences(of: ":", with: "_")).jpg")
                                       })
         // Six ordinary resolves: three take slots, three queue.
         let lows = (1...6).map { i in

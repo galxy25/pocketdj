@@ -1,6 +1,13 @@
 import Foundation
 import Observation
 
+/// A catalog track's artwork and the title of ITS album. The album title is what proves the art
+/// belongs to our album: a track is often on a single, a compilation or a soundtrack instead.
+struct ArtworkHit: Sendable, Equatable {
+    let url: URL
+    let albumTitle: String?
+}
+
 /// Lazily resolves cover art for albums that ship with NO bundled cover (empty
 /// `artCandidates`) but DO live in a streaming catalog we can reach. Lookups are on-demand
 /// (only for an album that is on screen or playing), memoized, de-duplicated, and bounded.
@@ -9,13 +16,6 @@ import Observation
 /// Not ready, or a network error, is never a miss: those retry on the next request.
 /// A cover saved from a play (`remember(albumId:url:)`) is kept on the device and wins over
 /// any lookup, so History and song details can show a cover offline.
-/// A catalog track's artwork and the title of ITS album. The album title is what proves the art
-/// belongs to our album: a track is often on a single, a compilation or a soundtrack instead.
-struct ArtworkHit: Sendable, Equatable {
-    let url: URL
-    let albumTitle: String?
-}
-
 @MainActor
 @Observable
 final class AlbumArtworkStore {
