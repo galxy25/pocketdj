@@ -2554,8 +2554,9 @@ final class CollectionsStore {
                                      repeatCount: CollectionMembership.storedRepeat(row.repeatCount ?? 1),
                                      variant: row.variant?.rawValue)
             // A locked row (clean-only, or a restricted edition) keeps its lock so a replay from the
-            // set view stays on its edition even with "Prefer explicit" off.
-            if row.editionLocked { track.editionLocked = true }
+            // set view stays on its edition even with "Prefer explicit" off. The same rule as
+            // `SetlistTrack.playsLocked`: a carried variant, or an explicit lock flag.
+            if row.editionLocked || row.variant != nil { track.editionLocked = true }
             return track
         }
         let totalMs = tracks.reduce(0) { $0 + $1.shownMs }

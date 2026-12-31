@@ -125,6 +125,22 @@ struct SetlistDetailView: View {
     /// `studioResolve` seam; their `shownMs` is the REAL snapshot length (playNow/
     /// realize freeze it from the studio lookup), so lengths display correctly too.
     /// `nonisolated static` so `startThisSet` can run it on a detached task.
+    /// Is this set clean-versions-only? The reserved Now Playing run reads its origin; a saved take reads its
+    /// parent playlist or its own rows (`isTakeCleanOnly`).
+    private var setIsCleanOnly: Bool {
+        guard let setlist else { return false }
+        return setlist.id == nowPlayingSetlistId
+            ? collections.isCleanOnly(sourceSetlistId: setlist.id)
+            : collections.isTakeCleanOnly(setlist)
+    }
+
+    /// The clean-only rule for ONE row's ▶ and ⤓: the set's own rule, or the row's own lock to a non-explicit
+    /// edition (a clean-primary row locked by a handed-off run). A row locked to `.explicit` is not clean-only:
+    /// it keeps its explicit cut.
+    nonisolated static func rowCleanOnly(_ track: SetlistTrack, setIsCleanOnly: Bool) -> Bool {
+        setIsCleanOnly || (track.playsLocked && track.songVariant != .explicit)
+    }
+
     nonisolated static func playableItems(_ tracks: [SetlistTrack]) -> [SetlistPlayer.Item] {
         tracks
             .filter { $0.isText != true && !$0.songId.isEmpty }
@@ -442,7 +458,12 @@ struct SetlistDetailView: View {
             // The SHARED song row, fed by the frozen snapshot, with the setlist-only
             // bits — sequence # · source/sequence badges · per-track note — composed in.
             let song = app.songsById[track.songId]
-            let rowData = SongRowData(track: track, song: song, album: album(for: track))
+            // The row's ▶ and ⤓ decide the edition from this flag, so it carries the set's clean-only rule.
+            let rowData: SongRowData = {
+                var d = SongRowData(track: track, song: song, album: album(for: track))
+                d.cleanOnlyCollection = Self.rowCleanOnly(track, setIsCleanOnly: setIsCleanOnly)
+                return d
+            }()
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .center, spacing: 8) {
                     Text("\(index + 1)").font(.caption.monospacedDigit()).foregroundStyle(Theme.fgDim)
