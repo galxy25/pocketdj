@@ -416,8 +416,7 @@ final class JukeboxStore {
                                   streamUrl: hearStreamURL(forSong: onAir.songId)),
                 upNext: mix.autoUpcoming.map { .init(title: $0.title, artist: $0.artist) })
         }
-        if sequencer.isRunning, sequencer.index < sequencer.queue.count {
-            let it = sequencer.queue[sequencer.index]
+        if sequencer.isRunning, let it = sequencer.nowShowing {
             let am = coordinator.isAppleMusicNowPlaying(it.id)
             let seconds = am ? coordinator.appleMusic.positionSeconds : player.currentTime
             return JukeboxStatePayload(

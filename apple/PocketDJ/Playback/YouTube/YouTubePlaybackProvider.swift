@@ -33,6 +33,14 @@ final class YouTubePlaybackProvider: TrackPlaybackProvider {
     private(set) var songArtist: String?
     /// Shown on the overlay: why playback stopped ("Paused: YouTube plays while PocketDJ is open").
     private(set) var notice: String?
+
+    #if DEBUG
+    /// Test seam — the SetlistPlayer takeover tests stamp a YouTube single's identity directly (the
+    /// provider's real song comes from a WKWebView, which unit tests cannot drive).
+    func setSongForTests(id: String?, title: String?, artist: String?) {
+        songId = id; songTitle = title; songArtist = artist
+    }
+    #endif
     /// The overlay is up (a YouTube song is loaded) — the view reads this.
     var isActive: Bool { videoId != nil }
 

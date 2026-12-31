@@ -337,8 +337,7 @@ struct JukeboxView: View {
             HStack(spacing: 8) {
                 Image(systemName: sequencer.isRunning ? "waveform" : "waveform.slash")
                     .foregroundStyle(sequencer.isRunning ? Theme.accent : Theme.fgDim)
-                if sequencer.isRunning, sequencer.index < sequencer.queue.count {
-                    let it = sequencer.queue[sequencer.index]
+                if sequencer.isRunning, let it = sequencer.nowShowing {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(it.title).font(.caption).foregroundStyle(Theme.fg).lineLimit(1)
                         Text(it.artist).font(.caption2).foregroundStyle(Theme.fgDim).lineLimit(1)

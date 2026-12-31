@@ -447,9 +447,10 @@ struct TVSetlistNowPlayingCard: View {
         }
     }
 
+    /// The song sounding now: a single played over the run, else the row the queue is on.
     private var current: SetlistPlayer.Item? {
-        guard sequencer.isRunning, sequencer.index < sequencer.queue.count else { return nil }
-        return sequencer.queue[sequencer.index]
+        guard sequencer.isRunning else { return nil }
+        return sequencer.nowShowing
     }
 
     /// Catalog album art first; an external Apple Music stream with no indexed album (a

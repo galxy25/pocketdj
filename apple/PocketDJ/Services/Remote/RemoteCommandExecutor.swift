@@ -196,8 +196,7 @@ final class RemoteCommandExecutor {
         if s.mix.autoMixing { state = "mix tab playing" } else if !p.isRunning { state = "stopped" }
         else if p.isAudiblyPlaying { state = "playing" } else if p.isStartInFlight { state = "loading" } else { state = "paused" }
         st["state"] = .string(state)
-        if p.isRunning, p.queue.indices.contains(p.index) {
-            let i = p.queue[p.index]
+        if p.isRunning, let i = p.nowShowing {
             st["title"] = .string(i.title); st["artist"] = .string(i.artist)
             st["positionMs"] = .int(p.songPositionMs)
             st["remaining"] = .int(p.queue.count - p.index - 1)

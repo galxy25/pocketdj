@@ -176,10 +176,13 @@ final class SetlistPlayerSessionTests: XCTestCase {
     }
 
     private func makeSequencer(rips: RipsStore, burns: BurnStore, player: PlayerEngine,
-                               store: PlaybackSessionStore) -> (SetlistPlayer, PlaybackCoordinator) {
+                               store: PlaybackSessionStore,
+                               youtube: YouTubePlaybackProvider? = nil) -> (SetlistPlayer, PlaybackCoordinator) {
         let coord = PlaybackCoordinator(
             ripProvider: RipServerPlaybackProvider(rips: rips, player: player),
             appleMusic: AppleMusicPlaybackProvider(provider: AppleMusicProvider()))
+        // Attached before the sequencer is built: its end hooks are wired at init (armEngineHooks).
+        coord.youtube = youtube
         let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
         seq.sessionStore = store
         return (seq, coord)
@@ -442,12 +445,22 @@ final class SetlistPlayerSessionTests: XCTestCase {
 
     /// A three-row set (m1, m2, m3) started at `startIndex`, then a burned single (x, not in the set)
     /// takes over. Returns once the sequencer has recorded the takeover.
-    private func singleOverSet(_ names: [String], startIndex: Int = 0) async
-        -> (seq: SetlistPlayer, player: PlayerEngine, rips: RipsStore, reported: ReportedIds) {
+    /// The running set (ps_m1..ps_m3) with its row at `startIndex` playing from burned files, before any single.
+    private struct RunningSet {
+        let seq: SetlistPlayer
+        let player: PlayerEngine
+        let rips: RipsStore
+        let burns: BurnStore
+        let coord: PlaybackCoordinator
+        let reported: ReportedIds
+    }
+
+    private func startSet(_ names: [String], startIndex: Int = 0,
+                          youtube: YouTubePlaybackProvider? = nil) async -> RunningSet {
         cleanBurnedFiles(names)
         let rips = makeRips(); let burns = makeBurns(rips)
         let player = PlayerEngine(); let store = makeStore()
-        let (seq, _) = makeSequencer(rips: rips, burns: burns, player: player, store: store)
+        let (seq, coord) = makeSequencer(rips: rips, burns: burns, player: player, store: store, youtube: youtube)
         for id in ["ps_m1", "ps_m2", "ps_m3", "ps_x"] { await burn(rips, burns, songId: id) }
         let reported = ReportedIds()
         seq.onAdvanceAway = { id, _, _ in reported.ids.append(id) }
@@ -457,15 +470,89 @@ final class SetlistPlayerSessionTests: XCTestCase {
                   .init(id: "ps_m3", title: "M3", artist: "X")], startIndex: startIndex)
         let rowSong = "ps_m\(startIndex + 1)"
         await waitUntil("row \(rowSong) playing") { rips.nowPlaying?.songId == rowSong }
+        return RunningSet(seq: seq, player: player, rips: rips, burns: burns, coord: coord, reported: reported)
+    }
 
-        playLocalFile(burns.localURL(forSong: "ps_x")!, songId: "ps_x", title: "X1", artist: "X",
-                      startMs: nil, rips: rips, player: player)
-        await waitUntil("single took over") { seq.interruptingSingle?.id == "ps_x" }
-        return (seq, player, rips, reported)
+    private func singleOverSet(_ names: [String], startIndex: Int = 0) async
+        -> (seq: SetlistPlayer, player: PlayerEngine, rips: RipsStore, reported: ReportedIds) {
+        let s = await startSet(names, startIndex: startIndex)
+        playLocalFile(s.burns.localURL(forSong: "ps_x")!, songId: "ps_x", title: "X1", artist: "X",
+                      startMs: nil, rips: s.rips, player: s.player)
+        await waitUntil("single took over") { s.seq.interruptingSingle?.id == "ps_x" }
+        return (s.seq, s.player, s.rips, s.reported)
     }
 
     /// Collects `onAdvanceAway` ids from a non-Sendable closure without a capture warning.
     private final class ReportedIds { var ids: [String] = [] }
+
+    // MARK: Takeovers by each backend. The single's identity comes from whichever provider owns the audio.
+
+    func testStreamRipTakeoverShowsTheSingleAndEndContinuesTheSet() async {
+        let s = await startSet(singleNames)
+        s.coord.setActiveBackendForTests(.ripServer)
+        s.rips.setNowPlaying(RipsStore.NowPlaying(songId: "ps_r", title: "R1", artist: "X",
+                                                  url: URL(string: "https://example.invalid/ps_r.mp3")!,
+                                                  live: false, startMs: nil, waveform: nil))
+        await waitUntil("stream rip took over") { s.seq.interruptingSingle?.id == "ps_r" }
+        XCTAssertEqual(s.seq.index, 0, "the queue does not move")
+        XCTAssertEqual(s.seq.nowShowing?.id, "ps_r")
+        XCTAssertEqual(s.seq.nowShowing?.title, "R1")
+        XCTAssertFalse(s.reported.ids.contains("ps_m1"), "the interrupted row is not reported as skipped")
+        s.player.onTrackEnded?()                      // the stream plays out
+        await waitUntil("queue continued on m2") { s.rips.nowPlaying?.songId == "ps_m2" }
+        XCTAssertEqual(s.seq.index, 1)
+        XCTAssertNil(s.seq.interruptingSingle)
+        s.seq.stop()
+        cleanBurnedFiles(singleNames)
+    }
+
+    func testAppleMusicTakeoverShowsTheSingleAndEndContinuesTheSet() async {
+        let s = await startSet(singleNames)
+        s.coord.setActiveBackendForTests(.appleMusic)
+        s.coord.appleMusic.setNowPlayingForTests(.init(songId: "ps_am", title: "AM1", artist: "X"))
+        await waitUntil("Apple Music single took over") { s.seq.interruptingSingle?.id == "ps_am" }
+        XCTAssertEqual(s.seq.index, 0, "the queue does not move")
+        XCTAssertEqual(s.seq.nowShowing?.id, "ps_am")
+        XCTAssertEqual(s.seq.nowShowing?.title, "AM1", "the title comes from the Apple Music provider")
+        XCTAssertFalse(s.reported.ids.contains("ps_m1"))
+        s.coord.appleMusic.onTrackEnded?(.natural)
+        await waitUntil("queue continued on m2") { s.rips.nowPlaying?.songId == "ps_m2" }
+        XCTAssertEqual(s.seq.index, 1)
+        XCTAssertNil(s.seq.interruptingSingle)
+        s.seq.stop()
+        cleanBurnedFiles(singleNames)
+    }
+
+    func testYouTubeTakeoverShowsTheSingleAndEndContinuesTheSet() async {
+        let yt = YouTubePlaybackProvider()
+        let s = await startSet(singleNames, youtube: yt)
+        yt.setSongForTests(id: "ps_yt", title: "YT1", artist: "X")
+        s.coord.setActiveBackendForTests(.youtube)
+        await waitUntil("YouTube single took over") { s.seq.interruptingSingle?.id == "ps_yt" }
+        XCTAssertEqual(s.seq.index, 0, "the queue does not move")
+        XCTAssertEqual(s.seq.nowShowing?.id, "ps_yt")
+        XCTAssertEqual(s.seq.nowShowing?.title, "YT1", "the title comes from the YouTube provider")
+        XCTAssertFalse(s.reported.ids.contains("ps_m1"))
+        yt.onTrackEnded?(.finished)
+        await waitUntil("queue continued on m2") { s.rips.nowPlaying?.songId == "ps_m2" }
+        XCTAssertEqual(s.seq.index, 1)
+        XCTAssertNil(s.seq.interruptingSingle)
+        s.seq.stop()
+        cleanBurnedFiles(singleNames)
+    }
+
+    /// DJ and Mix may be switched on over a single (the setting is remembered), but neither engages on
+    /// the single: the DSP would render the single's file under the interrupted row's plan.
+    func testDJAndMixDoNotEngageOverASingle() async {
+        let (seq, _, _, _) = await singleOverSet(singleNames)
+        seq.setDJMode(true)
+        seq.engageMix()
+        XCTAssertFalse(seq.mixEngaged, "no DSP engagement while the single sounds")
+        XCTAssertNotNil(seq.interruptingSingle, "the single is still what sounds")
+        XCTAssertTrue(seq.djMode.enabled, "the DJ setting is remembered")
+        seq.stop()
+        cleanBurnedFiles(singleNames)
+    }
 
     private let singleNames = ["ps_m1.mp3","ps_m1.txt","ps_m2.mp3","ps_m2.txt","ps_m3.mp3","ps_m3.txt",
                                "ps_x.mp3","ps_x.txt"]

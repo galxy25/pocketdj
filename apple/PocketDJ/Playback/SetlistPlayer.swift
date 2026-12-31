@@ -2326,6 +2326,9 @@ final class SetlistPlayer {
     /// before its clock (or a resume seek) has moved and before it reports playing.
     private func engageMix(atSeconds at: Double?, play: Bool?) {
         guard isRunning, index < queue.count, !mixEngaged, let dsp, currentTrackMixable else { return }
+        // A single is sounding over the run: the DSP would render the single's file under the row's plan.
+        // Mix and DJ come back on the row when it starts (advance, Previous, or a play of the row).
+        guard interruptingSingle == nil else { NPLog.trace("mix held: a single is sounding"); return }
         // Phase 4: the row plays from APPLE MUSIC and its local copy exists — the touch cuts over.
         if coordinator.activeBackend == .appleMusic { handOffFromAppleMusic(); return }
         guard let np = rips.nowPlaying else { return }
@@ -2669,6 +2672,8 @@ final class SetlistPlayer {
     /// stems), then the FX Lock (engages it for effects when nothing did). Called at EVERY track
     /// start path, right after the new source was handed over (same turn).
     private func applyLocksOnTrackStart(resumeAtMs: Int?, liveClock: Bool = false) {
+        // A single is sounding over the run: the locks carry onto the ROW when it starts, never onto the single.
+        guard interruptingSingle == nil else { return }
         let wasEngaged = mixEngaged
         applyStemLockOnTrackStart(resumeAtMs: resumeAtMs, liveClock: liveClock)
         applyFXLockOnTrackStart(resumeAtMs: resumeAtMs, liveClock: liveClock)
@@ -3129,7 +3134,7 @@ final class SetlistPlayer {
     @discardableResult
     func handOffCurrentToLocal(reason: String) -> Bool {
         guard mixMode.enabled, isRunning, !isHeldForResume, index < queue.count, !mixEngaged,
-              mixSessionActive?() != true, !pausedByCascade else { return false }
+              interruptingSingle == nil, mixSessionActive?() != true, !pausedByCascade else { return false }
         guard coordinator.activeBackend != .appleMusic, !player.isLive, resolvingGeneration == nil else { return false }
         let it = queue[index]
         guard let np = rips.nowPlaying, it.matches(np.songId), !np.live, !np.url.isFileURL,
@@ -3566,6 +3571,8 @@ final class SetlistPlayer {
     /// is — its end is a normal advance. An album-run row stays on the AVPlayer (the glide).
     private func applyDJOnTrackStart(resumeAtMs: Int? = nil, liveClock: Bool = false, rampLevel: Bool? = nil) {
         guard djMode.enabled, isRunning, index < queue.count, !isHeldForResume else { return }
+        // The setting stays on (remembered); the plan waits for the row, not the single sounding now.
+        guard interruptingSingle == nil else { DJMode.log("held: a single is sounding"); return }
         let it = queue[index]
         guard djActive else {
             DJMode.log("track song=\(it.id) → SUSPENDED (\(djRemoteSuspended ? "Remote session" : "Mix tab live"))")
