@@ -345,6 +345,8 @@ final class CloudSyncService {
         }
         var pulled: [String] = []
         var deferred: [(key: String, reason: DeferReason)] = []
+        // A cloud copy with nothing this build can read: nothing is pulled, but the restore must say so (the update card).
+        var unreadableKeys: [String] = []
         do {
             let meta = try await database.fetchMeta(keys: entries.map(\.key))
             for entry in entries where meta[entry.key] != nil {
@@ -364,7 +366,9 @@ final class CloudSyncService {
                         let step = entry.merge.map { showReadablePart(entry.key, seam: $0, payload: doc.payload) } ?? .deferred(.unsupported)
                         switch step {
                         case .pulled: pulled.append(entry.key)
-                        case .deferred(let reason): deferred.append((key: entry.key, reason: reason))
+                        case .deferred(let reason):
+                            deferred.append((key: entry.key, reason: reason))
+                            if reason == .unsupported { unreadableKeys.append(entry.key) }
                         default: break
                         }
                     case .writeFailed: deferred.append((key: entry.key, reason: .busy))
@@ -373,7 +377,7 @@ final class CloudSyncService {
             }
             lastSyncAt = Date()
             // Nothing pulled while something was deferred is not "nothing to restore": the copy is there, this build cannot take it yet.
-            restoreShowedPartial = pulled.contains { partialKeys.contains($0) }
+            restoreShowedPartial = pulled.contains { partialKeys.contains($0) } || !unreadableKeys.isEmpty
             var text: String
             if !pulled.isEmpty {
                 text = "Restored \(pulled.joined(separator: ", "))"

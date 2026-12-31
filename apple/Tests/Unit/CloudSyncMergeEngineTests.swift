@@ -777,6 +777,21 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertTrue(namesOf(second).contains("Local edit"), "the edit is kept locally")
     }
 
+    /// A cloud copy this build cannot read at all (every item is newer) restores nothing, and still shows the update card, not
+    /// the empty new-user state.
+    func testNothingReadableInTheCloudCopyShowsTheUpdateCard() async throws {
+        let cloud = SharedCloud()
+        guard case .object(var newer) = playlist("n", name: "Newer", updatedAt: 100) else { return XCTFail("shape") }
+        newer["futureField"] = .string("kept by the newer build")
+        await cloud.externalWrite("collections", payload: doc([.object(newer)]).canonicalData,
+                                  modifiedAtMs: clock, device: "newer")
+        let dev = device("nothing-readable", cloud: cloud, checksLoss: true)
+        let pulled = await dev.svc.restoreForOnboarding()
+        XCTAssertNotNil(pulled, "the restore completes")
+        XCTAssertTrue(namesOf(dev).isEmpty, "nothing readable is restored")
+        XCTAssertTrue(dev.svc.restoreShowedPartial, "the update card, not the empty new-user state")
+    }
+
     /// After the update, the next pass brings in the items that were unread and keeps the edit made meanwhile.
     func testPostUpdatePassBringsInTheUnreadItemsAndKeepsEdits() async throws {
         let cloud = SharedCloud()
