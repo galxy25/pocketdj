@@ -193,8 +193,8 @@ final class NowPlayingFilterSessionTests: XCTestCase {
         XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000f2", "sng_0000000000f3"])
         XCTAssertEqual(seq.setAside.map(\.item.id), ["sng_0000000000e1"])
         seq.setCleanOnlySession(false)
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000f2", "sng_0000000000f3", "sng_0000000000e1"],
-                       "turning Clean off brings the added row back")
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000f2", "sng_0000000000e1", "sng_0000000000f3"],
+                       "turning Clean off brings the added row back, in the order it was added")
     }
 
     // MARK: item 2: a NEW queue reads only its own collection's flag
