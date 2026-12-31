@@ -1001,6 +1001,49 @@ final class CollectionsMergeStoreTests: XCTestCase {
         }
     }
 
+    /// A member a chapter delete takes is stamped by that delete, not by its own older present record: the entry is still there
+    /// 30 days after the delete and gone after 180.
+    func testChapterDeleteStampsTheEntryNotAnOlderRecord() {
+        let now = nowMs
+        let day = 24.0 * 3600 * 1000
+        let oldPresent: SyncJSON = .object(["rev": .number(1), "present": .bool(true), "at": .number(now - 170 * day)])
+        let seen: SyncJSON = .object(["rev": .number(2), "present": .bool(false), "at": .number(now),
+                                      "seenMembers": .array([.string("songId:s2#0")])])
+        let local = chapterDoc([(id: "a", songs: ["s1"]), (id: "b", songs: ["s2"])], records: [
+            "playlists/P/sequences/nodeId:b#0/children": ["songId:s2#0": oldPresent],
+        ], restoredAt: now - 175 * day)
+        let cloud = chapterDoc([(id: "a", songs: ["s1"])], records: [
+            "playlists/P/sequences": ["nodeId:b#0": seen],
+        ], restoredAt: now - 175 * day)
+        let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: racingContext).document
+        let entry = conflictEntries(merged).first { $0.objectValue?["key"]?.stringValue == "songId:s2#0" }
+        XCTAssertEqual(entry?.objectValue?["at"]?.numberValue, now, "stamped by the chapter delete")
+        func later(_ days: Double) -> SyncJSON {
+            let ctx = CollectionsSyncMerge.Context(localDevice: "x", cloudDevice: "y", localModifiedAtMs: 1, cloudModifiedAtMs: 1,
+                                                   nowMs: now + days * day)
+            return CollectionsSyncMerge.merge(base: merged, local: merged, cloud: merged, context: ctx).document
+        }
+        XCTAssertTrue(conflictEntries(later(30)).contains { $0.objectValue?["key"]?.stringValue == "songId:s2#0" },
+                      "still there 30 days after the delete")
+        XCTAssertFalse(conflictEntries(later(181)).contains { $0.objectValue?["key"]?.stringValue == "songId:s2#0" },
+                       "gone after 180 days")
+    }
+
+    /// A removed song that holds a performer note keeps its item in the entry; a plain song does not.
+    func testRemovedSongWithANoteKeepsItsItem() {
+        let now = nowMs
+        let noted: SyncJSON = .object(["nodeId": .string("n-s1"), "kind": .string("song"), "songId": .string("s1"),
+                                       "note": .string("cue at the drop")])
+        let local = chapterDocNodes([(id: "c1", children: [noted])], restoredAt: now)
+        let cloud = chapterDocNodes([(id: "c1", children: [])], records: [
+            "playlists/P/sequences/nodeId:c1#0/children": ["songId:s1#0": removalRecord()],
+        ], restoredAt: now)
+        let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: racingContext).document
+        let entry = conflictEntries(merged).first { $0.objectValue?["key"]?.stringValue == "songId:s1#0" }
+        XCTAssertEqual(entry?.objectValue?["item"]?.objectValue?["note"]?.stringValue, "cue at the drop",
+                       "the note is recoverable")
+    }
+
     // MARK: - Applied set built from what the file holds (through the real store)
 
     private func holdsNode(_ doc: SyncJSON?, _ nodeId: String) -> Bool {

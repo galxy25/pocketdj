@@ -503,7 +503,14 @@ enum CollectionsSyncMerge {
                         } else if keptSet.contains(slot.scope + "|" + slot.key) {
                             return nil
                         }
-                        let rec = ledger.record(slot.scope, slot.key) ?? ledger.record(kind, id)
+                        // The entry carries the stamp and revision of the record that took the member: the chapter's delete
+                        // for a member inside a removed chapter, the member's own record otherwise (never an older present one).
+                        let rec: MemberLedger.Record?
+                        if let chapter = chapterKey(ofScope: slot.scope, kind: kind, id: id), !keptChapters.contains(chapter) {
+                            rec = ledger.record("\(kind)/\(id)/sequences", chapter) ?? ledger.record(kind, id)
+                        } else {
+                            rec = ledger.record(slot.scope, slot.key) ?? ledger.record(kind, id)
+                        }
                         return (scope: slot.scope, key: slot.key, item: slot.item, after: slot.after,
                                 rev: rec?.rev ?? 0, at: rec?.at ?? 0)
                     }
@@ -1213,6 +1220,12 @@ enum CollectionsSyncMerge {
         return String(scope.dropFirst(prefix.count).prefix { $0 != "/" })
     }
 
+    /// A song with nothing beyond its song id (no note, repeat count or unknown field): its entry needs no copy.
+    static func isPlainSong(_ item: SyncJSON, key: String) -> Bool {
+        guard key.hasPrefix("songId:"), let fields = item.objectValue else { return false }
+        return Set(fields.keys).isSubset(of: ["kind", "nodeId", "songId"])
+    }
+
     /// Removal conflicts: one entry per lost member, keyed by collection, scope, member and revision. An entry holds only what
     /// the records and the document give (no device, no local time), so the same removal pulled on two devices is the same
     /// entry. A song entry carries no copy of the song (its key is the song id); a note or chapter carries its item (a chapter
@@ -1226,7 +1239,7 @@ enum CollectionsSyncMerge {
                 "scope": .string(m.scope), "key": .string(m.key),
                 "after": m.after.map { SyncJSON.string($0) } ?? .null,
             ]
-            if !m.key.hasPrefix("songId:") {
+            if !isPlainSong(m.item, key: m.key) {
                 var item = m.item
                 if m.scope == "\(kind)/\(id)/sequences", var node = item.objectValue {
                     node["children"] = nil

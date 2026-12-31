@@ -620,12 +620,16 @@ final class CloudSyncService {
         let mergedDocument = seam.merge(baseJSON, localJSON, cloudJSON, context)
         if seam.losesData(mergedDocument) { return nil }
         let mergedBytes = mergedDocument.canonicalData
-        let pushBytes = seam.outgoing(mergedDocument).canonicalData
-        // Compared as the seam's comparable form (expired entries count as absent), so pruning alone never pushes.
+        let outgoingMerged = seam.outgoing(mergedDocument)
+        let pushBytes = outgoingMerged.canonicalData
+        // Compared as the seam's comparable form (expired entries count as absent), so pruning alone never pushes. When nothing
+        // is expired the comparable form is the push itself, so its bytes are reused.
+        let comparableMerged = seam.comparable(outgoingMerged, context.nowMs)
+        let mergedComparableBytes = comparableMerged == outgoingMerged ? pushBytes : comparableMerged.canonicalData
         let cloudBytes = cloudJSON.map { seam.comparable(seam.outgoing($0), context.nowMs).canonicalData } ?? Data()
         return MergeOutcome(mergedBytes: mergedBytes, pushBytes: pushBytes,
                             localChanged: mergedBytes != localJSON.canonicalData,
-                            differsFromCloud: seam.comparable(seam.outgoing(mergedDocument), context.nowMs).canonicalData != cloudBytes)
+                            differsFromCloud: mergedComparableBytes != cloudBytes)
     }
 
     /// Write the base snapshot. Errors are swallowed like the other sync state files: a missing
