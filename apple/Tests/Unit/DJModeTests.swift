@@ -567,8 +567,8 @@ final class DJModeTests: XCTestCase {
 
     private func item(_ id: String) -> SetlistPlayer.Item { .init(id: id, title: id, artist: "A") }
 
-    private func startDJ(_ r: Rig, _ ids: [String]) async throws {
-        r.seq.play(ids.map(item))
+    private func startDJ(_ r: Rig, _ ids: [String], items: [SetlistPlayer.Item]? = nil) async throws {
+        r.seq.play(items ?? ids.map(item))
         await waitUntil("\(ids[0]) playing") { r.rips.nowPlaying?.songId == ids[0] }
         r.seq.setDJMode(true)
         try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
@@ -1841,6 +1841,50 @@ extension DJModeTests {
         let first = try XCTUnwrap(store.plays.first { $0.songId == "v1" }, "the ended side's play is stored")
         let at = try XCTUnwrap(first.transition).atMs
         XCTAssertEqual(Double(at) / 1000, 9.0, accuracy: 0.6, "the exit is the song position, not the side offset")
+    }
+
+    /// A vinyl side that ends on the DSP and repeats (repeat-one, or a repeat count) keeps the index. Its
+    /// stored exit is the DSP's song position with the DSP's settings, not the shifted player clock.
+    private func dspVinylRepeatEnd(repeatOne: Bool, repeatCount: Int?) async throws -> PerformancePlay {
+        let r = try rig(["v1", "v2"], seconds: 10)
+        r.rips.setManifest([
+            "v1": .init(key: "rips/side.mp3", source: "analog", startMs: 200_000),
+            "v2": .init(key: "rips/side.mp3", source: "analog", startMs: 210_000),
+        ])
+        let dsDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-dsp-repeat-end-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dsDir) }
+        let store = PerformanceStore(directory: dsDir)
+        store.loadNow()
+        r.seq.performance = store
+        let items: [SetlistPlayer.Item] = [
+            .init(id: "v1", title: "v1", artist: "A", lengthMs: 10_000, repeatCount: repeatCount),
+            item("v2"),
+        ]
+        try await startDJ(r, ["v1", "v2"], items: items)
+        if repeatOne { r.seq.setRepeatMode(.one) }
+        r.dsp.seek(toSongSeconds: 9)
+        await waitUntil("near the end") { r.dsp.currentTime > 8.5 }
+        r.dsp.setRate(1.1)
+        let end = try XCTUnwrap(r.dsp.onReachedEnd, "the DSP reports its end to the set")
+        end()
+        await waitUntil("the ended play is stored") { !store.plays.isEmpty }
+        r.seq.stop()
+        return try XCTUnwrap(store.plays.first, "the repeated side's play is stored")
+    }
+
+    /// Repeat-one on a vinyl side: the exit is the DSP's song position at its own tempo.
+    func testRepeatOneDSPEndOfAVinylSideKeepsItsExit() async throws {
+        let first = try await dspVinylRepeatEnd(repeatOne: true, repeatCount: nil)
+        XCTAssertEqual(Double(try XCTUnwrap(first.transition).atMs) / 1000, 9.0, accuracy: 0.6)
+        XCTAssertEqual(try XCTUnwrap(first.transition).settingsAtExit.rate, 1.1, accuracy: 1e-3)
+    }
+
+    /// A repeat count on a vinyl side: the first pass ends on the DSP and keeps its exit.
+    func testRepeatCountDSPEndOfAVinylSideKeepsItsExit() async throws {
+        let first = try await dspVinylRepeatEnd(repeatOne: false, repeatCount: 2)
+        XCTAssertEqual(Double(try XCTUnwrap(first.transition).atMs) / 1000, 9.0, accuracy: 0.6)
+        XCTAssertEqual(try XCTUnwrap(first.transition).settingsAtExit.rate, 1.1, accuracy: 1e-3)
     }
 
     private func runDJFadeAndStore(_ r: Rig, ids: [String], afterFadeSeconds: Double = 2.5)
