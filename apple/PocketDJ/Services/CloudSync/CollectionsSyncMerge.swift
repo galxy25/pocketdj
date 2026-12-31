@@ -221,7 +221,7 @@ enum CollectionsSyncMerge {
 
         func prune(before cutoff: Double) {
             for scope in Array(records.keys) {
-                let kept = (records[scope] ?? [:]).filter { $0.value.at >= cutoff }
+                let kept = (records[scope] ?? [:]).filter { CollectionsSyncMerge.keepsStamp($0.value.at, cutoff: cutoff) }
                 records[scope] = kept.isEmpty ? nil : kept
             }
         }
@@ -313,7 +313,7 @@ enum CollectionsSyncMerge {
         var tombs = mergedTombstones(local: localObj["tombstones"], cloud: cloudObj["tombstones"])
         let cutoff = context.nowMs - tombstoneRetentionMs
         for kind in tombs.keys {
-            tombs[kind] = (tombs[kind] ?? [:]).filter { $0.value >= cutoff }
+            tombs[kind] = (tombs[kind] ?? [:]).filter { CollectionsSyncMerge.keepsStamp($0.value, cutoff: cutoff) }
         }
 
         let tag = context.deviceId ?? context.localDevice
@@ -1379,12 +1379,48 @@ enum CollectionsSyncMerge {
         return nowMs - (entry["at"]?.numberValue ?? 0) > memberRecordRetentionMs
     }
 
-    /// The document as the upload decision sees it: expired conflict entries count as absent, so pruning alone never
-    /// makes a device push.
+    /// The one keep rule for a record or tombstone stamped `at`: it is kept while `at` is not before the cutoff. Merge pruning
+    /// and `comparable` both use it, so an entry exactly at the edge is treated alike.
+    static func keepsStamp(_ at: Double, cutoff: Double) -> Bool { at >= cutoff }
+
+    /// The document as the upload decision sees it: whatever merge pruning would drop by age counts as absent (expired conflict
+    /// entries, member records older than `memberRecordRetentionMs`, tombstones older than `tombstoneRetentionMs`), so pruning
+    /// alone never makes a device push. An emptied scope, kind or object counts as absent, and so does a record with no readable
+    /// `at`, which the ledger skips.
     static func comparable(_ document: SyncJSON, nowMs: Double) -> SyncJSON {
-        guard case .object(var o) = document, let conflicts = o["conflicts"]?.arrayValue else { return document }
-        let live = conflicts.filter { entry in !(entry.objectValue.map { isExpired($0, nowMs: nowMs) } ?? false) }
-        o["conflicts"] = live.isEmpty ? nil : .array(live)
+        guard case .object(var o) = document else { return document }
+        if let conflicts = o["conflicts"]?.arrayValue {
+            let live = conflicts.filter { entry in !(entry.objectValue.map { isExpired($0, nowMs: nowMs) } ?? false) }
+            o["conflicts"] = live.isEmpty ? nil : .array(live)
+        }
+        let memberCutoff = nowMs - memberRecordRetentionMs
+        if let scopes = o[memberRecordsKey]?.objectValue {
+            var keptScopes: [String: SyncJSON] = [:]
+            for (scope, members) in scopes {
+                guard let members = members.objectValue else { keptScopes[scope] = members; continue }
+                var kept: [String: SyncJSON] = [:]
+                for (id, raw) in members {
+                    guard let at = raw.objectValue?["at"]?.numberValue else { continue }
+                    if keepsStamp(at, cutoff: memberCutoff) { kept[id] = raw }
+                }
+                if !kept.isEmpty { keptScopes[scope] = .object(kept) }
+            }
+            o[memberRecordsKey] = keptScopes.isEmpty ? nil : .object(keptScopes)
+        }
+        let tombCutoff = nowMs - tombstoneRetentionMs
+        if let kinds = o["tombstones"]?.objectValue {
+            var keptKinds: [String: SyncJSON] = [:]
+            for (kind, entries) in kinds {
+                guard let entries = entries.objectValue else { keptKinds[kind] = entries; continue }
+                var kept: [String: SyncJSON] = [:]
+                for (id, at) in entries {
+                    guard let stamp = at.numberValue else { kept[id] = at; continue }
+                    if keepsStamp(stamp, cutoff: tombCutoff) { kept[id] = at }
+                }
+                if !kept.isEmpty { keptKinds[kind] = .object(kept) }
+            }
+            o["tombstones"] = keptKinds.isEmpty ? nil : .object(keptKinds)
+        }
         return .object(o)
     }
 
