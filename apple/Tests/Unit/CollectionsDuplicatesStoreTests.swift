@@ -507,6 +507,23 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
                        "undo restores the survivor's link to the folded copy")
     }
 
+    /// Item E: a copy of a pocket made by keep both is a new pocket: no Apple Music link, and created now. Fails if the
+    /// copy keeps the original's amPlaylistId or createdAt.
+    func testAPocketCopyIsNewAndHasNoAppleMusicLink() {
+        let store = CollectionsStore(fileURL: tempURL("copy-pocket"))
+        var original = store.createPocket("Dance", songIds: [songId(1)])
+        original.amPlaylistId = "p.AMPOCKET"
+        original.createdAt = 5
+        let content = VersionContent(pocket: original)
+        guard let copyId = store.insertCopyRecords(kind: .pocket, content: content, name: "Dance (other version)", at: now) else {
+            return XCTFail("no copy")
+        }
+        let copy = store.pocket(copyId)
+        XCTAssertNil(copy?.amPlaylistId, "the Apple Music link belongs to the original")
+        XCTAssertEqual(copy?.createdAt, now, "the copy is created now")
+        XCTAssertEqual(copy?.songIds, [songId(1)])
+    }
+
     /// Item 5: a child pocket written by a replace is stamped with the write's time (so a sync does not take the old one).
     func testAChangedChildPocketIsStampedWhenItIsWritten() {
         let store = CollectionsStore(fileURL: tempURL("child-stamp"))

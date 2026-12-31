@@ -3781,7 +3781,7 @@ final class CollectionsStore {
         case .pocket:
             guard var k = content.pocket else { return nil }
             let fresh = CollectionsFactory.makePocket(name, now: t)
-            k.id = fresh.id; k.name = name; k.updatedAt = t; k.folderId = nil
+            k.id = fresh.id; k.name = name; k.createdAt = t; k.updatedAt = t; k.folderId = nil; k.amPlaylistId = nil
             pockets.append(k)
             for child in content.pockets where pocket(child.id) == nil { pockets.append(child) }
             return k.id
