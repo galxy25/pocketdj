@@ -5788,11 +5788,13 @@ final class SetlistPlayer {
     private func rowStartsInstantly(_ it: Item) -> Bool { rowInstantStart(it) != .none }
 
     /// A row whose edition a CLEAN-ONLY run locked (no variant): its play must never stream the explicit
-    /// cut. Only a row of a clean-only set carries the lock: `editionLocked` alone is also set on frozen
-    /// variants of ordinary rows, which keep their current behaviour.
-    func cleanOnlyLocked(_ it: Item) -> Bool {
-        it.editionLocked && (cleanOnlyOrigin?(sourceSetlistId) ?? false)
-    }
+    /// cut. Only the clean-only stamp produces a lock with no variant (`stampEditionsPure` /
+    /// `stampEditions`: a frozen variant always carries its variant, and the live decider never locks), so
+    /// the lock alone identifies the row. It rides the snapshot, the remote wire and the follower resolver.
+    func cleanOnlyLocked(_ it: Item) -> Bool { Self.isCleanOnlyLock(it) }
+
+    /// Pure form of `cleanOnlyLocked`, testable without a player.
+    nonisolated static func isCleanOnlyLock(_ it: Item) -> Bool { it.editionLocked && it.variant == nil }
 
     /// `rowStartsInstantly` with the reason. The test override models a prefetched APPLE MUSIC row.
     private func rowInstantStart(_ it: Item) -> PlaybackCoordinator.InstantStart {

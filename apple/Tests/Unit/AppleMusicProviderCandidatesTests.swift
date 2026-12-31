@@ -147,4 +147,66 @@ final class AppleMusicProviderCandidatesTests: XCTestCase {
         XCTAssertNotEqual(AppleMusicPlaybackProvider.prefetchKey(lockedSong(json)),
                           AppleMusicPlaybackProvider.prefetchKey(song(json)))
     }
+
+    // MARK: The clean-only lock reaches every play path (pure seams; no coordinator)
+
+    private func plainItem(_ id: String) -> SetlistPlayer.Item {
+        SetlistPlayer.Item(id: id, title: "T", artist: "A")
+    }
+
+    func testCleanOnlyStampLocksCleanBaseWithNoVariant() {
+        let base = song(#"{"id":"sng_c","artist":"A","name":"N","explicit":false,"appleMusicId":"P"}"#)
+        let out = SetlistPlayer.stampEditionsPure([plainItem("sng_c")], cleanOnly: true,
+                                                  songsById: ["sng_c": base], preferExplicitRaw: true)
+        XCTAssertNil(out[0].variant)
+        XCTAssertTrue(out[0].editionLocked)
+        XCTAssertTrue(SetlistPlayer.isCleanOnlyLock(out[0]))
+    }
+
+    func testFrozenCleanVariantIsNotTheNoVariantLock() {
+        // A frozen clean variant keeps its variant (it plays the clean id directly); the no-variant
+        // lock predicate must not claim it.
+        var frozen = plainItem("sng_c")
+        frozen.variant = .clean
+        let base = song(#"{"id":"sng_c","artist":"A","name":"N","explicit":true,"appleMusicId":"E","appleMusicIdClean":"C"}"#)
+        let out = SetlistPlayer.stampEditionsPure([frozen], cleanOnly: false,
+                                                  songsById: ["sng_c": base], preferExplicitRaw: true)
+        XCTAssertEqual(out[0].variant, .clean)
+        XCTAssertFalse(SetlistPlayer.isCleanOnlyLock(out[0]))
+    }
+
+    func testOrdinaryStampIsNotLockedWhenPreferenceUnsetOrFalse() {
+        let base = song(#"{"id":"sng_c","artist":"A","name":"N","explicit":false,"appleMusicId":"P","appleMusicIdExplicit":"E"}"#)
+        for raw in [nil, false] as [Bool?] {
+            let out = SetlistPlayer.stampEditionsPure([plainItem("sng_c")], cleanOnly: false,
+                                                      songsById: ["sng_c": base], preferExplicitRaw: raw)
+            XCTAssertNil(out[0].variant)
+            XCTAssertFalse(out[0].editionLocked)
+            XCTAssertFalse(SetlistPlayer.isCleanOnlyLock(out[0]))
+        }
+    }
+
+    private func lockedRow(songId: String, appleMusicId: String? = nil) -> RemoteRow {
+        RemoteRow(rid: "r1", row: PlaybackSessionStore.Row(songId: songId, title: "T", artist: "A",
+                                                           lengthMs: nil, repeatCount: nil, variant: nil,
+                                                           editionLocked: true, appleMusicId: appleMusicId))
+    }
+
+    func testFollowerKeepsLockOnMatchedRowWithDifferentId() {
+        var resolver = RemoteSongResolver(catalogItem: { _ in nil })
+        resolver.matchTitleArtist = { _, _ in SetlistPlayer.Item(id: "sng_local", title: "T", artist: "A") }
+        guard case .matched(let item) = resolver.resolve(lockedRow(songId: "sng_leader")) else {
+            return XCTFail("expected a matched resolution")
+        }
+        XCTAssertTrue(SetlistPlayer.isCleanOnlyLock(item))
+    }
+
+    func testFollowerKeepsLockOnAppleMusicOnlyRow() {
+        var resolver = RemoteSongResolver(catalogItem: { _ in nil })
+        resolver.appleMusicAvailable = { true }
+        guard case .appleMusic(let item) = resolver.resolve(lockedRow(songId: "sng_leader", appleMusicId: "123")) else {
+            return XCTFail("expected an Apple Music resolution")
+        }
+        XCTAssertTrue(SetlistPlayer.isCleanOnlyLock(item))
+    }
 }

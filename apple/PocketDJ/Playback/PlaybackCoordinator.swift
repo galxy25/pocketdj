@@ -152,6 +152,12 @@ final class PlaybackCoordinator {
         if YouTubeSongsStore.isYouTube(song.id) {
             return youtube.map { [$0] } ?? []
         }
+        // A clean-only LOCK on an EXPLICIT base can only be satisfied by Apple Music's clean-claim search
+        // (`AppleMusicProvider.resolve`'s locked branch). The rip and YouTube lanes would play the explicit
+        // cut, so they are dropped for it.
+        if song.editionLocked == true, song.explicit == true {
+            return appleMusicReady ? [appleMusic] : []
+        }
         var ordered: [any TrackPlaybackProvider] = []
         // A namespaced `am:<storeID>` id (a Jukebox request matched only in the Apple
         // Music catalog — no indexed source) resolves directly via MusicKit, so it gets

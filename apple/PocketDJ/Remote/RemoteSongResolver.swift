@@ -51,6 +51,12 @@ struct RemoteSongResolver {
         resolve(row, allowFuzzy: true) ?? .unavailable
     }
 
+    /// A clean-only lock with no variant travels with the row (the leader stamped it). Kept on every
+    /// resolution path, so a follower's matched or Apple-Music-only copy never streams the explicit cut.
+    nonisolated static func wantsCleanOnlyLock(_ r: RemoteRow) -> Bool {
+        r.row.editionLocked == true && r.row.variant == nil
+    }
+
     /// `allowFuzzy: false` stops before the expensive fuzzy matcher: a row the cheap paths miss
     /// returns nil (UNDECIDED — neither playable nor reported unavailable yet).
     func resolve(_ row: RemoteRow, allowFuzzy: Bool) -> Resolution? {
@@ -60,6 +66,7 @@ struct RemoteSongResolver {
             var it = SetlistPlayer.Item(id: base.id, title: base.title, artist: base.artist,
                                         lengthMs: base.lengthMs ?? r.lengthMs, repeatCount: r.repeatCount)
             if base.id == r.songId { it.variant = variant; it.editionLocked = r.editionLocked ?? false }
+            else if Self.wantsCleanOnlyLock(r) { it.editionLocked = true }
             return it
         }
         if let hit = catalogItem(r.songId) { return .catalog(stamped(hit)) }
@@ -68,8 +75,10 @@ struct RemoteSongResolver {
         if let amId, !amId.isEmpty {
             if let hit = catalogItemForAppleMusicId(amId) { return .catalog(stamped(hit)) }
             if appleMusicAvailable() {
-                return .appleMusic(SetlistPlayer.Item(id: AppleMusicCatalog.namespacedSongID(amId),
-                                                      title: r.title, artist: r.artist, lengthMs: r.lengthMs))
+                var am = SetlistPlayer.Item(id: AppleMusicCatalog.namespacedSongID(amId),
+                                            title: r.title, artist: r.artist, lengthMs: r.lengthMs)
+                if Self.wantsCleanOnlyLock(r) { am.editionLocked = true }
+                return .appleMusic(am)
             }
         }
         if let hit = matchTitleArtist(r.title, r.artist) { return .matched(stamped(hit)) }
