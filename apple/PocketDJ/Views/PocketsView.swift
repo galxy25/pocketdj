@@ -513,7 +513,8 @@ struct PocketDetailView: View {
 
     /// Manual sync + user feedback (runs regardless of the auto-sync toggles).
     private func syncFromSourceNow() {
-        if collections.syncPocketFromSourceNow(pocketId) {
+        let report = collections.syncPocketFromSourceNowReport(pocketId)
+        if report.changed {
             let source = pocket?.sourceName ?? "source"
             syncResult = "Updated from \(source)."
         } else if collections.sourcePlaylist(forPocket: pocketId) == nil {
@@ -521,6 +522,7 @@ struct PocketDetailView: View {
         } else {
             syncResult = "Already in sync."
         }
+        if let hold = report.holdMessage { syncResult = report.changed ? "\(syncResult) \(hold)" : hold }
     }
 
     /// `<sanitized name>.pocket.pdjcollection` — the extension is written EXPLICITLY (see the

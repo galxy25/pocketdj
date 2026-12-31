@@ -400,6 +400,82 @@ final class CollectionsStoreTests: XCTestCase {
         XCTAssertTrue(s2.pocket(hand.id)!.songIds.isEmpty)
     }
 
+    // MARK: Source removal guard — a failed or emptied source must not wipe the copy
+
+    private let fourSongs = ["sng_1", "sng_2", "sng_3", "sng_4"]
+
+    func testPocketSourceClearingAllSongsHoldsRemovals() {
+        let s = store()
+        s.sourceRemovalDayProvider = { "2026-12-30" }
+        let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", fourSongs))
+        let changed = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", [])])
+        XCTAssertEqual(changed, 1)                                          // the hold is recorded
+        let after = s.pocket(p.id)!
+        XCTAssertEqual(after.songIds, fourSongs)                            // nothing removed
+        XCTAssertEqual(after.sourceSongIds, fourSongs)                      // snapshot NOT advanced
+        XCTAssertEqual(after.sourceRemovalPending?.songIds, fourSongs.sorted())
+        XCTAssertEqual(after.sourceRemovalPending?.days, ["2026-12-30"])
+    }
+
+    func testPocketHeldRemovalAppliesOnThirdDistinctDay() {
+        let s = store()
+        var day = "2026-12-29"
+        s.sourceRemovalDayProvider = { day }
+        let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", fourSongs))
+        let gone = sourcePL("pl_1", "AM Mix", [])
+        s.syncConvertedCollections(with: [gone])                           // day 1: held
+        day = "2026-12-30"
+        s.syncConvertedCollections(with: [gone])                           // day 2: still held
+        XCTAssertEqual(s.pocket(p.id)?.songIds, fourSongs)
+        day = "2026-12-31"
+        s.syncConvertedCollections(with: [gone])                           // same day again: no extra count
+        XCTAssertEqual(s.pocket(p.id)?.sourceRemovalPending?.days.count, 3)
+    }
+
+    func testPocketSmallRemovalStillAppliesAtOnce() {
+        let s = store()
+        s.sourceRemovalDayProvider = { "2026-12-30" }
+        let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", fourSongs))
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", ["sng_1", "sng_2", "sng_3"])])
+        let after = s.pocket(p.id)!
+        XCTAssertEqual(after.songIds, ["sng_1", "sng_2", "sng_3"])        // 1 of 4 removed: applied
+        XCTAssertEqual(after.sourceSongIds, ["sng_1", "sng_2", "sng_3"])
+        XCTAssertNil(after.sourceRemovalPending)
+    }
+
+    func testPlaylistSourceClearingAllSongsHoldsRemovals() {
+        let s = store()
+        s.sourceRemovalDayProvider = { "2026-12-30" }
+        let pl = s.createPlaylist("001", songIds: fourSongs, source: sourcePL("pl_1", "001", fourSongs))
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "001", [])])
+        let after = s.playlist(pl.id)!
+        XCTAssertEqual(playlistSongIds(s, pl.id), fourSongs)              // nodes kept
+        XCTAssertEqual(after.sourceSongIds, fourSongs)
+        XCTAssertEqual(after.sourceRemovalPending?.days, ["2026-12-30"])
+    }
+
+    func testPlaylistHeldRemovalAppliesOnThirdDistinctDay() {
+        let s = store()
+        var day = "2026-12-29"
+        s.sourceRemovalDayProvider = { day }
+        let pl = s.createPlaylist("001", songIds: fourSongs, source: sourcePL("pl_1", "001", fourSongs))
+        let gone = sourcePL("pl_1", "001", [])
+        for d in ["2026-12-29", "2026-12-30", "2026-12-31"] {
+            day = d
+            _ = s.syncConvertedCollections(with: [gone])
+        }
+        XCTAssertEqual(playlistSongIds(s, pl.id), [])                     // applied on the third day
+        XCTAssertEqual(s.playlist(pl.id)!.sourceSongIds, [])
+        XCTAssertNil(s.playlist(pl.id)!.sourceRemovalPending)
+    }
+
+    func testOlderFileWithoutPendingFieldDecodes() throws {
+        let json = #"{"id":"pk_old","name":"Old","songIds":["sng_1"]}"#.data(using: .utf8)!
+        let p = try JSONDecoder().decode(Pocket.self, from: json)
+        XCTAssertNil(p.sourceRemovalPending)
+        XCTAssertEqual(p.songIds, ["sng_1"])
+    }
+
     // MARK: Source sync — duplicated PLAYLISTS (the "Duplicate as editable playlist" path)
 
     private func playlistSongIds(_ s: CollectionsStore, _ id: String) -> [String] {

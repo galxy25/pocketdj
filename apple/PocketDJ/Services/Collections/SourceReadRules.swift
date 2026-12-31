@@ -1,0 +1,129 @@
+import Foundation
+
+// ============================================================================
+// MARK: - Failed Apple Music reads must never remove songs (pure)
+// ============================================================================
+//
+// A source playlist that fails to read looks like a source that lost songs. The mirror used to take that
+// as "remove everything" and deleted songs from the listener's converted pocket or playlist. These rules
+// stop that, with no app state, so a standalone harness can run them:
+//
+//   1. A playlist whose track read failed is `readFailed`. It keeps its previous membership, or is left
+//      out when it has none. A playlist that was read fine and is empty stays empty.
+//   2. A source update that would remove ALL of the snapshot's songs, or MORE THAN HALF of them when the
+//      snapshot has at least `majorityFloor`, is held. Removals are held until the same songs are missing
+//      on `confirmDays` different days, so a playlist the listener really cleared still follows.
+//   3. Additions always apply. Smaller removals apply as before.
+//   4. Paged reads load every batch. A failed batch means the whole read failed.
+
+/// Removals that are being held, and the distinct days they were seen missing.
+struct SourceRemovalPending: Codable, Equatable, Sendable {
+    var songIds: [String]
+    var days: [String]
+}
+
+enum SourceRemovalGuard {
+    /// Distinct days a suspicious removal must be seen missing before it applies.
+    static let confirmDays = 3
+    /// From this snapshot size, removing more than half of it is suspicious (smaller sets only trip on "all").
+    static let majorityFloor = 4
+
+    enum Decision: Equatable {
+        /// Apply the removals (and advance the snapshot as usual). Any pending hold is cleared.
+        case apply
+        /// Hold the removals. Store this pending record; keep the snapshot where it is.
+        case hold(SourceRemovalPending)
+    }
+
+    /// Would this source update remove all of the source's songs, or most of them?
+    static func isSuspicious(removals: Set<String>, snapshot: Set<String>) -> Bool {
+        guard !removals.isEmpty, !snapshot.isEmpty else { return false }
+        if removals.count >= snapshot.count { return true }
+        return snapshot.count >= majorityFloor && removals.count * 2 > snapshot.count
+    }
+
+    /// Decide what to do with `removals`. `day` is the local calendar day (`yyyy-MM-dd`) of this pass.
+    static func decide(removals: Set<String>, snapshot: Set<String>,
+                       pending: SourceRemovalPending?, day: String) -> Decision {
+        guard isSuspicious(removals: removals, snapshot: snapshot) else { return .apply }
+        let songs = removals.sorted()
+        var days = pending?.songIds == songs ? (pending?.days ?? []) : []
+        if !days.contains(day) { days.append(day) }
+        if days.count >= confirmDays { return .apply }
+        return .hold(SourceRemovalPending(songIds: songs, days: days))
+    }
+
+    /// What one reconcile pass does with its removals. Shared by the pocket and the playlist reconciler.
+    static func plan(snapshot: [String], source: [String],
+                     pending: SourceRemovalPending?, day: String) -> Plan {
+        let removals = Set(snapshot).subtracting(source)
+        guard !removals.isEmpty else { return Plan(applied: [], held: [], pending: nil) }
+        switch decide(removals: removals, snapshot: Set(snapshot), pending: pending, day: day) {
+        case .apply:
+            return Plan(applied: removals, held: [], pending: nil)
+        case .hold(let record):
+            return Plan(applied: [], held: removals, pending: record)
+        }
+    }
+
+    struct Plan: Equatable {
+        /// Removals to apply now.
+        var applied: Set<String>
+        /// Removals held this pass (empty when they were applied).
+        var held: Set<String>
+        /// Pending record to store. nil when nothing is held.
+        var pending: SourceRemovalPending?
+
+        /// The snapshot to store. It advances to the source list only when nothing is held.
+        func nextSnapshot(source: [String], previous: [String]) -> [String] {
+            held.isEmpty ? source : previous
+        }
+    }
+
+    /// The one-line reason shown to the listener after a manual sync held removals.
+    static func holdMessage(heldCount: Int) -> String {
+        "Kept \(heldCount) \(heldCount == 1 ? "song" : "songs") the source dropped all at once. Removed only if still missing on \(confirmDays) different days."
+    }
+}
+
+/// Reads every batch of a MusicKit-style paged collection. `nil` when the first batch is missing, any
+/// batch throws, or a batch that says more follow comes back empty-handed (MusicKit's `nextBatch()` is
+/// optional, and nil while `hasNextBatch` is true is a failed read, not the end). A partial read is
+/// never mistaken for the whole list.
+enum PagedRead {
+    static let maxBatches = 1_000
+
+    static func readAll<Batch, Item>(first: Batch?,
+                                     items: (Batch) -> [Item],
+                                     hasNext: (Batch) -> Bool,
+                                     next: (Batch) async throws -> Batch?) async -> [Item]? {
+        guard let first else { return nil }
+        var current = first
+        var out = items(current)
+        var batches = 1
+        while hasNext(current) {
+            batches += 1
+            guard batches <= maxBatches else { return nil }
+            do {
+                guard let following = try await next(current) else { return nil }
+                current = following
+            } catch {
+                return nil
+            }
+            out += items(current)
+        }
+        return out
+    }
+}
+
+enum SourceReadRule {
+    /// Playlists after a read: a failed read keeps `previous`'s entry with the same id, or is left out.
+    /// A successful read is used as read (including an empty one).
+    static func resolve<T: Identifiable>(incoming: [T], previous: [T], failed: (T) -> Bool) -> [T] where T.ID == String {
+        let previousById = Dictionary(previous.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return incoming.compactMap { entry in
+            guard failed(entry) else { return entry }
+            return previousById[entry.id]
+        }
+    }
+}

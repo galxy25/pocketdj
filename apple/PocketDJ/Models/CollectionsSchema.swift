@@ -170,6 +170,8 @@ struct Pocket: Codable, Identifiable, Hashable, Sendable {
     var strippedForExport: Pocket { var c = self; c.amPlaylistId = nil; return c }
     /// Epoch ms of the last sync that CHANGED the pocket (or refreshed the snapshot). nil = never.
     var sourceSyncedAt: Double?
+    /// Source removals held by the mass-removal guard (SourceRemovalGuard). nil = nothing held. Optional so older builds decode the file.
+    var sourceRemovalPending: SourceRemovalPending?
     /// v7: epoch ms of the last time the user hit ▶ Play on this pocket — the "Recently played"
     /// sort key. Stamped by `CollectionsStore.markPlayed(pocketId:)` (NOT via `mutatePocket`, so
     /// `updatedAt` stays a pure membership/rename signal). nil ⇒ never played ⇒ sorts last.
@@ -193,7 +195,7 @@ struct Pocket: Codable, Identifiable, Hashable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case id, name, kind, description, songIds, albumIds, childPocketIds, notes, folderId, songRepeats,
-             sourcePlaylistId, sourceName, sourceSongIds, sourceSyncEnabled, sourceSyncedAt, lastPlayedAt,
+             sourcePlaylistId, sourceName, sourceSongIds, sourceSyncEnabled, sourceSyncedAt, sourceRemovalPending, lastPlayedAt,
              amSyncDirection, cleanOnly, blackOnly, recsEnabled, amPlaylistId, createdAt, updatedAt
     }
     init(id: String, name: String, kind: PocketKind = .harmonic, description: String? = nil,
@@ -233,6 +235,7 @@ struct Pocket: Codable, Identifiable, Hashable, Sendable {
         sourceSongIds = try? c.decode([String].self, forKey: .sourceSongIds)
         sourceSyncEnabled = try? c.decode(Bool.self, forKey: .sourceSyncEnabled)
         sourceSyncedAt = try? c.decode(Double.self, forKey: .sourceSyncedAt)
+        sourceRemovalPending = try? c.decode(SourceRemovalPending.self, forKey: .sourceRemovalPending)
         lastPlayedAt = try? c.decode(Double.self, forKey: .lastPlayedAt)
         amSyncDirection = try? c.decode(String.self, forKey: .amSyncDirection)
         cleanOnly = try? c.decode(Bool.self, forKey: .cleanOnly)
@@ -399,6 +402,8 @@ struct Playlist: Codable, Identifiable, Hashable, Sendable {
     var sourceSongIds: [String]?
     var sourceSyncEnabled: Bool?
     var sourceSyncedAt: Double?
+    /// Source removals held by the mass-removal guard (SourceRemovalGuard). nil = nothing held. Optional so older builds decode the file.
+    var sourceRemovalPending: SourceRemovalPending?
     /// Per-playlist Apple Music sync direction (raw `CollectionSyncDirection`). nil ⇒ two-way.
     var amSyncDirection: String?
     /// Clean-versions-only playback/rip for this playlist (see `CleanOnly` + the Pocket twin's
@@ -462,7 +467,7 @@ struct Playlist: Codable, Identifiable, Hashable, Sendable {
     enum CodingKeys: String, CodingKey {
         case id, name, description, sequences, targetMs, folderId,
              sourcePlaylistId, sourceName, sourceSongIds, sourceSyncEnabled, sourceSyncedAt,
-             amSyncDirection, cleanOnly, blackOnly, recsEnabled, amPlaylistId, lastPlayedAt,
+             amSyncDirection, cleanOnly, blackOnly, recsEnabled, amPlaylistId, lastPlayedAt, sourceRemovalPending,
              createdAt, updatedAt
     }
 
@@ -504,6 +509,7 @@ struct Playlist: Codable, Identifiable, Hashable, Sendable {
         sourceSongIds = try c.decodeIfPresent([String].self, forKey: .sourceSongIds)
         sourceSyncEnabled = try c.decodeIfPresent(Bool.self, forKey: .sourceSyncEnabled)
         sourceSyncedAt = try c.decodeIfPresent(Double.self, forKey: .sourceSyncedAt)
+        sourceRemovalPending = try? c.decode(SourceRemovalPending.self, forKey: .sourceRemovalPending)
         amSyncDirection = try c.decodeIfPresent(String.self, forKey: .amSyncDirection)
         // Lenient on purpose (unlike the required fields above): a malformed cleanOnly
         // value must never cost the whole playlist via the lossy [Playlist] decode.
