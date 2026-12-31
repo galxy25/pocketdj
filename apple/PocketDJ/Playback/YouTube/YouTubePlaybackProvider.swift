@@ -33,6 +33,11 @@ final class YouTubePlaybackProvider: TrackPlaybackProvider {
     /// The overlay is up (a YouTube song is loaded) — the view reads this.
     var isActive: Bool { videoId != nil }
 
+    #if DEBUG
+    /// Test seam: a YouTube song is loaded (the overlay is up) without a page, for the lane tests.
+    func setSongForTests(id: String) { videoId = id; songId = id }
+    #endif
+
     @ObservationIgnored var onTrackEnded: ((EndReason) -> Void)?
 
     var isReady: Bool {
