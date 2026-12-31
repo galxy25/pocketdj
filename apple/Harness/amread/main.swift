@@ -393,6 +393,18 @@ check(backstop.members == ["a1"] && backstop.removed.isEmpty, "a non-empty read 
 let emptied = reconcileNew([], ["a1"], ["a1"], SourceLocalRecord(seen: ["a1"], pending: nil))
 check(emptied.members.isEmpty, "a listener delete of everything is not returned")
 
+// Convert seeds the source ids as seen here: a lagging view that lacks 1 of 6 removes that one at once.
+let sixIds = ["s1", "s2", "s3", "s4", "s5", "s6"]
+let fiveIds = ["s1", "s2", "s3", "s4", "s5"]
+let seededFirst = reconcileNew(sixIds, sixIds, fiveIds, SourceLocalRecord(seen: sixIds, pending: nil))
+check(seededFirst.removed == ["s6"] && seededFirst.heldRemovals.isEmpty && seededFirst.members == fiveIds,
+      "after convert, a lagging view removes the one missing song at once (1 of 6 is not suspicious)")
+let unseededFirst = reconcileNew(sixIds, sixIds, fiveIds, nil)
+check(unseededFirst.members == sixIds, "without the seed, a first sync removes nothing (today's bug)")
+let seededEmpty = reconcileNew(sixIds, sixIds, [], SourceLocalRecord(seen: sixIds, pending: nil))
+check(seededEmpty.members == sixIds && seededEmpty.heldRemovals.count == 6,
+      "after convert, an empty read holds all six songs")
+
 // Tombstone: the listener deletes x1, the source swaps it to x2, the listener re-adds x2, the source swaps back to x1.
 let tA = reconcileNew([], ["x1"], ["x2"], SourceLocalRecord(seen: ["x1"], pending: nil))
 let tSnap = SourceListenerAdds.snapshotAfterAdds(added: ["x2"], members: ["x2"], snapshot: tA.snapshot,

@@ -611,6 +611,7 @@ final class CollectionsStore {
             pl.sourcePlaylistId = source.id
             pl.sourceName = source.sourceName
             pl.sourceSongIds = source.songIds
+            seedSourceSeen(key: "playlist:\(pl.id)", songIds: source.songIds)
         }
         playlists.append(pl); save(); return pl
     }
@@ -962,6 +963,11 @@ final class CollectionsStore {
                 $0.sourceSongIds = pl.sourceSongIds
                 $0.sourceSyncEnabled = pl.sourceSyncEnabled
             }
+            // The playlist's own seen set moves to the pocket that keeps its source link. No record, nothing copied.
+            // A pending hold is not copied: the hold starts again on the pocket (it errs toward keeping).
+            if let seen = localSource["playlist:\(pl.id)"]?.seen {
+                seedSourceSeen(key: "pocket:\(p.id)", songIds: seen)
+            }
         }
         return pocket(p.id) ?? p
     }
@@ -982,6 +988,7 @@ final class CollectionsStore {
             $0.sourceName = source.sourceName
             $0.sourceSongIds = ids
         }
+        seedSourceSeen(key: "pocket:\(p.id)", songIds: ids)
         return pocket(p.id) ?? p
     }
 
@@ -1230,6 +1237,21 @@ final class CollectionsStore {
     /// in the synced document, so a hold-only pass cannot move the synced file's date. A missing or
     /// unreadable file reads as empty: the next pass seeds from its read and removes nothing.
     private var localSource: [String: SourceLocalRecord] = [:]
+
+    /// Records the ids a convert or create-from-source just read as seen on THIS device, in the same local
+    /// record the syncs read. The device has just seen them in the source view its syncs read
+    /// (`app.indexPlaylists`, built by `AppModel.sourcePlaylists`), so the first sync treats them like any
+    /// other seen id. Unions with an existing record and never replaces it. Only the two convert/create-from-
+    /// source paths call this: a collection that arrives already made (cloud pull, file import, backup
+    /// restore, duplicating an existing collection) must not be seeded.
+    private func seedSourceSeen(key: String, songIds: [String]) {
+        let before = localSource[key]
+        var rec = before ?? SourceLocalRecord(seen: [], pending: nil)
+        rec.seen = Array(Set(rec.seen).union(songIds)).sorted()
+        guard rec != before else { return }
+        localSource[key] = rec
+        persistLocalSource()
+    }
 
     nonisolated static func localSourceURL(beside collectionsURL: URL) -> URL {
         collectionsURL.deletingLastPathComponent().appendingPathComponent("pocketdj-collections-source-local.json")

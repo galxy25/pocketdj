@@ -1565,6 +1565,77 @@ final class WriteBackSourceSyncTests: XCTestCase {
         XCTAssertEqual(after.sourceSongIds, ["sng_am1", "sng_am2"])
     }
 
+    /// Converting a source playlist seeds its ids as seen on this device, so the first sync does not treat them as
+    /// unseen. A lagging view that lacks 1 of 6 songs removes that one at once: 1 of 6 is below the guard's
+    /// suspicious ratio, which is exactly what a second pass of a device that already synced these ids does.
+    @MainActor
+    func testConvertSeedsSourceIdsSeenSoAFirstSyncRemovesOnlyTheMissingOne() async {
+        let (s, _) = await wired()
+        let six = ["sng_1", "sng_2", "sng_3", "sng_4", "sng_5", "sng_6"]
+        let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", six))
+        XCTAssertEqual(s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", Array(six.dropLast()))]), 1)
+        XCTAssertEqual(s.pocket(p.id)?.sourceSongIds, Array(six.dropLast()))
+        XCTAssertEqual(Set(s.pocket(p.id)?.songIds ?? []), Set(six.dropLast()))
+    }
+
+    /// Duplicating a source playlist seeds the same way, for the playlist sync.
+    @MainActor
+    func testDuplicateSeedsSourceIdsSeenSoAFirstSyncRemovesOnlyTheMissingOne() async {
+        let (s, _) = await wired()
+        let six = ["sng_1", "sng_2", "sng_3", "sng_4", "sng_5", "sng_6"]
+        let pl = s.duplicateForSource(sourcePL("pl_1", "AM Mix", six))
+        XCTAssertEqual(s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", Array(six.dropLast()))]), 1)
+        XCTAssertEqual(s.playlist(pl.id)?.sourceSongIds, Array(six.dropLast()))
+    }
+
+    /// A collection that arrives already made (a file import from another device) is NOT seeded: its ids are not in
+    /// this device's seen set, so a view that lacks one of them keeps it, the existing rule for unseen ids.
+    @MainActor
+    func testImportedCollectionIsNotSeededAndKeepsAnUnseenMissingSong() async throws {
+        let (other, _) = await wired()
+        let (s, _) = await wired()
+        let p = other.convertToPocket(source: sourcePL("pl_1", "AM Mix", ["sng_1", "sng_2"]))
+        try s.importCollection(data: try XCTUnwrap(other.exportPocket(p.id)))
+        XCTAssertEqual(s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", ["sng_1"])]), 0)
+        XCTAssertTrue(s.pockets.first { $0.sourcePlaylistId == "pl_1" }?.songIds.contains("sng_2") ?? false)
+    }
+
+    /// The first sync right after a convert is an empty read: every song is held, none is removed.
+    @MainActor
+    func testEmptyReadRightAfterConvertHoldsEverySong() async {
+        let (s, _) = await wired()
+        let six = ["sng_1", "sng_2", "sng_3", "sng_4", "sng_5", "sng_6"]
+        let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", six))
+        XCTAssertEqual(s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", [])]), 0)   // held
+        XCTAssertEqual(Set(s.pocket(p.id)?.songIds ?? []), Set(six))
+    }
+
+    /// A playlist this device has seen, converted to a pocket that keeps the source link: the pocket follows a source
+    /// removal at once (1 of 6 is not suspicious), as the playlist would on its next sync.
+    @MainActor
+    func testConvertOfSeenPlaylistKeepsFollowingASourceRemoval() async {
+        let (s, _) = await wired()
+        let six = ["sng_1", "sng_2", "sng_3", "sng_4", "sng_5", "sng_6"]
+        let pl = s.duplicateForSource(sourcePL("pl_1", "AM Mix", six))
+        let p = s.convertToPocket(playlistId: pl.id)!
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", Array(six.dropLast()))])
+        XCTAssertEqual(Set(s.pocket(p.id)?.songIds ?? []), Set(six.dropLast()))
+    }
+
+    /// A playlist with a source link but no record here (it arrived by import): the pocket copies nothing, so a view
+    /// that lacks one of its songs keeps that song, the same as the playlist would.
+    @MainActor
+    func testConvertOfUnseenPlaylistDoesNotSeed() async throws {
+        let (other, _) = await wired()
+        let (s, _) = await wired()
+        let six = ["sng_1", "sng_2", "sng_3", "sng_4", "sng_5", "sng_6"]
+        let src = other.duplicateForSource(sourcePL("pl_1", "AM Mix", six))
+        try s.importCollection(data: try XCTUnwrap(other.exportPlaylist(src.id)))
+        let p = s.convertToPocket(playlistId: src.id)!
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", Array(six.dropLast()))])
+        XCTAssertTrue(s.pocket(p.id)?.songIds.contains("sng_6") ?? false)
+    }
+
     /// The device-local source file is excluded from backup, and the flag survives a second atomic write.
     @MainActor
     func testLocalSourceFileIsExcludedFromBackupAndSurvivesSecondWrite() async {
