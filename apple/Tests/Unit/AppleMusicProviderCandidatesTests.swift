@@ -163,16 +163,52 @@ final class AppleMusicProviderCandidatesTests: XCTestCase {
         XCTAssertTrue(SetlistPlayer.isCleanOnlyLock(out[0]))
     }
 
-    func testFrozenCleanVariantIsNotTheNoVariantLock() {
-        // A frozen clean variant keeps its variant (it plays the clean id directly); the no-variant
-        // lock predicate must not claim it.
-        var frozen = plainItem("sng_c")
-        frozen.variant = .clean
+    func testFrozenVariantLockIsCleanOnlyOnlyForTheCleanCut() {
+        // A locked CLEAN variant is a clean-only restriction; a locked EXPLICIT variant is a preference row.
+        var clean = plainItem("sng_c"); clean.variant = .clean; clean.editionLocked = true
+        var explicit = plainItem("sng_c"); explicit.variant = .explicit; explicit.editionLocked = true
+        XCTAssertTrue(SetlistPlayer.isCleanOnlyLock(clean))
+        XCTAssertFalse(SetlistPlayer.isCleanOnlyLock(explicit))
+    }
+
+    func testCleanOnlyStampFreezesExplicitSongWithCleanCutToThatCut() {
         let base = song(#"{"id":"sng_c","artist":"A","name":"N","explicit":true,"appleMusicId":"E","appleMusicIdClean":"C"}"#)
-        let out = SetlistPlayer.stampEditionsPure([frozen], cleanOnly: false,
+        let out = SetlistPlayer.stampEditionsPure([plainItem("sng_c")], cleanOnly: true,
                                                   songsById: ["sng_c": base], preferExplicitRaw: true)
         XCTAssertEqual(out[0].variant, .clean)
-        XCTAssertFalse(SetlistPlayer.isCleanOnlyLock(out[0]))
+        XCTAssertTrue(out[0].editionLocked)
+        XCTAssertEqual(out[0].editionCatalogId, "C")
+        XCTAssertTrue(SetlistPlayer.isCleanOnlyLock(out[0]))
+    }
+
+    func testCarriedLockSurvivesRestampOutsideCleanOnlyRun() {
+        // A remote follower's play() passes no source id, so the run is not clean-only. The carried lock stays,
+        // and the global preference must not re-decide the row to the explicit cut.
+        let base = song(#"{"id":"sng_c","artist":"A","name":"N","explicit":true,"appleMusicId":"E","appleMusicIdClean":"C"}"#)
+        var carried = plainItem("sng_c"); carried.editionLocked = true
+        let out = SetlistPlayer.stampEditionsPure([carried], cleanOnly: false,
+                                                  songsById: ["sng_c": base], preferExplicitRaw: true)
+        XCTAssertNil(out[0].variant)
+        XCTAssertTrue(out[0].editionLocked)
+    }
+
+    func testPermittedLanesTable() {
+        typealias L = PlaybackCoordinator.PlaybackLane
+        // Unlocked rows keep every lane (today's behaviour).
+        XCTAssertEqual(PlaybackCoordinator.permittedLanes(locked: false, explicitBase: true, hasVariant: false,
+                                                          youTubeOnlyMode: false), [.appleMusic, .rip, .youTube])
+        // A locked clean base: no YouTube.
+        XCTAssertEqual(PlaybackCoordinator.permittedLanes(locked: true, explicitBase: false, hasVariant: false,
+                                                          youTubeOnlyMode: false), [.appleMusic, .rip])
+        // A locked explicit base with no variant: Apple Music only (clean-claim search).
+        XCTAssertEqual(PlaybackCoordinator.permittedLanes(locked: true, explicitBase: true, hasVariant: false,
+                                                          youTubeOnlyMode: false), [.appleMusic])
+        // A locked clean variant: rip (its own clean file, no base fallback) and Apple Music, never YouTube.
+        XCTAssertEqual(PlaybackCoordinator.permittedLanes(locked: true, explicitBase: true, hasVariant: true,
+                                                          youTubeOnlyMode: false), [.appleMusic, .rip])
+        // YouTube-only mode keeps the YouTube lane for locked rows, as it was.
+        XCTAssertTrue(PlaybackCoordinator.permittedLanes(locked: true, explicitBase: false, hasVariant: false,
+                                                         youTubeOnlyMode: true).contains(L.youTube))
     }
 
     func testOrdinaryStampIsNotLockedWhenPreferenceUnsetOrFalse() {

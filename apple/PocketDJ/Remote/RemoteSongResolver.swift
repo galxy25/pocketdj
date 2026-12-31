@@ -54,7 +54,7 @@ struct RemoteSongResolver {
     /// A clean-only lock with no variant travels with the row (the leader stamped it). Kept on every
     /// resolution path, so a follower's matched or Apple-Music-only copy never streams the explicit cut.
     nonisolated static func wantsCleanOnlyLock(_ r: RemoteRow) -> Bool {
-        r.row.editionLocked == true && r.row.variant == nil
+        r.row.editionLocked == true && (r.row.variant == nil || r.row.variant == SongVariant.clean.rawValue)
     }
 
     /// `allowFuzzy: false` stops before the expensive fuzzy matcher: a row the cheap paths miss

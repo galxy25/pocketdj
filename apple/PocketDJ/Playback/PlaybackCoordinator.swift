@@ -152,12 +152,11 @@ final class PlaybackCoordinator {
         if YouTubeSongsStore.isYouTube(song.id) {
             return youtube.map { [$0] } ?? []
         }
-        // A clean-only LOCK on an EXPLICIT base can only be satisfied by Apple Music's clean-claim search
-        // (`AppleMusicProvider.resolve`'s locked branch). The rip and YouTube lanes would play the explicit
-        // cut, so they are dropped for it.
-        if song.editionLocked == true, song.explicit == true {
-            return appleMusicReady ? [appleMusic] : []
-        }
+        let lanes = Self.permittedLanes(locked: song.editionLocked == true, explicitBase: song.explicit == true,
+                                        hasVariant: SongVariant.baseId(song.id) != song.id,
+                                        youTubeOnlyMode: !appleMusicEnabled())
+        // A clean-only lock on an explicit base is satisfied only by Apple Music's clean-claim search.
+        if lanes == [.appleMusic] { return appleMusicReady ? [appleMusic] : [] }
         var ordered: [any TrackPlaybackProvider] = []
         // A namespaced `am:<storeID>` id (a Jukebox request matched only in the Apple
         // Music catalog — no indexed source) resolves directly via MusicKit, so it gets
@@ -202,7 +201,32 @@ final class PlaybackCoordinator {
         // LAST RESORT (docs/design/youtube-source.md, phase 5): no Apple Music, no rip → the song's YouTube match, so
         // the app plays without an Apple Music subscription. Never ahead of the user's own audio or their stream.
         if let youtube, youtube.matcher != nil, youtube.isReady { ordered.append(youtube) }
-        return ordered
+        return ordered.filter { lanes.contains(Self.lane(of: $0.backend)) }
+    }
+
+    /// A playback lane, for the edition lane rule.
+    enum PlaybackLane: Equatable { case appleMusic, rip, youTube }
+
+    static func lane(of backend: PlaybackBackend) -> PlaybackLane {
+        switch backend {
+        case .appleMusic: return .appleMusic
+        case .ripServer:  return .rip
+        case .youtube:    return .youTube
+        }
+    }
+
+    /// The lanes a row may use, decided from its edition facts alone (pure; `providers(for:)` filters by it).
+    /// - `locked`: a clean-only restriction (a locked clean base or a locked clean variant).
+    /// - A locked EXPLICIT base with no variant may only use Apple Music: its clean-claim search is the one
+    ///   source of the clean cut. The rip lane would play the explicit file.
+    /// - A locked row never goes to YouTube, which cannot tell the versions apart. In YouTube-only mode the
+    ///   YouTube lane is kept as it was (`youTubeOnlyMode`).
+    static func permittedLanes(locked: Bool, explicitBase: Bool, hasVariant: Bool,
+                               youTubeOnlyMode: Bool) -> Set<PlaybackLane> {
+        if locked, explicitBase, !hasVariant { return [.appleMusic] }
+        var lanes: Set<PlaybackLane> = [.appleMusic, .rip]
+        if youTubeOnlyMode || !locked { lanes.insert(.youTube) }
+        return lanes
     }
 
     /// Will a row ▶ for this (id, title, artist, variant) try Apple Music FIRST? — the same
@@ -396,9 +420,11 @@ final class PlaybackCoordinator {
     func projectedSong(id: String, title: String, artist: String,
                        variant: SongVariant?, editionLocked: Bool = false) -> IndexSong {
         if let variant {
-            return IndexSong.minimal(id: SongVariant.variantId(id, variant),
-                                     name: title, artist: artist,
-                                     appleMusicId: variantAppleMusicIdOfSong(id, variant))
+            var v = IndexSong.minimal(id: SongVariant.variantId(id, variant),
+                                      name: title, artist: artist,
+                                      appleMusicId: variantAppleMusicIdOfSong(id, variant))
+            v.editionLocked = editionLocked ? true : nil
+            return v
         }
         // Carry the catalog id (looked up) so the AM streaming provider is eligible — the
         // provider chain reads `appleMusicId` for a source-less streamable row — AND the

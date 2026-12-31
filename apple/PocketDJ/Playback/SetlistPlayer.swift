@@ -1250,8 +1250,17 @@ final class SetlistPlayer {
                                                             preferExplicitRaw: preferExplicitRaw).catalogId
                 return out
             }
+            // A lock carried from a clean-only run (remote wire, restore, a re-stamp): kept as it is.
+            if it.editionLocked { return it }
             if cleanOnly {
-                out.editionLocked = true          // no preference substitution inside a clean-only run
+                // No preference substitution inside a clean-only run. An explicit song with a clean cut is
+                // frozen to that cut (played directly, never Rule A); a clean base is just locked.
+                let c = EditionPolicy.decide(song: songsById[it.id], collectionCleanOnly: true, preferExplicitRaw: nil)
+                if c.edition == .clean, c.catalogId != nil {
+                    out.variant = .clean
+                    out.editionCatalogId = c.catalogId
+                }
+                out.editionLocked = true
                 return out
             }
             let d = EditionPolicy.decide(song: songsById[it.id], collectionCleanOnly: false,
@@ -1506,8 +1515,16 @@ final class SetlistPlayer {
                 out.editionCatalogId = editionDecider?(it.id, true).catalogId
                 return out
             }
+            if it.editionLocked { return it }     // a lock carried from a clean-only run is kept
             if cleanOnly {
-                out.editionLocked = true          // no preference substitution inside a clean-only run
+                // No preference substitution inside a clean-only run. An explicit song with a clean cut is
+                // frozen to that cut; a clean base is just locked.
+                let c = editionDecider?(it.id, true) ?? .unchanged
+                if c.edition == .clean, c.catalogId != nil {
+                    out.variant = .clean
+                    out.editionCatalogId = c.catalogId
+                }
+                out.editionLocked = true
                 return out
             }
             let d = editionDecider?(it.id, false) ?? .unchanged
@@ -5809,14 +5826,15 @@ final class SetlistPlayer {
     /// silent 47 s with nothing to hop to (drive log 2026-10-25 05:15, "icameisaww").
     private func rowStartsInstantly(_ it: Item) -> Bool { rowInstantStart(it) != .none }
 
-    /// A row whose edition a CLEAN-ONLY run locked (no variant): its play must never stream the explicit
-    /// cut. Only the clean-only stamp produces a lock with no variant (`stampEditionsPure` /
-    /// `stampEditions`: a frozen variant always carries its variant, and the live decider never locks), so
-    /// the lock alone identifies the row. It rides the snapshot, the remote wire and the follower resolver.
+    /// A row whose edition a CLEAN-ONLY run locked: its play must never stream the explicit cut. The lock
+    /// is either on a clean base (no variant) or on a frozen clean variant. A locked EXPLICIT variant is a
+    /// preference row and never counts. It rides the snapshot, the remote wire and the follower resolver.
     func cleanOnlyLocked(_ it: Item) -> Bool { Self.isCleanOnlyLock(it) }
 
     /// Pure form of `cleanOnlyLocked`, testable without a player.
-    nonisolated static func isCleanOnlyLock(_ it: Item) -> Bool { it.editionLocked && it.variant == nil }
+    nonisolated static func isCleanOnlyLock(_ it: Item) -> Bool {
+        it.editionLocked && (it.variant == nil || it.variant == .clean)
+    }
 
     /// `rowStartsInstantly` with the reason. The test override models a prefetched APPLE MUSIC row.
     private func rowInstantStart(_ it: Item) -> PlaybackCoordinator.InstantStart {
