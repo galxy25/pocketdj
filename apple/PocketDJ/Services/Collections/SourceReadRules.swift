@@ -103,33 +103,53 @@ enum SourceRemovalGuard {
     }
 }
 
-/// Reads every batch of a MusicKit-style paged collection. `nil` when the first batch is missing, any
-/// batch throws, or a batch that says more follow comes back empty-handed (MusicKit's `nextBatch()` is
-/// optional, and nil while `hasNextBatch` is true is a failed read, not the end). A partial read is
-/// never mistaken for the whole list.
+/// Why a paged read did not complete. `logReason` is the counts-only text that goes to the phone log.
+enum PagedReadFailure: Error, Equatable {
+    /// The first batch is missing (the caller had nothing to start from).
+    case firstMissing
+    /// A follow-up batch threw. `batch` is 1-based.
+    case batchThrew(batch: Int)
+    /// A batch said more follow, but `nextBatch()` returned nothing. `batch` is the batch that was missing.
+    case batchMissing(batch: Int)
+    /// More batches than `PagedRead.maxBatches`: treated as a runaway, not as the whole list.
+    case tooManyBatches
+
+    var logReason: String {
+        switch self {
+        case .firstMissing: return "first-batch-missing"
+        case .batchThrew(let batch): return "batch-threw batch=\(batch)"
+        case .batchMissing(let batch): return "batch-incomplete batch=\(batch)"
+        case .tooManyBatches: return "too-many-batches"
+        }
+    }
+}
+
+/// Reads every batch of a MusicKit-style paged collection. A failure anywhere means the whole read failed:
+/// a partial list is never returned as the whole list. `nextBatch()` is optional in MusicKit, and nil while
+/// `hasNextBatch` is true is a failed read, not the end of the list.
 enum PagedRead {
     static let maxBatches = 1_000
 
     static func readAll<Batch, Item>(first: Batch?,
                                      items: (Batch) -> [Item],
                                      hasNext: (Batch) -> Bool,
-                                     next: (Batch) async throws -> Batch?) async -> [Item]? {
-        guard let first else { return nil }
+                                     next: (Batch) async throws -> Batch?) async -> Result<[Item], PagedReadFailure> {
+        guard let first else { return .failure(.firstMissing) }
         var current = first
         var out = items(current)
         var batches = 1
         while hasNext(current) {
             batches += 1
-            guard batches <= maxBatches else { return nil }
+            guard batches <= maxBatches else { return .failure(.tooManyBatches) }
             do {
-                guard let following = try await next(current) else { return nil }
+                guard let following = try await next(current) else { return .failure(.batchMissing(batch: batches)) }
                 current = following
             } catch {
-                return nil
+                return .failure(.batchThrew(batch: batches))
             }
             out += items(current)
         }
-        return out
+        return .success(out)
     }
 }
 

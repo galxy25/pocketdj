@@ -165,11 +165,21 @@ extension AppleMusicLibraryIndexer {
                 // A failed read is reported as `readFailed`, never as an empty list: the store keeps the
                 // playlist's previous songs for it (see `SourceReadRule`). Every batch of tracks is read.
                 let detailed = try? await playlist.with([.tracks])
-                let tracks = await PagedRead.readAll(
+                let outcome = await PagedRead.readAll(
                     first: detailed?.tracks,
                     items: { Array($0) },
                     hasNext: { $0.hasNextBatch },
                     next: { try await $0.nextBatch() })
+                let tracks = try? outcome.get()
+                if case .failure(let failure) = outcome {
+                    // LIMITATION (device probe pending): `tracks == nil` after a call that did not throw is
+                    // treated as a failed read, not an empty playlist. If MusicKit really returns nil for an
+                    // emptied playlist, that playlist keeps its old songs (recoverable), never the reverse.
+                    let reason = detailed == nil ? "with-threw"
+                        : (detailed?.tracks == nil ? "tracks-nil" : failure.logReason)
+                    let line = "playlist-read-failed reason=\(reason) id=\(playlist.id.rawValue)"
+                    await MainActor.run { DiagLog.shared.log("am-sync", line) }
+                }
                 let ids = (tracks ?? []).map { AppleMusicLibraryStore.songIdPrefix + $0.id.rawValue }
                 result.append(.init(id: "amlibpl_" + playlist.id.rawValue,
                                     name: playlist.name,
