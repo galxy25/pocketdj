@@ -1331,7 +1331,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertEqual(kept?["name"]?.stringValue, "Shipped rename", "the shipped build's rename survives a stamped copy")
         // A missing member is not a removal by itself: with no applied set, t2 stays. A shipped build's removals are not
         // followed (by design); the rename and the note edit are the losses this rule fixes.
-        XCTAssertEqual(trackIds(kept), ["t1", "t2"], "a shipped build's track removal is not followed without an applied set")
+        XCTAssertEqual(trackIds(kept), ["t1", "t2"], "a missing track is not a removal without a record: t2 stays")
         let t1Note = (kept?["tracks"]?.arrayValue ?? []).first?.objectValue?["note"]?.stringValue
         XCTAssertEqual(t1Note, "edited", "the shipped build's track note edit survives a stamped copy")
 

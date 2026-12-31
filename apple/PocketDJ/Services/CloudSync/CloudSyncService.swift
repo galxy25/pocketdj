@@ -562,8 +562,9 @@ final class CloudSyncService {
 
         let baseData = baseExists ? try? Data(contentsOf: seam.baseURL) : nil
         // An erase after this point cancels the pass: nothing it computed may be applied, uploaded or recorded as the base.
+        // "Erasing" (the pause is on) counts too, so a pass held past the pause's wait stops at its next check.
         let erasedAtStart = seam.eraseCount?()
-        func erasedSinceStart() -> Bool { seam.eraseCount?() != erasedAtStart }
+        func erasedSinceStart() -> Bool { erasing || seam.eraseCount?() != erasedAtStart }
         var attempt = 0
         var editRetries = 0
         while attempt < 3 {

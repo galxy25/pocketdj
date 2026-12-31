@@ -577,6 +577,30 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: base.path), "an erase during the upload leaves no base behind")
     }
 
+    /// A pass held past the pause's wait (the cloud changes under it, so its save conflicts and it would retry): after the pause,
+    /// the pass uploads nothing more and records no base.
+    func testAPassHeldPastTheWaitUploadsNoMoreAfterTheErase() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud)
+        writeDoc(a, doc([playlist("X", name: "X")])); await sync(a)
+        importPlaylist(a, "P")
+        let base = a.file.deletingLastPathComponent().appendingPathComponent("collections.json.sync-base")
+        let pauses = TaskBox()
+        await cloud.setRacer {
+            pauses.store(Task { await a.svc.pauseForErase(timeout: 0.2) })
+            await untilErasing(a.svc)
+            try? await Task.sleep(for: .milliseconds(400))            // held past the 0.2 s wait
+            await cloud.externalWrite("collections", payload: Data("{}".utf8), modifiedAtMs: clock, device: "other")
+        }
+        let before = await cloud.count()
+        await sync(a)
+        let quiet = await pauses.task?.value
+        XCTAssertEqual(quiet, false, "the wait ends while the pass is still running")
+        let countAfter = await cloud.count()
+        XCTAssertEqual(countAfter, before + 1, "after the pause, the pass uploads nothing: only the other device's write landed")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: base.path), "no base is written after the erase")
+    }
+
     /// Account deletion pauses sync before its cloud delete. A save in flight when the erase starts is waited for, and a pass
     /// after the pause uploads nothing until the erase resumes it.
     func testErasePausesPassesAndWaitsForARunningOne() async {

@@ -388,6 +388,11 @@ Done in code, with tests written first where the rule is new:
 
 Known limits, stated plainly:
 
+- A shipped build's setlist copy has no stamp, so it is never judged stale: it can still revert a newer synced rename or note,
+  as it does today. Only edits between new builds are protected by `updatedAt`.
+- An erase after the 10 s pause wait: a pass still running keeps its one save in flight, and the cloud keeps that copy. Every
+  later check in the pass (before each upload, each retry, each base write) also sees the pause, so nothing more is uploaded or
+  recorded (`testAPassHeldPastTheWaitUploadsNoMoreAfterTheErase`).
 - A sticker written by a new build is dropped from the shared copy by the next old-build edit, and restored by the next new
   build sync. No new device loses it. The shared copy keeps changing while an old device is editing; uploads stop once the
   edits stop. The simulation must assert both before this is accepted.
