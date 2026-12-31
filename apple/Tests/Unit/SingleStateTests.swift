@@ -900,6 +900,30 @@ final class SingleStateTests: XCTestCase {
         XCTAssertTrue(rig.seq.isHeldForResume, "the captured row was paused, so it comes back held")
     }
 
+    func testARipFailureForTheSinglesSongStaysWhenAFallbackLaneCanTakeIt() async {
+        let rig = makeRig()
+        // An Apple Music catalog id ("am:") lists Apple Music as a lane, so the rip is not the only lane.
+        rig.coord.appleMusicReadyOverrideForTests = true
+        rig.coord.youtube = nil
+        let songId = "am:1234567890"
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 1)
+        rig.seq.singleCloudLoadStubForTests = { _ in try? await Task.sleep(nanoseconds: 30_000_000_000); return true }
+        rig.seq.playSingle(item(songId))
+        XCTAssertTrue(rig.seq.isSingleActive)
+        for _ in 0..<400 where rig.coord.ripProvider.onPlayFailed == nil { try? await Task.sleep(nanoseconds: 5_000_000) }
+        XCTAssertNotNil(rig.coord.ripProvider.onPlayFailed, "the single listens for its rip's failure while it loads")
+
+        // Precondition, so this cannot pass vacuously: the provider list has a non-rip lane for the single's song.
+        let projected = rig.coord.projectedSong(id: songId, title: songId, artist: "A", variant: nil)
+        let lanes = rig.coord.providers(for: projected)
+        XCTAssertTrue(lanes.contains { $0.backend != .ripServer }, "precondition: Apple Music is a lane for this song: \(lanes.map(\.backend))")
+
+        rig.coord.ripProvider.onPlayFailed?(songId)   // the rip for the single's own song failed
+
+        XCTAssertTrue(rig.seq.isSingleActive, "with a fallback lane the single stays active after its rip fails")
+        rig.seq.stop()
+    }
+
     func testResumingASingleRestartsItAtItsOwnSavedPosition() async {
         let rig = makeRig()
         rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 0)
