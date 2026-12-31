@@ -833,9 +833,10 @@ final class CloudSyncMergeEngineTests: XCTestCase {
     }
 
     /// A document with no merge seam (the profile), fetched while an erase starts AND finishes: the copy is from before the erase, so
-    /// nothing is applied. The erase also deletes the cloud copy, as account deletion does, and the next pass then finds no copy: it
-    /// neither applies the stale copy nor uploads it. Removing the generation check after the fetch makes applyPull write the file,
-    /// and the next pass then uploads it, so both assertions fail.
+    /// nothing is applied. The erase also deletes the cloud copy and clears local sync state (the account-deletion flow: its
+    /// steps 2 and 6), and the next pass then finds no copy: it neither applies the stale copy nor uploads it. Removing the
+    /// generation check after the fetch makes applyPull write the file with no watermark left, so the next pass uploads it,
+    /// and the upload assertion fails.
     func testEraseDuringAPlainEntryFetchOnARestoreAppliesNothing() async {
         await assertPlainEntryEraseDuringFetch(restore: true)
     }
@@ -863,7 +864,8 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertTrue(await fetchReached(enteredStream), "the fetch was never reached")
         _ = await svc.pauseForErase(timeout: 0.01)      // the erase starts while the fetch is held
         try? await cloud.delete("profile")              // account deletion removes the cloud copy
-        svc.resumeAfterErase()                          // and the erase ends, before the fetch returns
+        svc.clearLocalSyncState()                       // and clears local sync state (its step 6)
+        svc.resumeAfterErase()                          // the erase ends, before the fetch returns
         releaseCont.yield(())                           // the fetch returns the copy from before the erase
         await work.value
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "the stale copy is not applied")
