@@ -682,20 +682,26 @@ final class CloudSyncService {
             if seam.prepareLocal?() == false { return .deferred(.busy) }
             let version = seam.version?()
             guard let localData = try? Data(contentsOf: entry.fileURL) else { return .deferred(.busy) }
-            // Only onto a store with nothing in it and no base: a partial apply replaces the whole local copy. The store check
-            // comes first (it is cheap, and it decides whether the readable check is needed at all). The readable check parses the
-            // whole cloud copy, so it runs off the main actor; the await is a suspension point, so the same checks run again after it.
+            // Only onto a store with nothing in it and no base: a partial apply replaces the whole local copy. Both the holds-nothing
+            // check (it parses the whole local file) and the readable check (it parses the whole cloud copy) run in one detached hop,
+            // off the main actor. The hop returns nil when the local copy holds something, and then nothing below runs. When it
+            // holds nothing, the await is a suspension point, so the same checks run again after it.
             func localMovedSince() -> Bool {
                 seam.version?() != version || (try? Data(contentsOf: entry.fileURL)) != localData
             }
-            if let cloud, !baseExists, seam.holdsNothing?(localData) == true {
+            if let cloud, !baseExists {
                 let payload = cloud.payload
-                let readable = await Task.detached(priority: .userInitiated) { Self.pullReadable(seam, payload) }.value
-                if erasedSinceStart() { return .deferred(.busy) }
-                // The local copy changed during the check: the decision above is stale, so the pass defers and the next one decides again.
-                if localMovedSince() { return .deferred(.busy) }
-                if !readable {
-                    return await showReadablePart(key, seam: seam, payload: cloud.payload, stillValid: { !erasedSinceStart() })
+                let readable: Bool? = await Task.detached(priority: .userInitiated) {
+                    guard seam.holdsNothing?(localData) == true else { return nil }
+                    return Self.pullReadable(seam, payload)
+                }.value
+                if let readable {
+                    if erasedSinceStart() { return .deferred(.busy) }
+                    // The local copy changed during the check: the decision above is stale, so the pass defers and the next one decides again.
+                    if localMovedSince() { return .deferred(.busy) }
+                    if !readable {
+                        return await showReadablePart(key, seam: seam, payload: cloud.payload, stillValid: { !erasedSinceStart() })
+                    }
                 }
             }
             let nowMs = Date().timeIntervalSince1970 * 1000
