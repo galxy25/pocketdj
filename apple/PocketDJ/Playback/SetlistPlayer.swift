@@ -1259,20 +1259,19 @@ final class SetlistPlayer {
                                               preferExplicitRaw: Bool?) -> [Item] {
         items.map { it in
             var out = it
-            if it.variant != nil {
-                // Frozen wins, always, and is a restriction. Re-resolve only its catalog id.
-                out.editionLocked = true
-                out.editionCatalogId = EditionPolicy.decide(song: songsById[it.id],
-                                                            collectionCleanOnly: true,
-                                                            preferExplicitRaw: preferExplicitRaw).catalogId
-                return out
-            }
-            // A clean-only restriction: a run that is clean-only, or a lock carried from one (remote wire,
+            // A clean-only restriction first: a run that is clean-only, or a lock carried from one (remote wire,
             // restore, a re-stamp). Either way the explicit cut is never the preference's to choose.
             if it.editionLocked || cleanOnly {
                 return cleanOnlyStamp(out, clean: EditionPolicy.decide(song: songsById[it.id],
                                                                       collectionCleanOnly: true,
                                                                       preferExplicitRaw: nil))
+            }
+            if it.variant != nil {
+                // A preference row keeps its lock state (none); only its catalog id is re-resolved.
+                out.editionCatalogId = EditionPolicy.decide(song: songsById[it.id],
+                                                            collectionCleanOnly: true,
+                                                            preferExplicitRaw: preferExplicitRaw).catalogId
+                return out
             }
             let d = EditionPolicy.decide(song: songsById[it.id], collectionCleanOnly: false,
                                          preferExplicitRaw: preferExplicitRaw)
@@ -1520,14 +1519,13 @@ final class SetlistPlayer {
            !items.contains(where: { $0.variant != nil || $0.editionLocked }) { return items }
         return items.map { it in
             var out = it
-            if let frozen = it.variant {
-                // Frozen wins, always, and is a restriction. Re-resolve only its catalog id.
-                out.editionLocked = true
-                out.editionCatalogId = editionDecider?(it.id, true).catalogId
-                return out
-            }
             if it.editionLocked || cleanOnly {     // a clean-only restriction (see the pure twin)
                 return Self.cleanOnlyStamp(out, clean: editionDecider?(it.id, true) ?? .unchanged)
+            }
+            if it.variant != nil {
+                // A preference row keeps its lock state (none); only its catalog id is re-resolved.
+                out.editionCatalogId = editionDecider?(it.id, true).catalogId
+                return out
             }
             let d = editionDecider?(it.id, false) ?? .unchanged
             out.variant = d.edition

@@ -720,7 +720,12 @@ extension AppleMusicProvider {
     /// An explicit row (`explicit == true`) gets no candidate at all. The claim makes an explicit row fail,
     /// and `resolve` then uses the clean-constrained search, or returns nil (the rip path decides).
     static func lockedCleanOnlyCandidates(for song: IndexSong) -> [StreamCandidate] {
-        guard song.explicit != true else { return [] }
+        // An explicit song is streamed only by its own CLEAN id (equal to the primary id for most explicit
+        // songs). With no clean id there is no candidate, and the locked search may still find a clean row.
+        if song.explicit == true {
+            guard let clean = song.appleMusicId(for: .clean), !clean.isEmpty else { return [] }
+            return [.init(id: clean, wantExplicit: false)]
+        }
         // An `am:<storeID>` row carries its own store id in the song id even when no appleMusicId was stored.
         let stored = song.appleMusicId.flatMap { $0.isEmpty ? nil : $0 }
         guard let p = stored ?? AppleMusicCatalog.storeID(fromSongID: song.id), !p.isEmpty else { return [] }

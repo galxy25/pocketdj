@@ -144,8 +144,13 @@ enum EditionPolicy {
     }
 
     /// A substitution is REAL only when the edition's catalog id is known and distinct from
-    /// the primary; anything else is "unchanged" (see the type doc). Mirrors
-    /// `AppleMusicProvider.streamCandidates`'s condition exactly.
+    /// the primary, under the global preference; anything else is "unchanged" (see the type doc).
+    /// Mirrors `AppleMusicProvider.streamCandidates`'s condition exactly.
+    ///
+    /// UNDER CLEAN-ONLY the equal-id case is still a clean decision: the index's clean id is the
+    /// primary id for most explicit songs (3,861 of 4,248), and that id IS the clean recording. The
+    /// decision keeps it (so the row plays and is not skipped) and storage then looks only under
+    /// `<base>_clean`, never under the stored explicit base.
     private static func substitution(_ song: IndexSong, _ edition: SongVariant,
                                      reason: Reason) -> Decision {
         guard let id = song.appleMusicId(for: edition), !id.isEmpty else {
@@ -157,6 +162,9 @@ enum EditionPolicy {
             return reason == .collectionCleanOnly
                 ? Decision(edition: edition, reason: reason, catalogId: nil)
                 : .unchanged
+        }
+        if reason == .collectionCleanOnly {
+            return Decision(edition: edition, reason: reason, catalogId: id)
         }
         guard id != song.appleMusicId else { return .unchanged }   // the primary already IS this edition
         return Decision(edition: edition, reason: reason, catalogId: id)
