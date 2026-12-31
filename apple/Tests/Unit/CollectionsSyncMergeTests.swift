@@ -664,7 +664,17 @@ final class CollectionsSyncMergeTests: XCTestCase {
         for seed in 1...500 {
             runSimulation(seed: UInt64(seed))
         }
+        // A rule no seed reaches tests nothing. Every operation and each rule below must be reached in at least 50 steps
+        // across the 500 seeds; the counts are printed so a run records them.
+        print("SIM_HITS \(simHits.sorted { $0.key < $1.key })")
+        let rules = (0...10).map { "op \($0)" } + ["failed push", "removal by new build", "delete by new build"]
+        for rule in rules {
+            XCTAssertGreaterThanOrEqual(simHits[rule] ?? 0, 50, "the simulation reaches \(rule) in at least 50 steps")
+        }
     }
+
+    /// Steps taken per operation and per rule, across every seed run by the randomized test.
+    private var simHits: [String: Int] = [:]
 
     /// Per seed: the playlists deleted by a new build, and those whose delete record an old build's write has since stripped.
     private var simSeed: UInt64 = 0
@@ -717,6 +727,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
             let stamp = now + d.clockOffset
             let ids = d.playlists.keys.sorted()
             let op = rng.next(11)
+            simHits["op \(op)", default: 0] += 1
             // An old build's local edit (cases 0-8) saves its typed model, so its next pass pushes the file.
             if d.isOld && op <= 8 { d.oldDirty = true }
             switch op {
@@ -741,7 +752,10 @@ final class CollectionsSyncMergeTests: XCTestCase {
                     let pick = rng.next(d.playlists[id]!.members.count)
                     let m = d.playlists[id]!.members.remove(at: pick)
                     removed.insert(pairKey(id, m.song))
-                    if !d.isOld { removedByNewBuild.insert(pairKey(id, m.song)); removedAt[pairKey(id, m.song)] = opNo }
+                    if !d.isOld {
+                        removedByNewBuild.insert(pairKey(id, m.song)); removedAt[pairKey(id, m.song)] = opNo
+                        simHits["removal by new build", default: 0] += 1
+                    }
                     d.playlists[id]?.updatedAt = stamp
                 }
             case 5:
@@ -769,7 +783,10 @@ final class CollectionsSyncMergeTests: XCTestCase {
                             if !d.isOld { deletedByNewBuild.insert(pairKey(id, m.song)) }
                         }
                         for st in p.stickers { removed.insert(pairKey(id, "sticker:\(st)")) }
-                        if !d.isOld { deletedPlaylistAt[id] = opNo; deletedPlaylistIds.insert(id) }
+                        if !d.isOld {
+                            deletedPlaylistAt[id] = opNo; deletedPlaylistIds.insert(id)
+                            simHits["delete by new build", default: 0] += 1
+                        }
                     }
                 }
             case 7:
@@ -861,6 +878,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
                 let cloudBefore = cloud
                 // One sync in four fails to push (or is killed between the save and the push).
                 let failPush = rng.next(4) == 0
+                if failPush { simHits["failed push", default: 0] += 1 }
                 simSync(d, cloud: &cloud, now: stamp, pushFails: failPush) { _, _ in }
                 if !d.isOld {
                     // A device whose push failed holds its members in its merged copy, not yet in the cloud: check that copy.
