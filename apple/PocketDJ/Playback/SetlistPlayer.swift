@@ -148,7 +148,7 @@ final class SetlistPlayer {
     // Now Playing single (docs/design/now-playing-single.md): a song started outside the set plays over it.
     // Set only by `playSingle` (phase 1c-ii). While set, every automatic start and advance is ignored.
     /// The single playing over the set, or nil.
-    private(set) var interruptingSingle: Item?
+    private(set) var interruptingSingle: Item? { didSet { singleEdgeSeq &+= 1 } }   // every single start and end
     /// The interrupted row as it was when the single started (uid, following rows, position, state).
     @ObservationIgnored private var singleCapture: SingleCapture?
     /// Stale-callback guard for the single's own callbacks (see `SingleToken`).
@@ -5593,6 +5593,9 @@ final class SetlistPlayer {
     /// Bumped when the LISTENER's own action (a set start, a jump, play-now, rewind, Stop) ends a single. The Remote
     /// session reads it to tell that change apart from the single simply finishing.
     private(set) var listenerEndedSingleSeq = 0
+    /// Bumped at every single start and every single end, so a reader that looks only between ticks still sees a
+    /// single that came and went in between.
+    private(set) var singleEdgeSeq = 0
 
     /// What the set itself is doing: while a single sounds, the state the set was captured in (the single's audio is
     /// not the set's); otherwise the live read.

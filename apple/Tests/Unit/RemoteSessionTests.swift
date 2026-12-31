@@ -514,6 +514,48 @@ final class RemoteSessionTests: XCTestCase {
         XCTAssertLessThan(hb.positionMs, 60_000, "the single's 90 s is not the session's position")
     }
 
+    /// A single starts and ends naturally with NO tick between: the first look after it re-baselines, so the
+    /// restored set position is not read as a seek, and nothing is sent.
+    func testASingleStartAndNaturalEndWithNoTickBetweenSendsNothing() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying }
+        b.controller.tick()                             // the baseline
+        let before = b.target.log.count
+        b.target.singleStarts(atMs: 0, playing: true)
+        advance(20_000)                                 // the single plays 20 s; no tick in between
+        b.target.singleEnds(byListener: false)          // natural end: the set is back at 0
+        b.controller.tick()
+        await barrier(b, a)
+        XCTAssertEqual(commandsSent(b), 0, "a natural end is never sent as a listener action")
+        let after = Array(b.target.log.dropFirst(before))
+        XCTAssertFalse(after.contains("pause") || after.contains("resume") || after.contains("jump"))
+        XCTAssertLessThanOrEqual(after.filter { $0 == "seek" }.count, 1, "at most one reconcile seek")
+    }
+
+    /// The single ends and a NEW single starts between two ticks: nothing is sent while the new one sounds, and
+    /// the final end re-baselines as a natural end.
+    func testASingleEndingAndANewSingleBetweenTwoTicksSendNothing() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying }
+        b.controller.tick()
+        b.target.singleStarts(atMs: 0, playing: true)
+        advance(10_000)
+        b.target.singleEnds(byListener: false)
+        b.target.singleStarts(atMs: 40_000, playing: true)
+        advance(10_000)
+        b.controller.tick()
+        XCTAssertTrue(b.target.isSingleActive)
+        XCTAssertEqual(commandsSent(b), 0, "nothing is sent while the new single sounds")
+        b.target.singleEnds(byListener: false)
+        b.controller.tick()
+        await barrier(b, a)
+        XCTAssertEqual(commandsSent(b), 0)
+    }
+
     private func sentKinds(_ d: Device) -> [String] { d.link.sent.map(\.0.kind) }
 
     private func sentCommands(_ d: Device) -> [RemoteCommand] {

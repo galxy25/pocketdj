@@ -659,6 +659,18 @@ final class SingleStateTests: XCTestCase {
         XCTAssertFalse(rig.seq.isSingleActive, "a controller does not start a local single")
     }
 
+    func testAControllersSingleIsOneSessionPlayNowAndNoLocalSingle() {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 0)
+        var forwarded: [SetlistPlayer.RemoteRedirect] = []
+        rig.seq.remoteControllerGate = { forwarded.append($0); return true }   // the session takes the request
+        rig.seq.playSingle(item("x"))
+        XCTAssertFalse(rig.seq.isSingleActive, "a controller has no single of its own")
+        XCTAssertEqual(forwarded.count, 1, "one request to the session")
+        guard case .playNow(let it)? = forwarded.first else { return XCTFail("expected one playNow") }
+        XCTAssertEqual(it.id, "x")
+    }
+
     func testALateLoadAfterTheTimeoutNeverSilencesTheSet() async {
         // Real path: the load is held until after the window ends the single, then returns. No lane may be stopped by it.
         let rig = makeRig()

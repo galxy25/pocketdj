@@ -33,6 +33,8 @@ protocol RemotePlaybackTarget: AnyObject {
     var setPlayback: (isPlaying: Bool, positionMs: Int) { get }
     /// Bumped each time the LISTENER ended a single on purpose (a jump, a new set, Stop).
     var listenerEndedSingleSeq: Int { get }
+    /// Bumped at every single start and every single end (a single between two looks is seen as a change).
+    var singleEdgeSeq: Int { get }
 
     /// Bumped on every current-row change / restart, with WHY (`SetlistPlayer.TransitionCause`):
     /// only `.user` transitions are the listener's intent; the rest are the player's own.
@@ -106,6 +108,7 @@ final class SetlistPlayerRemoteTarget: RemotePlaybackTarget {
     var isSingleActive: Bool { sequencer.isSingleActive }
     var setPlayback: (isPlaying: Bool, positionMs: Int) { sequencer.setPlaybackForRemote }
     var listenerEndedSingleSeq: Int { sequencer.listenerEndedSingleSeq }
+    var singleEdgeSeq: Int { sequencer.singleEdgeSeq }
     var transitionSeq: Int { sequencer.transitionSeq }
     var lastTransitionCause: SetlistPlayer.TransitionCause { sequencer.lastTransitionCause }
     var lastUserTransitionSeq: Int { sequencer.lastUserTransitionSeq }
@@ -192,6 +195,7 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
     /// A single sounding over the set (test stand-in). The set's own state is kept aside while it sounds.
     private(set) var isSingleActive = false
     private(set) var listenerEndedSingleSeq = 0
+    private(set) var singleEdgeSeq = 0
     private var setStashed: (isPlaying: Bool, positionMs: Int)?
     var setPlayback: (isPlaying: Bool, positionMs: Int) {
         if let kept = setStashed { return kept }
@@ -332,6 +336,7 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
         guard !isSingleActive else { return }
         setStashed = (isPlaying: isPlaying, positionMs: positionMs)
         isSingleActive = true
+        singleEdgeSeq += 1
         isPlaying = playing
         setPosition(ms)
     }
@@ -343,6 +348,7 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
         setStashed = nil
         isSingleActive = false
         if byListener { listenerEndedSingleSeq += 1 }
+        singleEdgeSeq += 1
         isPlaying = kept.isPlaying
         setPosition(kept.positionMs)
     }
