@@ -353,7 +353,7 @@ What `playCurrent` does per start, and what a single loader would miss if it did
 | Edition choice (explicit/clean) | `it.editionDecision` (SP ~6107), `playedResolveId` | Collection rows pass an `EditionPolicy` decision (`CollectionSongRow`); Browse and Discover use the default | The item already carries `variant`, `editionLocked`, `editionCatalogId`, so clean-only is kept. The loader uses `it.editionDecision` for the burn lookup. It does NOT call `vocalsMutedEditionSubstitute` or `noteEditionSubstitution` (they write the row's substitution state) |
 | Burned-file choice | `burns.localURLForPlayback(forSong:decision:)` (~6125, ~6160) | Browse: default decision | Same call with the decision |
 | Studio row | `studioResolve`, `StudioFactory.isStudioId` (~6050–6070) | none | Refused for a single until a caller reaches it (see Decisions); no extraction needed in phase 1 |
-| Profile row | `profileResolve`, `ProfileSourceStore.isProfileSongId` (~6080–6095) | none (Browse cannot reach a `pdj_` row) | Same extraction |
+| Profile row | `profileResolve`, `ProfileSourceStore.isProfileSongId` (~6080–6095) | none (Browse cannot reach a `pdj_` row) | Refused for a single until a caller reaches it (see Decisions) |
 | Vinyl segment start | `burns.startMs`, `albumLeadIn` (SP:5119) | Browse passes `startMs` for burned files only; rip path passes `now.startMs` | Same |
 | Vinyl segment end | `sharedFileEndBoundaryMs` (SP:5084) | none on any outside path: an analog side runs to its end | REQUIRED in phase 1. Burned file: `endBoundaryMs:`. Cloud rip: `player.setEndBoundary(...)` after the load wins. No lead-in |
 | Stem and FX locks | `applyStemLockOnTrackStart` (SP:2602), `applyFXLockOnTrackStart` (SP:2778) | none | BLOCKED, see Decisions: both call `engageMix` (the DSP) and need the DSP |
@@ -369,11 +369,9 @@ What `playCurrent` does per start, and what a single loader would miss if it did
 
 - **Stem Lock, FX Lock, Leveling and DJ Mode are NOT applied to a single in phases 1–4.** Stem and FX locks call `engageMix`,
   and so does the leveling gain, so a single cannot get them without engaging Mix. The loader does not call
-  `applyLocksOnTrackStart`. Accepted by the lead: with DJ Mode on, an unleveled single next to leveled rows is a loudness
-  difference until phase 5. The clear path is checked: `disengage()` sets the leveling target to 0 dB and cancels the ramp
-  (`NowPlayingDSP.swift:802`, `setLevel` at :3495), so no gain leaks from one row to the next. Phase 5 must still call
-  `dsp.disengage()` and `resetControls()` on every clear of a single, because `endMixEngagement` returns early when
-  `mixEngaged` is false.
+  `applyLocksOnTrackStart`. With DJ Mode on, an unleveled single next to leveled rows is a loudness difference until
+  phase 5 (accepted by the lead). Phase 5 must call `dsp.disengage()` and `resetControls()` on every clear of a single,
+  because `endMixEngagement` returns early when `mixEngaged` is false.
 - **Repeat-one (decided by the lead):** a natural end over a playing set with repeat-one on returns to the interrupted
   row at its saved position (`interruptedRow(positionMs:)`). Next still advances to the following row. In every other
   mode a natural end over a playing set moves on to the next row. Repeat-all wraps only when there is no row to continue
@@ -400,7 +398,7 @@ What `playCurrent` does per start, and what a single loader would miss if it did
 
 Conclusion: a small single loader is possible without playCurrent. It calls the same primitives (`coordinator.play`,
 `playLocalFile`, `burns.localURLForPlayback`, `handOffCardToAppleMusic`, `beginStartWindow`) and returns `loaded`,
-`failed` or `cancelled`. It does not call `applyLocksOnTrackStart` (see Decisions). The pieces to extract from playCurrent
+`failed` or `cancelled`. The pieces to extract from playCurrent
 are the edition decision for the burn lookup and the segment end boundary; both go into shared functions that playCurrent
 and the loader call. playCurrent itself is not changed in phase 1. History is settled (see Decisions): a single counts once.
 
@@ -413,7 +411,9 @@ Phases run on branch `feat/play-single` (from `integ-yt-b2`). `fix/now-playing-s
    (folds `stopNonEngineLanes()` in), `singleTask` and `singleToken`, the start timeout, the end and the three
    failure signals, clearing a single, Next / previous / pause / play while one is set, `onIdlePlay` /
    `reclaimFromStrayMusicKit` / `NowPlayingPanel:266`, automatic callers returning early, and adopt ignoring a
-   single that `playSingle` set. Tests for all of it, including the 16 pairings. Adopt's own detection stays as
+   single that `playSingle` set. Tests for all of it, including the 16 pairings, and the gain test: a leveled DJ row, then a
+   single, then the next row, with DJ Mode on and off; the trim gain (`levelTrimGainDb`, to be checked in `NowPlayingDSP`
+   before writing) is 0 during the single and correct for the row after it. Adopt's own detection stays as
    it is, so the app behaves as before until phase 2.
 2. **Move the callers** in the Callers table to `playSingle`. Adopt's detection becomes the logged safety net
    and no longer creates a single for those callers. Studio preview flag.

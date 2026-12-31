@@ -112,6 +112,16 @@ final class SingleRulesTests: XCTestCase {
         XCTAssertEqual(out(.naturalEnd, paused, located), SingleOutcome(target: .followingRow, state: .paused))
     }
 
+    func testARemovedRowAndTheOneBeforeItContinueAtTheNextSurvivor() {
+        let a = UUID(), b = UUID(), c = UUID(), d = UUID()
+        let onB = SingleCapture(rowUid: b, followingUids: [c, d], positionMs: 0, state: .playing)
+        XCTAssertEqual(SingleRules.locate(onB, in: [c, d]).continueFrom, c)
+        XCTAssertEqual(SingleRules.locate(onB, in: [a, d, c]).continueFrom, c, "removed and reordered")
+        XCTAssertEqual(SingleRules.locate(onB, in: [a, d]).continueFrom, d, "the row and the next one removed")
+        XCTAssertNil(SingleRules.locate(onB, in: [a]).continueFrom, "the last rows removed: nothing to continue from")
+        XCTAssertEqual(out(.naturalEnd, onB, SingleRules.locate(onB, in: [a]), repeatAll: true).target, .wrapToFirstRow)
+    }
+
     func testASecondSingleKeepsTheFirstCapture() {
         XCTAssertEqual(SingleCapture.keepingFirst(paused, playing), paused)
         XCTAssertEqual(SingleCapture.keepingFirst(nil, playing), playing)
