@@ -11,7 +11,7 @@
 //     one attempt on the missing host; a miss on every host fails once, at once, with no retry
 //   · a library miss no other host can take in time fails by name at the bound
 //   · a restart keeps the job id, lane, order and missingOn of queued work
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, chmodSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -34,7 +34,7 @@ const until = async (fn, ms = 30_000) => {
   }
 };
 
-const S = Array.from({ length: 32 }, (_, i) => `sng_farm${String(i + 1).padStart(8, '0')}`);
+const S = Array.from({ length: 36 }, (_, i) => `sng_farm${String(i + 1).padStart(8, '0')}`);
 const FLAG_NAMES = ['local-hold', 'remote-hold', 'local-wedge', 'remote-reason', 'local-reason', 'local-probe-fail'];
 
 let work, home, flags, fakeLog, sshLog, srv, base, serverLog = '', lastNowPost = 0;
@@ -48,6 +48,8 @@ const setFlag = (name, on, content = '') => {
   else { try { unlinkSync(f); } catch { /* absent */ } }
 };
 const resetFlags = () => { for (const f of FLAG_NAMES) setFlag(f, false); };
+// a failed test must not leave a host held for the next one
+afterEach(() => resetFlags());
 const events = () => (existsSync(fakeLog) ? readFileSync(fakeLog, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
 const starts = (song) => events().filter((e) => e.song === song && e.event === 'start');
 const hostRow = async (name) => (await getJson('/status')).captureHosts.find((h) => h.host === name);
@@ -146,6 +148,8 @@ beforeAll(async () => {
     RIP_TEST_HOST_BACKOFF_MS: '4000,4000,4000',
     RIP_TEST_AHEAD_LOCAL_QUIET_MS: String(QUIET_MS),
     RIP_TEST_MISSING_WAIT_MS: String(MISSING_WAIT_MS),
+    RIP_TEST_MAX_ATTEMPTS: '2',
+    RIP_TEST_BACKOFF_MS: '1500',
     RIP_TEST_LOCAL_PROBE_CMD: `test ! -f ${join(flags, 'local-probe-fail')}`,
     RIP_ORPHAN_SWEEP: '0',
   };
@@ -212,21 +216,18 @@ describe('rip farm: lanes, parallel hosts, promotion and demotion', () => {
 });
 
 describe('rip farm: the iMac quiet window and library misses', () => {
-  it('the iMac holds an ahead Apple Music capture back for the quiet window after a now request', async () => {
+  it('the iMac takes no ahead capture while a now job is still pending, even after the quiet window', async () => {
     await quietOver();
     await waitLocalOpen();
     setFlag('local-hold', true); setFlag('remote-hold', true);
     const a = await postNow(S[13]);   // local
     const b = await postNow(S[14]);   // air
     await until(() => starts(S[13]).length && starts(S[14]).length);
-    const acceptedAt = lastNowPost;
     const pl = await post('/rip-collection', { songIds: [S[15]], ahead: true });
-    setFlag('local-hold', false);     // local finishes its now job; air is still busy
+    setFlag('local-hold', false);     // local finishes its now job; air's now job is still pending
     await waitTerminal(a.jobId);
-    expect(starts(S[15]).length).toBe(0);  // inside the window: nothing ahead starts on the iMac
-    const s15 = await until(() => starts(S[15])[0] || null, 20_000);
-    expect(s15?.who).toBe('local');
-    expect(s15.t).toBeGreaterThanOrEqual(acceptedAt + QUIET_MS - 50);  // woke when the window ended
+    await sleep(QUIET_MS + 300);      // the window has passed, but a now job is still running on the Air
+    expect(starts(S[15]).length).toBe(0);
     setFlag('remote-hold', false);
     const done = await waitAll([b.jobId, pl.results[0].jobId]);
     expect(done.map((j) => j.phase)).toEqual(['ready', 'ready']);
@@ -250,23 +251,25 @@ describe('rip farm: the iMac quiet window and library misses', () => {
     await waitLocalOpen();
   }, 60_000);
 
-  it('a miss on every host fails once, at once, with no retry', async () => {
+  it('a no-match on every host is not final: the retry ladder runs (a just-added song may not have synced)', async () => {
     await quietOver();
     setFlag('local-reason', true, 'no-match');
     setFlag('remote-reason', true, 'no-match');
     const song = S[17];
     const t0 = Date.now();
     const r = await postNow(song);
+    // an error between attempts is not final: wait for the second attempt on each host to start
+    await until(() => starts(song).length >= 4, 30_000);
     const j = await waitTerminal(r.jobId);
     setFlag('local-reason', false); setFlag('remote-reason', false);
     expect(j.phase).toBe('error');
-    expect(j.error, serverLog).toMatch(/not in the library on the iMac or air/);
     expect(Date.now() - t0).toBeLessThan(MISSING_WAIT_MS);
-    expect(starts(song).map((e) => e.who).sort()).toEqual(['air', 'local']);
-    expect(count(new RegExp(`retry-scheduled ${song}`, 'g'))).toBe(0);
+    expect(count(new RegExp(`retry-scheduled ${song}`, 'g'))).toBe(1);   // the ladder ran once
+    expect(starts(song).filter((e) => e.who === 'air').length, serverLog).toBe(2);     // once per attempt, per host
+    expect(starts(song).filter((e) => e.who === 'local').length).toBe(2);
   }, 60_000);
 
-  it('a miss no other host can take in time fails by name at the bound', async () => {
+  it('a busy but healthy host is waited for: the bound does not run while it is usable', async () => {
     await quietOver();
     await waitLocalOpen();
     setFlag('local-hold', true);                   // the iMac stays busy past the bound
@@ -275,12 +278,13 @@ describe('rip farm: the iMac quiet window and library misses', () => {
     await until(() => starts(S[18]).length);
     const song = S[19];
     const r = await postNow(song);
-    const j = await waitTerminal(r.jobId, MISSING_WAIT_MS + 20_000);
+    await sleep(MISSING_WAIT_MS + 1500);             // well past the bound, the iMac still busy and usable
+    expect((await getJson('/jobs/' + r.jobId)).phase).toBe('queued');
     setFlag('local-hold', false); setFlag('remote-reason', false);
+    const j = await waitTerminal(r.jobId);
     await waitTerminal(busy.jobId);
-    expect(j.phase).toBe('error');
-    expect(j.error).toMatch(/not in the library on air/);
-    expect(j.error).toMatch(/no other host could take it within/);
+    expect(j.phase).toBe('ready');
+    expect(starts(song).filter((e) => e.who === 'local').length).toBe(1);
   }, 60_000);
 });
 
@@ -318,7 +322,60 @@ describe('rip farm: restart continuity', () => {
     expect(readQueue(S[23])).toMatchObject({ lane: 'ahead', aheadWanted: true, seq: seq7 });
     const done = await waitAll([busyLocal.jobId, miss.jobId, pl.results[0].jobId, pl.results[1].jobId]);
     expect(done.map((j) => j.phase)).toEqual(['ready', 'ready', 'ready', 'ready']);
-    expect(starts(S[21]).filter((e) => e.who === 'air').length).toBe(1); // never re-offered to the Air
+    // the Air's library sync after the restart clears its miss, so the Air may take the song again (finding 8)
+    expect(starts(S[21]).filter((e) => e.who === 'air').length).toBeLessThanOrEqual(2);
     expect(existsSync(queueFile(S[21]))).toBe(false);
   }, 120_000);
+});
+
+describe('rip farm: review fixes', () => {
+  it('cancel with ahead:true never kills a now job a listener is waiting for', async () => {
+    await quietOver();
+    await waitLocalOpen();
+    setFlag('local-hold', true); setFlag('remote-hold', true);
+    const a = await postNow(S[24]);
+    const b = await postNow(S[25]);
+    await until(() => starts(S[24]).length && starts(S[25]).length);
+    const c = await post('/rip-cancel', { songIds: [S[25]], ahead: true });
+    expect(c.results[0].status).toBe('kept');
+    setFlag('local-hold', false); setFlag('remote-hold', false);
+    expect((await waitTerminal(b.jobId)).phase).toBe('ready');
+    expect((await waitTerminal(a.jobId)).phase).toBe('ready');
+  }, 60_000);
+
+  it('an ahead request that joins a now job makes it a playlist job: a plain cancel demotes it', async () => {
+    await quietOver();
+    await waitLocalOpen();
+    setFlag('local-hold', true); setFlag('remote-hold', true);
+    const a = await postNow(S[26]);
+    const b = await postNow(S[27]);
+    await until(() => starts(S[26]).length && starts(S[27]).length);
+    const n = await postNow(S[28]);                       // queued behind both
+    const pl = await post('/rip-collection', { songIds: [S[28]], ahead: true });
+    expect(pl.results[0].jobId).toBe(n.jobId);
+    expect((await post('/rip-cancel', { songIds: [S[28]] })).results[0].status).toBe('demoted');
+    setFlag('local-hold', false); setFlag('remote-hold', false);
+    const done = await waitAll([a.jobId, b.jobId, n.jobId]);
+    expect(done.map((j) => j.phase)).toEqual(['ready', 'ready', 'ready']);
+  }, 60_000);
+
+  it('a repeated ahead request adopts the new playlist order; running jobs are not disturbed', async () => {
+    await quietOver();
+    await waitLocalOpen();
+    setFlag('local-hold', true); setFlag('remote-hold', true);
+    const first = await post('/rip-collection', { songIds: [S[29], S[30]], ahead: true });   // both running
+    await until(() => starts(S[29]).length && starts(S[30]).length);
+    const second = await post('/rip-collection', { songIds: [S[31], S[32], S[33]], ahead: true });  // queued
+    const replan = await post('/rip-collection', { songIds: [S[33], S[31], S[32]], ahead: true });
+    expect(second.results?.length, JSON.stringify(second)).toBe(3);
+    // the same queued jobs, re-ordered: no new jobs, no dropped jobs
+    expect(replan.results.map((x) => x.jobId)).toEqual([second.results[2].jobId, second.results[0].jobId, second.results[1].jobId]);
+    // an already-queued job is reported 'inflight' (queued or running), never a new job
+    expect(replan.results.every((x) => x.status === 'inflight')).toBe(true);
+    expect(replan.counts.inflight).toBe(3);
+    setFlag('local-hold', false); setFlag('remote-hold', false);
+    const done = await waitAll([...first.results.map((x) => x.jobId), ...replan.results.map((x) => x.jobId)]);
+    expect(done.every((j) => j.phase === 'ready')).toBe(true);
+    expect(starts(S[33])[0].t).toBeLessThan(starts(S[32])[0].t);
+  }, 60_000);
 });
