@@ -193,14 +193,15 @@ final class ImportedSongsStore {
 
     /// Put MERGED bytes (from `ImportedSongsSyncMerge`) into the live store and onto disk. Called by the
     /// sync engine; fires `onAdded` for new entries and `onPeerRemoved` for entries a peer removed.
-    func applyMergedDocument(_ data: Data) {
-        guard let doc = try? JSONDecoder().decode(Document.self, from: data) else { return }
+    @discardableResult
+    func applyMergedDocument(_ data: Data) -> Bool {
+        guard let doc = try? JSONDecoder().decode(Document.self, from: data) else { return false }
         let beforeSongIds = Set(songs.map(\.songId))
         let beforeAlbumIds = Set(albums.map(\.albumId))
         songs = doc.songs
         albums = doc.albums
         syncTombstones = doc.tombstones ?? [:]
-        save()
+        guard save() else { return false }
         let afterSongIds = Set(songs.map(\.songId))
         let freshSongs = songs.filter { !beforeSongIds.contains($0.songId) }
         let freshAlbums = albums.filter { !beforeAlbumIds.contains($0.albumId) }
@@ -209,6 +210,7 @@ final class ImportedSongsStore {
         }
         let peerRemoved = beforeSongIds.subtracting(afterSongIds)
         if !peerRemoved.isEmpty { onPeerRemoved?(Array(peerRemoved).sorted()) }
+        return true
     }
 
     /// Re-decode after CloudSyncService pulled a newer copy, surfacing NEW entries
@@ -279,11 +281,11 @@ final class ImportedSongsStore {
         }
     }
 
-    private func save() {
+    @discardableResult
+    private func save() -> Bool {
         let doc = Document(songs: songs, albums: albums,
                            tombstones: syncTombstones.isEmpty ? nil : syncTombstones)
-        if let data = try? JSONEncoder().encode(doc) {
-            try? data.write(to: fileURL, options: .atomic)
-        }
+        guard let data = try? JSONEncoder().encode(doc) else { return false }
+        do { try data.write(to: fileURL, options: .atomic); return true } catch { return false }
     }
 }

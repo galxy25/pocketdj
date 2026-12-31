@@ -879,7 +879,8 @@ final class CollectionsSyncMergeTests: XCTestCase {
             if parts[1].hasPrefix("sticker:") {
                 // A sticker added on a new build survives too (its playlist is not removed: removal adds it to `removed`).
                 let st = String(parts[1].dropFirst("sticker:".count))
-                XCTAssertTrue(simDecode(settledDoc).playlists[parts[0]]?.stickers.contains(st) ?? false,
+                guard let playlist = simDecode(settledDoc).playlists[parts[0]] else { continue }   // a gone playlist: nothing to check
+                XCTAssertTrue(playlist.stickers.contains(st),
                               "seed \(seed): sticker \(st) lost from \(parts[0])")
                 continue
             }

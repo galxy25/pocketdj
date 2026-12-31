@@ -55,6 +55,12 @@ final class CloudSyncService {
     }
 
     /// The result of one merge computation (see `computeMerge`).
+    /// What the pure merge step produced: a merge to apply and push, or the reason the pass defers.
+    enum MergeAttempt: Sendable {
+        case merged(MergeOutcome)
+        case deferred(DeferReason)
+    }
+
     struct MergeOutcome: Sendable {
         /// What this device applies locally (may carry the device's own applied set).
         let mergedBytes: Data
@@ -117,6 +123,10 @@ final class CloudSyncService {
     nonisolated static let foregroundGapMs: Double = 5 * 60_000
 
     private(set) var syncing = false
+    /// Set by account deletion (pauseForErase): no pass or push starts while it is true. Cleared by resumeAfterErase().
+    private(set) var erasing = false
+    /// Pushes running. pushDirty is not a pass, so it is counted on its own for the erase pause.
+    private var pushesInFlight = 0
     private(set) var lastSyncAt: Date?
     private(set) var lastSummary: String?
     private(set) var lastError: String?
@@ -181,7 +191,7 @@ final class CloudSyncService {
     /// The PDJ_USE_FIXTURE guard lives in the APP's `enabled` closure (PocketDJApp.init),
     /// not here — the unit-test scheme sets that env var globally, and the sync engine
     /// itself must stay drivable by tests (against the in-memory database).
-    private var mayRun: Bool { enabled() && !entries.isEmpty }
+    private var mayRun: Bool { enabled() && !entries.isEmpty && !erasing }
 
     /// The launch pass — awaited by RootView's task BEFORE the durable-session restores so
     /// a fresh device restores CLOUD session files, not empty ones. Bounded by `deadline`:
@@ -230,6 +240,22 @@ final class CloudSyncService {
 
     /// Settings ▸ Profile "Sync Now".
     func syncNow() async { await runPass(manual: true) }
+
+    /// Account deletion, before its cloud delete: blocks new passes and pushes, then waits (bounded by `timeout`) for a running
+    /// one. Returns true when nothing was running at the end of the wait. Always paired with `resumeAfterErase()`. A pass that
+    /// outlives the wait can still save; the erase's own check (CollectionsStore.eraseCount) keeps it from applying or recording
+    /// anything after the erase.
+    func pauseForErase(timeout: TimeInterval = 10) async -> Bool {
+        erasing = true
+        let deadline = Date().addingTimeInterval(timeout)
+        while (syncing || pushesInFlight > 0) && Date() < deadline {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        return !syncing && pushesInFlight == 0
+    }
+
+    /// Ends the erase pause. Account deletion calls it from a defer, so it runs on every exit.
+    func resumeAfterErase() { erasing = false }
 
     // MARK: - Onboarding (zero-to-hero stage 1)
 
@@ -404,7 +430,9 @@ final class CloudSyncService {
     /// Internal (not private) so tests can await the push directly — `pushOnBackground` is
     /// deliberately fire-and-forget and gives them nothing to synchronize on.
     func pushDirty() async {
-        guard pushAllowed?() ?? true else { return }
+        guard !erasing, pushAllowed?() ?? true else { return }
+        pushesInFlight += 1
+        defer { pushesInFlight -= 1 }
         guard await database.accountAvailable() else { return }
         let candidates = entries.filter { entry in
             guard let localMs = fileMtimeMs(entry.fileURL) else { return false }
@@ -564,11 +592,15 @@ final class CloudSyncService {
             // Sendable value inputs. Parsing a 1.8 MB document takes about 0.3 s, and nothing in it touches
             // the store; the apply below stays on the main actor.
             let cloudPayload = cloud?.payload
-            let outcome = await Task.detached(priority: .userInitiated) {
+            let attempt = await Task.detached(priority: .userInitiated) {
                 Self.computeMerge(seam: seam, base: baseData, local: localData, cloud: cloudPayload,
                                   context: context)
             }.value
-            guard let outcome else { return .deferred(.unsupported) }
+            let outcome: MergeOutcome
+            switch attempt {
+            case .merged(let merged): outcome = merged
+            case .deferred(let reason): return .deferred(reason)
+            }
             // Erased while the merge ran: the result is for a store that no longer exists. Drop it.
             if erasedSinceStart() {
                 DiagLog.shared.log("sync", "erase during merge on \(key), pass cancelled")
@@ -639,22 +671,23 @@ final class CloudSyncService {
     }
 
     /// The pure half of a merge pass: parse and normalize the copies, merge them, and run the typed-model check.
-    /// Returns nil when the pass must defer (an unreadable copy, or a merge the typed model would lose).
+    /// Says why the pass must defer: a cloud copy this build cannot read or a merge the typed model would lose (unsupported),
+    /// or a local copy that cannot be read (busy).
     /// Touches no state, so it can run off the main actor.
     nonisolated static func computeMerge(seam: MergeSeam, base: Data?, local: Data, cloud: Data?,
-                                         context: CollectionsSyncMerge.Context) -> MergeOutcome? {
+                                         context: CollectionsSyncMerge.Context) -> MergeAttempt {
         let baseJSON = base.flatMap { seam.normalize($0) }.flatMap { try? SyncJSON.parse($0) }
         var cloudJSON: SyncJSON?
         if let cloud {
             // Never overwrite a cloud copy we cannot read.
-            guard let normalized = seam.normalize(cloud), let parsed = try? SyncJSON.parse(normalized) else { return nil }
+            guard let normalized = seam.normalize(cloud), let parsed = try? SyncJSON.parse(normalized) else { return .deferred(.unsupported) }
             cloudJSON = parsed
         }
         guard let localNormalized = seam.normalize(local), let localJSON = try? SyncJSON.parse(localNormalized) else {
-            return nil
+            return .deferred(.busy)
         }
         let mergedDocument = seam.merge(baseJSON, localJSON, cloudJSON, context)
-        if seam.losesData(mergedDocument) { return nil }
+        if seam.losesData(mergedDocument) { return .deferred(.unsupported) }
         let mergedBytes = mergedDocument.canonicalData
         let outgoingMerged = seam.outgoing(mergedDocument)
         let pushBytes = outgoingMerged.canonicalData
@@ -663,9 +696,9 @@ final class CloudSyncService {
         let comparableMerged = seam.comparable(outgoingMerged, context.nowMs)
         let mergedComparableBytes = comparableMerged == outgoingMerged ? pushBytes : comparableMerged.canonicalData
         let cloudBytes = cloudJSON.map { seam.comparable(seam.outgoing($0), context.nowMs).canonicalData } ?? Data()
-        return MergeOutcome(mergedBytes: mergedBytes, pushBytes: pushBytes,
-                            localChanged: mergedBytes != localJSON.canonicalData,
-                            differsFromCloud: mergedComparableBytes != cloudBytes)
+        return .merged(MergeOutcome(mergedBytes: mergedBytes, pushBytes: pushBytes,
+                                    localChanged: mergedBytes != localJSON.canonicalData,
+                                    differsFromCloud: mergedComparableBytes != cloudBytes))
     }
 
     /// Write the base snapshot. Errors are swallowed like the other sync state files: a missing
@@ -737,25 +770,29 @@ final class CloudSyncService {
         return parts.joined(separator: " · ").capitalizedFirst
     }
 
-    /// The line for documents a pass deferred, worded by reason and naming what was deferred. "Nothing was changed" is said only
-    /// for `unsupported` (the copy is newer than this build, so nothing was applied or pushed), never for `busy`.
+    /// The line for documents a pass deferred, worded by reason and naming what was deferred. It never says whether anything
+    /// changed: a restore's summary says what was restored, and a deferred copy may be partly applied in some stores.
     nonisolated static func deferredNotice(_ deferred: [(key: String, reason: DeferReason)]) -> String? {
         guard !deferred.isEmpty else { return nil }
-        var names: [String] = []
-        for item in deferred {
-            let name: String
-            switch item.key {
-            case "collections": name = "playlists"
-            case "imported-songs": name = "imported songs"
-            default: name = "some PocketDJ data"
+        func names(_ reason: DeferReason) -> String? {
+            var out: [String] = []
+            for item in deferred where item.reason == reason {
+                let name: String
+                switch item.key {
+                case "collections": name = "playlists"
+                case "imported-songs": name = "imported songs"
+                default: name = "some PocketDJ data"
+                }
+                if !out.contains(name) { out.append(name) }
             }
-            if !names.contains(name) { names.append(name) }
+            return out.isEmpty ? nil : out.joined(separator: " and ").capitalizedFirst
         }
-        let what = names.joined(separator: " and ").capitalizedFirst
-        if deferred.contains(where: { $0.reason == .unsupported }) {
-            return "\(what) not synced yet. Update PocketDJ on all your devices. Nothing was changed."
-        }
-        return "\(what) not synced yet. PocketDJ will try again soon."
+        // Each sentence is true on its own: "Update PocketDJ" only where a copy could not be read, "will try again" only where
+        // a local write or a pass stopped. Nothing is said about whether anything changed.
+        var sentences: [String] = []
+        if let what = names(.unsupported) { sentences.append("\(what) not synced yet. Update PocketDJ on all your devices.") }
+        if let what = names(.busy) { sentences.append("\(what) not synced yet. PocketDJ will try again soon.") }
+        return sentences.joined(separator: " ")
     }
 }
 

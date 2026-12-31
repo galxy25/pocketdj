@@ -2909,7 +2909,8 @@ final class CollectionsStore {
 
     /// Stamps a setlist as edited now (its updatedAt drives the sync merge's stale-copy rule).
     private func stampSetlistEdit(_ i: Int) {
-        setlists[i].updatedAt = Date().timeIntervalSince1970 * 1000
+        // Never behind the setlist's own stamp: a device whose clock runs slow stamps just past the earlier edit, not before it.
+        setlists[i].updatedAt = max(Date().timeIntervalSince1970 * 1000, (setlists[i].updatedAt ?? 0) + 1)
     }
 
     @discardableResult
@@ -3600,9 +3601,9 @@ final class CollectionsStore {
         syncMemberRecords = doc.memberRecords ?? [:]
         syncConflicts = doc.conflicts ?? []
         membershipRevision &+= 1
-        flushDocumentNow()
+        let wrote = flushDocumentNow()
         onChange?()
-        return true
+        return wrote
     }
 
     /// Synchronous last-chance write for the suspension seam (scenePhase `.background`) and the
@@ -3615,7 +3616,8 @@ final class CollectionsStore {
     /// write below then supersedes it on disk), and every straggler that arrives later is
     /// version-dropped. Writing first and marking after left a window where an older queued
     /// save landed on top of the flushed file — the reload tests caught exactly that.
-    func flushDocumentNow() {
+    @discardableResult
+    func flushDocumentNow() -> Bool {
         let doc = CollectionsDocument(schemaVersion: collectionsSchemaVersion, pockets: pockets,
                                       playlists: playlists, setlists: setlists,
                                       folders: folders, lastAddTarget: lastAddTarget,
@@ -3634,7 +3636,8 @@ final class CollectionsStore {
         // Bounded block of the caller (the actor runs on the cooperative pool, never on this
         // thread, so this cannot deadlock; the timeout is a belt against a wedged executor).
         _ = barrier.wait(timeout: .now() + 5)
-        if let data = try? CollectionsCodec.encode(doc) { try? data.write(to: url, options: .atomic) }
+        guard let data = try? CollectionsCodec.encode(doc) else { return false }
+        do { try data.write(to: url, options: .atomic); return true } catch { return false }
     }
 
     /// Re-decode the on-disk document after CloudSyncService pulled a newer cloud copy

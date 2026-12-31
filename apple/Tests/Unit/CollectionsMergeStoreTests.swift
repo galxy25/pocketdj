@@ -770,8 +770,8 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let local = try Data(contentsOf: store.syncFileURL)
         let ctx = CollectionsSyncMerge.Context(localDevice: device, cloudDevice: "cloud", localModifiedAtMs: 1,
                                                cloudModifiedAtMs: 1, nowMs: nowMs, deviceId: device)
-        guard let out = CloudSyncService.computeMerge(seam: seam, base: base?.canonicalData, local: local,
-                                                      cloud: cloud?.canonicalData, context: ctx) else { return nil }
+        guard case .merged(let out) = CloudSyncService.computeMerge(seam: seam, base: base?.canonicalData, local: local,
+                                                                    cloud: cloud?.canonicalData, context: ctx) else { return nil }
         if out.localChanged { XCTAssertTrue(seam.applyMerged(out.mergedBytes)) }
         let pushed = try SyncJSON.parse(out.pushBytes)
         base = pushed
@@ -1171,7 +1171,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
     func testAppliedKeysOfAFixedDocumentAreWrittenOut() throws {
         let fixed = try jsonOf(#"""
         {"syncFormat":2,
-         "pockets":[{"id":"K","name":"K","songIds":["s1"],"albumIds":["a1"],"childPocketIds":["k2"],"sourceSongIds":["s9"],"notes":[{"id":"pn1","text":"x"}]}],
+         "pockets":[{"id":"K","name":"K","songIds":["s1"],"albumIds":["a1"],"childPocketIds":["k2"],"sourceSongIds":["s9"],"notes":[{"id":"pn1","text":"x"},{"text":"no id"}]}],
          "playlists":[{"id":"P","name":"P","createdAt":1,"updatedAt":1,"sourceSongIds":["s8"],"sequences":[{"nodeId":"c1","kind":"sequence","children":[
              {"kind":"song","nodeId":"n1","songId":"s2"},{"kind":"album","nodeId":"n2","albumId":"a2"},
              {"kind":"pocket","nodeId":"n3","pocketId":"k1"},{"kind":"text","nodeId":"n4","text":"hi"},
@@ -1189,13 +1189,13 @@ final class CollectionsMergeStoreTests: XCTestCase {
             "pockets/K/songIds": ["s:s1#0"],
             "pockets/K/albumIds": ["s:a1#0"],
             "pockets/K/childPocketIds": ["s:k2#0"],
-            "pockets/K/notes": ["id:pn1#0"],
+            "pockets/K/notes": ["id:pn1#0", "j:{\"text\":\"no id\"}#0"],
             "pockets/K/sourceSongIds": ["s:s9#0"],
             "playlists/P/sourceSongIds": ["s:s8#0"],
             "playlists/P/sequences": ["nodeId:c1#0"],
             "playlists/P/sequences/nodeId:c1#0/children": ["albumId:a2#0", "nodeId:n4#0", "pocketId:k1#0", "songId:s2#0", "songId:s2#1"],
             "setlists/S1/tracks": ["songId:s2#0"],
-            "setlists/S1/tracks/songId:s2#0/mixSuggestions": ["j:{\"artist\":\"A\",\"name\":\"N\",\"songId\":\"s3\"}#0"],
+            "setlists/S1/tracks/songId:s2#0/mixSuggestions": ["songId:s3#0"],
         ]
         XCTAssertEqual(actual, expected,
                        "if you meant to change how members are keyed, raise the applied-set format number (appliedSetFormatVersion in CollectionsSchema.swift)")
@@ -1248,6 +1248,36 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let setlist = written.objectValue?["setlists"]?.arrayValue?.first?.objectValue
         XCTAssertEqual(setlist?["name"]?.stringValue, "New")
         XCTAssertNotNil(setlist?["updatedAt"]?.numberValue, "the rename stamps the setlist's updatedAt")
+    }
+
+    /// A device whose clock runs slow stamps its edit just past the setlist's own stamp, so its later edit is not reverted.
+    func testALaterEditOnASlowClockStampsAfterTheEarlierOne() throws {
+        let x = makeStore(named: "setlist-slow-clock.json")
+        let earlier = Date().timeIntervalSince1970 * 1000 + 3_600_000   // an edit stamped an hour ahead, by a fast clock
+        let seeded = #"{"schemaVersion":7,"pockets":[],"playlists":[{"id":"P","name":"P","sequences":[],"createdAt":1,"updatedAt":1}],"setlists":[{"id":"S1","playlistId":"P","name":"Old","seed":"x","tracks":[],"updatedAt":\#(earlier)}],"folders":[]}"#
+        try Data(seeded.utf8).write(to: x.syncFileURL)
+        let reopened = makeStore(named: "setlist-slow-clock.json")
+        _ = reopened.renameSetlist("S1", "New")
+        reopened.flushDocumentNow()
+        let written = try SyncJSON.parse(Data(contentsOf: reopened.syncFileURL))
+        let stamp = written.objectValue?["setlists"]?.arrayValue?.first?.objectValue?["updatedAt"]?.numberValue
+        XCTAssertGreaterThan(stamp ?? 0, earlier, "the later edit stamps after the earlier one, whatever this device's clock says")
+    }
+
+    /// A copy that cannot be written is reported as not applied, so the pass says "will try again soon" and never "applied".
+    func testAFailedLocalWriteIsReportedAsFailure() throws {
+        let missing = dir.appendingPathComponent("no-such-folder", isDirectory: true).appendingPathComponent("collections.json")
+        let x = CollectionsStore(fileURL: missing)
+        let copy = try CollectionsCodec.encode(CollectionsDocument())
+        XCTAssertFalse(x.applyCloudDocument(copy), "a copy the store cannot write is not reported as applied")
+    }
+
+    /// The imported-songs store reports a failed write the same way.
+    func testAFailedImportedSongsWriteIsReportedAsFailure() {
+        let missing = dir.appendingPathComponent("no-such-folder", isDirectory: true).appendingPathComponent("songs.json")
+        let songs = ImportedSongsStore(fileURL: missing)
+        XCTAssertFalse(songs.applyMergedDocument(Data("{\"songs\":[],\"albums\":[]}".utf8)),
+                       "a merged copy the store cannot write is not reported as applied")
     }
 
     /// A device whose clock is behind the base cannot revert a newer rename of a setlist: the stale side's scalar change is

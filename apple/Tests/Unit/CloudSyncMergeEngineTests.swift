@@ -19,6 +19,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
 
         func accountAvailable() async -> Bool { true }
         func fetchMeta(keys: [String]) async throws -> [String: Double] {
+            if let hook = beforeFetchMeta { beforeFetchMeta = nil; await hook() }
             Dictionary(uniqueKeysWithValues: keys.compactMap { k in docs[k].map { (k, $0.modifiedAtMs) } })
         }
         func fetch(_ key: String) async throws -> CloudDoc? { docs[key] }
@@ -49,6 +50,9 @@ final class CloudSyncMergeEngineTests: XCTestCase {
             return out
         }
         func setRacer(_ hook: (@Sendable () async -> Void)?) { beforeConditionalSave = hook }
+        /// Runs once, just before the next metadata fetch (the first await of a pass).
+        var beforeFetchMeta: (@Sendable () async -> Void)?
+        func setFetchMetaRacer(_ hook: (@Sendable () async -> Void)?) { beforeFetchMeta = hook }
         func count() -> Int { saveCount }
         func payload(_ key: String) -> SyncJSON? { docs[key].flatMap { try? SyncJSON.parse($0.payload) } }
     }
@@ -573,19 +577,66 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: base.path), "an erase during the upload leaves no base behind")
     }
 
-    /// The deferral wording names what was deferred, and says "Nothing was changed" only for a copy this build cannot read.
+    /// Account deletion pauses sync before its cloud delete. A save in flight when the erase starts is waited for, and a pass
+    /// after the pause uploads nothing until the erase resumes it.
+    func testErasePausesPassesAndWaitsForARunningOne() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud)
+        writeDoc(a, doc([playlist("X", name: "X")])); await sync(a)
+        importPlaylist(a, "P")
+        let pauses = TaskBox()
+        await cloud.setRacer {
+            // The erase starts while this pass's save is in flight: the pause must wait for the pass to finish.
+            pauses.store(Task { await a.svc.pauseForErase(timeout: 5) })
+        }
+        await sync(a)
+        let quiet = await pauses.task?.value
+        XCTAssertEqual(quiet, true, "the pause waits for the save that was in flight")
+        let savesPaused = await cloud.count()
+        importPlaylist(a, "Q")
+        await sync(a)
+        XCTAssertEqual(await cloud.count(), savesPaused, "a pass during the erase pause uploads nothing")
+        a.svc.resumeAfterErase()
+        await sync(a)
+        XCTAssertEqual(await cloud.count(), savesPaused + 1, "the pass after the erase resumes and uploads")
+    }
+
+    /// The same wait, for a pass that is at its first await (the metadata fetch) when the erase starts.
+    func testErasePausesAPassAtItsMetadataFetch() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud)
+        writeDoc(a, doc([playlist("X", name: "X")])); await sync(a)
+        importPlaylist(a, "P")
+        let pauses = TaskBox()
+        await cloud.setFetchMetaRacer {
+            pauses.store(Task { await a.svc.pauseForErase(timeout: 5) })
+        }
+        await sync(a)
+        let quiet = await pauses.task?.value
+        XCTAssertEqual(quiet, true, "the pause waits for a pass that is still at its metadata fetch")
+    }
+
+    /// The deferral wording names what was deferred, and says "Update PocketDJ" only for a copy this build cannot read.
     func testDeferralWordingIsByReason() {
         XCTAssertEqual(CloudSyncService.deferredNotice([(key: "collections", reason: .unsupported)]),
-                       "Playlists not synced yet. Update PocketDJ on all your devices. Nothing was changed.")
+                       "Playlists not synced yet. Update PocketDJ on all your devices.")
         XCTAssertEqual(CloudSyncService.deferredNotice([(key: "collections", reason: .busy)]),
                        "Playlists not synced yet. PocketDJ will try again soon.")
         XCTAssertEqual(CloudSyncService.deferredNotice([(key: "imported-songs", reason: .busy)]),
                        "Imported songs not synced yet. PocketDJ will try again soon.")
         XCTAssertEqual(CloudSyncService.deferredNotice([(key: "collections", reason: .busy),
                                                         (key: "imported-songs", reason: .unsupported)]),
-                       "Playlists and imported songs not synced yet. Update PocketDJ on all your devices. Nothing was changed.")
+                       "Imported songs not synced yet. Update PocketDJ on all your devices. Playlists not synced yet. PocketDJ will try again soon.")
         XCTAssertNil(CloudSyncService.deferredNotice([]))
     }
+}
+
+/// Holds the task a racing hook starts, so the test can await its result after the pass.
+final class TaskBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: Task<Bool, Never>?
+    func store(_ task: Task<Bool, Never>) { lock.lock(); stored = task; lock.unlock() }
+    var task: Task<Bool, Never>? { lock.lock(); defer { lock.unlock() }; return stored }
 }
 
 /// Counts store changes for a device's merge seam: bumped by every write the test makes, like CollectionsStore.saveVersion.
@@ -645,8 +696,8 @@ private func appendEdit(file: URL, id: String, mtimeMs: Double, counter: EditCou
         let after = await cloud.count()
         XCTAssertEqual(after, before, "nothing is pushed for it")
         XCTAssertFalse(FileManager.default.fileExists(atPath: dev.file.path), "the unreadable copy is not written to the file")
-        XCTAssertTrue(dev.svc.lastSummary?.contains("Nothing was changed") ?? false,
-                      "the report says nothing was changed, and that is true: the copy was not written")
+        XCTAssertTrue(dev.svc.lastSummary?.contains("Update PocketDJ on all your devices") ?? false,
+                      "the report tells the listener to update, and says nothing about what changed")
     }
 
     /// Onboarding restore on a device that already holds a copy: local items the cloud lacks are kept and pushed, and the

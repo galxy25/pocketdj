@@ -2253,8 +2253,7 @@ struct PocketDJApp: App {
             prepareLocal: nil,
             applyMerged: { [weak importedSongs] data in
                 guard let songs = importedSongs else { return false }
-                songs.applyMergedDocument(data)
-                return true
+                return songs.applyMergedDocument(data)
             },
             normalize: { $0 },
             merge: { _, local, cloud, context in
