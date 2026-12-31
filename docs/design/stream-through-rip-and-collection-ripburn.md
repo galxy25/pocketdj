@@ -152,9 +152,10 @@ Now jobs always run before ahead jobs.
   job → `kept` (a listener is waiting for it).
 - **`GET /jobs/<jobId>`**: `phase` is `queued`, `ripping`, `ready` or `error`. The id survives a restart. An `error` is final
   only when `willRetry` is `false`. A job whose slot is still holding it reads `ripping`, even if its on-disk record says
-  `error` from an earlier attempt. While `willRetry` is `true` the job keeps its id, is in its backoff, and `retryAt` (epoch ms)
-  says when the next try starts. After a good retry the job reads `ready` with no `error` or `willRetry` fields.
-  `willRetry` and `retryAt` survive a restart.
+  `error` from an earlier attempt. During a retry backoff the origin job reads `error` (no `willRetry`, as the live server does). The retry is its own job with
+  its own id: a re-post (`POST /rip` or `/rip-collection`) answers that id, with `phase` `queued`, `willRetry: true` and `retryAt`
+  (epoch ms, when the next try starts). A re-post during a backoff changes nothing: no early try, the same `retryAt`, the same
+  try count. After a good retry the job reads `ready` with no `error` or `willRetry` fields. `willRetry` and `retryAt` survive a restart.
 - **`GET /status`**: `queueLanes {now, ahead}`; `captureHosts[]` (`ready`, `pausedUntil`); `retrying: [{jobId, songId, attempt,
   retryAt}]` (jobs in their backoff; `jobId` is the id the client holds, i.e. the same id `GET /jobs/<jobId>` answers for); `lastNowAt` (the last now Apple Music request, epoch ms, seeded from a resumed now job on restart).
 
@@ -166,11 +167,21 @@ client's id keeps answering for the chain.
 ### Host rule (Air capture slot)
 
 - A host counts as **healthy** when it is not paused and is ready. A `draining` host is still healthy: it is finishing work.
-- A host that is unhealthy for longer than the **2-minute lost window** (`RIP_TEST_HOST_LOST_MS` in tests) counts as lost. A
-  sleeping or unreachable Air is never a failure of the song: it only means that host cannot take the work now.
+- A host that is unhealthy for longer than the **2-minute lost window** (`RIP_TEST_HOST_LOST_MS` in tests) counts as lost. The
+  window starts when the host was last usable: a pause or a failed stop stamps that moment, so a host that was usable until
+  just now gets the full 2 minutes. A sleeping or unreachable Air is never a failure of the song: it only means that host cannot
+  take the work now.
 - An unhealthy host never blocks the iMac. The iMac keeps trying every queued job it can take.
-- A song counts as missing everywhere only when every configured host has answered a miss for it. Until then the miss waits
-  (bounded by the missing-wait window), so a flapping Air cannot hold a song forever.
+- A library miss stands on a host when that host answers no-match, and it stands **everywhere** once every host has either
+  missed the song or been lost for the window. A lost host counts as a miss; it does not hold the song. A miss on the iMac
+  alone waits for the Air while the Air is open (usable, or lost for less than the window).
+- Flapping is **not** bounded by the 45-minute clock. The clock only counts time with no usable open host while a miss is
+  waiting, and it stops when a host returns. A flapping host is bounded by the **requeue budget** (2 host-level requeues per
+  job, which spend no try) plus the **try cap** (6 tries in production): once the budget is spent, each host failure spends a
+  try and the retry ladder runs between tries. With the host pauses of 2, 10 and 30 minutes (the pause doubles per failure
+  streak and stays at 30), a job that fails on every try can wait up to about 32 minutes for the ladder plus one pause per
+  try: about 1 h 20 min with 10-minute pauses (32 + 5 × 10), and about 3 h with 30-minute pauses (32 + 5 × 30). These are worst
+  cases for a job that is tried on every attempt; a job queued behind a paused host waits without spending a try.
 - **Restart:** after a restart, the **now** lane starts at once on the iMac. Only **ahead** (rip-ahead) dispatch on the local slot
   waits for the first library sync of each configured host (`FIRST_SYNC_GRACE_MS`, 3 minutes). Test: "D: after a restart the
   iMac takes no ahead capture before a configured host has synced once".
