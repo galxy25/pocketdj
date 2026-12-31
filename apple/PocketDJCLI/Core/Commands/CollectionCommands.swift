@@ -147,7 +147,8 @@ enum CollectionsImportCommand: CLICommand {
         case "imported"?:
             var lines = ["imported \"\(ControlArgs.text(d["name"]))\" (\(ControlArgs.text(d["songCount"])) songs) as \(ControlArgs.text(d["collection"]))"]
             if let u = d["unresolved"], (u["count"]?.intValue ?? 0) > 0 {
-                lines.append("\(u["count"]?.intValue ?? 0) songs couldn't be found and were left out:")
+                let n = u["count"]?.intValue ?? 0
+                lines.append("\(n) \(n == 1 ? "song is" : "songs are") in the playlist but not available in your library yet:")
                 lines += ControlArgs.rows(u, "songs").map { "  \(ControlArgs.text($0["id"]))  \(ControlArgs.text($0["title"]))" }
             }
             return lines.joined(separator: "\n")
@@ -158,10 +159,16 @@ enum CollectionsImportCommand: CLICommand {
             lines.append("  file \(ControlArgs.text(d["fileSongCount"])) songs, yours \(ControlArgs.text(d["librarySongCount"]))")
             if let only = d["onlyInFile"] { lines.append("  only in the file: \(songList(only))") }
             if let only = d["onlyInLibrary"] { lines.append("  only in yours: \(songList(only))") }
+            let other = (d["albumsOrPocketsOnlyInFile"]?.intValue ?? 0) + (d["albumsOrPocketsOnlyInLibrary"]?.intValue ?? 0)
+            if other > 0 {
+                lines.append("  albums or pockets: \(d["albumsOrPocketsOnlyInFile"]?.intValue ?? 0) only in the file, \(d["albumsOrPocketsOnlyInLibrary"]?.intValue ?? 0) only in yours")
+            }
             lines.append("  add it as a separate copy with --keep-both")
             return lines.joined(separator: "\n")
         case "merged_collections"?:
-            return "merged the collections file"
+            let added = (d["playlists"]?.intValue ?? 0) + (d["pockets"]?.intValue ?? 0)
+            if let ref = d["collection"] { return "merged the collections file; new: \(ControlArgs.text(ref))" }
+            return added == 0 ? "nothing new in the collections file" : "merged the collections file (\(added) new)"
         default:
             return renderError(r)
         }

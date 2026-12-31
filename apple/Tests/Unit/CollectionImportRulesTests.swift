@@ -35,7 +35,8 @@ final class CollectionImportRulesTests: XCTestCase {
     }
 
     private func pocket(id: String, songs: [String]) -> Pocket {
-        Pocket(id: id, name: "Pocket \(id)", songIds: songs)
+        // The name is content, so it must not carry the id; otherwise two ids would differ by content.
+        Pocket(id: id, name: "Pocket", songIds: songs)
     }
 
     private func playlistFile(_ pl: Playlist, pockets: [Pocket] = []) throws -> Data {

@@ -202,7 +202,10 @@ enum CLIFrame {
     static let headerBytes = 4
 
     static func encode<T: Encodable>(_ value: T) throws -> Data {
-        let body = try JSONEncoder().encode(value)
+        // Slashes are not escaped: base64 has many, and an escape costs a byte each against the frame budget.
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.withoutEscapingSlashes]
+        let body = try encoder.encode(value)
         guard body.count <= CLIProtocol.maxFrameBytes else { throw CLIFrameError.oversize(body.count) }
         var len = UInt32(body.count).bigEndian
         var out = Data(bytes: &len, count: 4)
