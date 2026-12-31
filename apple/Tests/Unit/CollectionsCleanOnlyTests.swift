@@ -127,4 +127,19 @@ final class CollectionsCleanOnlyTests: XCTestCase {
         // songIds (CSV/Storage) is deliberately untouched by the toggle.
         XCTAssertEqual(s.songIds(forPlaylist: pl.id), ["sng_1", "sng_2", "sng_6"])
     }
+
+    /// A saved take of a clean-only playlist resolves as clean-only through its parent playlist id, so the
+    /// stamp runs under the restriction (a saved set must never fall back to the explicit cut).
+    func testSavedTakeOfCleanOnlyPlaylistResolvesAsCleanOnly() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-cleanonly-take-\(UUID().uuidString).json")
+        var pl = Playlist(id: "pl_take", name: "Set", sequences: [], createdAt: 0, updatedAt: 0)
+        pl.cleanOnly = true
+        let take = Setlist(id: "stk_1", playlistId: "pl_take", seed: "seed")
+        let doc = CollectionsDocument(playlists: [pl], setlists: [take])
+        try CollectionsCodec.encode(doc).write(to: url)
+        let store = CollectionsStore(fileURL: url)
+        XCTAssertTrue(store.isCleanOnly(sourceSetlistId: "stk_1"))
+        XCTAssertFalse(store.isCleanOnly(sourceSetlistId: "stk_missing"))
+    }
 }

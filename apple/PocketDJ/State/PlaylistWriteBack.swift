@@ -870,6 +870,9 @@ enum PlaylistWriteBackError: Error, LocalizedError {
     /// A previously-resolved MusicKit playlist id no longer resolves. NOT a user-facing end
     /// state: the queue catches this one, forgets the mapping, and re-resolves by name once.
     case playlistGone(String)
+    /// The live track list could not be read in full (a throw, a missing batch, or nil tracks). The write
+    /// aborts before any edit: a partial list must never drive a replace-all.
+    case readIncomplete(playlistId: String, reason: String)
 
     var errorDescription: String? {
         switch self {
@@ -883,6 +886,8 @@ enum PlaylistWriteBackError: Error, LocalizedError {
             return "Couldn’t find an Apple Music playlist named “\(name)” in your library."
         case .playlistGone(let id):
             return "That Apple Music playlist is no longer in your library (\(id))."
+        case .readIncomplete(let id, let reason):
+            return "Couldn’t read every track of this Apple Music playlist (\(id), \(reason)). Nothing was changed."
         }
     }
 }
@@ -1309,7 +1314,24 @@ final class MusicKitPlaylistWriteBackTransport: PlaylistWriteBackTransport {
         // per-song catalog resolution below (a 1,000-song playlist would otherwise pay 1,000
         // lookups just to learn nothing changed). A live track may carry several catalog ids, so
         // membership checks the full id set.
-        let tracks = try await playlist.with([.tracks]).tracks.map(Array.init) ?? []
+        // Every batch is read (PagedRead). A throw propagates from the plain `try` above; a missing first
+        // batch (nil tracks), a missing or failed later batch, or the batch cap all abort here, before the edit.
+        let trackCollection = try await playlist.with([.tracks]).tracks
+        let tracks: [MusicKit.Track]
+        switch await PagedRead.readAll(first: trackCollection, items: { Array($0) },
+                                       hasNext: { $0.hasNextBatch }, next: { try await $0.nextBatch() }) {
+        case .success(let all):
+            tracks = all
+        case .failure(let failure):
+            // Aborting on nil tracks cannot leave a new playlist empty: the push step (PlaylistAppleMusicSync,
+            // step 2) fills a newly created playlist and adds missing songs on later passes, and step 3 skips
+            // just-created playlists. Reconcile only removes and reorders, so a nil read here must never
+            // be treated as empty.
+            let reason = trackCollection == nil ? "tracks-nil" : failure.logReason
+            let line = "playlist-read-incomplete reason=\(reason) id=\(playlistId)"
+            await MainActor.run { DiagLog.shared.log("am-sync", line) }
+            throw PlaylistWriteBackError.readIncomplete(playlistId: playlistId, reason: reason)
+        }
         let liveIdSets = tracks.map { Set(Self.catalogIds(of: $0)) }
         if tracks.count == ids.count {
             let live = tracks.map { Self.catalogIds(of: $0).first(where: ids.contains) ?? "" }

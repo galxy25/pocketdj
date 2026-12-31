@@ -121,18 +121,32 @@ final class CarPlayModel {
 
     // MARK: - Play (all through the one unified sequencer)
 
-    func playPlaylist(id: String, shuffle: ShuffleMode = .off) async {
+    /// Returns whether the list started; the caller says so when it did not.
+    @discardableResult
+    func playPlaylist(id: String, shuffle: ShuffleMode = .off) async -> Bool {
         if let sp = sourcePlaylist(id) {
             // The source playlist's id rides as the play's origin (Pocket Wheel colour / pockets
             // × collections) — this path used to record no origin at all.
-            try? await services.playSongIds(sp.songIds, name: sp.name, shuffle: shuffle, source: .playlist,
-                                            originId: sp.id)
+            return (try? await services.playSongIds(sp.songIds, name: sp.name, shuffle: shuffle, source: .playlist,
+                                                     originId: sp.id)) != nil
         } else {
-            try? await services.playPlaylist(id: id, shuffle: shuffle)
+            return (try? await services.playPlaylist(id: id, shuffle: shuffle)) != nil
         }
     }
-    func playPocket(id: String, shuffle: ShuffleMode = .off) async { try? await services.playPocket(id: id, shuffle: shuffle) }
-    func playSong(id: String) async { try? await services.playSong(id: id) }
+    @discardableResult
+    func playPocket(id: String, shuffle: ShuffleMode = .off) async -> Bool {
+        (try? await services.playPocket(id: id, shuffle: shuffle)) != nil
+    }
+    /// A song tapped inside a collection's drill-in. A clean-only or Black-only collection plays the song
+    /// through its own door, so the collection's rule applies (the same rule the iPhone row uses); any
+    /// other song plays as before. Returns whether it started.
+    func playSong(id: String, inCollection collectionId: String?) async -> Bool {
+        guard let collectionId, collections.isCollectionCleanOnly(collectionId) || collections.isCollectionBlack(collectionId)
+        else { return (try? await services.playSong(id: id)) != nil }
+        let name = collections.playlist(collectionId)?.name ?? collections.pocket(collectionId)?.name ?? "Now Playing"
+        let source: PlayHistoryStore.PlaySource = collections.playlist(collectionId) != nil ? .playlist : .pocket
+        return (try? await services.playSongIds([id], name: name, source: source, originId: collectionId)) != nil
+    }
 
     // MARK: - Add-to (pocket / playlist)
 
@@ -188,19 +202,25 @@ final class CarPlayModel {
     /// playing right now. This pins that current track above the queue. Read straight off
     /// `queue[index]` (not `rips.nowPlaying`, which the Apple Music path never sets).
     func nowPlaying() -> UpNextItem? {
-        let p = services.setlistPlayer
-        guard p.isRunning, p.index < p.queue.count else { return nil }
-        let it = p.queue[p.index]
+        guard let it = services.setlistPlayer.nowShowingItem else { return nil }
         return UpNextItem(uid: it.uid, title: it.title, artist: it.artist, albumId: app.songsById[it.id]?.albumId)
     }
 
     /// The current track's song id (nil when idle) — the identity every favorite op keys on.
     /// Read straight off `queue[index]` like `nowPlaying()`, so it's correct for an Apple Music
     /// set too (which never sets `rips.nowPlaying`).
+    /// Phase 3: what SOUNDS, so a caller's single is the song the favorite, verdict and Up Next mark refer to.
     private func currentSongId() -> String? {
-        let p = services.setlistPlayer
-        guard p.isRunning, p.index < p.queue.count else { return nil }
-        return p.queue[p.index].id
+        services.setlistPlayer.nowShowingSongId
+    }
+
+    /// The current track's song id, for display telemetry (the Up Next row compares against it).
+    func nowPlayingSongId() -> String? { currentSongId() }
+
+    /// What the Up Next list is built from, read the same way the rows are.
+    func upNextSnapshot() -> CarPlayUpNextSnapshot {
+        CarPlayUpNextSnapshot(songId: currentSongId(), index: services.setlistPlayer.index,
+                              rows: upNext().map(\.uid))
     }
 
     // MARK: - Favorite (the ♥ on the CarPlay Now Playing template)

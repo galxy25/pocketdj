@@ -292,7 +292,7 @@ final class CarPlayCursorTests: XCTestCase {
         let main = FileManager.default.temporaryDirectory.appendingPathComponent("cpc-main-\(UUID().uuidString).wav")
         try MixBurnFixture.writeSineWAV(to: main, seconds: 8)
         addTeardownBlock { try? FileManager.default.removeItem(at: main) }
-        d.engage(url: main, startMs: nil, lengthMs: nil, atSeconds: 0, songId: songId, play: true)
+        d.engage(url: main, startMs: nil, lengthMs: nil, atSeconds: 0, songId: songId, play: true, stemKey: songId ?? "")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         addTeardownBlock { @MainActor in d.disengage() }
 

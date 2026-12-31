@@ -118,7 +118,7 @@ final class DJModeTests: XCTestCase {
         let a = try wav(aSeconds), b = try wav(8, hz: 660)
         let d = NowPlayingDSP(burns: makeBurns())
         addTeardownBlock { @MainActor in d.disengage() }
-        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: at, songId: "A", play: true)
+        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: at, songId: "A", play: true, stemKey: "A")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         return (d, a, b)
     }
@@ -131,7 +131,7 @@ final class DJModeTests: XCTestCase {
         return NowPlayingDSP.DJTransition(
             plan: plan, outRate: outRate, outPitch: 0.5, inRate: inRate, inPitch: -0.5,
             texture: texture ? (.filter, 0.6) : nil,
-            outgoingBeat: .init(bpm: 120), incoming: .init(songId: "B", url: b, startMs: nil, lengthMs: nil,
+            outgoingBeat: .init(bpm: 120), incoming: .init(songId: "B", stemKey: "B", url: b, startMs: nil, lengthMs: nil,
                                                            release: release, beat: .init(bpm: 120), levelDb: -3))
     }
 
@@ -528,7 +528,7 @@ final class DJModeTests: XCTestCase {
         let d = NowPlayingDSP(burns: makeBurns())
         d.profileStemResolve = { $0 == song ? stems : nil }
         addTeardownBlock { @MainActor in d.disengage() }
-        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: 4, songId: song, play: true)
+        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: 4, songId: song, play: true, stemKey: song ?? "")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         XCTAssertTrue(d.setStemMode(true))
         await waitUntil("stems on air") { d.stemsOnAir && d.stemHandover == nil }
@@ -1811,5 +1811,62 @@ extension DJModeTests {
         XCTAssertEqual(outgoing.transition?.toSongId, "x2", "the mix names the song it went into")
         let incoming = try XCTUnwrap(plays.first { $0.songId == "x2" })
         XCTAssertNotEqual(incoming.id, outgoing.id, "the incoming is its own play")
+    }
+
+    // MARK: - Shadow DJ: singles and remembered modes stay out of the record
+
+    /// A single is outside the set: the set's row stops being heard when the single starts, and the single
+    /// is not recorded against the row. Fails if the single's moves or spans are attributed to the row.
+    func testASingleIsNotRecordedAgainstTheSetRow() async throws {
+        final class Clock { var ms: Int64 = 1_000_000; var song = 0 }
+        let clk = Clock()
+        PerformanceClock.now = { clk.ms }
+        PerformanceClock.songMs = { clk.song }
+        addTeardownBlock { @MainActor in
+            PerformanceClock.now = { Int64(Date().timeIntervalSince1970 * 1000) }
+            PerformanceClock.songMs = nil
+        }
+        let r = try rig(["s1", "s2", "s3"])
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-single-perf-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let store = PerformanceStore(directory: dir)
+        store.loadNow()
+        r.seq.performance = store
+
+        r.seq.play([item("s1"), item("s2")])
+        await waitUntil("s1 playing") { r.rips.nowPlaying?.songId == "s1" }
+        clk.ms += 30_000; clk.song = 30_000
+        r.seq.playSingle(item("s3"))
+        await waitUntil("the single is on") { r.seq.isSingleActive }
+        clk.ms += 5_000; clk.song += 5_000
+        r.seq.stop()
+
+        // Untouched listening feeds the tally for every closed play, stored or not.
+        XCTAssertNil(store.tally[PerformanceFiles.tallyKey(songId: "s3", profileId: nil)],
+                     "the single is not recorded as a play of the set")
+        let row = try XCTUnwrap(store.tally[PerformanceFiles.tallyKey(songId: "s1", profileId: nil)],
+                                "the row's play closes when the single starts")
+        XCTAssertEqual(row.plays, 1)
+        XCTAssertEqual(row.untouchedMs, 30_000, "only the time before the single is heard")
+    }
+
+    /// A remembered DJ Mode is restored at the start of a run. That is not the listener's move, so a run
+    /// that the listener never touched stores nothing. Fails if the restore emits a move.
+    func testRestoredDJModeIsNotRecordedAsAMove() async throws {
+        let r = try rig(["m1"])
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-restore-perf-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let store = PerformanceStore(directory: dir)
+        store.loadNow()
+        r.seq.performance = store
+        r.seq.loadModeMemory = { NPModeMemory(mix: true, dj: true) }
+
+        r.seq.play([item("m1")])
+        await waitUntil("m1 playing") { r.rips.nowPlaying?.songId == "m1" }
+        XCTAssertTrue(r.seq.djMode.enabled, "precondition: the remembered DJ Mode is on")
+        r.seq.stop()
+        XCTAssertTrue(store.plays.isEmpty, "a restored mode is not a listener move, so nothing is stored")
     }
 }

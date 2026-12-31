@@ -118,6 +118,22 @@ struct SetlistDetailView: View {
         setlist.tracks.contains { $0.isText != true && !$0.songId.isEmpty }
     }
 
+    /// Is this set clean-versions-only? The reserved Now Playing run reads its origin; a saved take reads its
+    /// parent playlist or its own rows (`isTakeCleanOnly`).
+    private var setIsCleanOnly: Bool {
+        guard let setlist else { return false }
+        return setlist.id == nowPlayingSetlistId
+            ? collections.isCleanOnly(sourceSetlistId: setlist.id)
+            : collections.isTakeCleanOnly(setlist)
+    }
+
+    /// The clean-only rule for ONE row's ▶ and ⤓: the set's own rule, or the row's own lock to a non-explicit
+    /// edition (a clean-primary row locked by a handed-off run). A row locked to `.explicit` is not clean-only:
+    /// it keeps its explicit cut.
+    nonisolated static func rowCleanOnly(_ track: SetlistTrack, setIsCleanOnly: Bool) -> Bool {
+        setIsCleanOnly || (track.playsLocked && track.songVariant != .explicit)
+    }
+
     /// The ordered, playable tracks (cue/empty rows stripped), carrying title + artist so
     /// the now-playing label + coordinator.play have what they need. STUDIO rows
     /// (`smp_`/`lp_`/`ptn_` — spec §8) pass this filter on purpose: they are playable
@@ -125,7 +141,7 @@ struct SetlistDetailView: View {
     /// `studioResolve` seam; their `shownMs` is the REAL snapshot length (playNow/
     /// realize freeze it from the studio lookup), so lengths display correctly too.
     /// `nonisolated static` so `startThisSet` can run it on a detached task.
-    private nonisolated static func playableItems(_ tracks: [SetlistTrack]) -> [SetlistPlayer.Item] {
+    nonisolated static func playableItems(_ tracks: [SetlistTrack]) -> [SetlistPlayer.Item] {
         tracks
             .filter { $0.isText != true && !$0.songId.isEmpty }
             // `perPlayMs` (NOT `shownMs`) is the per-track boundary — the player loops the row
@@ -133,7 +149,7 @@ struct SetlistDetailView: View {
             // cleanOnly substitution's frozen edition into playback.
             .map { SetlistPlayer.Item(id: $0.songId, title: $0.name, artist: $0.artist,
                                       lengthMs: $0.perPlayMs, repeatCount: $0.repeatCount,
-                                      variant: $0.songVariant) }
+                                      variant: $0.songVariant, editionLocked: $0.playsLocked) }
     }
 
     var body: some View {
@@ -158,10 +174,12 @@ struct SetlistDetailView: View {
                     }
 
                     Section {
+                        // Evaluated once per render, not once per row: a saved take's check scans every track.
+                        let setClean = setIsCleanOnly
                         // `prefix` keeps `idx` identical to the full-track index, so the
                         // positional delete/move below and the a11y ids stay correct.
                         ForEach(Array(setlist.tracks.prefix(shown).enumerated()), id: \.offset) { idx, track in
-                            trackRow(track, index: idx)
+                            trackRow(track, index: idx, setIsCleanOnly: setClean)
                                 .contextMenu {   // right-click on macOS, tap-and-hold on iOS
                                     AddToPlaylistMenu(item: .song(track.songId))
                                     Divider()
@@ -425,7 +443,7 @@ struct SetlistDetailView: View {
     }
 
     @ViewBuilder
-    private func trackRow(_ track: SetlistTrack, index: Int) -> some View {
+    private func trackRow(_ track: SetlistTrack, index: Int, setIsCleanOnly: Bool) -> some View {
         if track.isText == true {
             HStack(alignment: .top, spacing: 8) {
                 Text("\(index + 1)").font(.caption.monospacedDigit()).foregroundStyle(Theme.fgDim).frame(width: 22, alignment: .trailing)
@@ -442,7 +460,12 @@ struct SetlistDetailView: View {
             // The SHARED song row, fed by the frozen snapshot, with the setlist-only
             // bits — sequence # · source/sequence badges · per-track note — composed in.
             let song = app.songsById[track.songId]
-            let rowData = SongRowData(track: track, song: song, album: album(for: track))
+            // The row's ▶ and ⤓ decide the edition from this flag, so it carries the set's clean-only rule.
+            let rowData: SongRowData = {
+                var d = SongRowData(track: track, song: song, album: album(for: track))
+                d.cleanOnlyCollection = Self.rowCleanOnly(track, setIsCleanOnly: setIsCleanOnly)
+                return d
+            }()
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .center, spacing: 8) {
                     Text("\(index + 1)").font(.caption.monospacedDigit()).foregroundStyle(Theme.fgDim)

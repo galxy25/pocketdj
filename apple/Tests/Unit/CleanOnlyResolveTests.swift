@@ -88,7 +88,12 @@ final class EditionPolicyTests: XCTestCase {
 
     func testCleanOnlyFlagBeatsPreferExplicit() {
         let d = EditionPolicy.decide(song: bigSean, collectionCleanOnly: true, preferExplicitRaw: true)
-        XCTAssertNil(d.edition, "the primary already IS the clean cut — nothing to substitute")
+        // The clean id equals the primary id. It is still a clean decision, so the row plays and storage looks only under
+        // `<base>_clean`, never at the stored base file (which may be the explicit cut).
+        XCTAssertEqual(d.edition, .clean)
+        XCTAssertEqual(d.catalogId, "1446744375")
+        XCTAssertEqual(d.reason, .collectionCleanOnly)
+        XCTAssertFalse(d.allowsStoredFallback)
         // …and with a DISTINCT clean id the substitution is clean, never explicit.
         let s = song(#"{"id":"sng_000000000001","artist":"A","name":"N","explicit":true,"appleMusicId":"E","appleMusicIdExplicit":"E","appleMusicIdClean":"C"}"#)
         let d2 = EditionPolicy.decide(song: s, collectionCleanOnly: true, preferExplicitRaw: true)

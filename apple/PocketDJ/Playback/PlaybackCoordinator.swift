@@ -109,6 +109,9 @@ final class PlaybackCoordinator {
     /// `AMPlayBaselineStore` snapshot and must be recorded provisionally rather than added to a
     /// lifetime total twice. Every other backend is ours alone and accumulates permanently.
     @ObservationIgnored var onPlay: ((String, PlaybackBackend) -> Void)?
+    /// The newest `play` request, so a superseded win can restart the current play once (see `restartCurrentPlay`).
+    @ObservationIgnored private var lastRequest: (song: IndexSong, atMs: Int?, statsId: String?,
+                                                  preferLocalAudio: Bool, ripFirst: Bool)?
 
     /// Bumped by every `play` — see its SUPERSEDE TOKEN.
     @ObservationIgnored private var playToken = 0
@@ -152,6 +155,11 @@ final class PlaybackCoordinator {
         if YouTubeSongsStore.isYouTube(song.id) {
             return youtube.map { [$0] } ?? []
         }
+        let lanes = Self.permittedLanes(locked: song.editionLocked == true, explicitBase: song.explicit == true,
+                                        hasVariant: SongVariant.baseId(song.id) != song.id,
+                                        youTubeOnlyMode: !appleMusicEnabled())
+        // A clean-only lock on an explicit base is satisfied only by Apple Music's clean-claim search.
+        if lanes == [.appleMusic] { return appleMusicReady ? [appleMusic] : [] }
         var ordered: [any TrackPlaybackProvider] = []
         // A namespaced `am:<storeID>` id (a Jukebox request matched only in the Apple
         // Music catalog — no indexed source) resolves directly via MusicKit, so it gets
@@ -196,7 +204,32 @@ final class PlaybackCoordinator {
         // LAST RESORT (docs/design/youtube-source.md, phase 5): no Apple Music, no rip → the song's YouTube match, so
         // the app plays without an Apple Music subscription. Never ahead of the user's own audio or their stream.
         if let youtube, youtube.matcher != nil, youtube.isReady { ordered.append(youtube) }
-        return ordered
+        return ordered.filter { lanes.contains(Self.lane(of: $0.backend)) }
+    }
+
+    /// A playback lane, for the edition lane rule.
+    enum PlaybackLane: Equatable { case appleMusic, rip, youTube }
+
+    static func lane(of backend: PlaybackBackend) -> PlaybackLane {
+        switch backend {
+        case .appleMusic: return .appleMusic
+        case .ripServer:  return .rip
+        case .youtube:    return .youTube
+        }
+    }
+
+    /// The lanes a row may use, decided from its edition facts alone (pure; `providers(for:)` filters by it).
+    /// - `locked`: a clean-only restriction (a locked clean base or a locked clean variant).
+    /// - A locked EXPLICIT base with no variant may only use Apple Music: its clean-claim search is the one
+    ///   source of the clean cut. The rip lane would play the explicit file.
+    /// - A locked row never goes to YouTube, which cannot tell the versions apart. In YouTube-only mode the
+    ///   YouTube lane is kept as it was (`youTubeOnlyMode`).
+    static func permittedLanes(locked: Bool, explicitBase: Bool, hasVariant: Bool,
+                               youTubeOnlyMode: Bool) -> Set<PlaybackLane> {
+        if locked, explicitBase, !hasVariant { return [.appleMusic] }
+        var lanes: Set<PlaybackLane> = [.appleMusic, .rip]
+        if youTubeOnlyMode || !locked { lanes.insert(.youTube) }
+        return lanes
     }
 
     /// Will a row ▶ for this (id, title, artist, variant) try Apple Music FIRST? — the same
@@ -227,17 +260,19 @@ final class PlaybackCoordinator {
     /// and its catalog Song is pre-resolved (`.appleMusic` — it still STREAMS, and MusicKit may
     /// refuse it: see `AppleMusicPlaybackProvider.isFailingRecently`).
     enum InstantStart: Equatable { case none, rip, appleMusic }
-    func instantStart(id: String, resolveId: String, title: String, artist: String, variant: SongVariant?) -> InstantStart {
+    func instantStart(id: String, resolveId: String, title: String, artist: String, variant: SongVariant?,
+                      editionLocked: Bool = false) -> InstantStart {
         if ripProvider.canPlayImmediately(resolveId) { return .rip }
-        let song = projectedSong(id: id, title: title, artist: artist, variant: variant)
+        let song = projectedSong(id: id, title: title, artist: artist, variant: variant, editionLocked: editionLocked)
         return providers(for: song).first?.backend == .appleMusic && appleMusic.isPrefetched(song) ? .appleMusic : .none
     }
 
     /// Pre-resolve the upcoming rows that will stream from Apple Music (see
     /// `AppleMusicPlaybackProvider.prefetch`). Rows that would go rip-first are left alone.
-    func prefetchAppleMusic(_ rows: [(id: String, title: String, artist: String, variant: SongVariant?)]) {
+    func prefetchAppleMusic(_ rows: [(id: String, title: String, artist: String, variant: SongVariant?, editionLocked: Bool)]) {
         let songs = rows
-            .map { projectedSong(id: $0.id, title: $0.title, artist: $0.artist, variant: $0.variant) }
+            .map { projectedSong(id: $0.id, title: $0.title, artist: $0.artist, variant: $0.variant,
+                                 editionLocked: $0.editionLocked) }
             .filter { providers(for: $0).first?.backend == .appleMusic }
         if !songs.isEmpty { appleMusic.prefetch(songs) }
     }
@@ -262,6 +297,7 @@ final class PlaybackCoordinator {
     /// id-convenience below pass nothing.
     func play(_ song: IndexSong, atMs: Int? = nil, statsId: String? = nil, preferLocalAudio: Bool = false,
               ripFirst: Bool = false) async {
+        lastRequest = (song, atMs, statsId, preferLocalAudio, ripFirst)
         // SUPERSEDE TOKEN: a skip storm overlaps plays. A superseded play must not touch the
         // shared state the NEWER one owns — before, an older resolve's late failure wrote
         // `lastErrorMessage` after the newer play cleared it, and the sequencer read that as
@@ -295,6 +331,9 @@ final class PlaybackCoordinator {
             let won = await provider.tryPlay(song, atMs: atMs)
             guard token == playToken else {
                 NPLog.trace("coordinator: play \(song.id) superseded — standing down (won=\(won))")
+                // A superseded play that won its lane must not keep it: this is the only place that knows the lane started.
+                // What happens depends on the lane's song and on the newest play (see settleStaleWin).
+                if won { settleStaleWin(provider.backend, songId: song.id) }
                 if !won, provider.backend == .ripServer { _ = ripProvider.takeLastError() }   // stale — never the newer play's
                 return
             }
@@ -359,7 +398,51 @@ final class PlaybackCoordinator {
     /// The set calls this whenever it starts a row — including the burned / studio / profile
     /// branches that never go through `play` and so would otherwise leave an older resolve
     /// with nothing newer to be superseded by.
+    /// Bumps the token only. It stops nothing: a play that already started a lane is stopped by `stopStaleWin`.
     func supersedePendingPlay() { playToken &+= 1 }
+
+    /// A superseded play won its lane. `SingleRules.staleWinAction` decides from the lane's song and the newest play's lane
+    /// and song: leave it (the newest play is this recording on this lane), stop it, or stop it and restart the newest play
+    /// once (the stale audio took the lane from a different song the newest play had started).
+    private func settleStaleWin(_ backend: PlaybackBackend, songId: String) {
+        let action = SingleRules.staleWinAction(lane: backend, staleSongId: songId, laneSongId: laneSongId(backend),
+                                                currentLane: activeBackend, currentSongId: lastRequest?.song.id)
+        switch action {
+        case .leave: return
+        case .stop: stopStaleWin(backend, songId: songId)
+        case .stopAndRestart:
+            stopStaleWin(backend, songId: songId)
+            restartCurrentPlay()
+        }
+    }
+
+    /// The song this lane plays right now (nil when silent).
+    private func laneSongId(_ backend: PlaybackBackend) -> String? {
+        switch backend {
+        case .appleMusic: return appleMusic.nowPlaying?.songId
+        case .youtube: return youtube?.songId
+        case .ripServer: return ripProvider.nowPlayingSongId
+        default: return nil
+        }
+    }
+
+    /// Restart the newest play once, from the position it asked for (the requested cue, not the live playhead). It is the same
+    /// play, so the ledger does not count it again.
+    private func restartCurrentPlay() {
+        guard let req = lastRequest else { return }
+        Task { await self.play(req.song, atMs: req.atMs, statsId: req.statsId, preferLocalAudio: req.preferLocalAudio,
+                                   ripFirst: req.ripFirst) }
+    }
+
+    /// Stop a superseded win only while its lane still plays `songId`. A newer play that took the lane is left alone.
+    private func stopStaleWin(_ backend: PlaybackBackend, songId: String) {
+        switch backend {
+        case .appleMusic: if appleMusic.nowPlaying?.songId == songId { appleMusic.stop() }
+        case .youtube: if youtube?.songId == songId { youtube?.stop() }
+        case .ripServer: ripProvider.stopIfPlayingSong(songId)
+        default: break
+        }
+    }
 
     /// Convenience for the row ▶ given only (id, title, artist) — projects a minimal
     /// `IndexSong` and plays it. (The provider chain only needs id/name/artist + the
@@ -369,8 +452,10 @@ final class PlaybackCoordinator {
     /// becomes "<id>_clean|_explicit" and its `appleMusicId` the edition's catalog id —
     /// while `statsId` keeps history/stats keyed on the base song.
     func play(id: String, title: String, artist: String, atMs: Int? = nil,
-              variant: SongVariant? = nil, preferLocalAudio: Bool = false, ripFirst: Bool = false) async {
-        let song = projectedSong(id: id, title: title, artist: artist, variant: variant)
+              variant: SongVariant? = nil, preferLocalAudio: Bool = false, ripFirst: Bool = false,
+              editionLocked: Bool = false) async {
+        let song = projectedSong(id: id, title: title, artist: artist, variant: variant,
+                                 editionLocked: editionLocked)
         // A variant play resolves under its variant identity but must still SCORE as the
         // base song, so history/stats/favorites key the real catalog identity.
         await play(song, atMs: atMs, statsId: variant == nil ? nil : id, preferLocalAudio: preferLocalAudio,
@@ -384,22 +469,26 @@ final class PlaybackCoordinator {
     /// which streams the clean cut with the prefer-explicit toggle on. Testing the pure
     /// resolver instead of this projection is exactly how that shipped once already.
     func projectedSong(id: String, title: String, artist: String,
-                       variant: SongVariant?) -> IndexSong {
+                       variant: SongVariant?, editionLocked: Bool = false) -> IndexSong {
         if let variant {
-            return IndexSong.minimal(id: SongVariant.variantId(id, variant),
-                                     name: title, artist: artist,
-                                     appleMusicId: variantAppleMusicIdOfSong(id, variant))
+            var v = IndexSong.minimal(id: SongVariant.variantId(id, variant),
+                                      name: title, artist: artist,
+                                      appleMusicId: variantAppleMusicIdOfSong(id, variant))
+            v.editionLocked = editionLocked ? true : nil
+            return v
         }
         // Carry the catalog id (looked up) so the AM streaming provider is eligible — the
         // provider chain reads `appleMusicId` for a source-less streamable row — AND the
         // EDITION fields, without which `AppleMusicProvider.streamCandidates` can only ever
         // offer the primary id and the prefer-explicit preference silently does nothing.
         let ed = editionsOfSong(id)
-        return IndexSong.minimal(id: id, name: title, artist: artist,
-                                 appleMusicId: appleMusicIdOfSong(id),
-                                 explicit: ed.explicit,
-                                 appleMusicIdExplicit: ed.explicitId,
-                                 appleMusicIdClean: ed.cleanId)
+        var song = IndexSong.minimal(id: id, name: title, artist: artist,
+                                     appleMusicId: appleMusicIdOfSong(id),
+                                     explicit: ed.explicit,
+                                     appleMusicIdExplicit: ed.explicitId,
+                                     appleMusicIdClean: ed.cleanId)
+        song.editionLocked = editionLocked ? true : nil
+        return song
     }
 
     /// Whether a cue offset passed to `play(_:atMs:)` would actually be APPLIED for
@@ -451,6 +540,17 @@ final class PlaybackCoordinator {
         guard activeBackend == .appleMusic else { return }
         appleMusic.stop()
         activeBackend = nil
+    }
+
+    /// Silence the streaming lanes before a LOCAL file starts on the engine (burned, studio, profile, prefetched cut).
+    /// The backend is cleared BEFORE the stop, so an end callback from that stop finds no active backend and cannot
+    /// advance the set. A rip backend is not touched here: its stop would stop the engine that is about to play.
+    func stopNonEngineLanes() {
+        let wasAppleMusic = activeBackend == .appleMusic
+        let wasYouTube = activeBackend == .youtube || (youtube?.isActive ?? false)
+        if wasAppleMusic || wasYouTube { activeBackend = nil }
+        if wasAppleMusic { appleMusic.stop() }
+        if wasYouTube { youtube?.stop() }
     }
 
     /// Is `songId` the Apple Music now-playing song? (The rip path keeps keying off

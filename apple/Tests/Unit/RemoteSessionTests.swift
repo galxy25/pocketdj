@@ -324,7 +324,7 @@ final class RemoteSessionTests: XCTestCase {
 
     func testOutboundRowsCarryTheAppleMusicIdButNoRipUrls() throws {
         var r = Self.resolver()
-        r.appleMusicIdForSong = { $0 == "s1" ? "1440" : nil }
+        r.appleMusicIdForItem = { $0.id == "s1" ? "1440" : nil }
         let c = RemoteSessionController(target: nil, resolver: r, deviceName: "X", platform: "t")
         let rows = c.rows(for: [Self.item("s1")])
         XCTAssertEqual(rows.first?.row.appleMusicId, "1440")
@@ -424,6 +424,362 @@ final class RemoteSessionTests: XCTestCase {
     }
 
     // MARK: - Review fixes (phase 1 + the session layer of phase 2)
+
+    // MARK: - A Now Playing single on a speaker or the host is this device's own
+
+    /// A paused session + a single on a speaker: the session's pause is not applied to the single.
+    func testPausedSessionDoesNotToggleASingleOnASpeaker() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"], playing: false))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isRunning }
+        b.target.singleStarts(atMs: 0, playing: true)
+        let before = b.target.log.count
+        for _ in 0..<4 { advance(500); b.controller.tick() }
+        XCTAssertEqual(Array(b.target.log.dropFirst(before)), [], "the session's pause is not applied to the single")
+        XCTAssertTrue(b.target.isPlaying, "the single still sounds")
+        XCTAssertEqual(commandsSent(b), 0)
+    }
+
+    /// A playing session + a single at another position: the single's position is never sent or applied as a seek.
+    func testPlayingSessionSendsNoSeekWhileASingleSounds() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying }
+        b.controller.tick()
+        let before = b.target.log.count
+        b.target.singleStarts(atMs: 90_000, playing: true)
+        for _ in 0..<4 { advance(500); b.controller.tick() }
+        await barrier(b, a)
+        XCTAssertEqual(commandsSent(b), 0, "the single's position is not the session's")
+        XCTAssertFalse(Array(b.target.log.dropFirst(before)).contains("seek"), "no seek to the session under the single")
+    }
+
+    /// A session advance (the host skips) does not cut the single or move the set's row under it.
+    func testASessionAdvanceDoesNotCutASingle() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2", "s3"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.currentId == "s1" }
+        b.target.singleStarts(atMs: 0, playing: true)
+        let before = b.target.log.count
+        a.controller.send(.skipNext)
+        await RemoteTestSupport.waitUntil { a.controller.model.currentRow?.songId == "s2" }
+        for _ in 0..<3 { advance(500); b.controller.tick() }
+        XCTAssertTrue(b.target.isSingleActive)
+        XCTAssertTrue(b.target.isPlaying)
+        XCTAssertEqual(b.currentId, "s1", "the set's row is not moved under the single")
+        XCTAssertEqual(Array(b.target.log.dropFirst(before)), [], "no jump, play or pause while the single sounds")
+    }
+
+    /// The single ends by itself: the speaker re-baselines, then reconciles ONCE to the session's position, and
+    /// sends no command.
+    func testASingleEndingReconcilesOnceAndSendsNothing() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying }
+        b.target.singleStarts(atMs: 5_000, playing: true)
+        b.controller.tick()
+        a.controller.send(.seek(ms: 60_000))            // the session moves on while the single sounds
+        await barrier(a, b)
+        b.target.singleEnds(byListener: false)
+        let before = b.target.log.count
+        b.controller.tick()
+        let after = Array(b.target.log.dropFirst(before))
+        // The single lands HELD (not playing), so the one reconcile sets the position and then starts the row.
+        XCTAssertEqual(after, ["seek", "resume"], "one reconcile: the session's position, then play")
+        XCTAssertEqual(commandsSent(b), 0, "the return is never sent as a listener action")
+        b.controller.tick()
+        XCTAssertEqual(b.target.log.count, before + 2, "no second move once in sync")
+    }
+
+    /// The host's heartbeat position is the session model's, never the single's position on the host's own player.
+    func testHostHeartbeatPositionIgnoresASingleOnTheHost() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying }
+        a.controller.tick()
+        a.target.singleStarts(atMs: 90_000, playing: true)
+        advance(2_500)
+        a.controller.tick()
+        await barrier(a, b)
+        let beats = a.link.sent.filter { $0.0.kind == RemoteMessageKind.heartbeat.rawValue }
+        guard let last = beats.last, let hb = last.0.decode(RemoteHeartbeat.self) else {
+            return XCTFail("no heartbeat sent")
+        }
+        XCTAssertEqual(hb.positionMs, a.controller.model.position(at: clock.t))
+        XCTAssertLessThan(hb.positionMs, 60_000, "the single's 90 s is not the session's position")
+    }
+
+    /// A single starts and ends naturally with NO tick between: the first look after it re-baselines, so the
+    /// restored set position is not read as a seek, and nothing is sent.
+    func testASingleStartAndNaturalEndWithNoTickBetweenSendsNothing() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying }
+        b.controller.tick()                             // the baseline
+        let before = b.target.log.count
+        b.target.singleStarts(atMs: 0, playing: true)
+        advance(20_000)                                 // the single plays 20 s; no tick in between
+        b.target.singleEnds(byListener: false)          // natural end: the set is back at 0
+        b.controller.tick()
+        await barrier(b, a)
+        XCTAssertEqual(commandsSent(b), 0, "a natural end is never sent as a listener action")
+        let after = Array(b.target.log.dropFirst(before))
+        XCTAssertFalse(after.contains { $0 == "pause" || $0.hasPrefix("jump") }, "\(after)")
+        XCTAssertEqual(after.filter { $0 == "resume" }.count, 1, "the held landing is started once, by the reconcile")
+        XCTAssertLessThanOrEqual(after.filter { $0 == "seek" }.count, 1, "at most one reconcile seek")
+    }
+
+    /// The single ends and a NEW single starts between two ticks: nothing is sent while the new one sounds, and
+    /// the final end re-baselines as a natural end.
+    func testASingleEndingAndANewSingleBetweenTwoTicksSendNothing() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying }
+        b.controller.tick()
+        b.target.singleStarts(atMs: 0, playing: true)
+        advance(10_000)
+        b.target.singleEnds(byListener: false)
+        b.target.singleStarts(atMs: 40_000, playing: true)
+        advance(10_000)
+        b.controller.tick()
+        XCTAssertTrue(b.target.isSingleActive)
+        XCTAssertEqual(commandsSent(b), 0, "nothing is sent while the new single sounds")
+        b.target.singleEnds(byListener: false)
+        b.controller.tick()
+        await barrier(b, a)
+        XCTAssertEqual(commandsSent(b), 0)
+    }
+
+    /// Next during a single, in a session: nothing is sent, and the device lands back on the session's row.
+    func testNextDuringASingleInASessionSendsNothingAndRejoins() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2", "s3"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.currentId == "s1" }
+        b.controller.tick()
+        b.target.singleStarts(atMs: 0, playing: true)
+        b.target.singleEnds(loading: true, moveTo: 1, userMove: true)   // Next: the set's following row, still loading
+        for _ in 0..<2 { advance(500); b.controller.tick() }
+        b.target.finishLoad()
+        b.controller.tick()
+        await barrier(b, a)
+        XCTAssertEqual(commandsSent(b), 0, "Next is the device's own: nothing is sent")
+        XCTAssertEqual(b.currentId, "s1", "back on the session's row")
+    }
+
+    /// A queue-row jump during a single is a session action: it is sent once.
+    func testAJumpDuringASingleIsSentOnce() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2", "s3"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.currentId == "s1" }
+        b.controller.tick()
+        b.target.singleStarts(atMs: 0, playing: true)
+        b.target.singleEnds(byListener: true, moveTo: 2, userMove: true)   // the listener jumped to s3
+        b.controller.tick()
+        await barrier(b, a)
+        XCTAssertEqual(commandsSent(b), 1, "the jump is the listener's and is sent once")
+        if case .jumpTo? = sentCommands(b).first {} else { XCTFail("expected a jumpTo") }
+    }
+
+    /// A natural end whose returning row loads slowly: no seek while it loads, and none on its landing either.
+    func testANaturalEndWithASlowLoadSendsNoSeek() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying }
+        b.controller.tick()
+        b.target.slowLoads = true
+        let before = b.target.log.count
+        b.target.singleStarts(atMs: 0, playing: true)
+        advance(20_000)
+        b.target.singleEnds(loading: true)                  // the held landing: back on the set's row, not loading
+        b.controller.tick()                                 // the one reconcile: this device's own slow resume
+        XCTAssertTrue(b.target.isTransitioning, "this device's own load is in flight")
+        for _ in 0..<3 { advance(500); b.controller.tick() }
+        XCTAssertTrue(b.target.isTransitioning, "the load has not landed yet")
+        b.target.finishLoad()
+        b.controller.tick()
+        await barrier(b, a)
+        XCTAssertEqual(commandsSent(b), 0)
+        XCTAssertLessThanOrEqual(Array(b.target.log.dropFirst(before)).filter { $0 == "seek" }.count, 1)
+    }
+
+    /// The return is HELD and this device's own reconcile load is SLOW: the resume seeks to the session position and
+    /// starts a load that lands ten seconds later. The landing is this device's own: nothing is sent.
+    func testALoadThatLandsAfterTenSecondsSendsNothing() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"], positionMs: 60_000))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying && b.currentId == "s1" }
+        b.controller.tick()
+        b.target.slowLoads = true
+        b.target.singleStarts(atMs: 0, playing: true)
+        b.controller.tick()
+        b.target.singleEnds(loading: true)   // the held landing: nothing is loaded
+        b.controller.tick()                  // the one reconcile: a slow seek and resume to the session position
+        XCTAssertTrue(b.target.isTransitioning, "this device's own load is in flight")
+        advance(10_000)
+        b.target.finishLoad()                // the slow landing, ten seconds later
+        b.controller.tick()
+        for _ in 0..<3 { advance(500); b.controller.tick() }
+        XCTAssertEqual(commandsSent(b), 0, "a slow landing of this device's own load is not a listener seek")
+        XCTAssertEqual(b.currentId, "s1", "the device is still in the session")
+    }
+
+    /// The session moves on mid-song while this device's load is still in flight: the late landing sends nothing.
+    func testTheSessionMovingMidSongDuringASlowLoadSendsNothing() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"], positionMs: 60_000))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying && b.currentId == "s1" }
+        b.controller.tick()
+        b.target.slowLoads = true
+        b.target.singleStarts(atMs: 0, playing: true)
+        b.controller.tick()
+        b.target.singleEnds(loading: true)
+        b.controller.tick()
+        a.controller.send(.skipNext)
+        await RemoteTestSupport.waitUntil { a.controller.model.currentRow?.songId == "s2" }
+        await barrier(a, b)
+        b.controller.tick()                  // the device follows the session onto s2, also slowly
+        advance(10_000)
+        b.target.finishLoad()
+        b.controller.tick()
+        for _ in 0..<3 { advance(500); b.controller.tick() }
+        XCTAssertEqual(commandsSent(b), 0, "a late landing after the session moved on is not sent")
+        XCTAssertEqual(b.currentId, "s2")
+    }
+
+    /// A joiner's own start cue lands slowly at the session position: the landing is not a listener seek. A real
+    /// listener seek after the landing is still sent, once.
+    func testAJoinersSlowStartAtTheSessionPositionSendsNoSeek() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"], index: 1, playing: true, positionMs: 60_000))
+        b.target.slowLoads = true
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.currentId == "s2" }
+        b.controller.tick()                  // the start cue (slow): this device's own load
+        b.controller.tick()
+        XCTAssertTrue(b.target.isTransitioning)
+        advance(3_000)
+        b.target.finishLoad()                // lands at the session position
+        b.controller.tick()
+        for _ in 0..<3 { advance(500); b.controller.tick() }
+        XCTAssertEqual(commandsSent(b), 0, "the joiner's own landing is not a seek")
+        b.target.userSeek(120_000)           // a real seek by the listener, after the landing
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 1, "the listener's seek is sent, once")
+    }
+
+    /// A load that never lands: this device's own reconcile load stays in flight, and the device still follows the
+    /// session's next row.
+    func testALoadThatNeverLandsStillFollowsTheSession() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying }
+        b.controller.tick()
+        b.target.slowLoads = true
+        b.target.singleStarts(atMs: 0, playing: true)
+        b.controller.tick()
+        b.target.singleEnds(loading: true)   // the held landing; the reconcile load is in flight
+        b.controller.tick()
+        advance(10_000)
+        b.controller.tick()
+        a.controller.send(.skipNext)
+        await RemoteTestSupport.waitUntil { a.controller.model.currentRow?.songId == "s2" }
+        await barrier(a, b)                  // B has the session's new row before it looks
+        for _ in 0..<3 { advance(500); b.controller.tick() }
+        XCTAssertEqual(b.currentId, "s2", "a load that never lands does not strand the device")
+    }
+
+    /// The session advances during a single; the device returns on the session's NEW row.
+    func testTheSessionAdvancingDuringASingleRejoinsOnTheNewRow() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2", "s3"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.currentId == "s1" }
+        b.controller.tick()
+        b.target.singleStarts(atMs: 0, playing: true)
+        a.controller.send(.skipNext)
+        await RemoteTestSupport.waitUntil { a.controller.model.currentRow?.songId == "s2" }
+        await barrier(a, b)
+        b.target.singleEnds(loading: true)
+        for _ in 0..<2 { advance(500); b.controller.tick() }
+        b.target.finishLoad()
+        b.controller.tick()
+        await barrier(b, a)
+        XCTAssertEqual(b.currentId, "s2", "rejoined on the session's new row")
+        XCTAssertEqual(commandsSent(b), 0)
+    }
+
+    /// A single on a speaker that becomes a controller ends silently (no command); taking the speaker role back plays
+    /// the session again instead of staying silent.
+    func testBecomingAControllerEndsASingleSilentlyAndTheSpeakerRoleResumesTheSession() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying }
+        b.controller.tick()
+        b.target.singleStarts(atMs: 0, playing: true)
+        b.controller.setLocalRole(.controller)
+        XCTAssertFalse(b.target.isSingleActive, "a controller has no single of its own")
+        XCTAssertEqual(commandsSent(b), 0, "the single ends silently")
+        b.controller.setLocalRole(.speaker)
+        b.controller.tick()
+        XCTAssertTrue(b.target.isPlaying, "the speaker role plays the session again")
+        await barrier(b, a)
+        XCTAssertEqual(commandsSent(b), 0)
+    }
+
+    /// A pause made during a single is the single's own: a jump that ends it sends the jump only, never a pause.
+    func testAPauseDuringASingleIsNotSentWithALaterJump() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2", "s3"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.currentId == "s1" && b.target.isPlaying }
+        b.controller.tick()
+        b.target.singleStarts(atMs: 0, playing: true)
+        b.target.userSetPlaying(false)                          // the listener pauses the single
+        b.target.singleEnds(byListener: true, moveTo: 1, userMove: true)   // then jumps to s2
+        b.controller.tick()
+        await barrier(b, a)
+        let cmds = sentCommands(b)
+        XCTAssertFalse(cmds.contains { if case .setPlaying = $0 { return true }; return false },
+                       "the single's pause is never sent")
+        XCTAssertEqual(cmds.count, 1, "only the jump is sent")
+        if case .jumpTo? = cmds.first {} else { XCTFail("expected a jumpTo") }
+    }
+
+    /// The session moved on during a single; the listener taps the row that WAS next. It is sent as a jump to that row,
+    /// never as an advance from the stale row.
+    func testTheOldNextRowTappedAfterTheSessionMovedSendsAJump() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2", "s3"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.currentId == "s1" && b.target.isPlaying }
+        b.controller.tick()
+        b.target.singleStarts(atMs: 0, playing: true)
+        a.controller.send(.skipNext)                            // the session moves to s2 during the single
+        await RemoteTestSupport.waitUntil { a.controller.model.currentRow?.songId == "s2" }
+        await barrier(a, b)
+        b.target.singleEnds(byListener: true, moveTo: 1, userMove: true)   // the listener taps the old next row (s2)
+        b.controller.tick()
+        await barrier(b, a)
+        let cmds = sentCommands(b)
+        XCTAssertEqual(cmds.count, 1)
+        XCTAssertFalse(cmds.contains { if case .advanced = $0 { return true }; return false },
+                       "never an advance from the stale row")
+        if case .jumpTo(let rid)? = cmds.first { XCTAssertEqual(rid, "r-s2") } else { XCTFail("expected a jumpTo") }
+    }
 
     private func sentKinds(_ d: Device) -> [String] { d.link.sent.map(\.0.kind) }
 
@@ -1135,5 +1491,228 @@ final class RemoteSessionTests: XCTestCase {
         XCTAssertEqual(c.state?.currentRow?.title, "Golden Hour")
         await RemoteTestSupport.waitUntil { c.peers.contains { $0.name == "Car" && $0.role == .speaker } }
         c.leave()
+    }
+
+    // MARK: - Held return: presses, queue edits, flags
+
+    /// Starts on this device: `play`, `jump` and a resume of the set (`setPlaying(true)`).
+    private func starts(_ d: Device) -> Int {
+        d.target.log.filter { $0.hasPrefix("play") || $0.hasPrefix("jump") || $0 == "resume" }.count
+    }
+
+    /// B is on the session's first row, playing, with one single started over it (and one look during it).
+    private func deviceInASingle() async -> (a: Device, b: Device) {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2", "s3"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying && b.currentId == "s1" }
+        b.controller.tick()
+        b.target.singleStarts(atMs: 0, playing: true)
+        b.controller.tick()
+        return (a, b)
+    }
+
+    /// Next during a single: nothing starts until the one reconcile, that reconcile starts exactly one row, and nothing is sent.
+    func testNextDuringASingleStartsNothingUntilTheReconcileAndSendsNothing() async {
+        let (a, b) = await deviceInASingle()
+        let before = starts(b)
+        b.target.singleEnds()                       // Next's exit: the held landing loads nothing
+        XCTAssertEqual(starts(b), before, "nothing starts before the reconcile")
+        b.controller.tick()                         // the one reconcile
+        XCTAssertEqual(starts(b), before + 1, "exactly one start after the reconcile")
+        b.controller.tick()
+        b.controller.tick()
+        XCTAssertEqual(starts(b), before + 1, "later ticks start nothing more")
+        XCTAssertEqual(commandsSent(b), 0, "a Next during a single sends nothing")
+        await barrier(b, a)
+        XCTAssertEqual(a.controller.model.currentRow?.songId, "s1")
+    }
+
+    /// A queue add during a single is sent once and is still there after the return.
+    func testAnAddDuringASingleIsSentOnceAndSurvivesTheReturn() async {
+        let (a, b) = await deviceInASingle()
+        b.target.userAppend([Self.item("s4")])
+        b.controller.tick()                         // queue-only look during the single
+        b.target.singleEnds()
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 1, "the add is sent once")
+        XCTAssertTrue(b.target.queue.contains { $0.id == "s4" }, "the add survives the return")
+        await barrier(b, a)
+        XCTAssertTrue(a.controller.model.rows.contains { $0.songId == "s4" }, "the session has the add")
+    }
+
+    /// A queue remove during a single is sent once and stays removed after the return.
+    func testARemoveDuringASingleIsSentOnceAndSurvivesTheReturn() async {
+        let (a, b) = await deviceInASingle()
+        b.target.userRemoveUpcoming(at: 0)          // drops s2
+        b.controller.tick()
+        b.target.singleEnds()
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 1, "the remove is sent once")
+        XCTAssertFalse(b.target.queue.contains { $0.id == "s2" }, "the remove survives the return")
+        await barrier(b, a)
+        XCTAssertFalse(a.controller.model.rows.contains { $0.songId == "s2" }, "the session has the remove")
+    }
+
+    /// A reorder during a single is sent once and holds after the return.
+    func testAReorderDuringASingleIsSentOnceAndSurvivesTheReturn() async {
+        let (a, b) = await deviceInASingle()
+        b.target.userMoveUpcoming(from: 0, to: 1)   // s2 moves after s3
+        b.controller.tick()
+        b.target.singleEnds()
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 1, "the reorder is sent once")
+        XCTAssertEqual(b.target.queue.map(\.id), ["s1", "s3", "s2"], "the reorder survives the return")
+        await barrier(b, a)
+        XCTAssertEqual(a.controller.model.rows.map(\.songId), ["s1", "s3", "s2"])
+    }
+
+    /// A pause made after the single's end and before the rejoin reaches the session once and is not reverted.
+    func testAPauseInTheReturnWindowReachesTheSessionOnce() async {
+        let (a, b) = await deviceInASingle()
+        b.target.singleEnds()                       // the held landing, before any look
+        b.target.userSetPlaying(false)              // the listener's pause in the window
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 1, "the pause is sent once")
+        await barrier(b, a)
+        XCTAssertFalse(a.controller.model.isPlaying, "the session is paused by the listener's pause")
+    }
+
+    /// A Next in the return window (the row after) reaches the session once.
+    func testANextInTheReturnWindowReachesTheSessionOnce() async {
+        let (a, b) = await deviceInASingle()
+        b.target.singleEnds()
+        b.target.userSkipNext()                     // the listener's Next in the window
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 1, "the Next is sent once")
+        await barrier(b, a)
+        XCTAssertEqual(a.controller.model.currentRow?.songId, "s2")
+    }
+
+    /// A row tap in the return window reaches the session once.
+    func testARowTapInTheReturnWindowReachesTheSessionOnce() async {
+        let (a, b) = await deviceInASingle()
+        b.target.singleEnds()
+        b.target.userJumpToUpcoming(uid: b.target.queue[2].uid)   // tap on s3
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 1, "the row tap is sent once")
+        await barrier(b, a)
+        XCTAssertEqual(a.controller.model.currentRow?.songId, "s3")
+    }
+
+    /// A Stop sends nothing: the wire has no stop command. An internal stop sends nothing either.
+    func testAStopSendsNothingToTheSession() async {
+        let (_, b) = await deviceInASingle()
+        b.target.userStop()
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 0, "a listener Stop is not sent (no stop command on the wire)")
+    }
+
+    /// Only a speaker in a session holds its single: a host that is a speaker holds, a Backseat host (controller) does not.
+    func testOnlyASpeakerHoldsItsSingleOnReturn() async {
+        let a = device("A")
+        attachHost(a, seed: seed(["s1", "s2"]))
+        a.controller.tick()
+        XCTAssertTrue(a.target.singleReturnsHeld, "a speaker host plays the session's audio")
+        let backseat = device("H")
+        backseat.controller.attach(backseat.link, mode: .backseat, asHost: true, seed: seed(["s1"]), autoTick: false)
+        backseat.controller.tick()
+        XCTAssertFalse(backseat.target.singleReturnsHeld, "a Backseat host is a controller and makes no sound")
+    }
+
+    /// Leaving clears the flag; a single after it returns as it does outside a session.
+    func testLeavingClearsTheReturnFlag() async {
+        let (_, b) = await deviceInASingle()
+        b.controller.leave()
+        XCTAssertFalse(b.target.singleReturnsHeld)
+        assertSingleReturnsAsToday(b)
+    }
+
+    /// The host ending the session (the same path as a lost connection or a removed participant) clears the flag.
+    func testTheSessionEndingClearsTheReturnFlag() async {
+        let (_, b) = await deviceInASingle()
+        hub.end()
+        await RemoteTestSupport.waitUntil { !b.controller.isActive }
+        XCTAssertFalse(b.target.singleReturnsHeld)
+        assertSingleReturnsAsToday(b)
+    }
+
+    /// Becoming a controller clears the flag at the role change, before any tick.
+    func testBecomingAControllerClearsTheReturnFlag() async {
+        let (_, b) = await deviceInASingle()
+        b.controller.setLocalRole(.controller)
+        XCTAssertFalse(b.target.singleReturnsHeld)
+    }
+
+    /// A single outside a session: it ends non-held, and the set goes back to the state it had before the single.
+    private func assertSingleReturnsAsToday(_ d: Device) {
+        let was = d.target.isPlaying
+        d.target.singleStarts(atMs: 0, playing: true)
+        d.target.singleEnds()
+        XCTAssertFalse(d.target.singleReturnsHeld)
+        XCTAssertEqual(d.target.isPlaying, was, "a single outside a session returns the set's state as it was")
+    }
+
+    // MARK: - The landing is the baseline (no tick between the single's changes and the press)
+
+    /// A pause made during the single, then Next, with no look between: the pause belongs to the single. Nothing is sent.
+    func testPauseThenNextWithNoTickSendsNothing() async {
+        let (_, b) = await deviceInASingle()
+        b.target.userSetPlaying(false)      // the private song is paused
+        b.target.singleEnds()               // Next ends the single: the held landing
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 0, "a pause made during the single is not sent, and the landing takes it as the baseline")
+    }
+
+    /// Next (the held landing), then a pause, with no look between: exactly one pause is sent.
+    func testNextThenPauseWithNoTickSendsExactlyOnePause() async {
+        let (a, b) = await deviceInASingle()
+        b.target.singleEnds()               // Next ends the single: the held landing is the baseline
+        b.target.userSetPlaying(false)      // the listener's pause after the landing
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 1, "the pause after the landing is sent once")
+        await barrier(b, a)
+        XCTAssertFalse(a.controller.model.isPlaying, "the session pauses")
+    }
+
+    /// Next in the return window: one command, and the shared queue keeps every row (none is removed).
+    func testNextInTheReturnWindowSendsOneCommandAndKeepsTheSharedQueue() async {
+        let (a, b) = await deviceInASingle()
+        b.target.singleEnds()
+        b.target.userSkipNext()             // the listener's Next after the landing
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 1, "the Next is sent once")
+        XCTAssertEqual(b.target.queue.map(\.id), ["s1", "s2", "s3"], "this device keeps its queue")
+        await barrier(b, a)
+        XCTAssertEqual(a.controller.model.rows.map(\.songId), ["s1", "s2", "s3"], "the shared queue keeps its rows")
+    }
+
+    /// A natural end, a failed single and a Next each send nothing: the held landing is silent and absorbed.
+    /// (The double has one held exit for all three; SingleRules covers the outcome of each exit.)
+    func testNaturalEndFailedSingleAndNextEachSendNothing() async {
+        let a = device("A")
+        attachHost(a, seed: seed(["s1", "s2", "s3"]))
+        for id in ["B", "C", "D"] {
+            let g = device(id)
+            attachGuest(g)
+            await RemoteTestSupport.waitUntil { g.target.isPlaying && g.currentId == "s1" }
+            g.controller.tick()
+            g.target.singleStarts(atMs: 0, playing: true)
+            g.controller.tick()
+            g.target.singleEnds()           // natural end, failure and Next all land the same way
+            g.controller.tick(); g.controller.tick()
+            XCTAssertEqual(commandsSent(g), 0, "\(id): a single's landing sends nothing")
+        }
+    }
+
+    /// A participant's add is not stripped while the host's answer is pending: the in-flight hold covers it.
+    func testAParticipantsAddDuringASingleSurvivesWhileTheHostAnswerIsPending() async {
+        let (_, b) = await deviceInASingle()
+        b.target.userAppend([Self.item("s4")])
+        b.controller.tick()                 // queue-only look during the single: sent
+        b.target.singleEnds()
+        b.controller.tick(); b.controller.tick()   // the host's answer has not arrived yet (no await)
+        XCTAssertTrue(b.target.queue.contains { $0.id == "s4" }, "the add is not stripped while the answer is pending")
+        XCTAssertEqual(commandsSent(b), 1, "sent once")
     }
 }

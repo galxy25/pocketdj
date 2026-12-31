@@ -246,6 +246,9 @@ final class NowPlayingDSP {
     private(set) var duration: Double = 0
     /// The song whose audio this engine currently owns (nil when idle).
     private(set) var loadedSongId: String?
+    /// The key the current engagement's STEMS are stored, requested and matched under. It is the song
+    /// id, except for a clean-only locked row, whose stems come only from `<base>_clean` (never the base).
+    private(set) var stemSongId: String?
     /// True when the engaged song has burned stems on disk (drives the stem sub-section; a track can
     /// be DSP-able for tempo/pitch/gain/effects yet have NO stems).
     private(set) var stemsAvailable = false
@@ -646,7 +649,7 @@ final class NowPlayingDSP {
     /// playing). Opening the file is synchronous on the main actor — the same as `MixEngine.loadFile` /
     /// `StemPlayer.load`; a very large analog side could hitch here (see the header note).
     func engage(url: URL, startMs: Int?, lengthMs: Int?, atSeconds: Double, songId: String?,
-                play: Bool, release: (() -> Void)? = nil) {
+                play: Bool, release: (() -> Void)? = nil, stemKey: String) {
         build()
         guard built else { release?(); return }
         guard let f = try? AVAudioFile(forReading: url) else { release?(); return }   // unreadable / corrupt
@@ -672,7 +675,8 @@ final class NowPlayingDSP {
         duration = Double(count) / sr
         djSoundEnd = nil
         loadedSongId = songId
-        stemsAvailable = songId.map { stemsObtainable($0) } ?? false
+        stemSongId = stemKey
+        stemsAvailable = stemSongId.map { stemsObtainable($0) } ?? false
         isEngaged = true
         startProbe()
 
@@ -699,7 +703,8 @@ final class NowPlayingDSP {
     /// no runway under `requireRunway`).
     @discardableResult
     func engageStreaming(_ s: MixStreamLoader.Stream, lengthMs: Int?, atSeconds: Double, songId: String?,
-                         play: Bool, atTrackStart: Bool = true, requireRunway: Bool = false) -> Bool {
+                         play: Bool, atTrackStart: Bool = true, requireRunway: Bool = false,
+                         stemKey: String) -> Bool {
         build()
         guard built, !s.failed else { return false }
         // The AVAudioFile-decodes-by-EXTENSION trap: a growing file under a neutral name would open
@@ -730,7 +735,8 @@ final class NowPlayingDSP {
         djSoundEnd = nil
         duration = Double(lengthMs ?? Self.fallbackDurationMs) / 1000   // provisional until the header
         loadedSongId = songId
-        stemsAvailable = songId.map { stemsObtainable($0) } ?? false
+        stemSongId = stemKey
+        stemsAvailable = stemSongId.map { stemsObtainable($0) } ?? false
         isEngaged = true
         startProbe()
         firstAudioOwed = true
@@ -840,6 +846,7 @@ final class NowPlayingDSP {
         isPlaying = false
         isEngaged = false
         loadedSongId = nil
+        stemSongId = nil
         stemsAvailable = false
         stemPartsRequired = nil
         pausedAt = 0
@@ -1341,7 +1348,7 @@ final class NowPlayingDSP {
     /// `setStemMode` minus the user-change notification — the Stem Lock's carry-forward.
     @discardableResult
     func applyStemMode(_ on: Bool) -> Bool {
-        guard isEngaged, built, let songId = loadedSongId else { return false }
+        guard isEngaged, built, let songId = stemSongId else { return false }
         cancelScratch(resumePlayback: true)      // stems take the deck back from a scratch at its head
         stemIntentGen &+= 1                      // any in-flight fetch for the old intent is stale
         stemFetchTask?.cancel(); stemFetchTask = nil
@@ -1406,7 +1413,7 @@ final class NowPlayingDSP {
         stemFetchTask = Task { @MainActor [weak self] in
             let ok = await fetch(songId)
             guard let self, !Task.isCancelled, self.stemIntentGen == gen, self.isEngaged,
-                  self.loadedSongId == songId, self._stemHandover == .toStems else { return }
+                  self.stemSongId == songId, self._stemHandover == .toStems else { return }
             self.stemFetchTask = nil
             if ok, self.wireStems() {
                 self.advanceStemHandover()
@@ -1566,7 +1573,7 @@ final class NowPlayingDSP {
             if was { startScheduled(stemMode: true, fromSongSeconds: from) } else { pausedAt = pos }
         }
         NPLog.trace("npdsp → stems @\(String(format: "%.2f", pos))s")
-        if _stemMode, let id = loadedSongId { onStemsOnAir?(id) }
+        if _stemMode, let id = stemSongId { onStemsOnAir?(id) }
         refreshStemMonitor()
     }
 
@@ -2118,7 +2125,7 @@ final class NowPlayingDSP {
     /// valid. A part whose format would need a reconnect on the running graph is left out
     /// (Demucs parts share one format — not seen in practice).
     func stemPartsLanded(_ songId: String, attempt: Int = 0) {
-        guard built, isEngaged, loadedSongId == songId, !stemFiles.isEmpty, stemFrontier == nil,
+        guard built, isEngaged, stemSongId == songId, !stemFiles.isEmpty, stemFrontier == nil,
               stemStream == nil, stemFiles.count < MixEngine.stemNames.count else { return }
         guard stemFade == nil else { retryJoin(songId, attempt); return }
         guard let got = burns.localStemPartURLs(forSong: songId) else { return }
@@ -2415,7 +2422,7 @@ final class NowPlayingDSP {
     /// Open the 4 burned stem files and wire them (`wireStemFiles`). Holds the burn-folder scope.
     /// False when the track isn't stem-burned locally / a file won't open.
     private func wireStems() -> Bool {
-        guard built, let songId = loadedSongId else { return false }
+        guard built, let songId = stemSongId else { return false }
         // Stem source: a "Pocket DJ" profile item's app-managed stems (no security scope), else the
         // burned set (scoped). Everything downstream is source-agnostic; profile just feeds release=nil.
         let urls: [String: URL]
@@ -2545,6 +2552,9 @@ final class NowPlayingDSP {
     /// The incoming song a DJ transition mixes into (built by the host).
     struct DJIncoming {
         var songId: String
+        /// The stem key for the incoming row (`<base>_clean` for a locked clean-only explicit song,
+        /// else `songId`). Required: a stem load that forgets it would take the base song's stems.
+        var stemKey: String
         var url: URL
         /// The song's start within a shared analog album file (nil for a per-song file).
         var startMs: Int?
@@ -3068,7 +3078,7 @@ final class NowPlayingDSP {
         fileRelease = nil
         djEngagingIncoming = true
         engage(url: inc.url, startMs: inc.startMs, lengthMs: inc.lengthMs, atSeconds: inc.startSeconds, songId: inc.songId,
-               play: false, release: inc.release)
+               play: false, release: inc.release, stemKey: inc.stemKey)
         djEngagingIncoming = false
         guard isEngaged, loadedSongId == inc.songId, file != nil else {
             // (engage released the incoming's scope.) The host already advanced: it plays the

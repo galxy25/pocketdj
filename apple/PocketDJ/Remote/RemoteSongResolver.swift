@@ -31,14 +31,17 @@ struct RemoteSongResolver {
     var catalogItem: (String) -> SetlistPlayer.Item?
     /// Apple Music store id → a catalog item carrying that id.
     var catalogItemForAppleMusicId: (String) -> SetlistPlayer.Item? = { _ in nil }
+    /// A clean-only lock's store id → a catalog item whose CLEAN id is that id. Consulted only for a clean-only
+    /// lock, after the primary lookup misses. Kept apart from the primary index so an unlocked row never reaches it.
+    var catalogItemForCleanAppleMusicId: (String) -> SetlistPlayer.Item? = { _ in nil }
     /// Normalized title + artist → a catalog item (an O(1) exact-key lookup).
     var matchTitleArtist: (String, String) -> SetlistPlayer.Item? = { _, _ in nil }
     /// The containment-tolerant matcher — a catalog scan per call. nil ⇒ none (tests).
     var fuzzyTitleArtist: ((String, String) -> SetlistPlayer.Item?)? = nil
     /// Can this device stream Apple Music at all (the opt-in build flag + a linked account)?
     var appleMusicAvailable: () -> Bool = { false }
-    /// The Apple Music store id the local catalog knows for a songId (stamped onto OUTBOUND rows).
-    var appleMusicIdForSong: (String) -> String? = { _ in nil }
+    /// The Apple Music store id a leader stamps onto an OUTBOUND row for this item. See `outboundStoreId`.
+    var appleMusicIdForItem: (SetlistPlayer.Item) -> String? = { _ in nil }
     /// Tried after everything else misses (the showcase's catalog-less fake speaker). nil in
     /// production — a miss there is genuinely unavailable.
     var lastResort: ((RemoteRow) -> SetlistPlayer.Item?)? = nil
@@ -51,6 +54,38 @@ struct RemoteSongResolver {
         resolve(row, allowFuzzy: true) ?? .unavailable
     }
 
+    /// The Apple Music store id a leader sends with an outbound row. A clean-only lock (`editionLocked` with no
+    /// variant, or a `.clean` variant) sends the CLEAN id the clean-only rule names for its song, or NO id: the
+    /// explicit store id never travels with that lock. A song the rule leaves alone (not explicit) and every
+    /// other row send the song's primary id, as before. A row whose song is not in the local catalog (an `am:`
+    /// row) sends nothing for a clean-only lock, as before.
+    static func outboundStoreId(for item: SetlistPlayer.Item, song: IndexSong?) -> String? {
+        let cleanLocked = item.editionLocked && (item.variant == nil || item.variant == .clean)
+        guard cleanLocked else { return song?.appleMusicId }
+        guard let song else { return nil }
+        let decision = EditionPolicy.decide(song: song, collectionCleanOnly: true, preferExplicitRaw: nil)
+        return decision.edition == nil ? song.appleMusicId : decision.catalogId
+    }
+
+    /// A clean-only lock with no variant travels with the row (the leader stamped it). Kept on every
+    /// resolution path, so a follower's matched or Apple-Music-only copy never streams the explicit cut.
+    nonisolated static func wantsCleanOnlyLock(_ r: RemoteRow) -> Bool {
+        r.row.editionLocked == true && (r.row.variant == nil || r.row.variant == SongVariant.clean.rawValue)
+    }
+
+    /// A follower's copy of the leader's row, matched by ANOTHER id. A clean-only lock carries over; a row the
+    /// leader froze to `.clean` keeps that requirement here (its own clean file, or nothing), so the explicit
+    /// base never plays on the follower either.
+    nonisolated static func lockMatchedCopy(_ it: SetlistPlayer.Item, leaderLocked: Bool?,
+                                            leaderVariant: String?) -> SetlistPlayer.Item {
+        var out = it
+        guard leaderLocked == true,
+              leaderVariant == nil || leaderVariant == SongVariant.clean.rawValue else { return out }
+        out.editionLocked = true
+        if leaderVariant == SongVariant.clean.rawValue { out.variant = .clean }
+        return out
+    }
+
     /// `allowFuzzy: false` stops before the expensive fuzzy matcher: a row the cheap paths miss
     /// returns nil (UNDECIDED — neither playable nor reported unavailable yet).
     func resolve(_ row: RemoteRow, allowFuzzy: Bool) -> Resolution? {
@@ -60,6 +95,7 @@ struct RemoteSongResolver {
             var it = SetlistPlayer.Item(id: base.id, title: base.title, artist: base.artist,
                                         lengthMs: base.lengthMs ?? r.lengthMs, repeatCount: r.repeatCount)
             if base.id == r.songId { it.variant = variant; it.editionLocked = r.editionLocked ?? false }
+            else { it = Self.lockMatchedCopy(it, leaderLocked: r.editionLocked, leaderVariant: r.variant) }
             return it
         }
         if let hit = catalogItem(r.songId) { return .catalog(stamped(hit)) }
@@ -67,9 +103,15 @@ struct RemoteSongResolver {
         let amId = r.appleMusicId ?? Self.storeId(fromNamespaced: r.songId)
         if let amId, !amId.isEmpty {
             if let hit = catalogItemForAppleMusicId(amId) { return .catalog(stamped(hit)) }
+            // A clean-only lock names a CLEAN store id: the follower's own song whose clean cut it is.
+            if Self.wantsCleanOnlyLock(row), let hit = catalogItemForCleanAppleMusicId(amId) {
+                return .catalog(stamped(hit))
+            }
             if appleMusicAvailable() {
-                return .appleMusic(SetlistPlayer.Item(id: AppleMusicCatalog.namespacedSongID(amId),
-                                                      title: r.title, artist: r.artist, lengthMs: r.lengthMs))
+                var am = SetlistPlayer.Item(id: AppleMusicCatalog.namespacedSongID(amId),
+                                            title: r.title, artist: r.artist, lengthMs: r.lengthMs)
+                if Self.wantsCleanOnlyLock(row) { am.editionLocked = true }
+                return .appleMusic(am)
             }
         }
         if let hit = matchTitleArtist(r.title, r.artist) { return .matched(stamped(hit)) }
@@ -77,7 +119,7 @@ struct RemoteSongResolver {
             guard allowFuzzy else { return nil }
             if let hit = fuzzy(r.title, r.artist) { return .matched(stamped(hit)) }
         }
-        if let hit = lastResort?(row) { return .matched(hit) }
+        if let hit = lastResort?(row) { return .matched(stamped(hit)) }
         return .unavailable
     }
 
@@ -104,13 +146,17 @@ extension RemoteSongResolver {
         return RemoteSongResolver(
             catalogItem: { id in app.songsById[id].map(item) },
             catalogItemForAppleMusicId: { am in index.byAppleMusicId()[am].flatMap { app.songsById[$0] }.map(item) },
+            catalogItemForCleanAppleMusicId: { am in index.byAppleMusicCleanId()[am].flatMap { app.songsById[$0] }.map(item) },
             matchTitleArtist: { title, artist in
                 index.byTitleArtist()[RemoteCatalogIndex.key(title, artist)]
                     .flatMap { app.songsById[$0] }.map(item)
             },
             fuzzyTitleArtist: { title, artist in index.fuzzyExact(title: title, artist: artist).map(item) },
             appleMusicAvailable: { AppleMusicCredentials.isEnabled },
-            appleMusicIdForSong: { id in app.songsById[id]?.appleMusicId },
+            appleMusicIdForItem: { item in
+                let song = app.songsById[item.id]
+                return RemoteSongResolver.outboundStoreId(for: item, song: song)
+            },
             prepare: { index.prepare() })
     }
 }
@@ -125,6 +171,8 @@ extension RemoteSongResolver {
 final class RemoteCatalogIndex {
     struct Tables: Sendable {
         var byAppleMusicId: [String: String] = [:]
+        /// Clean Apple Music id → song (first song wins, as for the primary index). A separate table on purpose.
+        var byAppleMusicCleanId: [String: String] = [:]
         var byTitleArtist: [String: String] = [:]
     }
 
@@ -163,6 +211,11 @@ final class RemoteCatalogIndex {
         var t = Tables()
         for s in songs {
             if let am = s.appleMusicId, !am.isEmpty, t.byAppleMusicId[am] == nil { t.byAppleMusicId[am] = s.id }
+            // Explicit songs only: the clean-only rule leaves every other song on its primary id, so a match by
+            // clean id would play a different cut from the one the leader named.
+            if s.explicit == true, let clean = s.appleMusicIdClean, !clean.isEmpty, t.byAppleMusicCleanId[clean] == nil {
+                t.byAppleMusicCleanId[clean] = s.id
+            }
             let k = key(s.name, s.artist)
             if t.byTitleArtist[k] == nil { t.byTitleArtist[k] = s.id }
         }
@@ -203,6 +256,7 @@ final class RemoteCatalogIndex {
     }
 
     func byAppleMusicId() -> [String: String] { refresh(allowSync: true); return tables?.byAppleMusicId ?? [:] }
+    func byAppleMusicCleanId() -> [String: String] { refresh(allowSync: true); return tables?.byAppleMusicCleanId ?? [:] }
     func byTitleArtist() -> [String: String] { refresh(allowSync: true); return tables?.byTitleArtist ?? [:] }
 
     func fuzzyExact(title: String, artist: String) -> IndexSong? {

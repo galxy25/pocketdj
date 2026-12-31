@@ -97,7 +97,7 @@ enum DiagAllowlist {
     static let state: Set<String> = deadAirBlock.union([
         "app.build", "app.platform", "app.phase", "app.uptimeS", "app.telemetry", "app.verboseLanes",
         "app.diagStatus", "app.logKey", "app.previousRun",
-        "setlist.running", "setlist.currentSongId", "setlist.currentTitle", "setlist.currentArtist",
+        "setlist.running", "setlist.currentSongId", "setlist.soundingSongId", "setlist.currentTitle", "setlist.currentArtist",
         "setlist.index", "setlist.queueCount", "setlist.upNext", "setlist.recent", "setlist.held",
         "setlist.pausedByCascade", "setlist.startPending", "setlist.mixEngaged", "setlist.stallHops",
         "setlist.djMode", "setlist.stemLock.enabled", "setlist.stemLock.stemsOn",
@@ -181,7 +181,8 @@ enum DiagAllowlist {
         s.formUnion(["type", "at", "device", "build", "trigger", "context.reason",
                               "context.songId", "context.backend", "context.detail", "context.hops",
                               "context.seconds", "context.previousRun", "context.source", "context.lane",
-                              "context.status", "context.error", "context.stage", "recentLog"])
+                              "context.status", "context.error", "context.stage", "context.comparison", "context.timeline",
+                              "recentLog"])
         s.formUnion(state.map { "state.\($0)" })
         s.formUnion(history.map { "history.\($0)" })
         return s
