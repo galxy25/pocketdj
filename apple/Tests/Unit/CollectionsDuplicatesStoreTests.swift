@@ -430,6 +430,37 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
         XCTAssertEqual(songs(store.playlist(library.id)).filter { $0 == songId(1) }.count, 2)
     }
 
+    /// Item C: an undo that overwrites a child pocket the collection no longer references first stores that pocket's live
+    /// copy, so its content is not lost. Fails if the overwritten pocket is not stored.
+    func testAnUndoStoresTheChildPocketItOverwritesEvenWhenNoLongerReferenced() {
+        let store = CollectionsStore(fileURL: tempURL("overwrite-stored"))
+        let child = store.createPocket("Dance", songIds: [songId(1)])
+        let library = store.createPlaylist("Mix", songIds: [songId(9)])
+        var p = store.playlist(library.id)!
+        p.sequences[0].children = (p.sequences[0].children ?? []) + [PlaylistNode(nodeId: "pk", kind: .pocket, pocketId: child.id)]
+        _ = store.replaceContents(kind: .playlist, id: library.id, with: VersionContent(playlist: p, pockets: [child]), at: now - 9000)
+        guard let key = store.storeVersion(kind: .playlist, id: library.id,
+                                           content: VersionContent(playlist: store.playlist(library.id)!, pockets: [child]),
+                                           resolution: "kept", at: now - 5000) else { return XCTFail("stored") }
+        // The child is edited (stamped before the version), then the playlist stops referencing it.
+        var edited = store.pocket(child.id)!
+        edited.songIds = [songId(3)]
+        _ = store.replaceContents(kind: .pocket, id: child.id, with: VersionContent(pocket: edited), at: now - 9000)
+        var unreferenced = store.playlist(library.id)!
+        unreferenced.sequences[0].children = (unreferenced.sequences[0].children ?? []).filter { $0.pocketId == nil }
+        _ = store.replaceContents(kind: .playlist, id: library.id, with: VersionContent(playlist: unreferenced), at: now - 8000)
+
+        XCTAssertNotNil(store.undoVersion(key))
+        XCTAssertEqual(store.pocket(child.id)?.songIds, [songId(1)], "the undo puts the stored pocket back")
+        let kept = store.syncConflicts.contains { entry in
+            let o = entry.objectValue
+            return o?["kind"]?.stringValue == "pockets" && o?["id"]?.stringValue == child.id
+                && o?["reason"]?.stringValue == "version"
+                && (o?["payload"]?.objectValue?["songIds"]?.arrayValue?.compactMap { $0.stringValue } ?? []) == [songId(3)]
+        }
+        XCTAssertTrue(kept, "the pocket's edited content is stored before it is overwritten")
+    }
+
     /// Item 5: a child pocket written by a replace is stamped with the write's time (so a sync does not take the old one).
     func testAChangedChildPocketIsStampedWhenItIsWritten() {
         let store = CollectionsStore(fileURL: tempURL("child-stamp"))

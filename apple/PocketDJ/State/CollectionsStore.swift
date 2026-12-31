@@ -3508,6 +3508,17 @@ final class CollectionsStore {
     /// written, not inferred. Returns the number of songs the collection no longer has (the songs that really went away,
     /// not the removal records, which a re-minted chapter id would inflate).
     @discardableResult
+    /// Each pocket that a write is about to overwrite, when its live copy differs, is stored as a version first (reason
+    /// "version", "replaced"), so the overwritten content is not lost.
+    private func storeOverwrittenPockets(_ children: [Pocket], at t: Double) {
+        for child in children {
+            guard let live = pocket(child.id),
+                  VersionContent(pocket: live).contentKey != VersionContent(pocket: child).contentKey else { continue }
+            storeVersion(kind: .pocket, id: live.id, content: VersionContent(pocket: live), resolution: "replaced", at: t)
+        }
+    }
+
+    /// The write of a whole collection's contents: the playlist or pocket, its child pockets, and the member records.
     func replaceContents(kind: CollectionImportKind, id: String, with content: VersionContent, at t: Double) -> Int {
         guard Self.versionActionsEnabled else { return 0 }
         let ledgerKind = kind == .pocket ? "pockets" : "playlists"
@@ -3531,6 +3542,9 @@ final class CollectionsStore {
             after = json
             if let i = pockets.firstIndex(where: { $0.id == id }) { pockets[i] = root }
         }
+        // A child pocket written here overwrites its live copy: that copy is stored first (whether or not the collection
+        // still references it), so the write can be undone.
+        storeOverwrittenPockets(content.pockets, at: t)
         // A child pocket written here is a change: it is stamped now, and its member records say so (so a sync does not
         // undo it). A child that is no longer live is revived over its delete record (its tombstone would delete it again).
         for child in content.pockets {
