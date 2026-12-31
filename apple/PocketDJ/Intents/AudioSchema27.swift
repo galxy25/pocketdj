@@ -272,6 +272,19 @@ extension AudioArtistQuery: EntityQuery {
     }
 }
 
+/// The artist is a case of the play intent's value, so the system needs a way to look one up by name: without this query
+/// the App Intents metadata is not produced at all, and none of the app's Siri actions work.
+@available(iOS 27.0, macOS 27.0, visionOS 27.0, *)
+extension AudioArtistQuery: EntityStringQuery {
+    @MainActor
+    func entities(matching string: String) async throws -> [AudioArtistEntity] {
+        await services.ensureReady()
+        let needle = string.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !needle.isEmpty else { return [] }
+        return await services.djArtistEntities(matching: needle)
+    }
+}
+
 /// A playlist OR a pocket — both are speakable "playlists" to Siri; the id's
 /// `pls_`/`pkt_` prefix routes resolution and playback to the right store call.
 @available(iOS 27.0, macOS 27.0, visionOS 27.0, *)
@@ -578,6 +591,26 @@ extension IntentServices {
             .prefix(AudioSchemaSearch.resultCap)
         djRememberOffered(matches.map { .album(id: $0.id) })
         return matches.map { AudioAlbumEntity(album: $0, app: app, loadRelations: false) }
+    }
+
+    /// Artists by name: the resolver first, then a plain name match (remembered, so it is confirmed before it plays).
+    @MainActor
+    func djArtistEntities(matching needle: String) async -> [AudioArtistEntity] {
+        await ensureReady()
+        djOffered.removeAll()
+        let resolved = await djAudioEntities(for: needle).compactMap { entity -> AudioArtistEntity? in
+            if case let .artist(artist) = entity { return artist }
+            return nil
+        }
+        if !resolved.isEmpty { return resolved }
+        var seen = Set<String>()
+        var names: [String] = []
+        for album in app.albums where album.artist.localizedCaseInsensitiveContains(needle) && seen.insert(album.artist).inserted {
+            names.append(album.artist)
+            if names.count == AudioSchemaSearch.resultCap { break }
+        }
+        djRememberOffered(names.map { .artist(name: $0) })
+        return names.map(AudioArtistEntity.init(name:))
     }
 
     /// The text search the Siri value query answers with: the resolver first; the word search for songs only when
