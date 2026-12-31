@@ -4018,7 +4018,7 @@ final class SetlistPlayer {
         guard let dsp, mixEngaged, isRunning, index < queue.count else { return }
         guard Self.levelingWanted(isSingleActive: isSingleActive, djActive: djActive,
                                   volumeLeveling: djModeSettings().volumeLeveling,
-                                  hasFile: rips.nowPlaying?.url?.isFileURL == true),
+                                  hasFile: rips.nowPlaying?.url.isFileURL == true),
               let url = rips.nowPlaying?.url else {
             // The readout says WHY there's no trim (never a "0 dB" that was never measured).
             dsp.setLevelingStatus(djActive && !djModeSettings().volumeLeveling ? .off : .inactive)
@@ -5805,7 +5805,7 @@ final class SetlistPlayer {
             if coordinator.youtube?.isPlaying == false { coordinator.youtube?.togglePlayPause() }
             return true
         }
-        if player.hasLoadedItem { player.resume(); return true }
+        if player.hasLoadedItem { player.play(); return true }
         // Nothing is loaded: start the single's load again at its own saved position (0:00 only when it is unknown).
         let resumeAt = singleLastPositionMs.flatMap { $0 > 0 ? $0 : nil }
         silenceAllLanes()
