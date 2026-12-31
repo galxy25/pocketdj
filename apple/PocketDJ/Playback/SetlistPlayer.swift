@@ -2083,7 +2083,28 @@ final class SetlistPlayer {
     /// Append tracks to the end of the running queue (the panel's add-search).
     /// No-op when idle: a stopped set has already torn down (`stop()` cleared the
     /// queue) — resurrecting it is a fresh `play(...)`, the caller's call.
-    func appendToQueue(_ items: [Item]) { appendToQueue(items, listenerPlaced: true) }
+    func appendToQueue(_ items: [Item]) { appendToQueue(stampListenerRows(items), listenerPlaced: true) }
+
+    /// Listener-added rows (Add, Play Next, insert, Play Now) in a CLEAN-ONLY run get the same lock as the
+    /// run's own rows, so the global preference can never swap in the explicit cut. A row whose song exists
+    /// only as explicit (`CleanOnly.isSkipped`) is left as it was: it keeps today's behaviour. Outside a
+    /// clean-only run nothing changes.
+    func stampListenerRows(_ items: [Item]) -> [Item] {
+        guard cleanOnlyOrigin?(sourceSetlistId) == true else { return items }
+        let inputs = editionStampInputs?()
+        return Self.lockListenerRows(items, songsById: inputs?.songsById ?? [:],
+                                     preferExplicitRaw: inputs?.preferExplicitRaw)
+    }
+
+    /// Pure core of `stampListenerRows`: the clean-only stamp applied to each non-explicit-only row.
+    nonisolated static func lockListenerRows(_ items: [Item], songsById: [String: IndexSong],
+                                             preferExplicitRaw: Bool?) -> [Item] {
+        items.map { it in
+            if it.variant == nil, CleanOnly.isSkipped(songsById[it.id]) { return it }
+            return stampEditionsPure([it], cleanOnly: true, songsById: songsById,
+                                     preferExplicitRaw: preferExplicitRaw)[0]
+        }
+    }
 
     private func appendToQueue(_ items: [Item], listenerPlaced: Bool) {
         let items = applyBlackOnly(items, sourceSetlistId: sourceSetlistId)
@@ -2098,7 +2119,7 @@ final class SetlistPlayer {
     /// Insert tracks right AFTER the current one ("Add next"). The current slot
     /// (`queue[index]`) is untouched — the insert only shifts the tail.
     func insertNextInQueue(_ items: [Item]) {
-        let items = applyBlackOnly(items, sourceSetlistId: sourceSetlistId)
+        let items = applyBlackOnly(stampListenerRows(items), sourceSetlistId: sourceSetlistId)
         guard isRunning, !items.isEmpty else { return }
         queue.insert(contentsOf: items, at: min(index + 1, queue.count))
         setUserNext(index + 1)                       // Play Next: the first of them is the pick
@@ -2110,7 +2131,7 @@ final class SetlistPlayer {
     /// a specific Up Next slot. An unknown/played anchor (the tail shifted underneath a
     /// slow drag) falls back to appending at the end, same as any other stale-uid Up Next op.
     func insertInQueue(_ items: [Item], before uid: UUID) {
-        let items = applyBlackOnly(items, sourceSetlistId: sourceSetlistId)
+        let items = applyBlackOnly(stampListenerRows(items), sourceSetlistId: sourceSetlistId)
         guard isRunning, !items.isEmpty else { return }
         guard index + 1 < queue.count,
               let pos = queue[(index + 1)...].firstIndex(where: { $0.uid == uid }) else {
@@ -2204,9 +2225,10 @@ final class SetlistPlayer {
     ///
     /// The caller passes a fresh `Item` (a new uid): reusing the tapped row's would put a duplicate
     /// per-instance identity in the queue, which the uid-keyed live-queue edits rely on being unique.
-    func playNow(_ item: Item) {
+    func playNow(_ listenerItem: Item) {
         guard isRunning else { return }
-        if redirectedToRemote(.playNow(item)) { return }
+        if redirectedToRemote(.playNow(listenerItem)) { return }
+        let item = stampListenerRows([listenerItem]).first ?? listenerItem
         // Play-now of the SONG ALREADY PLAYING = "hear it from the top" — a restart the user
         // actively chose, never a skip verdict against the exact song they asked for again.
         if !isRestartOfCurrent(item.id) { noteAdvanceAway() }

@@ -297,6 +297,7 @@ final class AppleMusicProvider: StreamingProvider, StreamingSearch, SongRecogniz
             if let hit = rows.first(where: {
                 Self.editionMatches($0, name: song.name, artist: song.artist,
                                     lengthMs: song.length, wantExplicit: false)
+                    && Self.sameVersionMarkers(rowTitle: $0.title, songName: song.name)
             }) {
                 return AppleMusicCatalog.track(from: hit)
             }
@@ -718,8 +719,20 @@ extension AppleMusicProvider {
     /// An explicit row (`explicit == true`) gets no candidate at all. The claim makes an explicit row fail,
     /// and `resolve` then uses the clean-constrained search, or returns nil (the rip path decides).
     static func lockedCleanOnlyCandidates(for song: IndexSong) -> [StreamCandidate] {
-        guard song.explicit != true, let p = song.appleMusicId, !p.isEmpty else { return [] }
+        guard song.explicit != true else { return [] }
+        // An `am:<storeID>` row carries its own store id in the song id even when no appleMusicId was stored.
+        let stored = song.appleMusicId.flatMap { $0.isEmpty ? nil : $0 }
+        guard let p = stored ?? AppleMusicCatalog.storeID(fromSongID: song.id), !p.isEmpty else { return [] }
         return [.init(id: p, wantExplicit: false)]
+    }
+
+    /// A search hit may not be a remix, live, karaoke or similar version the song's own title doesn't name.
+    /// Paren-stripped title equality alone would accept "Song (Live)" for "Song".
+    static func sameVersionMarkers(rowTitle: String, songName: String) -> Bool {
+        let markers = ["remix", "live", " mix", "acoustic", "karaoke", "instrumental", "demo", "radio",
+                       "extended", "session", "mono", "stereo"]
+        let row = rowTitle.lowercased(), name = songName.lowercased()
+        return markers.allSatisfy { !row.contains($0) || name.contains($0) }
     }
 
     /// The edition the PRIMARY id must PROVE, or nil to keep its existence-only check.

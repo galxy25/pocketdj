@@ -209,4 +209,41 @@ final class AppleMusicProviderCandidatesTests: XCTestCase {
         }
         XCTAssertTrue(SetlistPlayer.isCleanOnlyLock(item))
     }
+
+    // MARK: Lock reach: am: rows, version titles, listener-added rows
+
+    func testLockedAmRowWithoutStoredIdFetchesItsOwnStoreId() {
+        let row = song(#"{"id":"am:123","artist":"A","name":"N"}"#)
+        XCTAssertEqual(AppleMusicProvider.lockedCleanOnlyCandidates(for: row).map(\.id), ["123"])
+        XCTAssertEqual(AppleMusicProvider.lockedCleanOnlyCandidates(for: row).map(\.wantExplicit), [false])
+    }
+
+    func testLockedExplicitAmRowGetsNoCandidate() {
+        let row = song(#"{"id":"am:123","artist":"A","name":"N","explicit":true}"#)
+        XCTAssertTrue(AppleMusicProvider.lockedCleanOnlyCandidates(for: row).isEmpty)
+    }
+
+    func testSearchRecoveryRejectsVersionTitlesTheSongDoesNotName() {
+        XCTAssertFalse(AppleMusicProvider.sameVersionMarkers(rowTitle: "Song (Live)", songName: "Song"))
+        XCTAssertFalse(AppleMusicProvider.sameVersionMarkers(rowTitle: "Song (Remix)", songName: "Song"))
+        XCTAssertFalse(AppleMusicProvider.sameVersionMarkers(rowTitle: "Song (Acoustic)", songName: "Song"))
+        XCTAssertTrue(AppleMusicProvider.sameVersionMarkers(rowTitle: "Song (Clean)", songName: "Song"))
+        XCTAssertTrue(AppleMusicProvider.sameVersionMarkers(rowTitle: "Song (Live)", songName: "Song Live"))
+    }
+
+    func testListenerAddedRowsLockExceptExplicitOnlySongs() {
+        let clean = song(#"{"id":"sng_c","artist":"A","name":"N","explicit":false,"appleMusicId":"P"}"#)
+        let both = song(#"{"id":"sng_b","artist":"A","name":"N","explicit":true,"appleMusicId":"E","appleMusicIdClean":"C"}"#)
+        let only = song(#"{"id":"sng_e","artist":"A","name":"N","explicit":true,"appleMusicId":"E"}"#)
+        let out = SetlistPlayer.lockListenerRows(
+            [SetlistPlayer.Item(id: "sng_c", title: "T", artist: "A"),
+             SetlistPlayer.Item(id: "sng_b", title: "T", artist: "A"),
+             SetlistPlayer.Item(id: "sng_e", title: "T", artist: "A")],
+            songsById: ["sng_c": clean, "sng_b": both, "sng_e": only], preferExplicitRaw: true)
+        XCTAssertTrue(SetlistPlayer.isCleanOnlyLock(out[0]))
+        XCTAssertTrue(SetlistPlayer.isCleanOnlyLock(out[1]))
+        // Explicit-only: left exactly as it was (today's behaviour), not locked.
+        XCTAssertFalse(out[2].editionLocked)
+        XCTAssertNil(out[2].variant)
+    }
 }

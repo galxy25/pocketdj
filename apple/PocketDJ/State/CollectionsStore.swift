@@ -2747,6 +2747,11 @@ final class CollectionsStore {
         switch origin.kind {
         case .playlist: return playlist(origin.id)?.cleanOnly == true
         case .pocket:   return pocket(origin.id)?.cleanOnly == true
+        case .setlist:
+            // A saved take carries its parent playlist id (no format change): it is clean-only when its
+            // playlist is, the same way `isCollectionBlack` resolves a take.
+            guard let take = setlist(origin.id) else { return false }
+            return playlist(take.playlistId)?.cleanOnly == true
         default:        return false
         }
     }
