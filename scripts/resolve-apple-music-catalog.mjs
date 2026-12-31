@@ -22,7 +22,7 @@
 //     [--delay-ms 2000] [--limit N] [--retry-misses] [--save-every 250] [--out FILE]
 //     [--prefer-explicitness clean|explicit]   # edition TIE-BREAK (+5, below album +25)
 //        for FUTURE resolutions only — cache hits are never re-resolved. Default 'clean'.
-//     [--min-score 35]     # 85 = same title and artist; a remix the library title lacks never passes
+//     [--min-score 35]     # 85 = same title and artist. Passing it also turns on strictRow (version, length, clean/explicit)
 //     [--newest-first]     # most recently added songs first (the nightly's order)
 //     [--first-ids FILE]   # song ids (one per line) to resolve before everything else
 //
@@ -96,6 +96,16 @@ function versionTags(s) {
   return new Set(VERSION_WORDS.filter((w) => n.includes(normalize(w))));
 }
 const setEq = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
+
+/** Strict mode: same version markers, same length within 3 s, and an explicit song never gets a clean row. */
+export function strictRow(song, r) {
+  const mix = (t) => /\b(dj mix|karaoke|tribute|instrumentals)\b/.test(normalize(t));
+  return setEq(versionTags(song.name), versionTags(r.trackName))
+    && (!mix(r.collectionName) || mix(song.name))
+    && !(song.explicit === true && r.trackExplicitness === 'cleaned')
+    && !(song.explicit === false && r.trackExplicitness === 'explicit')
+    && song.length > 0 && r.trackTimeMillis > 0 && Math.abs(song.length - r.trackTimeMillis) <= 3000;
+}
 
 // ---------- match scoring ----------
 // Pick the best catalog row for a library song. Returns {storeId, collectionId, ...} or null.
@@ -240,15 +250,20 @@ async function main() {
     // Skip a cache HIT only once it ALSO carries the album `collectionId` (added for the
     // Discover-album dedupe). A legacy hit with storeId but no collectionId is re-resolved
     // so the album id gets captured; its storeId is still applied meanwhile.
-    if (c && c.storeId && c.collectionId) { s.appleMusicId = c.storeId; continue; }
+    if (!args.onlyMissingId && c && c.storeId && c.collectionId) { s.appleMusicId = c.storeId; continue; }
     // --only-missing-id: a song that ALREADY has a catalog id is done as far as anything
     // that needs an id is concerned. Without this the run also re-crawls every song whose
     // cache entry has a storeId but no collectionId — 69,915 of them here against ~20,700
     // that genuinely lack an id, i.e. 3.4x the network for a field the explicit-edition
     // route never reads. The collectionId backfill is a real but SEPARATE errand; run this
     // script without the flag when that is what you actually want.
-    if (args.onlyMissingId && (s.appleMusicId || c?.storeId)) {
-      if (c?.storeId) s.appleMusicId = c.storeId;
+    // It never replaces an id the index already has. With --min-score, an older cache hit is not
+    // trusted either: it was matched loosely (instrumentals, live takes, DJ mixes), so it is resolved again.
+    if (args.onlyMissingId) {
+      if (s.appleMusicId) continue;
+      if (c?.storeId && (args.minScore == null || c.strict)) { s.appleMusicId = c.storeId; continue; }
+      if (c && !c.storeId && !args.retryMisses) continue;
+      todo.push(s);
       continue;
     }
     if (c && c.storeId) s.appleMusicId = c.storeId;                 // keep the song id while we re-resolve for collectionId
@@ -271,12 +286,14 @@ async function main() {
       // hard failure for this term — record nothing (will retry next run)
       misses++;
     } else {
-      const m = bestMatch(s, albumName.get(s.albumId), results, args.preferExplicitness, args.minScore ?? 35);
+      const strict = args.minScore != null;
+      const m = bestMatch(s, albumName.get(s.albumId), strict ? results.filter((r) => strictRow(s, r)) : results,
+        args.preferExplicitness, args.minScore ?? 35);
       // `collectionId` (the album catalog id) is written next to `storeId`; JSON.stringify
       // omits it when undefined, so the record stays backward-compatible. On re-runs, cache
       // HITS are skipped below (never re-appended), so an already-captured collectionId is
       // preserved as-is; older records lacking it simply resolve to no album id — expected.
-      if (m) { s.appleMusicId = m.storeId; hits++; rec = { id: s.id, storeId: m.storeId, collectionId: m.collectionId, matchTitle: m.matchTitle, matchArtist: m.matchArtist, matchAlbum: m.matchAlbum }; }
+      if (m) { s.appleMusicId = m.storeId; hits++; rec = { id: s.id, storeId: m.storeId, collectionId: m.collectionId, matchTitle: m.matchTitle, matchArtist: m.matchArtist, matchAlbum: m.matchAlbum, strict: strict || undefined }; }
       else { misses++; rec = { id: s.id, storeId: null }; }
       appendFileSync(cachePath, JSON.stringify(rec) + '\n');
     }
