@@ -161,11 +161,13 @@ final class SetlistPlayer {
     var singleLoadingSongId: String? {
         if singleLoading { return interruptingSingle?.id }
         // A caller's one-song set (no set was running) shows its spinner until its row is audible.
-        guard let id = callerSetSongId, !isAudiblyPlaying, index < queue.count, queue[index].id == id else { return nil }
+        // Only the first audio (handleFirstAudio, every lane), a later start, stop, or the set's failure clears it.
+        // A pause does not: a paused, audible caller set shows its row's ▶.
+        guard let id = callerSetSongId, index < queue.count, queue[index].id == id else { return nil }
         return id
     }
-    /// The song a caller started as a one-song set with no set running. Cleared by any later start, stop, and the
-    /// set's own failure; it is the only state the no-set path reports through.
+    /// The song a caller started as a one-song set with no set running. Held until its first audio (then cleared),
+    /// or until a later start, stop, or the set's failure. It is the only state the no-set path reports through.
     private(set) var callerSetSongId: String?
     @ObservationIgnored private var callerSetNotices = false
     /// The last single that failed before sound (one-shot feedback for the caller: a row alert, or the deck notice).
@@ -932,6 +934,7 @@ final class SetlistPlayer {
 
     private func handleFirstAudio(source: String) {
         if isSingleActive { singleSounded = true }
+        callerSetSongId = nil   // a caller's one-song set is no longer loading once any lane sounds
         DeadAirMeter.shared.firstAudio()
         endStallEpisode(reason: "firstAudio.\(source)")
         startStallTask?.cancel(); startStallTask = nil
@@ -5817,6 +5820,26 @@ final class SetlistPlayer {
         singleFailedBeforeSound(token: token)
     }
 
+    /// A caller's one-song set that failed to start, held until the set has ended.
+    private struct CallerSetFailure { let songId: String; let reason: String?; let notify: Bool }
+
+    /// Takes the caller's mark for this song (a failure that arrives while it is still loading). Nil when the song is not
+    /// the caller's, or it already sounded: then nothing is reported.
+    private func takeCallerSetFailure(songId: String, reason: String?) -> CallerSetFailure? {
+        guard callerSetSongId == songId else { return nil }
+        let notify = callerSetNotices
+        callerSetSongId = nil
+        return CallerSetFailure(songId: songId, reason: reason, notify: notify)
+    }
+
+    /// Reports a held caller failure through the same feedback as a single's. Called after the set ends, so a deck notice
+    /// is not wiped by the stop.
+    private func reportCallerSetFailure(_ failure: CallerSetFailure?) {
+        guard let failure else { return }
+        singleFailureNotices = failure.notify
+        recordSingleFailure(songId: failure.songId, reason: failure.reason)
+    }
+
     /// One failure for the caller's feedback. The default text is for a failure with no message of its own.
     private func recordSingleFailure(songId: String, reason: String?) {
         let text = reason ?? "Couldn't play this song."
@@ -6011,6 +6034,14 @@ final class SetlistPlayer {
     func singleLastPositionForTests() -> Int? { singleLastPositionMs }
     /// Test seam: is the single's load still running.
     var singleLoadingForTests: Bool { singleLoading }
+
+    /// Test seam: a caller's one-song set (no set running) fails to start. Same hold-and-report as the set's own failure.
+    func failCallerSetForTests(songId: String, reason: String?) {
+        reportCallerSetFailure(takeCallerSetFailure(songId: songId, reason: reason))
+    }
+
+    /// Test seam: the first audio of the running set, as any lane reports it.
+    func firstAudioForTests() { handleFirstAudio(source: "test") }
     /// Test seam: ▶ while a single is set (resumes the single or leaves a load alone).
     @discardableResult func resumeSingleForTests() -> Bool { resumeSingle() }
 
@@ -6105,6 +6136,9 @@ final class SetlistPlayer {
             // MusicKit accepted the play but the stream never started: a dead source — advance
             // (never replay it under repeat-one; that would sit silent forever).
             DiagLog.shared.log("playback", "advance: AM never started song=\(queue[index].id) index=\(index)")
+            // A caller's one-song set that MusicKit never started reports after the set has ended.
+            let callerFailure = takeCallerSetFailure(songId: queue[index].id, reason: nil)
+            defer { reportCallerSetFailure(callerFailure) }
             advanceToNext()
             return
         }
@@ -6860,12 +6894,9 @@ final class SetlistPlayer {
             guard !Task.isCancelled, playGen == playGeneration else { return }   // superseded
             // Dead source (no server / rip error) → no end event will fire; advance now.
             if coordinator.lastErrorMessage != nil {
-                // A caller's one-song set that cannot start reports its failure (the set then ends below).
-                if callerSetSongId == it.id {
-                    callerSetSongId = nil
-                    singleFailureNotices = callerSetNotices
-                    recordSingleFailure(songId: it.id, reason: coordinator.lastErrorMessage)
-                }
+                // A caller's one-song set that cannot start reports after the set has ended (the stop clears the notice).
+                let callerFailure = takeCallerSetFailure(songId: it.id, reason: coordinator.lastErrorMessage)
+                defer { reportCallerSetFailure(callerFailure) }
                 // A TAPPED row that cannot be reached (presign timed out / server down): the ready
                 // buffer plays now with the note — not whatever row happens to be next.
                 if startIsSpecificTap, index < queue.count {

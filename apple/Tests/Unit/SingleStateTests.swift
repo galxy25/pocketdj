@@ -910,6 +910,38 @@ final class SingleStateTests: XCTestCase {
         rig.seq.stop()
     }
 
+    func testACallerSetFailureWithRowFeedbackIsReportedWithoutADeckNotice() {
+        let rig = makeRig()
+        rig.seq.playSingle(item("x"))   // no set running; the row shows its own alert
+        XCTAssertEqual(rig.seq.singleLoadingSongId, "x", "precondition: the caller's set is loading")
+        rig.seq.failCallerSetForTests(songId: "x", reason: "Nope")
+        XCTAssertEqual(rig.seq.singleFailure, SetlistPlayer.SingleFailure(songId: "x", reason: "Nope"))
+        XCTAssertNil(rig.seq.playbackNotice, "a row shows its own alert, not the deck notice")
+        XCTAssertNil(rig.seq.singleLoadingSongId, "the failure ends the spinner")
+        rig.seq.stop()
+    }
+
+    func testACallerSetFailureWithNoticeReportsTheDeckNotice() {
+        let rig = makeRig()
+        rig.seq.playSingle(item("x"), notify: true)   // no set running; Browse and Discover ask for the deck notice
+        XCTAssertEqual(rig.seq.singleLoadingSongId, "x", "precondition: the caller's set is loading")
+        rig.seq.failCallerSetForTests(songId: "x", reason: "Nope")
+        XCTAssertEqual(rig.seq.singleFailure, SetlistPlayer.SingleFailure(songId: "x", reason: "Nope"))
+        XCTAssertNotNil(rig.seq.playbackNotice, "a caller that asked for a notice gets it on failure")
+        rig.seq.stop()
+    }
+
+    func testAnAudibleCallerSetIsNotReportedByAnyLaterError() {
+        let rig = makeRig()
+        rig.seq.playSingle(item("x"), notify: true)
+        rig.seq.firstAudioForTests()   // the first audio on any lane ends the spinner for good
+        XCTAssertNil(rig.seq.singleLoadingSongId, "an audible caller set shows no spinner, paused or not")
+        rig.seq.failCallerSetForTests(songId: "x", reason: "late")
+        XCTAssertNil(rig.seq.singleFailure, "a later error is not reported to the caller once the song sounded")
+        XCTAssertNil(rig.seq.playbackNotice)
+        rig.seq.stop()
+    }
+
     func testACallerTapOnTheSongOnIsAToggleAndAnotherSongIsNot() {
         let rig = makeRig()
         rig.rips.setNowPlaying(Self.nowPlaying("x"))
