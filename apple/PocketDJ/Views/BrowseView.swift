@@ -399,6 +399,7 @@ struct BrowseView: View {
             if player.routeInAppToggle() { return }   // a Backseat controller: to the session
             player.toggle(); return
         }
+        PlayCountLedger.shared.foreignPlay()   // a Browse play is its own play, not the set's (burned or ripped)
         // OFFLINE-FIRST: prefer a BURNED local file (zero-latency, no network) before any rip —
         // mirrors the row ▶ so ⌘P also plays burned songs with no connection.
         if let res = burns.localURLForPlayback(forSong: id) {

@@ -464,6 +464,7 @@ private struct DiscoverRow: View {
         }
         // Black artists only: the single-song gate (notice on refusal; a loading list waits, bounded).
         guard sequencer.singleSongMayPlay(hit.songId, proceed: { play() }) else { return }
+        PlayCountLedger.shared.foreignPlay()   // a Discover play is its own play, not the set's
         let song = (id: hit.songId, title: hit.title, artist: hit.artist)
         Task {
             if let now = try? await rips.play(song) {

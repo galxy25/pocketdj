@@ -5489,7 +5489,8 @@ final class SetlistPlayer {
         // arm the end hooks + position sampler exactly as a resume would.
         exitHoldIfNeeded()
         index = pos
-        PlayCountLedger.shared.moveRowPlay(rowUid: queue[pos].uid, songId: queue[pos].id)   // a manual member play is a new play
+        // A manual member play is a new play, and its count (and log) already happened on the surface that started it.
+        PlayCountLedger.shared.moveRowPlay(rowUid: queue[pos].uid, songId: queue[pos].id, alreadyCounted: true)
         noteTransition(.user)
         waitingForLive = false
         persistSession(positionMs: 0)

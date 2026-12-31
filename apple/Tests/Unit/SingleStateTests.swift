@@ -809,6 +809,33 @@ final class SingleStateTests: XCTestCase {
         _ = rig
     }
 
+    func testAnAdoptedMemberPlayCountsOnceInTheRealOrder() {
+        let rig = makeRig()
+        let a = UUID(), b = UUID()
+        PlayCountLedger.shared.beginRowPlay(rowUid: a, songId: "s1")
+        XCTAssertTrue(PlayCountLedger.shared.shouldCount(songId: "s1"), "precondition: the set's row counted")
+        // The manual member play counts on its own surface first, before the set adopts it.
+        XCTAssertTrue(PlayCountLedger.shared.shouldCount(songId: "s2"), "the member play counts once")
+        PlayCountLedger.shared.moveRowPlay(rowUid: b, songId: "s2", alreadyCounted: true)
+        PlayCountLedger.shared.beginSinglePlay(songId: "s9")
+        PlayCountLedger.shared.resumeRowPlay(rowUid: b, songId: "s2")
+        XCTAssertFalse(PlayCountLedger.shared.shouldCount(songId: "s2"), "the adopted play's return is not a second count")
+        _ = rig
+    }
+
+    func testABrowseReplayOfTheSetsSongCountsAsBefore() {
+        let rig = makeRig()
+        PlayCountLedger.shared.beginRowPlay(rowUid: UUID(), songId: "s1")
+        XCTAssertTrue(PlayCountLedger.shared.shouldCount(songId: "s1"), "precondition: the set's play counted")
+        // Browse plays the same song: a single is its own play, so it counts.
+        PlayCountLedger.shared.beginSinglePlay(songId: "s1")
+        XCTAssertTrue(PlayCountLedger.shared.shouldCount(songId: "s1"), "a Browse replay of the set's song counts")
+        // A collection-row replay (a foreign play) counts too.
+        PlayCountLedger.shared.foreignPlay()
+        XCTAssertTrue(PlayCountLedger.shared.shouldCount(songId: "s1"), "a foreign replay counts")
+        _ = rig
+    }
+
     func testAPlayTheLedgerDoesNotKnowCountsAsBefore() {
         let rig = makeRig()
         XCTAssertTrue(PlayCountLedger.shared.shouldCount(songId: "elsewhere"))

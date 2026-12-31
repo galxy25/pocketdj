@@ -200,10 +200,13 @@ final class PlayCountLedger {
 
     /// The row moved in place (vinyl side advance, glide, scrub, DJ arrival, adopted member play). A different row or
     /// song is a new play; the same row on the same song is the play already on, with its counted state kept.
-    func moveRowPlay(rowUid: UUID, songId: String) {
+    /// `alreadyCounted`: the surface that started the audio (a manual member play) counted it before the set observed it,
+    /// so the new play starts counted, and a later return does not count it again.
+    func moveRowPlay(rowUid: UUID, songId: String, alreadyCounted: Bool = false) {
         let base = SongVariant.baseId(songId)
         if let row = current, row.rowUid == rowUid, row.songId == base { return }
-        beginRowPlay(rowUid: rowUid, songId: songId)
+        setAside = nil
+        current = Play(rowUid: rowUid, songId: base, counted: alreadyCounted, logged: alreadyCounted)
     }
 
     /// A start that continues the same play (a single's return, a held row's ▶): the row's play comes back with its state.

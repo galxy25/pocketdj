@@ -381,6 +381,7 @@ struct StudioCuesView: View {
     /// and the transport's play button (`atMs = 0` from the top, or the scrubbed position). Routing
     /// rules 1–3 from the header comment.
     private func startPlayback(song: IndexSong, atMs: Int) {
+        PlayCountLedger.shared.foreignPlay()   // a Studio audition is its own play, not the set's (burned or not)
         cueNotice = nil
         // (1) BURNED first — sample-exact. `startMs` = the song's TRUE start (shared analog
         // album offset, nil for digital); the cue rides SEPARATELY as `atMs` so boundary math
@@ -405,7 +406,6 @@ struct StudioCuesView: View {
         // allowed; a non-zero OFFSET needs seek support (else it would silently start at 0:00). When
         // the offset can't be applied, still PLAY FROM THE TOP so the transport's play button never
         // dead-ends — the notice explains the scrubbed position was dropped.
-        PlayCountLedger.shared.foreignPlay()   // a Studio audition is its own play, not the set's
         guard atMs == 0 || coordinator.cueSeekSupported(for: song) else {
             cueNotice = "Can’t jump into this track yet — it’s still ripping. Playing from the top."
             Task { await coordinator.play(song, atMs: 0) }

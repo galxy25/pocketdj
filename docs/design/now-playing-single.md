@@ -398,13 +398,14 @@ What `playCurrent` does per start, and what a single loader would miss if it did
   The track-start dead-air and log site (`logTrackStart`) asks `shouldLog`. A play the ledger does not know counts as before.
   Rows that move in place (`retargetInPlace`: glide, vinyl advance, scrub; `djIncomingEngaged`: DJ arrival; the ADOPT jump to
   a member row) call `moveRowPlay`: a different row or song is a new play, the same row on the same song keeps its counted
-  state. The growing-file start runs only inside `playCurrent`, so `startPlayCurrent` covers it.
-  Other surfaces: `PlayCountLedger.foreignPlay()` (clears the set's play) is called where a non-set surface starts playback
-  itself: StudioCuesView (audition) and CollectionSongRow (collection row tap). Those are the only direct `coordinator.play`
-  callers outside the set and singles. The hook sits at the caller rather than in `PlaybackCoordinator.play`, because the
-  coordinator is also the set's own funnel; a flag there would touch every caller. RootView's launch autoplay seam runs with
-  no set and is left alone. Browse and Discover start through `playSingle` (a single is its own play), and set-based surfaces
-  go through `collections.playNow`, so their starts are row starts.
+  state. The ADOPT jump passes `alreadyCounted: true`: the manual member play was counted on the surface that started it,
+  before the set observed it (rips/coordinator onPlay). Retarget and DJ arrival count after the move, so they pass nothing. The growing-file start runs only inside `playCurrent`, so `startPlayCurrent` covers it.
+  Other surfaces: `PlayCountLedger.foreignPlay()` (clears the set's play) is called at the top of each non-set play entry,
+  before any burned or rip branch: `StudioCuesView.startPlayback` (audition), `CollectionSongRow.doPlay` (collection row),
+  `BrowseView.playSingleSong` (after the same-song toggle; Browse plays burned files and rips directly, not through
+  `playSingle`), and `BrowseDiscover.play` (Discover, after its black-only gate). The hook sits at the callers rather than in
+  `PlaybackCoordinator.play`, because the coordinator is also the set's own funnel. RootView's launch autoplay seam runs with
+  no set and is left alone. Set-based surfaces go through `collections.playNow` (row starts); `playSingle` starts a single.
   Lanes and their count: `YouTubePlaybackProvider.tryPlay` returns on task cancel before `c.load` (`YouTubePlaybackProvider.swift:86`,
   no generation ticket; it relies on task cancellation). DeadAirMeter direct calls at the dsp-lock, handoff and dsp-kind starts
   (SetlistPlayer ~:2720, ~:3212, ~:4869, ~:5042) are not gated; they measure gaps, so a return counting as a start is accepted.
