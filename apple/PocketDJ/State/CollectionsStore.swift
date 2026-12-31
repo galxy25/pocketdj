@@ -2836,18 +2836,13 @@ final class CollectionsStore {
                 name: playlist(playlistId)?.name ?? "Now Playing", shuffle: shuffle, source: .playlist,
                 repeats: playlistRepeatMap(playlistId), originId: playlistId, variants: [:])
     }
-    /// One section of a playlist resolved like `playNow(playlistId:)`: BlackOnly, then CleanOnly.
+    /// One section of a playlist, the FULL list in play order (np-filters R2): the player applies the playlist's
+    /// Black-only and clean-only rules when it plays the set, and keeps the refused rows set aside.
     private func sectionRows(playlistId: String, section: String)
         -> (ids: [String], variants: [String: SongVariant], repeats: [String: Int])? {
         guard var pl = playlist(playlistId) else { return nil }
         pl.sequences = Array(pl.sequences.filter { $0.name == section }.prefix(1))
-        var ids = blackOnlyFiltered(catalog().songs(inPlaylist: pl).map(\.id), on: pl.blackOnly == true, session: false)
-        var variants: [String: SongVariant] = [:]
-        if pl.cleanOnly == true, let app {
-            let r = CleanOnly.resolve(ids: ids, songsById: app.songsById)
-            ids = r.ids; variants = r.variants
-        }
-        return (ids, variants, Self.repeatMap(for: pl))
+        return (catalog().songs(inPlaylist: pl).map(\.id), [:], Self.repeatMap(for: pl))
     }
 
     func sectionTracks(playlistId: String, section: String) -> [SetlistTrack] {

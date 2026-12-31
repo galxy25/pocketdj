@@ -385,19 +385,27 @@ final class IntentServices {
             // it), exactly as Mix and the rip do: the variant rides in `variants`, keyed by base id.
             let part: [String]
             let partVariants: [String: SongVariant]
-            switch src {
-            case .pocket(let id):
-                let raw = collections.blackOnlyFiltered(collections.playableIds(forPocket: id),
-                                                        on: collections.pocket(id)?.blackOnly == true)
-                (part, partVariants) = Self.cleanOnlyRide(raw, cleanOnly: collections.pocket(id)?.cleanOnly == true, app: app)
-            case .playlist(let id):
-                let raw = collections.blackOnlyFiltered(collections.playableIds(forPlaylist: id),
-                                                        on: collections.playlist(id)?.blackOnly == true)
-                (part, partVariants) = Self.cleanOnlyRide(raw, cleanOnly: collections.playlist(id)?.cleanOnly == true, app: app)
-            case .setlist(let id):
-                (part, partVariants) = Self.takeRideIds(id, collections: collections, app: app)
+            // ONE crate: the full list, unfiltered. The player applies this crate's own Black-only and clean-only
+            // rules through its origin (np-filters S1). A UNION has no single origin, so each crate keeps its
+            // own flags here (never the session chip) and its clean rows are locked per row.
+            if sources.count == 1 {
+                (part, partVariants) = Self.soloCrateIds(src, collections: collections)
+            } else {
+                switch src {
+                case .pocket(let id):
+                    let raw = collections.blackOnlyFiltered(collections.playableIds(forPocket: id),
+                                                            on: collections.pocket(id)?.blackOnly == true, session: false)
+                    (part, partVariants) = Self.cleanOnlyRide(raw, cleanOnly: collections.pocket(id)?.cleanOnly == true, app: app)
+                case .playlist(let id):
+                    let raw = collections.blackOnlyFiltered(collections.playableIds(forPlaylist: id),
+                                                            on: collections.playlist(id)?.blackOnly == true, session: false)
+                    (part, partVariants) = Self.cleanOnlyRide(raw, cleanOnly: collections.playlist(id)?.cleanOnly == true, app: app)
+                case .setlist(let id):
+                    (part, partVariants) = Self.takeRideIds(id, collections: collections, app: app)
+                }
             }
             let cleanSource: Bool = {
+                guard sources.count > 1 else { return false }
                 switch src {
                 case .pocket(let id), .playlist(let id), .setlist(let id): return collections.isCollectionCleanOnly(id)
                 }
@@ -434,6 +442,24 @@ final class IntentServices {
         return set.tracks.count
     }
 
+    /// One crate handed over whole (np-filters S1): its full list in play order, with only the editions a take
+    /// froze. No Black-only or clean-only rule is applied here; the player applies the crate's own rules.
+    static func soloCrateIds(_ src: MixSource, collections: CollectionsStore) -> ([String], [String: SongVariant]) {
+        switch src {
+        case .pocket(let id): return (collections.playableIds(forPocket: id), [:])
+        case .playlist(let id): return (collections.playableIds(forPlaylist: id), [:])
+        case .setlist(let id):
+            guard let take = collections.setlist(id) else { return ([], [:]) }
+            var ids: [String] = []
+            var variants: [String: SongVariant] = [:]
+            for t in take.tracks where t.isText != true && !t.songId.isEmpty {
+                ids.append(t.songId)
+                if let v = t.songVariant { variants[t.songId] = v }
+            }
+            return (ids, variants)
+        }
+    }
+
     /// A take used as a crate: its playable base ids (black-only applied) with each row's edition. Frozen
     /// variants stay; a clean-only take maps its plain tracks through the CleanOnly rules, dropping the rest.
     static func takeRideIds(_ id: String, collections: CollectionsStore, app: AppModel) -> ([String], [String: SongVariant]) {
@@ -447,7 +473,7 @@ final class IntentServices {
             ids.append(t.songId)
             if let v { variants[t.songId] = v }
         }
-        return (collections.blackOnlyFiltered(ids, on: collections.isCollectionBlack(id)), variants)
+        return (collections.blackOnlyFiltered(ids, on: collections.isCollectionBlack(id), session: false), variants)
     }
 
     /// The clean-only ride for one crate's ids: base ids that survive, each with its clean variant.
