@@ -1,4 +1,15 @@
 {
  "schema": 1,
- "platforms": {}
+ "platforms": {
+  "ios": {
+   "testflight": {
+    "last_commit": "702cd87e68cb75c14eb55224a330b7f445fc1d86",
+    "build": "1798658387",
+    "version": "1.0.6",
+    "date": "2026-12-30T11:25:30-08:00",
+    "channel": "testflight",
+    "evidence": "App Store Connect upload time 2026-12-30 11:25 PT (build 1798658387, VALID). The only branch commit between 10:00 and 11:40 PT is 702cd87e (11:13 PT, tip of release/tf-black-only), and no later commit existed when it was uploaded."
+   }
+  }
+ }
 }
