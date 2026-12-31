@@ -349,7 +349,54 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         let pushed = await cloud.payload("collections")
         XCTAssertEqual(pushed?.canonicalData, try SyncJSON.parse(offBytes).canonicalData,
                        "OFF pushes the last-writer-wins bytes unchanged")
-        XCTAssertNil(pushed?.objectValue?["syncFormat"], "OFF adds no writer marker to the pushed copy")
+        for key in ["syncFormat", "tombstones", "conflicts", "memberRecords", "appliedMembers"] {
+            XCTAssertNil(pushed?.objectValue?[key], "OFF pushes no \(key)")
+        }
+    }
+
+    /// OFF is the last-writer-wins rule: a newer cloud copy replaces the local one, and a newer local copy is pushed whole.
+    /// Breakage: merge while OFF → the pulled copy is a union and the pushed copy is a merged one, so the asserts fail.
+    func testSwitchOffNewerCloudReplacesLocalAndNewerLocalIsPushedWhole() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud)
+        let b = device("B", cloud: cloud)
+        a.svc.mergeAcrossDevices = { false }
+        b.svc.mergeAcrossDevices = { false }
+        writeDoc(a, doc([playlist("p1", name: "One")]))
+        await sync(a)
+        writeDoc(b, doc([playlist("p1", name: "Renamed")]))
+        await sync(b)
+        await sync(a)
+        XCTAssertEqual(playlistsOf(a).first?.objectValue?["name"]?.stringValue, "Renamed",
+                       "OFF: the newer cloud copy replaces the local one")
+        writeDoc(a, doc([playlist("p1", name: "Renamed"), playlist("p9", name: "Nine")]))
+        await sync(a)
+        let pushed = await cloud.payload("collections")
+        XCTAssertEqual(pushed?.canonicalData, readDoc(a).canonicalData, "OFF: the newer local copy is pushed whole")
+    }
+
+    /// OFF leaves no merge base behind, so the first ON pass starts clean and unions both devices' playlists, losing nothing.
+    /// Breakage: keep a base while OFF (skip clearMergeState) → the base file exists after the OFF passes and the first assert fails.
+    func testSwitchOffLeavesNoBaseSoTheFirstOnPassUnions() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud)
+        let b = device("B", cloud: cloud)
+        a.svc.mergeAcrossDevices = { false }
+        b.svc.mergeAcrossDevices = { false }
+        writeDoc(a, doc([playlist("p1", name: "One")]))
+        await sync(a)
+        await sync(b)
+        let baseA = a.file.deletingLastPathComponent().appendingPathComponent("collections.json.sync-base")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: baseA.path), "OFF keeps no merge base")
+        a.svc.mergeAcrossDevices = { true }
+        b.svc.mergeAcrossDevices = { true }
+        writeDoc(a, doc([playlist("p1", name: "One"), playlist("p2", name: "Two")]))
+        writeDoc(b, doc([playlist("p1", name: "One"), playlist("p3", name: "Three")]))
+        await sync(a)
+        await sync(b)
+        await sync(a)
+        XCTAssertEqual(names(a), ["p1", "p2", "p3"], "ON from no base: nothing lost on A")
+        XCTAssertEqual(names(b), ["p1", "p2", "p3"], "ON from no base: nothing lost on B")
     }
 
     /// Switch OFF then ON on two devices loses nothing: a playlist added while OFF reaches the other device, and turning ON
