@@ -61,7 +61,7 @@ check(swap.local.seen.contains("a2") && !swap.local.seen.contains("a1"), "swap u
 let swapDeleted = reconcileNew(["b1"], ["a1", "b1"], ["a2", "b1"],
                                SourceLocalRecord(seen: ["a1", "b1"], pending: nil))
 check(swapDeleted.members == ["b1"] && swapDeleted.appended.isEmpty, "deleted-then-swapped adds nothing")
-check(Set(swapDeleted.snapshot) == Set(["a1", "a2", "b1"]), "deleted-then-swapped keeps the deleted old id as a tombstone and adds the new id")
+check(Set(swapDeleted.snapshot) == Set(["a1", "b1"]), "deleted-then-swapped records nothing new: the deleted recording does not return under a new id")
 
 // Ambiguous: two old ids for one recording and one new id. Keep the old rows; not a removal.
 let amb = reconcileNew(["a1", "a3"], ["a1", "a3"], ["a2"],
@@ -184,7 +184,9 @@ struct RNG: RandomNumberGenerator {
 }
 
 /// Returns the first violated invariant (with the step), or nil when the whole run holds.
-func runSeed(_ seed: UInt64, legacy: Bool, steps: Int = 250) -> String? {
+enum Mutant { case none, neverRemove, unconditionalAdd }
+
+func runSeed(_ seed: UInt64, legacy: Bool, mutant: Mutant = .none, steps: Int = 250) -> String? {
     var rng = RNG(s: seed &* 2654435761 &+ 97)
     let recs = (0..<8).map { "r\($0)" }
     var cur: [String: String] = [:]
@@ -199,6 +201,10 @@ func runSeed(_ seed: UInt64, legacy: Bool, steps: Int = 250) -> String? {
                                              "B": SourceLocalRecord(seen: members, pending: nil)]
     var seenEver: [String: Set<String>] = ["A": Set(members), "B": Set(members)]
     var deletedIds = Set<String>(), deletedRecs = Set<String>()
+    var listenerAdded = Set<String>()      // every id the listener added (own-only or source-present)
+    var ownOnly = Set<String>()            // ids the listener added that the source never has
+    var missingDays: [String: [String: Set<String>]] = ["A": [:], "B": [:]]   // per device: days an id was missing
+    var heldKey: [String: [String]?] = ["A": nil, "B": nil]                    // the held set those days belong to
     var history: [[String]] = [members]
     let lag = 1 + rng.int(3)
     var day = 1
@@ -211,8 +217,9 @@ func runSeed(_ seed: UInt64, legacy: Bool, steps: Int = 250) -> String? {
             let view = dev == "A" ? currentIds() : history[max(0, history.count - lag)]
             let before = doc.members
             let seenBefore = seenEver[dev, default: []]
-            let removed: Set<String>
+            var removed: Set<String> = []
             let dayStr = "d\(day)"
+            let snapBefore = doc.snapshot
             if legacy {
                 removed = legacyPass(&doc, source: view, day: dayStr, identity: simIdentity)
             } else {
@@ -223,6 +230,41 @@ func runSeed(_ seed: UInt64, legacy: Bool, steps: Int = 250) -> String? {
                 doc.snapshot = out.snapshot
                 local[dev] = out.local
                 removed = out.removed
+                if mutant == .neverRemove {            // mutant: a source pass never removes anything
+                    doc.members = before
+                    doc.snapshot = snapBefore
+                    removed = []
+                }
+            }
+            // I6: a song the listener added and the source never has is never removed by a source pass.
+            for x in ownOnly where before.contains(x) && !doc.members.contains(x) {
+                return "step \(step) I6 listener-only \(x) removed by a source pass"
+            }
+            // Liveness: a song this device has seen, that is missing at the source on 3 distinct days of good
+            // reads, and that the listener did not add, must be gone.
+            if !legacy {
+                let lv = local[dev]?.seen ?? []
+                // Liveness is per RECORDING: a row whose recording is still at the source under another id is
+                // kept by the ambiguity rule (see SourceReadRules step 1), so it is not "missing".
+                let viewRecordings = Set(view.compactMap(simIdentity))
+                // The guard restarts its day count when the held set changes (same songs on 3 days), so count
+                // only while the held set is unchanged.
+                let key = local[dev]?.pending?.songIds
+                var md = heldKey[dev] == key ? (missingDays[dev] ?? [:]) : [:]
+                heldKey[dev] = key
+                // The backstop (a non-empty read never empties a non-empty collection) keeps the last songs when
+                // every remaining song is missing: liveness does not apply to that pass.
+                let emptyingPass = !view.isEmpty && !doc.members.isEmpty && doc.members.allSatisfy { !view.contains($0) && !viewRecordings.contains(simIdentity($0) ?? "") }
+                for x in Set(doc.members) {
+                    if emptyingPass || view.contains(x) || viewRecordings.contains(simIdentity(x) ?? "") || listenerAdded.contains(x) {
+                        md[x] = nil; continue
+                    }
+                    if lv.contains(x) { md[x, default: []].insert(dayStr) }
+                    if (md[x]?.count ?? 0) >= 3 {
+                        return "step \(step) L \(dev) kept \(x) missing at the source for 3 days"
+                    }
+                }
+                missingDays[dev] = md
             }
             seenEver[dev, default: []].formUnion(view)
             // I4: a device removes only what it had seen before this pass.
@@ -254,13 +296,30 @@ func runSeed(_ seed: UInt64, legacy: Bool, steps: Int = 250) -> String? {
                 if let r = simIdentity(m) { deletedRecs.insert(r) }
             }
         } else if action < 52 {
-            if let r = srcOrder.randomElement(using: &rng), let id = cur[r], !doc.members.contains(id) {
+            if !legacy && rng.chance(40) {
+                // A listener-only song: the source does not have it. Write-back is offered only when the
+                // snapshot does not already record it as upstream (the alreadyUpstream decision).
+                if let r = recs.randomElement(using: &rng) {
+                    let x = newId(r)
+                    doc.members.append(x)
+                    ownOnly.insert(x)
+                    listenerAdded.insert(x)
+                    doc.snapshot = mutant == .unconditionalAdd
+                        ? doc.snapshot + [x]
+                        : SourceListenerAdds.snapshotAfterAdds(added: [x], members: doc.members, snapshot: doc.snapshot,
+                                                               source: Set(currentIds()), identity: simIdentity)
+                    if doc.snapshot.contains(x) { return "step \(step) listener add \(x) would be alreadyUpstream (never offered to write-back)" }
+                }
+            } else if let r = srcOrder.randomElement(using: &rng), let id = cur[r], !doc.members.contains(id) {
                 doc.members.append(id)
                 deletedIds.remove(id)
-                // The store records a listener add in the shared snapshot only when the source has that song (see
-                // CollectionsStore.addSong), so a later delete
-                // is seen as "removed by the listener" and not as a new source song.
-                if !legacy && !doc.snapshot.contains(id) { doc.snapshot.append(id) }
+                listenerAdded.insert(id)
+                if !legacy {
+                    doc.snapshot = mutant == .unconditionalAdd
+                        ? (doc.snapshot.contains(id) ? doc.snapshot : doc.snapshot + [id])
+                        : SourceListenerAdds.snapshotAfterAdds(added: [id], members: doc.members, snapshot: doc.snapshot,
+                                                               source: Set(currentIds()), identity: simIdentity)
+                }
             }
         } else if action < 60 {
             if let r = srcOrder.randomElement(using: &rng) {
@@ -292,16 +351,52 @@ func runSeed(_ seed: UInt64, legacy: Bool, steps: Int = 250) -> String? {
 let seedCount = CommandLine.arguments.count > 1 ? Int(CommandLine.arguments[1]) ?? 3000 : 3000
 var newFailures: [String] = []
 var legacyFailures: [String] = []
+var neverRemoveFailures: [String] = []
+var unconditionalFailures: [String] = []
 for seed in 1...UInt64(seedCount) {
     if let why = runSeed(seed, legacy: false) { newFailures.append("seed \(seed): \(why)") }
     if let why = runSeed(seed, legacy: true) { legacyFailures.append("seed \(seed): \(why)") }
+    if let why = runSeed(seed, legacy: false, mutant: .neverRemove) { neverRemoveFailures.append("seed \(seed): \(why)") }
+    if let why = runSeed(seed, legacy: false, mutant: .unconditionalAdd) { unconditionalFailures.append("seed \(seed): \(why)") }
 }
 print("simulation seeds=\(seedCount) new-model failures=\(newFailures.count) legacy-model failures=\(legacyFailures.count)")
+print("mutant never-remove failures=\(neverRemoveFailures.count) mutant unconditional-add failures=\(unconditionalFailures.count)")
 for line in newFailures.prefix(5) { print("  new: \(line)") }
-for line in legacyFailures.prefix(3) { print("  legacy: \(line)") }
+for line in neverRemoveFailures.prefix(2) { print("  never-remove: \(line)") }
+for line in unconditionalFailures.prefix(2) { print("  unconditional-add: \(line)") }
 check(newFailures.isEmpty, "simulation: the new model holds every invariant")
 check(!legacyFailures.isEmpty, "simulation: the legacy model fails (the sim can see the bugs)")
+check(!neverRemoveFailures.isEmpty, "mutant never-remove goes red")
+check(!unconditionalFailures.isEmpty, "mutant unconditional-add goes red")
 
+// Ratio: the guard counts source songs only. Four source songs and five listener-only adds; the source reads empty.
+let ratioMembers = ["a1", "b1", "c1", "d1", "x1", "x2", "x3", "x4", "x5"]
+let ratio = reconcileNew(ratioMembers, ["a1", "b1", "c1", "d1"], [],
+                         SourceLocalRecord(seen: ["a1", "b1", "c1", "d1"], pending: nil), identity: { $0.hasPrefix("x") ? "x" : firstCharIdentity($0) })
+check(ratio.removed.isEmpty && ratio.heldRemovals.count == 4, "listener adds do not dilute the guard: 4 of 4 source songs held")
+check(ratio.members == ratioMembers, "listener-only songs stay")
+
+// Backstop: a non-empty read never empties a non-empty collection.
+let backstop = reconcileNew(["a1"], ["a1", "x1"], ["x1"], SourceLocalRecord(seen: ["a1", "x1"], pending: nil))
+check(backstop.members == ["a1"] && backstop.removed.isEmpty, "a non-empty read never empties a non-empty collection")
+// ...but a collection the listener emptied stays empty: the listener's delete is not returned.
+let emptied = reconcileNew([], ["a1"], ["a1"], SourceLocalRecord(seen: ["a1"], pending: nil))
+check(emptied.members.isEmpty, "a listener delete of everything is not returned")
+
+// Tombstone: the listener deletes x1, the source swaps it to x2, the listener re-adds x2, the source swaps back to x1.
+let tA = reconcileNew([], ["x1"], ["x2"], SourceLocalRecord(seen: ["x1"], pending: nil))
+let tSnap = SourceListenerAdds.snapshotAfterAdds(added: ["x2"], members: ["x2"], snapshot: tA.snapshot,
+                                                 source: ["x2"], identity: firstCharIdentity)
+check(Set(tSnap) == Set(["x1", "x2"]), "a listener re-add does not clear the tombstone (a stale view must not bring the delete back)")
+let tC = reconcileNew(["x2"], tSnap, ["x1"], tA.local)
+check(tC.members == ["x2"] && tC.removed.isEmpty, "the recording stays where the listener re-added it when the source swaps back")
+
+// Listener-only songs are not recorded in the snapshot; source-present songs are.
+check(SourceListenerAdds.snapshotAfterAdds(added: ["z9"], members: ["a1", "z9"], snapshot: ["a1"],
+                                           source: ["a1"], identity: firstCharIdentity) == ["a1"],
+      "a listener-only song is not recorded in the snapshot")
+
+// Write-back nil tracks: the decision was removed; the abort is documented in PlaylistWriteBack.swift.
 
 print("passes=\(passes) failures=\(failures)")
 exit(failures == 0 ? 0 : 1)

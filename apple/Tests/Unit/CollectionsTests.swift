@@ -1551,6 +1551,35 @@ final class WriteBackSourceSyncTests: XCTestCase {
         XCTAssertEqual(s.pocket(p.id)?.sourceSongIds, ["sng_am1"])
     }
 
+    /// An empty source read with the listener's own add present is held: the source songs are kept,
+    /// and the listener's song is untouched (own adds never count toward the removal guard).
+    @MainActor
+    func testEmptyReadWithOwnAddPresentIsHeld() async {
+        let (s, _) = await wired()
+        let p = s.convertToPocket(source: amSource("ipl_am", "AM Mix", ["sng_am1", "sng_am2"]))
+        _ = s.syncConvertedCollections(with: [amSource("ipl_am", "AM Mix", ["sng_am1", "sng_am2"])])   // seed
+        s.addSong("sng_own", to: AddTarget(kind: .pocket, id: p.id))
+        XCTAssertEqual(s.syncConvertedCollections(with: [amSource("ipl_am", "AM Mix", [])]), 0)        // held
+        let after = s.pocket(p.id)!
+        XCTAssertEqual(Set(after.songIds), ["sng_am1", "sng_am2", "sng_own"])
+        XCTAssertEqual(after.sourceSongIds, ["sng_am1", "sng_am2"])
+    }
+
+    /// The device-local source file is excluded from backup, and the flag survives a second atomic write.
+    @MainActor
+    func testLocalSourceFileIsExcludedFromBackupAndSurvivesSecondWrite() async {
+        let (s, _) = await wired()
+        _ = s.convertToPocket(source: amSource("ipl_am", "AM Mix", ["sng_am1"]))
+        _ = s.syncConvertedCollections(with: [amSource("ipl_am", "AM Mix", ["sng_am1"])])     // first write
+        let localURL = CollectionsStore.localSourceURL(beside: s.syncFileURL)
+        func excluded() -> Bool? {
+            try? localURL.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+        }
+        XCTAssertEqual(excluded(), true)
+        _ = s.syncConvertedCollections(with: [amSource("ipl_am", "AM Mix", ["sng_am1", "sng_am2"])])   // second write
+        XCTAssertEqual(excluded(), true)
+    }
+
     /// A small batch enqueues immediately (parity with the per-add path), one call per
     /// eligible song, and never parks a confirmation. `sng_am1` proves the SNAPSHOT guard
     /// carries over to the batch path: removed locally then re-added, it's no longer a

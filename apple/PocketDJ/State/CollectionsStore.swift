@@ -350,10 +350,10 @@ final class CollectionsStore {
         // Only a song the source ALREADY has is recorded in the snapshot (so a later pass does not treat it as
         // new). A song the source lacks is the listener's own: recording it would make the write-back see it as
         // already upstream, and would let a source pass treat it as its own.
-        let inSource = sourcePlaylist(forPocket: id)?.songIds.contains(songId) == true
+        let source = sourcePlaylist(forPocket: id)?.songIds
         mutatePocket(id) {
             if !$0.songIds.contains(songId) { $0.songIds.append(songId) }
-            if inSource, var snap = $0.sourceSongIds, !snap.contains(songId) { snap.append(songId); $0.sourceSongIds = snap }
+            $0.sourceSongIds = recordListenerAdds([songId], members: $0.songIds, snapshot: $0.sourceSongIds, source: source)
         }
     }
     func addAlbum(_ albumId: String, toPocket id: String) {
@@ -472,9 +472,18 @@ final class CollectionsStore {
     }
     func addSong(_ songId: String, toPlaylist id: String, sequenceId: String? = nil,
                  repeatCount: Int? = nil) {
-        addNode(PlaylistNode(nodeId: CollectionsFactory.newNodeId(), kind: .song, songId: songId,
-                             repeatCount: CollectionMembership.storedRepeat(repeatCount ?? 1)),
-                toPlaylist: id, sequenceId: sequenceId)
+        let node = PlaylistNode(nodeId: CollectionsFactory.newNodeId(), kind: .song, songId: songId,
+                                repeatCount: CollectionMembership.storedRepeat(repeatCount ?? 1))
+        let source = sourcePlaylist(forPlaylist: id)?.songIds
+        mutatePlaylist(id) { pl in
+            let seqIdx = sequenceId.flatMap { sid in pl.sequences.firstIndex { $0.nodeId == sid } } ?? 0
+            guard pl.sequences.indices.contains(seqIdx) else { return }
+            var children = pl.sequences[seqIdx].children ?? []
+            children.append(node)
+            pl.sequences[seqIdx].children = children
+            pl.sourceSongIds = recordListenerAdds([songId], members: Array(self.songIdsInNodes(pl.sequences)),
+                                                  snapshot: pl.sourceSongIds, source: source)
+        }
     }
     func addAlbum(_ albumId: String, toPlaylist id: String, sequenceId: String? = nil) {
         addNode(PlaylistNode(nodeId: CollectionsFactory.newNodeId(), kind: .album, albumId: albumId), toPlaylist: id, sequenceId: sequenceId)
@@ -1206,6 +1215,16 @@ final class CollectionsStore {
         return f.string(from: Date())
     }
 
+    /// Listener adds to a linked collection: the shared snapshot after them (see SourceListenerAdds). nil
+    /// snapshot = not linked; nil source = the source is unavailable, so nothing is recorded and the next
+    /// source pass reconciles the add.
+    private func recordListenerAdds(_ added: [String], members: [String], snapshot: [String]?,
+                                    source: [String]?) -> [String]? {
+        guard let snapshot, let source else { return snapshot }
+        return SourceListenerAdds.snapshotAfterAdds(added: added, members: members, snapshot: snapshot,
+                                                    source: Set(source), identity: { self.app?.duplicateIdentity($0) })
+    }
+
     /// Per-DEVICE source-sync state (SourceLocalRecord: the "seen here" set and the held-removal record),
     /// keyed `pocket:<id>` / `playlist:<id>`. It lives in its own file beside the collections document, never
     /// in the synced document, so a hold-only pass cannot move the synced file's date. A missing or
@@ -1225,6 +1244,13 @@ final class CollectionsStore {
         let url = Self.localSourceURL(beside: fileURL)
         guard let data = try? JSONEncoder().encode(localSource) else { return }
         try? data.write(to: url, options: .atomic)
+        // Keep this device-local file out of iCloud/iTunes backups: a restored phone may still be
+        // downloading its library, and a restored "seen here" set would turn missing songs into removals.
+        // An atomic write can drop the flag, so it is set again after every write.
+        var excluded = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? excluded.setResourceValues(values)
     }
 
     /// MANUAL "Sync from source now" — reconciles one item immediately, regardless of
@@ -1502,7 +1528,11 @@ final class CollectionsStore {
             var seen = Set(p.songIds)
             toAdd = songIds.filter { seen.insert($0).inserted }
             guard !toAdd.isEmpty else { return 0 }
-            mutatePocket(target.id) { $0.songIds.append(contentsOf: toAdd) }
+            let source = sourcePlaylist(forPocket: target.id)?.songIds
+            mutatePocket(target.id) {
+                $0.songIds.append(contentsOf: toAdd)
+                $0.sourceSongIds = recordListenerAdds(toAdd, members: $0.songIds, snapshot: $0.sourceSongIds, source: source)
+            }
         case .playlist:
             guard let pl = playlist(target.id) else { return 0 }
             let targetIdx = target.sequenceId.flatMap { sid in
@@ -1514,6 +1544,7 @@ final class CollectionsStore {
             toAdd = songIds.filter { seen.insert($0).inserted }
             guard !toAdd.isEmpty else { return 0 }
             var appended = false
+            let source = sourcePlaylist(forPlaylist: target.id)?.songIds
             mutatePlaylist(target.id) { pl in
                 // A playlist that decoded with NO chapters (lossy decode dropped an unknown
                 // node kind, or an imported doc carried "sequences": []) self-heals: the
@@ -1527,6 +1558,8 @@ final class CollectionsStore {
                 children.append(contentsOf: toAdd.map {
                     PlaylistNode(nodeId: CollectionsFactory.newNodeId(), kind: .song, songId: $0) })
                 pl.sequences[seqIdx].children = children
+                pl.sourceSongIds = recordListenerAdds(toAdd, members: Array(self.songIdsInNodes(pl.sequences)),
+                                                      snapshot: pl.sourceSongIds, source: source)
                 appended = true
             }
             // Nothing landed ⇒ report the truth: no MRU stamp, no History rows, and above all
@@ -3152,7 +3185,10 @@ final class CollectionsStore {
             return true
         }
         var p = pockets[i]
+        let addedSongs = inc.songIds.filter { !p.songIds.contains($0) }
         p.songIds = unionIds(p.songIds, inc.songIds)
+        p.sourceSongIds = recordListenerAdds(addedSongs, members: p.songIds, snapshot: p.sourceSongIds,
+                                             source: sourcePlaylist(forPocket: p.id)?.songIds)
         p.albumIds = unionIds(p.albumIds, inc.albumIds)
         p.childPocketIds = unionIds(p.childPocketIds, inc.childPocketIds)
         let haveNote = Set(p.notes.map(\.id))
@@ -3176,6 +3212,7 @@ final class CollectionsStore {
             return true
         }
         var pl = playlists[i]
+        let songsBefore = songIdsInNodes(pl.sequences)
         var seqs = pl.sequences
         var byNodeId = Dictionary(seqs.enumerated().map { ($1.nodeId, $0) }, uniquingKeysWith: { a, _ in a })
         for incSeq in inc.sequences {
@@ -3187,6 +3224,9 @@ final class CollectionsStore {
             }
         }
         pl.sequences = seqs
+        let songsAfter = songIdsInNodes(seqs)
+        pl.sourceSongIds = recordListenerAdds(Array(songsAfter.subtracting(songsBefore)), members: Array(songsAfter),
+                                              snapshot: pl.sourceSongIds, source: sourcePlaylist(forPlaylist: pl.id)?.songIds)
         pl.updatedAt = now
         playlists[i] = pl
         return false

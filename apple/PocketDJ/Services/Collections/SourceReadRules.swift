@@ -91,9 +91,11 @@ enum SourceReconciler {
         var swapPairs: [String: String] = [:]
         var ambiguous = Set<String>()
         var usedNew = Set<String>()
-        for (m, im) in missingID {
+        // Only missing ROWS pair: a tombstone (an id the listener deleted, still in the snapshot) is not a row and
+        // must not make a live row ambiguous.
+        for (m, im) in missingID where Mset.contains(m) {
             guard let im else { continue }
-            let olds = missingID.filter { $0.1 == im }.count
+            let olds = missingID.filter { $0.1 == im && Mset.contains($0.0) }.count
             let cands = newID.filter { $0.1 == im }.map { $0.0 }
             if olds == 1 && cands.count == 1 {
                 swapPairs[m] = cands[0]
@@ -106,7 +108,15 @@ enum SourceReconciler {
         let swapOld = Set(swapPairs.keys)
 
         // 2. Removal candidates: missing, not swapped or ambiguous, and seen by THIS device.
-        let candidates = missing.filter { !swapOld.contains($0) && !ambiguous.contains($0) && K.contains($0) }
+        // A missing song whose recording the source still has under an id the listener deleted (a tombstone
+        // in the snapshot, not a member) is not a removal: the recording is still there, and re-pairing it
+        // would bring the deleted id back.
+        let tombstoneRecordings = R.filter { Sset.contains($0) && !Mset.contains($0) }.compactMap { identity($0) }
+        let candidates = missing.filter { m in
+            guard !swapOld.contains(m), !ambiguous.contains(m), K.contains(m) else { return false }
+            guard let im = identity(m) else { return true }
+            return !tombstoneRecordings.contains(im)
+        }
         let memberCandidates = candidates.filter { Mset.contains($0) }
         var applied = Set<String>()
         var held = Set<String>()
@@ -154,6 +164,8 @@ enum SourceReconciler {
         //    gate refuses is NOT recorded, so it can be tried again on a later pass.
         var rowSet = Set(rows)
         for r in rows { if let i = identity(r) { _ = gate.admit(i) } }
+        // A recording the listener deleted (a tombstone in the snapshot) is not re-added under a new source id.
+        for t in S where !Mset.contains(t) && !swapOld.contains(t) { if let i = identity(t) { _ = gate.admit(i) } }
         var appended: [String] = []
         var recordedAdds: [String] = []
         for x in R where !Sset.contains(x) && !usedNew.contains(x) {
@@ -164,6 +176,15 @@ enum SourceReconciler {
             appended.append(x)
             snap.append(x)
             recordedAdds.append(x)
+        }
+        // Backstop: a non-empty successful read never empties a non-empty collection. The listener's own
+        // removals are their own (a collection the listener emptied has no members to keep). Otherwise the
+        // pass keeps the collection as it was and records only what the read proves it has seen.
+        if !R.isEmpty && rows.isEmpty && !members.isEmpty {
+            return SourceReconcileOutcome(
+                members: members, snapshot: S, replacements: [:], removed: [], appended: [],
+                local: SourceLocalRecord(seen: K.union(Rset).sorted(), pending: nil),
+                heldRemovals: [], membersChanged: false, snapshotChanged: S != snapshot)
         }
         let snapshotOut = unique(snap)
 
@@ -294,5 +315,19 @@ enum SourceReadRule {
             guard failed(entry) else { return entry }
             return previousById[entry.id]
         }
+    }
+}
+
+/// Listener adds to a linked collection, and the shared snapshot after them.
+/// Only a song the source ALREADY has is recorded in the snapshot. A listener-only song (the source lacks
+/// it) stays out: recording it would make write-back see it as already upstream, and let it dilute the
+/// removal guard. Tombstones (ids the listener deleted) are never cleared here: a device with a stale view
+/// would otherwise bring a deleted id back.
+enum SourceListenerAdds {
+    static func snapshotAfterAdds<I: Equatable>(added: [String], members: [String], snapshot: [String],
+                                                source: Set<String>, identity: (String) -> I?) -> [String] {
+        var snap = SourceReconciler.unique(snapshot)
+        for x in added where source.contains(x) && !snap.contains(x) { snap.append(x) }
+        return snap
     }
 }
