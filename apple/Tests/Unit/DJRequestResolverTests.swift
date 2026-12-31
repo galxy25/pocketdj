@@ -241,7 +241,8 @@ final class DJRequestResolverTests: XCTestCase {
     func testCollaborationLeadNameMatches() {
         let keys = DJRequestResolver.artistKeys("K, Le Maestro & Riian Raquel")
         XCTAssertEqual(DJRequestResolver.artistTier("klemaestro", keys: keys), .exact)
-        XCTAssertEqual(DJRequestResolver.artistTier("kaylee maestro", keys: keys), .strong)
+        // The resolver compacts the request before matching; the tier takes the compact form.
+        XCTAssertEqual(DJRequestResolver.artistTier("kayleemaestro", keys: keys), .strong)
     }
 
     /// "bracklane" is a WEAK artist match for "Brakeline" (same sound key, three edits, past the budget of two).
