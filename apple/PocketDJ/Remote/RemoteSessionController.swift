@@ -234,6 +234,9 @@ final class RemoteSessionController {
     /// The listener ended a single and the baseline is the pre-single one: a tap is sent as a jump, never an advance
     /// from a row the session may have left (`observeLocalChanges`).
     @ObservationIgnored private var baselineFromBeforeSingle = false
+    /// The listener-side counters (user transitions, play intent) at the last look while a single played. The baseline
+    /// takes them from here when the single ends, so a press made after the single's end is still a change against it.
+    @ObservationIgnored private var singleLookObs: LocalObservation?
     /// A new revision arrived: a position difference past the threshold is a session SEEK,
     /// applied at once (no strikes / cooldown).
     @ObservationIgnored private var seekOwed = false
@@ -348,7 +351,7 @@ final class RemoteSessionController {
         model = RemoteQueueModel()
         ridByUid = [:]; resolutionCache = [:]; expected = nil
         heldAfterEnd = nil; locallyFailed = []; pendingSeekMs = nil; lastPlayApply = nil
-        singleEdgeSeen = nil; listenerSeqBefore = nil; baselineFromBeforeSingle = false
+        singleEdgeSeen = nil; listenerSeqBefore = nil; baselineFromBeforeSingle = false; singleLookObs = nil
         target?.singleReturnsHeld = false; target?.singleReturnsPaused = false
         reportedUnavailable = nil
         stateRequested = [:]
@@ -367,6 +370,7 @@ final class RemoteSessionController {
     func setLocalRole(_ role: RemoteDeviceRole) {
         guard isActive, role != localRole else { return }
         localRole = role
+        syncSingleReturnMode()
         expected = nil
         heldAfterEnd = nil
         if role == .controller {
@@ -879,7 +883,11 @@ final class RemoteSessionController {
         guard isActive, localRole == .speaker, let target, state != nil else { return }
         // A Now Playing single is this device's own: the set's audio and position are neither read nor moved.
         // Only queue edits are sent while it plays. Incoming session state is still stored (receiveState / receiveHeartbeat).
-        if target.isSingleActive { observeQueueEdits(); return }
+        if target.isSingleActive {
+            observeQueueEdits()
+            singleLookObs = observe()
+            return
+        }
         // A single started and/or ended since the last look with none sounding: it was seen by the gate or came and
         // went between two ticks. The LISTENER ended it on purpose (a jump, a new set, Stop) → that change is theirs,
         // so the set's last state stays the baseline and observeLocalChanges reports it. Otherwise the single simply
@@ -893,7 +901,13 @@ final class RemoteSessionController {
                 // held state, so one reconcile below sets the row, position and play state. Its own load and seek are
                 // recorded as ours (pendingSeekMs, lastPlayApply), so their slow landing is not read as a listener seek.
                 observeQueueEdits()
+                let look = singleLookObs
                 expected = observe()
+                if let look {
+                    expected?.userTransitionSeq = look.userTransitionSeq
+                    expected?.playIntentSeq = look.playIntentSeq
+                    expected?.playIntent = look.playIntent
+                }
                 pendingSeekMs = nil
                 lastPlayApply = nil
                 driftStrikes = 0
@@ -910,6 +924,7 @@ final class RemoteSessionController {
         }
         singleEdgeSeen = singleEdges
         listenerSeqBefore = listenerSeq
+        singleLookObs = nil          // consumed by the single-end branch above, or not needed
         // The listener's own action FIRST — reconciling before reading it would revert it.
         if expected != nil { observeLocalChanges() }
         guard isActive, localRole == .speaker, let s = state else { return }

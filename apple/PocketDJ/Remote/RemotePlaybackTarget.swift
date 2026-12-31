@@ -348,6 +348,29 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
         transition(.user)
     }
 
+    /// A listener's row tap on an upcoming row.
+    func userJumpToUpcoming(uid: UUID) {
+        guard let i = queue.firstIndex(where: { $0.uid == uid }), i > currentIndex else { return }
+        currentIndex = i
+        setPosition(0)
+        transition(.user)
+    }
+
+    /// A listener's reorder of an upcoming row: the row at `offset` moves to `newOffset` (offsets count from the row after the current one).
+    func userMoveUpcoming(from offset: Int, to newOffset: Int) {
+        let from = currentIndex + 1 + offset, to = currentIndex + 1 + newOffset
+        guard queue.indices.contains(from), queue.indices.contains(to) else { return }
+        let moved = queue.remove(at: from)
+        queue.insert(moved, at: to)
+    }
+
+    /// The listener's Stop. Nothing is sent: the wire has no stop command.
+    func userStop() {
+        isRunning = false
+        isPlaying = false
+        setPosition(0)
+    }
+
     // MARK: Simulated single (a Now Playing single over the set)
 
     /// A single starts: its audio replaces the set's, and the set's state is kept aside.

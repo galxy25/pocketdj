@@ -1436,4 +1436,164 @@ final class RemoteSessionTests: XCTestCase {
         await RemoteTestSupport.waitUntil { c.peers.contains { $0.name == "Car" && $0.role == .speaker } }
         c.leave()
     }
+
+    // MARK: - Held return: presses, queue edits, flags
+
+    /// Starts on this device: `play`, `jump` and a resume of the set (`setPlaying(true)`).
+    private func starts(_ d: Device) -> Int {
+        d.target.log.filter { $0.hasPrefix("play") || $0.hasPrefix("jump") || $0 == "resume" }.count
+    }
+
+    /// B is on the session's first row, playing, with one single started over it (and one look during it).
+    private func deviceInASingle() async -> (a: Device, b: Device) {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2", "s3"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying && b.currentId == "s1" }
+        b.controller.tick()
+        b.target.singleStarts(atMs: 0, playing: true)
+        b.controller.tick()
+        return (a, b)
+    }
+
+    /// Next during a single: nothing starts until the one reconcile, that reconcile starts exactly one row, and nothing is sent.
+    func testNextDuringASingleStartsNothingUntilTheReconcileAndSendsNothing() async {
+        let (a, b) = await deviceInASingle()
+        let before = starts(b)
+        b.target.singleEnds()                       // Next's exit: the held landing loads nothing
+        XCTAssertEqual(starts(b), before, "nothing starts before the reconcile")
+        b.controller.tick()                         // the one reconcile
+        XCTAssertEqual(starts(b), before + 1, "exactly one start after the reconcile")
+        b.controller.tick()
+        b.controller.tick()
+        XCTAssertEqual(starts(b), before + 1, "later ticks start nothing more")
+        XCTAssertEqual(commandsSent(b), 0, "a Next during a single sends nothing")
+        await barrier(b, a)
+        XCTAssertEqual(a.controller.model.currentRow?.songId, "s1")
+    }
+
+    /// A queue add during a single is sent once and is still there after the return.
+    func testAnAddDuringASingleIsSentOnceAndSurvivesTheReturn() async {
+        let (a, b) = await deviceInASingle()
+        b.target.userAppend([Self.item("s4")])
+        b.controller.tick()                         // queue-only look during the single
+        b.target.singleEnds()
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 1, "the add is sent once")
+        XCTAssertTrue(b.target.queue.contains { $0.id == "s4" }, "the add survives the return")
+        await barrier(b, a)
+        XCTAssertTrue(a.controller.model.rows.contains { $0.songId == "s4" }, "the session has the add")
+    }
+
+    /// A queue remove during a single is sent once and stays removed after the return.
+    func testARemoveDuringASingleIsSentOnceAndSurvivesTheReturn() async {
+        let (a, b) = await deviceInASingle()
+        b.target.userRemoveUpcoming(at: 0)          // drops s2
+        b.controller.tick()
+        b.target.singleEnds()
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 1, "the remove is sent once")
+        XCTAssertFalse(b.target.queue.contains { $0.id == "s2" }, "the remove survives the return")
+        await barrier(b, a)
+        XCTAssertFalse(a.controller.model.rows.contains { $0.songId == "s2" }, "the session has the remove")
+    }
+
+    /// A reorder during a single is sent once and holds after the return.
+    func testAReorderDuringASingleIsSentOnceAndSurvivesTheReturn() async {
+        let (a, b) = await deviceInASingle()
+        b.target.userMoveUpcoming(from: 0, to: 1)   // s2 moves after s3
+        b.controller.tick()
+        b.target.singleEnds()
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 1, "the reorder is sent once")
+        XCTAssertEqual(b.target.queue.map(\.id), ["s1", "s3", "s2"], "the reorder survives the return")
+        await barrier(b, a)
+        XCTAssertEqual(a.controller.model.rows.map(\.songId), ["s1", "s3", "s2"])
+    }
+
+    /// A pause made after the single's end and before the rejoin reaches the session once and is not reverted.
+    func testAPauseInTheReturnWindowReachesTheSessionOnce() async {
+        let (a, b) = await deviceInASingle()
+        b.target.singleEnds()                       // the held landing, before any look
+        b.target.userSetPlaying(false)              // the listener's pause in the window
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 1, "the pause is sent once")
+        await barrier(b, a)
+        XCTAssertFalse(a.controller.model.isPlaying, "the session is paused by the listener's pause")
+    }
+
+    /// A Next in the return window (the row after) reaches the session once.
+    func testANextInTheReturnWindowReachesTheSessionOnce() async {
+        let (a, b) = await deviceInASingle()
+        b.target.singleEnds()
+        b.target.userSkipNext()                     // the listener's Next in the window
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 1, "the Next is sent once")
+        await barrier(b, a)
+        XCTAssertEqual(a.controller.model.currentRow?.songId, "s2")
+    }
+
+    /// A row tap in the return window reaches the session once.
+    func testARowTapInTheReturnWindowReachesTheSessionOnce() async {
+        let (a, b) = await deviceInASingle()
+        b.target.singleEnds()
+        b.target.userJumpToUpcoming(uid: b.target.queue[2].uid)   // tap on s3
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 1, "the row tap is sent once")
+        await barrier(b, a)
+        XCTAssertEqual(a.controller.model.currentRow?.songId, "s3")
+    }
+
+    /// A Stop sends nothing: the wire has no stop command. An internal stop sends nothing either.
+    func testAStopSendsNothingToTheSession() async {
+        let (_, b) = await deviceInASingle()
+        b.target.userStop()
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 0, "a listener Stop is not sent (no stop command on the wire)")
+    }
+
+    /// Only a speaker in a session holds its single: a host that is a speaker holds, a Backseat host (controller) does not.
+    func testOnlyASpeakerHoldsItsSingleOnReturn() async {
+        let a = device("A")
+        attachHost(a, seed: seed(["s1", "s2"]))
+        a.controller.tick()
+        XCTAssertTrue(a.target.singleReturnsHeld, "a speaker host plays the session's audio")
+        let backseat = device("H")
+        backseat.controller.attach(backseat.link, mode: .backseat, asHost: true, seed: seed(["s1"]), autoTick: false)
+        backseat.controller.tick()
+        XCTAssertFalse(backseat.target.singleReturnsHeld, "a Backseat host is a controller and makes no sound")
+    }
+
+    /// Leaving clears the flag; a single after it returns as it does outside a session.
+    func testLeavingClearsTheReturnFlag() async {
+        let (_, b) = await deviceInASingle()
+        b.controller.leave()
+        XCTAssertFalse(b.target.singleReturnsHeld)
+        assertSingleReturnsAsToday(b)
+    }
+
+    /// The host ending the session (the same path as a lost connection or a removed participant) clears the flag.
+    func testTheSessionEndingClearsTheReturnFlag() async {
+        let (_, b) = await deviceInASingle()
+        hub.end()
+        await RemoteTestSupport.waitUntil { !b.controller.isActive }
+        XCTAssertFalse(b.target.singleReturnsHeld)
+        assertSingleReturnsAsToday(b)
+    }
+
+    /// Becoming a controller clears the flag at the role change, before any tick.
+    func testBecomingAControllerClearsTheReturnFlag() async {
+        let (_, b) = await deviceInASingle()
+        b.controller.setLocalRole(.controller)
+        XCTAssertFalse(b.target.singleReturnsHeld)
+    }
+
+    /// A single outside a session: it ends non-held, and the set goes back to the state it had before the single.
+    private func assertSingleReturnsAsToday(_ d: Device) {
+        let was = d.target.isPlaying
+        d.target.singleStarts(atMs: 0, playing: true)
+        d.target.singleEnds()
+        XCTAssertFalse(d.target.singleReturnsHeld)
+        XCTAssertEqual(d.target.isPlaying, was, "a single outside a session returns the set's state as it was")
+    }
 }
