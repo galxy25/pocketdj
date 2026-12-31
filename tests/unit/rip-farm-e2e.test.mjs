@@ -331,6 +331,9 @@ describe('rip farm: retry contract and restart seeds', () => {
     expect(re.phase, JSON.stringify(re)).toBe('queued');
     expect(re.willRetry).toBe(true);
     expect(typeof re.retryAt).toBe('number');
+    const st = await getJson('/status/' + song);          // GET /status/:songId during the backoff answers the retry id
+    expect(st.job.jobId, JSON.stringify(st)).toBe(re.jobId);
+    expect(st.job.phase).toBe('queued');
     const during = await getJson('/jobs/' + re.jobId);
     expect(during.phase).toBe('queued');
     expect(during.willRetry).toBe(true);
@@ -680,7 +683,9 @@ describe('rip farm: plan groups and the lost-host grace (after review)', () => {
     await post('/rip-collection', { songIds: [S[69]], ahead: true, playlistId: 'B' }); // B drops x
     const xj = await getJson('/jobs/' + xid);
     expect(xj.error, JSON.stringify(xj)).not.toBe('canceled');
-    expect(['queued', 'searching']).toContain(xj.phase); // x survives for A (queued, or already searching)
+    // x must still be queued: a 'searching' phase would mean a slot freed while both were meant to be held
+    const dbg = JSON.stringify({ captureHosts: (await getJson('/status')).captureHosts, captureEvents: starts(x), B: starts(S[66]).length, A: starts(S[67]).length }) + diag(x);
+    expect(xj.phase, dbg).toBe('queued');                // x survives for A
     RELEASE_BOTH();
     const done = await waitTerminal(xid);
     expect(done.phase).toBe('ready');

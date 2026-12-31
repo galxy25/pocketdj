@@ -150,8 +150,7 @@ Now jobs always run before ahead jobs.
   nobody else wants → `canceled`.
 - **`POST /rip-cancel`** `{songIds:[...], ahead:true}`: the playlist's own cancel. An ahead-lane job → `canceled`; a now-lane
   job → `kept` (a listener is waiting for it).
-- **`GET /jobs/<jobId>`**: `phase` is `queued`, `ripping`, `ready` or `error`. The id survives a restart. An `error` is final
-  only when `willRetry` is `false`. A job whose slot is still holding it reads `ripping`, even if its on-disk record says
+- **`GET /jobs/<jobId>`**: `phase` is `queued`, `ripping`, `ready` or `error`. The id survives a restart. An `error` with `willRetry` absent or `false` is not always final: while a retry is pending, the client's origin id reads `error` with no `willRetry`, and the retry's own id (the one a re-post answers) reads `queued`. A client follows the id a re-post returns, not the origin's `error`. A job whose slot is still holding it reads `ripping`, even if its on-disk record says
   `error` from an earlier attempt. During a retry backoff the origin job reads `error` (no `willRetry`, as the live server does). The retry is its own job with
   its own id: a re-post (`POST /rip` or `/rip-collection`) answers that id, with `phase` `queued`, `willRetry: true` and `retryAt`
   (epoch ms, when the next try starts). A re-post during a backoff changes nothing: no early try, the same `retryAt`, the same
@@ -172,16 +171,17 @@ client's id keeps answering for the chain.
   just now gets the full 2 minutes. A sleeping or unreachable Air is never a failure of the song: it only means that host cannot
   take the work now.
 - An unhealthy host never blocks the iMac. The iMac keeps trying every queued job it can take.
-- A library miss stands on a host when that host answers no-match, and it stands **everywhere** once every host has either
+- A library miss is a host answering no-match: the song is not in its library, is an unplayable row, or has no matching edition. A miss stands on a host when that host answers it, and it stands **everywhere** once every host has either
   missed the song or been lost for the window. A lost host counts as a miss; it does not hold the song. A miss on the iMac
   alone waits for the Air while the Air is open (usable, or lost for less than the window).
 - Flapping is **not** bounded by the 45-minute clock. The clock only counts time with no usable open host while a miss is
   waiting, and it stops when a host returns. A flapping host is bounded by the **requeue budget** (2 host-level requeues per
   job, which spend no try) plus the **try cap** (6 tries in production): once the budget is spent, each host failure spends a
-  try and the retry ladder runs between tries. With the host pauses of 2, 10 and 30 minutes (the pause doubles per failure
-  streak and stays at 30), a job that fails on every try can wait up to about 32 minutes for the ladder plus one pause per
-  try: about 1 h 20 min with 10-minute pauses (32 + 5 × 10), and about 3 h with 30-minute pauses (32 + 5 × 30). These are worst
-  cases for a job that is tried on every attempt; a job queued behind a paused host waits without spending a try.
+  try. Host pauses are 2, 10 and 30 minutes (one per failure, 30 minutes after the third). The retry ladder (about 32 minutes
+  to the cap) and the pauses run at the same time, so their times are not added: a job that fails on every try, with 30-minute
+  pauses, waits about 2 h 45 min plus capture time. This is a worst case for a job tried on every attempt; a job queued behind
+  a paused host waits without spending a try.
+- **Miss clock:** the clock also resets on dispatch and on restart, not only when a host returns.
 - **Restart:** after a restart, the **now** lane starts at once on the iMac. Only **ahead** (rip-ahead) dispatch on the local slot
   waits for the first library sync of each configured host (`FIRST_SYNC_GRACE_MS`, 3 minutes). Test: "D: after a restart the
   iMac takes no ahead capture before a configured host has synced once".

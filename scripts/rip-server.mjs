@@ -3599,7 +3599,8 @@ const server = http.createServer(async (req, res) => {
     if (manifest[songId]) return send(res, 200, { ready: true, url: publicUrl(manifest[songId].key), entry: manifest[songId] });
     // a job in its retry backoff is still active (error with willRetry); its view says so, with retryAt
     const active = [...jobs.values()].find((j) => j.songId === songId && j.phase !== 'ready' && (j.phase !== 'error' || j.willRetry));
-    return send(res, 200, { ready: false, job: jobView(active) });
+    // a job in backoff answers its own (retry) id, as live 0921c9d4 does; viewId would show the origin
+    return send(res, 200, { ready: false, job: active ? { ...jobView(active), jobId: active.jobId } : null });
   }
   // GET /jobs/:id — prefer the on-disk status file (a digital worker writes its live
   // phases there) merged over the in-memory job (which carries the final url).
