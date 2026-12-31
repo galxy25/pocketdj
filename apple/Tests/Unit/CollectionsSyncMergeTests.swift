@@ -48,7 +48,8 @@ final class CollectionsSyncMergeTests: XCTestCase {
                                file: StaticString = #filePath, line: UInt = #line) -> SyncJSON {
         let ab = M.mergeAppliedFromBase(base: base, local: a, cloud: b, context: ctx("A", "B", localMs: 5, cloudMs: 7))
         let ba = M.mergeAppliedFromBase(base: base, local: b, cloud: a, context: ctx("B", "A", localMs: 7, cloudMs: 5))
-        XCTAssertEqual(ab.document.canonicalData, ba.document.canonicalData,
+        // The applied set is per device, so the comparison is of the outgoing copies (the set is never sent).
+        XCTAssertEqual(M.outgoing(ab.document).canonicalData, M.outgoing(ba.document).canonicalData,
                        "merge must be symmetric", file: file, line: line)
         return ab.document
     }
@@ -416,6 +417,8 @@ final class CollectionsSyncMergeTests: XCTestCase {
         var ledger: [String: [String: PlaylistRecord]] = [:]
         var backup: [String: SimPlaylist] = [:]
         var base: SyncJSON?
+        /// This device's own applied set, as its file holds it (written by its last merge; never sent).
+        var applied: SyncJSON?
         init(name: String, isOld: Bool, clockOffset: Double) {
             self.name = name; self.isOld = isOld; self.clockOffset = clockOffset
         }
@@ -568,14 +571,24 @@ final class CollectionsSyncMergeTests: XCTestCase {
             d.base = cloud
             return
         }
+        // The device's own applied set rides in its local copy (as its file holds it). No stand-in from the base: a device
+        // that has no set yet derives nothing, as on the first run.
+        var localWithSet = local
+        if let applied = d.applied, case .object(var o) = local {
+            o[CollectionsSyncMerge.appliedMembersKey] = applied
+            localWithSet = .object(o)
+        }
         let ctx = CollectionsSyncMerge.Context(localDevice: d.name, cloudDevice: "shared", localModifiedAtMs: now,
                                                cloudModifiedAtMs: now, nowMs: now)
-        let merged = CollectionsSyncMerge.mergeAppliedFromBase(base: d.base, local: local, cloud: cloud, context: ctx).document
+        let merged = CollectionsSyncMerge.merge(base: d.base, local: localWithSet, cloud: cloud, context: ctx).document
         let records = merged.objectValue?["memberRecords"]?.objectValue ?? [:]
         XCTAssertFalse(records.values.contains { scope in (scope.objectValue ?? [:]).values.contains { $0.objectValue?["unfinished"] != nil } },
                        "a merged copy never carries an unfinished delete (playlists or pockets)")
-        cloud = merged
-        d.base = merged
+        // The pushed copy leaves without the set; the device keeps its own set (its file holds the merged copy with it).
+        let outgoing = CollectionsSyncMerge.outgoing(merged)
+        cloud = outgoing
+        d.applied = merged.objectValue?[CollectionsSyncMerge.appliedMembersKey]
+        d.base = outgoing
         let decoded = simDecode(merged)
         d.playlists = decoded.playlists; d.tombstones = decoded.tombstones; d.ledger = decoded.ledger
         d.pockets = decoded.pockets; d.pocketTombstones = decoded.pocketTombstones
