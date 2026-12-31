@@ -57,7 +57,7 @@ enum CollectionImportError: Error, Equatable, LocalizedError {
         case .unreadable: return "Couldn't read this file."
         case .notPocketDJFile: return "This isn't a PocketDJ playlist or pocket file."
         case .empty: return "This file has no songs in it."
-        case .fullBackup: return "This is a full backup. Restore it from Settings ▸ Import backup."
+        case .fullBackup: return "This is a full backup. It carries settings and edits, so restore it in PocketDJ: Settings ▸ Import backup."
         case .unsupported(let what): return what
         }
     }
