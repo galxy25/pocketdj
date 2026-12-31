@@ -6040,7 +6040,7 @@ final class SetlistPlayer {
             // A playable studio row IS on-device audio: count it so a device-mode set
             // made of loops never raises the "no burned files" banner (CRITIC-D).
             loadedAnyDeviceTrack = true
-            coordinator.stopAppleMusicIfActive()   // advancing off a stream → silence it
+            coordinator.silenceStreamingLanesForLocalPlay()   // advancing off a stream → silence it
             beginStartWindow(it, gen: playGen)
             playLocalFile(res.url, songId: it.id, title: it.title, artist: it.artist,
                           startMs: nil, rips: rips, player: player,
@@ -6060,7 +6060,7 @@ final class SetlistPlayer {
                 return
             }
             loadedAnyDeviceTrack = true
-            coordinator.stopAppleMusicIfActive()
+            coordinator.silenceStreamingLanesForLocalPlay()
             beginStartWindow(it, gen: playGen)
             playLocalFile(res.url, songId: it.id, title: it.title, artist: it.artist,
                           startMs: nil, rips: rips, player: player,
@@ -6090,7 +6090,7 @@ final class SetlistPlayer {
             // `songId: it.id` (base) stays in playLocalFile so history/stats key the real song.
             if let res = burns.localURLForPlayback(forSong: it.id, decision: decision) {
                 loadedAnyDeviceTrack = true
-                coordinator.stopAppleMusicIfActive()   // advancing off a stream → silence it
+                coordinator.silenceStreamingLanesForLocalPlay()   // advancing off a stream → silence it
                 if !res.isWanted { lazyRipWantedEdition(it) }
                 // SHARED helper so nowPlaying + the inline player + the row toggle stay
                 // consistent with the single-row burned path. `res.release` keeps a user-folder
@@ -6124,7 +6124,7 @@ final class SetlistPlayer {
         }
         if let res = burns.localURLForPlayback(forSong: it.id, decision: decision) {
             loadedAnyDeviceTrack = true
-            coordinator.stopAppleMusicIfActive()   // advancing off a stream → silence it
+            coordinator.silenceStreamingLanesForLocalPlay()   // advancing off a stream → silence it
             if !res.isWanted { lazyRipWantedEdition(it) }
             let start = burns.startMs(forSong: res.id)
             beginStartWindow(it, gen: playGen)
@@ -6139,7 +6139,7 @@ final class SetlistPlayer {
             // STEM LOCK: the prefetch finished this song as a per-song CUT stream (an analog cut
             // isn't adopted into the burn ledger) — play that local file, so the carried stems
             // can take it over, instead of streaming the same bytes again.
-            coordinator.stopAppleMusicIfActive()
+            coordinator.silenceStreamingLanesForLocalPlay()
             beginStartWindow(it, gen: playGen)
             playLocalFile(url, songId: it.id, title: it.title, artist: it.artist,
                           startMs: nil, rips: rips, player: player,
