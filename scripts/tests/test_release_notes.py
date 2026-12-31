@@ -688,8 +688,10 @@ def test_flush_warns_when_stacking_and_fresh_starts_from_base(repo, home_dir, ca
     r3 = rn.make_record("ios", "1797000012", "1.0.6", "testflight", _commit(repo, {"apple/PocketDJ/Mix/C.swift": "c\n"}, "Mix: three"), b, "", "template")
     r3["date"] = "2026-12-30T12:00:00-08:00"
     rn.queue_pending(r3)
+    before = set(_git(repo, "branch", "--list", "release-notes-*", "--format=%(refname:short)").split())
     assert rn.cmd_flush(_ns(base_ref="main", repo=str(repo), fresh=True)) == 0
-    newest = sorted(_git(repo, "branch", "--list", "release-notes-*", "--format=%(refname:short)").split())[-1]
+    # by difference, not by name: two flushes in one second differ only by a random suffix
+    (newest,) = set(_git(repo, "branch", "--list", "release-notes-*", "--format=%(refname:short)").split()) - before
     parent = _git(repo, "rev-parse", f"{newest}^")
     assert parent == _git(repo, "rev-parse", "main")
 
