@@ -106,13 +106,13 @@ final class DisplayStallProbe: @unchecked Sendable {
         guard !running else { return }
         running = true
         let t = Thread { [weak self] in
-            while let self, self.isRunning {
+            while let probe = self, probe.isRunning {
                 let sent = Date()
-                DispatchQueue.main.async { [weak self] in
-                    guard let self else { return }
+                DispatchQueue.main.async { [weak probe] in
+                    guard let probe else { return }
                     let delay = Date().timeIntervalSince(sent)
                     if delay > Self.threshold {
-                        self.sink("[hang] ms=\(Int(delay * 1000)) phase=\(self.phase()) last=\(self.lastEvent())")
+                        probe.sink("[hang] ms=\(Int(delay * 1000)) phase=\(probe.phase()) last=\(probe.lastEvent())")
                     }
                 }
                 Thread.sleep(forTimeInterval: Self.period)

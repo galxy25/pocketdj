@@ -183,3 +183,25 @@ final class DisplayComparerTests: XCTestCase {
         XCTAssertFalse(tl.lines().joined().contains("cdn.example.com"))
     }
 }
+
+final class DisplayHealPolicyTests: XCTestCase {
+    func testHealsOncePerSong() {
+        var p = DisplayHealPolicy()
+        XCTAssertTrue(p.mayHeal(songId: "s1", fingerDown: false, sheetOpen: false))
+        XCTAssertFalse(p.mayHeal(songId: "s1", fingerDown: false, sheetOpen: false))
+        XCTAssertTrue(p.mayHeal(songId: "s2", fingerDown: false, sheetOpen: false))
+    }
+
+    func testNeverWhileAFingerIsDownOrASheetIsOpen() {
+        var p = DisplayHealPolicy()
+        XCTAssertFalse(p.mayHeal(songId: "s1", fingerDown: true, sheetOpen: false))
+        XCTAssertFalse(p.mayHeal(songId: "s1", fingerDown: false, sheetOpen: true))
+        // A refused attempt does not use up the song's one heal.
+        XCTAssertTrue(p.mayHeal(songId: "s1", fingerDown: false, sheetOpen: false))
+    }
+
+    func testResultLogValues() {
+        XCTAssertEqual(DisplayHealResult.healed.logValue, "true")
+        XCTAssertEqual(DisplayHealResult.stillStale.logValue, "false")
+    }
+}
