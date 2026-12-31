@@ -266,13 +266,19 @@ restoring the same backup both keep the songs: each writes a present record abov
 
 Known gap, now routed to `conflicts`: a removal made on another device that has not been pulled yet can beat a restore.
 Inside an item restored within the last 180 days (`CollectionsSyncMerge.recentRestoreAt`, the one use of the clock), any
-removal that takes away a member this device still holds puts the local copy in `conflicts` (device = the device that
-removed). No clock is compared between devices, so an extra entry is possible and a missing one is not. A delete that
-beats a restore inside the window keeps the deleted copy in `conflicts`, on both the two-sided and the one-sided path.
-`restoredAt` is stamped on the kind record by `reviveInSyncLedger` and kept by every later record write.
-Tests: `CollectionsMergeStoreTests.testDeleteOverARecentRestoreGoesToConflicts`, `testRemovalFromARecentRestoreGoesToConflicts`.
-Not type-checked and not run yet.
-A 160 × 200 restore after 200 past removals adds well under 50 KB (`testRestoreOfALargeLibraryAddsLessThan50KB`). Without this the next merge applied the old delete record again and
+removal that takes away a member this device still holds goes to `conflicts` as a SMALL entry: the lost members only, each
+in full, with its scope (which chapter or list it sat in), its key, the member before it, and the revision that removed it
+(`CollectionsSyncMerge.removalEntry`). No whole playlist is stored for a removal. The key has no device name or time in it,
+so the same removal pulled on two devices is one entry (`conflictKey` includes the rev). A delete that beats a restore
+inside the window keeps the whole deleted copy (`deleteEntry`, one entry per id and rev). A removed chapter's unseen members
+move to the previous chapter and their entry lists them (`reseatUnseenChapterMembers`).
+Removal and delete entries carry `reason` and `at` (the winning record's own time) and are pruned at 180 days
+(`settleConflicts`). A removed member the merged result holds again is dropped from its entry. No device clock is compared
+between devices, so an extra entry is possible and a missing one is not. Tests: `CollectionsMergeStoreTests`
+`testRemovalConflictIsOnlyTheLostMember`, `testSameRemovalPulledOnTwoDevicesIsOneEntry`,
+`testRemovalConflictIsPrunedAfter180Days`, `testReAddedMemberDropsItsConflict`, `testRemovedNoteIsAConflict`,
+`testTwoHundredRemovalsOfARestoredLibraryAddLessThan64KB`. Not type-checked and not run yet.
+A 160 × 200 restore after 200 past removals adds under 50 KB (`testRestoreOfALargeLibraryAddsLessThan50KB`). Without this the next merge applied the old delete record again and
 deleted the restored item (`CollectionsMergeStoreTests.testRestoredPlaylistSurvivesTheNextSyncAfterItsDelete`,
 `testRestoredPlaylistFromBackupSurvivesTheNextSync`). Those tests drive the real store; they are NOT RUN yet.
 
