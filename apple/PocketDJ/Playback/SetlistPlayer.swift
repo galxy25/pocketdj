@@ -1083,7 +1083,9 @@ final class SetlistPlayer {
                                   toSongId: String? = nil, toBpm: Double? = nil, toCamelot: String? = nil,
                                   fadeMs: Int? = nil, texture: String? = nil) {
         guard performance != nil, let open = perf.open else { return }
-        let live = performanceIsCurrent()
+        // A DSP end that keeps the index (repeat-one, repeat-count) is not the playhead's: the DSP settled the
+        // play at its end, and the player clock behind it is already song-relative and neutral.
+        let live = performanceIsCurrent() && !performanceEndingOnDSP
         let songMs = live ? performanceSongMs() : open.spanFromMs
         let settings = live ? performanceSettings() : open.settings
         let automated = live ? performanceAutomated() : open.automated
