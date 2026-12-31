@@ -484,8 +484,15 @@ final class SingleStateTests: XCTestCase {
         }
     }
 
-    func testTheTrimStaysAtZeroDuringASingle() throws {
-        throw XCTSkip("Needs a DSP engine (NowPlayingDSP.levelTrimGainDb); this rig has none. Phases 1-4 never engage the DSP for a single, so the gain is checked on device.")
+    func testTheTrimStaysAtZeroDuringASingle() {
+        // The gain decision, headless: a single is never leveled, DJ on or off. The set's row
+        // is leveled again only once the single has ended.
+        XCTAssertFalse(SetlistPlayer.levelingWanted(isSingleActive: true, djActive: true, volumeLeveling: true, hasFile: true))
+        XCTAssertFalse(SetlistPlayer.levelingWanted(isSingleActive: true, djActive: false, volumeLeveling: true, hasFile: true))
+        XCTAssertTrue(SetlistPlayer.levelingWanted(isSingleActive: false, djActive: true, volumeLeveling: true, hasFile: true))
+        XCTAssertFalse(SetlistPlayer.levelingWanted(isSingleActive: false, djActive: false, volumeLeveling: true, hasFile: true))
+        XCTAssertFalse(SetlistPlayer.levelingWanted(isSingleActive: false, djActive: true, volumeLeveling: false, hasFile: true))
+        XCTAssertFalse(SetlistPlayer.levelingWanted(isSingleActive: false, djActive: true, volumeLeveling: true, hasFile: false))
     }
 
     func testARipFailureForTheSinglesOwnSongEndsItBeforeTheStartWindow() {

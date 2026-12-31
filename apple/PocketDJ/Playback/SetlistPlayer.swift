@@ -3975,10 +3975,19 @@ final class SetlistPlayer {
     /// Tests: a late analysis landing on the playing song.
     func relevelForTesting() { applyDJLeveling(ramp: true) }
 
+    /// Pure gain decision: may the current row be leveled? A single is never leveled (it is
+    /// outside the set's mix), so a late relevel landing during a single stays at 0 dB.
+    static func levelingWanted(isSingleActive: Bool, djActive: Bool, volumeLeveling: Bool, hasFile: Bool) -> Bool {
+        !isSingleActive && djActive && volumeLeveling && hasFile
+    }
+
     /// Apply the CURRENT row's leveling gain (DJ + Volume on), else 0 dB.
     private func applyDJLeveling(ramp: Bool) {
         guard let dsp, mixEngaged, isRunning, index < queue.count else { return }
-        guard djActive, djModeSettings().volumeLeveling, let url = rips.nowPlaying?.url, url.isFileURL else {
+        guard Self.levelingWanted(isSingleActive: isSingleActive, djActive: djActive,
+                                  volumeLeveling: djModeSettings().volumeLeveling,
+                                  hasFile: rips.nowPlaying?.url?.isFileURL == true),
+              let url = rips.nowPlaying?.url else {
             // The readout says WHY there's no trim (never a "0 dB" that was never measured).
             dsp.setLevelingStatus(djActive && !djModeSettings().volumeLeveling ? .off : .inactive)
             dsp.setLevel(db: 0, ramp: ramp)
