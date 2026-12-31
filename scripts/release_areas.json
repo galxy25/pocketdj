@@ -34,7 +34,7 @@
     "CarPlay, widgets and Siri": "CarPlay: connect CarPlay (or the CarPlay simulator) and open the library and Now Playing. Widgets: add the widget to the Home Screen. Siri: say a phrase from the Shortcuts list.",
     "Browse and search": "Browse: open Browse, search for a song and play it.",
     "Settings, storage and onboarding": "Settings: open Settings and the screen named in the change.",
-    "Other": "Other changes: look for the screens named in the bullets above.",
+    "Other": "Other: no separate step beyond the areas above.",
     "Fixes": "Fixes: repeat the steps that used to fail and confirm they now work.",
     "Server-only": "Server changes: no app step; the app uses them through the screens named above.",
     "Tests/infra": "Test and build changes: no app step."

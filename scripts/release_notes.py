@@ -26,6 +26,7 @@ import tempfile
 import time
 import unicodedata
 import urllib.parse
+import uuid
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -45,10 +46,15 @@ ANDROID_CHANNELS = ["play-internal", "play-production"]
 LIMITS = {"testflight": 4000, "play": 500, "appstore": 4000}
 # Public text (App Store, Play production) must not name internal tooling, testers, machines or people, or carry commit ids.
 LINT_RE = re.compile(
-    r"\b(testflight|tester|testers|fixture|internal|rip[- ]server|s3|tailscale|imac|macbook|mac mini|mac studio|voyager|levi)\b"
-    r"|\bmust-\d"
-    r"|#\d+"
-    r"|\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b",
+    r"\b(testflight|tester|testers|fixture|internal|rip[- ]server|s3|tailscale|imac|macbook|mac mini|mac studio|voyager|levi"
+    r"|debug|dump|dumps|tokens?|credsync|aws|coordinators?|hosts?|presign\w*|bearer|stall|api key|launch defaults)\b"
+    r"|\bmust-\d|#\d+"
+    r"|\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b"
+    r"|\b40[13]\b"
+    r"|@[A-Za-z_]\w*"
+    r"|https?://|\bwww\.|\b[\w-]+\.(?:com|net|org|io|dev)\b"
+    r"|\b[\w.-]+\.(?:swift|kt|kts|py|sh|json|ts|js|plist|ya?ml|xcconfig|pbxproj|entitlements|md)\b"
+    r"|[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]",
     re.I)
 MORE_FMT = "…and {n} more changes (full list in CHANGELOG)"
 STORE_LINE = "Store build"
@@ -466,17 +472,43 @@ def channels_for(platform: str) -> list[str]:
     return ANDROID_CHANNELS if platform == "android" else APPLE_CHANNELS
 
 
-def pick_base(state: dict, platform: str, channel: str) -> dict | None:
-    """The base for a platform and channel. TestFlight builds diff from the newest TestFlight ship; App Store (public)
-    builds diff from the last App Store ship only. Android is the same with the Play channels."""
-    chans = (state.get("platforms", {}).get(platform) or {})
+def _same_track(recorded: str, channel: str) -> bool:
+    """App Store (public) channels are their own track; every TestFlight-style channel shares one."""
     if channel in PUBLIC_CHANNELS:
-        pool = [chans[channel]] if chans.get(channel) and chans[channel].get("last_commit") else []
-    else:
-        pool = [v for c, v in chans.items() if c not in PUBLIC_CHANNELS and v and v.get("last_commit")]
+        return recorded == channel
+    return recorded not in PUBLIC_CHANNELS
+
+
+def pick_base(state: dict, platform: str, channel: str, extra=(), repo=None, target=None) -> dict | None:
+    """The newest base for a platform and channel. Candidates: the recorded state, plus `extra` records (pending or done,
+    already shipped but not yet in state) whose commit is an ancestor of `target`. TestFlight builds diff from the newest
+    TestFlight ship; App Store builds diff from the last App Store ship only; Android uses the Play channels."""
+    pool = []
+    for c, v in (state.get("platforms", {}).get(platform) or {}).items():
+        if v and v.get("last_commit") and _same_track(c, channel):
+            pool.append(v)
+    for r in extra:
+        if r.get("last_commit") and _same_track(r.get("channel", channel), channel):
+            if repo is None or is_ancestor(repo, r["last_commit"], target):
+                pool.append(r)
     if not pool:
         return None
     return max(pool, key=lambda v: parse_iso(v["date"]).timestamp() if v.get("date") else 0)
+
+
+def pending_records() -> list[dict]:
+    """Records waiting for flush (pending/) and already flushed to a branch (pending/done/)."""
+    d = pending_dir()
+    if not d.exists():
+        return []
+    paths = sorted(d.glob("*.json")) + (sorted((d / "done").glob("*.json")) if (d / "done").exists() else [])
+    return [json.loads(p.read_text()) for p in paths]
+
+
+def find_base(repo, platform: str, channel: str, target: str) -> dict | None:
+    extra = [{"last_commit": r["commit"], "build": r.get("build"), "date": r.get("date"), "channel": r.get("channel")}
+             for r in pending_records() if r.get("platform") == platform and r.get("commit")]
+    return pick_base(load_state(repo), platform, channel, extra, repo, target)
 
 
 def record_ship(repo, state: dict, platform: str, channel: str, rec: dict):
@@ -557,18 +589,23 @@ def change_entry(e: dict, cl: dict, areas: dict, platform: str | None) -> dict:
 
 
 def gather(repo, platform: str, target_ref: str, since: str | None = None, channel: str = "testflight",
-           build: str | None = None, version: str | None = None) -> dict:
+           build: str | None = None, version: str | None = None, env_since: str | None = None) -> dict:
+    """Base order: an explicit `since` (a human choice), else the recorded base, else RELEASE_NOTES_SINCE (only when
+    nothing is recorded for this platform and channel), else an error."""
     areas = load_areas()
     target = rev(repo, target_ref)
-    state = load_state(repo)
-    base_rec = pick_base(state, platform, channel) if not since else None
+    if env_since is None:
+        env_since = os.environ.get("RELEASE_NOTES_SINCE") or None
+    base_rec = find_base(repo, platform, channel, target)
     if since:
         base = rev(repo, since)
     elif base_rec:
         base = base_rec["last_commit"]
+    elif env_since:
+        base = rev(repo, env_since)
     else:
         raise NotesError(f"no recorded base for {platform}/{channel}: pass --since <sha> for the first run")
-    base_build = base_rec.get("build") if base_rec else None
+    base_build = base_rec.get("build") if base_rec and base_rec["last_commit"] == base else None
     changes, server_cands = [], []
     omitted = {"tests_only": 0, "nonapp": 0, "other_platform": 0, "server_unrelated": 0}
     for e in collect_entries(repo, base, target):
@@ -716,20 +753,32 @@ def build_appstore(d: dict, areas: dict) -> str:
     return "Bug fixes and improvements.\n\n" + "\n".join(lines)
 
 
-def build_play(d: dict) -> str:
-    public = d["channel"] in PUBLIC_CHANNELS
-    pool = [e for e in d["changes"] if e["area"] != "Tests/infra"]
-    heads = headline_of({**d, "changes": pool}) if pool else []
-    sents = [f"New: {'; '.join(heads)}."] if heads else ["Bug fixes and improvements."]
-    fixes = [e for e in pool if e["area"] == "Fixes"]
-    if fixes:
-        sents.append("Fixes: " + "; ".join(public_line(e["title"]).rstrip(".") for e in fixes[:2]) + ".")
-    if gap_lines(d) and not public:
-        sents.append("Known gaps are listed in the changelog.")
-    text = " ".join(sents)
-    if public:
-        text = " ".join(s for s in split_sentences(text) if not LINT_RE.search(s))
-    return text
+def _areas_touched(d: dict) -> list[str]:
+    seen: list[str] = []
+    for e in d["changes"]:
+        if e["area"] not in seen:
+            seen.append(e["area"])
+    return seen
+
+
+def safe_testflight(d: dict, areas: dict) -> str:
+    """Tester text from fixed strings only: the areas touched, their how-to hints, the build number. No commit titles, bodies,
+    refs or gaps (those stay in the full template and CHANGELOG). Used whenever no model wrote the notes."""
+    names = _areas_touched(d)
+    L = ["What's new:", f"- Updated areas: {', '.join(names)}" if names else "- No app changes since the previous build."]
+    hl = howto_lines(d, areas)
+    if hl:
+        L += ["", "How to test:"] + hl
+    if d.get("build"):
+        L += ["", f"Build {d['build']}"]
+    L += ["", STORE_LINE]
+    return "\n".join(L)
+
+
+def safe_play(d: dict) -> str:
+    """Play text from fixed strings only: the areas touched. Commit titles never reach Play from the template."""
+    names = _areas_touched(d)
+    return f"Updated areas: {', '.join(names)}." if names else "Bug fixes and improvements."
 
 
 def build_changelog_md(d: dict, areas: dict) -> str:
@@ -771,10 +820,12 @@ def build_changelog_md(d: dict, areas: dict) -> str:
 
 
 def write_template(d: dict) -> dict:
+    """Template notes. testflight and play are fixed strings (safe to publish to testers); testflight_full is the
+    complete template for out/ only; appstore is a lint-checked customer draft; changelog_md is internal history."""
     areas = load_areas()
     return {"headline": headline_of(d)[:3] or ["No app changes since the previous build."],
-            "testflight": build_testflight(d, areas), "play": build_play(d),
-            "appstore": build_appstore(d, areas), "changelog_md": build_changelog_md(d, areas)}
+            "testflight": safe_testflight(d, areas), "testflight_full": build_testflight(d, areas),
+            "play": safe_play(d), "appstore": build_appstore(d, areas), "changelog_md": build_changelog_md(d, areas)}
 
 
 # --------------------------------------------------------------------------- WRITE (API)
@@ -807,7 +858,7 @@ def _client():
     key = api_key()
     if not key:
         raise ImportError("no ANTHROPIC_API_KEY")
-    return anthropic, anthropic.Anthropic(api_key=key)
+    return anthropic, anthropic.Anthropic(api_key=key, timeout=60.0, max_retries=1)
 
 
 def parse_json_text(text: str) -> dict:
@@ -826,7 +877,10 @@ def validate_notes(n) -> dict:
     for k in ("testflight", "play", "appstore", "changelog_md"):
         if not isinstance(n[k], str):
             raise NotesError(f"{k} must be a string")
-    return {k: n[k] for k in NOTES_SCHEMA["required"]}
+    out = {k: n[k] for k in NOTES_SCHEMA["required"]}
+    if isinstance(n.get("testflight_full"), str):
+        out["testflight_full"] = n["testflight_full"]
+    return out
 
 
 def api_call(system: str, user: str, schema=None, max_tokens=8000) -> str:
@@ -904,9 +958,11 @@ TF_SYMBOL_WORDS = {"▶": "play", "⏸": "pause", "⏭": "skip", "⏮": "back", 
 
 def tf_safe(text: str) -> str:
     """TestFlight What to Test rejects emoji and symbol characters (App Store Connect returns 409 INVALID_TEXT). Playback
-    symbols are written as words first, so "▶ / ⏭" reads "play / skip"; anything else is removed."""
+    symbols are written as words first, so "▶ / ⏭" reads "play / skip"; variation selectors and joiners are removed;
+    anything else symbolic is removed."""
     for sym, word in TF_SYMBOL_WORDS.items():
         text = text.replace(sym, word)
+    text = text.replace("\ufe0f", "").replace("\u200d", "")
     return "".join(c for c in text if ord(c) <= 0xFFFF and unicodedata.category(c) != "So")
 
 
@@ -914,8 +970,9 @@ def lint_hits(text: str) -> set[str]:
     return {m.group(0).lower() for m in LINT_RE.finditer(text)}
 
 
-def needs_lint(field: str, channel: str) -> bool:
-    return field == "appstore" or (field == "play" and channel == "play-production")
+def needs_lint(field: str, channel: str | None = None) -> bool:
+    """Every field a person outside the build team reads is linted: TestFlight, Play (any channel) and App Store."""
+    return field in ("testflight", "play", "appstore")
 
 
 def _is_bullet(l: str) -> bool:
@@ -1084,11 +1141,14 @@ def apply_limits(notes: dict, digest: dict | None, channel: str, rewriter=None):
 # --------------------------------------------------------------------------- ASC
 
 def find_build(platform: str, build: str, wait_min: float = 0, poll=60) -> dict | None:
+    """Polls App Store Connect until the build is VALID, FAILED or INVALID, or the wait runs out. Returns the last state
+    seen (callers must check it is VALID); None when the build is not listed at all."""
     aid = app_id()
     q = ("/v1/builds?filter%5Bapp%5D=" + aid + "&filter%5Bversion%5D=" + urllib.parse.quote(build)
          + "&filter%5BpreReleaseVersion.platform%5D=" + ASC_PLATFORM[platform]
          + "&include=betaBuildLocalizations,preReleaseVersion&limit=1")
     deadline = time.time() + wait_min * 60
+    found = None
     while True:
         try:
             r = asc("GET", q)
@@ -1102,10 +1162,12 @@ def find_build(platform: str, build: str, wait_min: float = 0, poll=60) -> dict 
             inc = r.get("included", [])
             loc = next((i for i in inc if i.get("type") == "betaBuildLocalizations" and i.get("attributes", {}).get("locale") == "en-US"), None)
             pre = next((i for i in inc if i.get("type") == "preReleaseVersions"), None)
-            return {"id": b["id"], "loc_id": loc["id"] if loc else None, "version": pre["attributes"]["version"] if pre else None,
-                    "state": b.get("attributes", {}).get("processingState")}
+            found = {"id": b["id"], "loc_id": loc["id"] if loc else None, "version": pre["attributes"]["version"] if pre else None,
+                     "state": b.get("attributes", {}).get("processingState")}
+            if found["state"] in ("VALID", "FAILED", "INVALID"):
+                return found
         if time.time() >= deadline:
-            return None
+            return found
         sleep(poll)
 
 
@@ -1113,6 +1175,9 @@ def set_whats_new(platform: str, build: str, text: str, wait_min: float = 0) -> 
     b = find_build(platform, build, wait_min)
     if not b:
         log(f"asc: build {platform} {build} not found within wait; What to Test not set")
+        return False
+    if b["state"] != "VALID":
+        log(f"asc: build {platform} {build} is {b['state']} (not VALID); What to Test not set")
         return False
     if b["loc_id"]:
         asc("PATCH", f"/v1/betaBuildLocalizations/{b['loc_id']}",
@@ -1129,6 +1194,19 @@ def set_whats_new(platform: str, build: str, text: str, wait_min: float = 0) -> 
             log("asc: verify mismatch for What to Test")
             return False
     return True
+
+
+def set_appstore_from_file(platform: str, path: Path) -> bool:
+    """Sets the App Store What's New from a file Levi has reviewed. Refuses empty, over-long or internal-word text."""
+    text = path.read_text(encoding="utf-8").strip()
+    if not text:
+        raise NotesError(f"reviewed file is empty: {path}")
+    if nfc_len(text) > LIMITS["appstore"]:
+        raise NotesError(f"reviewed file is {nfc_len(text)} characters; the limit is {LIMITS['appstore']}")
+    hits = lint_hits(text)
+    if hits:
+        raise NotesError(f"reviewed file still has internal words or identifiers: {sorted(hits)}")
+    return set_appstore_whats_new(platform, text)
 
 
 def set_appstore_whats_new(platform: str, text: str) -> bool:
@@ -1212,8 +1290,13 @@ def pending_to_block(rec: dict) -> str | None:
     return entry_header(rec) + "\n" + rec["changelog_md"].strip() + "\n"
 
 
+def rec_key(r: dict) -> str:
+    """Same name the pending file uses."""
+    return f"{r['platform']}-{r['build']}-{r['channel']}"
+
+
 def flush_into(repo: Path, recs: list[dict]) -> dict:
-    """Merge pending records into the repo's state file and CHANGELOG (idempotent). Returns a summary."""
+    """Merge pending records into the repo's state file and CHANGELOG. Returns {"applied": [...], "skipped": [...]}."""
     st = load_state(repo)
     skipped, applied = [], []
     for r in sorted(recs, key=lambda r: r["date"]):
@@ -1222,12 +1305,12 @@ def flush_into(repo: Path, recs: list[dict]) -> dict:
             record_ship(repo, st, r["platform"], r["channel"], entry)
             applied.append(r)
         except StateError as e:
-            skipped.append(str(e))
+            skipped.append(f"{rec_key(r)}: {e}")
     save_state(repo, st)
     cl = Path(repo) / "docs" / "CHANGELOG.md"
     blocks = [b for b in (pending_to_block(r) for r in sorted(applied, key=lambda r: r["date"])) if b]
     cl.write_text(changelog_upsert(cl.read_text() if cl.exists() else "", blocks))
-    return {"records": len(recs), "skipped": skipped}
+    return {"applied": applied, "skipped": skipped}
 
 
 def read_pending() -> list[tuple[Path, dict]]:
@@ -1242,9 +1325,19 @@ def mark_done(paths):
         p.replace(done / p.name)
 
 
+def unmerged_flush_branch(repo, base_ref: str) -> str | None:
+    """The newest local release-notes-* branch that is not yet merged into base_ref, so a second flush builds on the first."""
+    names = git(repo, "for-each-ref", "--sort=-committerdate", "--format=%(refname:short)", "refs/heads/release-notes-*").split()
+    for b in names:
+        if not is_ancestor(repo, b, base_ref):
+            return b
+    return None
+
+
 def cmd_flush(a):
-    """Writes state + CHANGELOG on a NEW LOCAL BRANCH created from --base-ref in a temporary worktree. Never pushes, never merges.
-    Pending records are only marked done after the branch commit exists."""
+    """Writes state + CHANGELOG on a NEW LOCAL BRANCH in a temporary worktree. The branch starts from the newest unmerged
+    release-notes branch if there is one, else from --base-ref. Never pushes, never merges. Only records that were applied
+    are marked done; skipped ones stay pending and are listed."""
     items = read_pending()
     if not items:
         print("flush: nothing pending")
@@ -1252,19 +1345,24 @@ def cmd_flush(a):
     recs = [r for _, r in items]
     repo = Path(a.repo or REPO_DEFAULT)
     day = dt.datetime.now(pt_tz()).strftime("%Y-%m-%d-%H%M%S")
-    branch = f"release-notes-{day}"
+    branch = f"release-notes-{day}-{uuid.uuid4().hex[:6]}"   # unique even when two flushes share a second
+    start = unmerged_flush_branch(repo, a.base_ref) or a.base_ref
     wt = Path(tempfile.mkdtemp(prefix="pdj-relnotes-")) / "wt"
-    git(repo, "worktree", "add", "--detach", str(wt), a.base_ref)
+    git(repo, "worktree", "add", "--detach", str(wt), start)
     try:
         s = flush_into(wt, recs)
+        applied_keys = {rec_key(r) for r in s["applied"]}
         git(wt, "checkout", "-q", "-b", branch)
         git(wt, "add", "docs/release-state.json", "docs/CHANGELOG.md")
         if not git(wt, "status", "--porcelain").strip():
             print("flush: no changes")
         else:
             git(wt, "commit", "-q", "-m", "Release notes: record shipped builds and changelog")
-            print(f"flush: committed branch {branch} in {repo} (not pushed, not merged); {s['records']} record(s); skipped: {s['skipped']}")
-        mark_done([p for p, _ in items])
+            print(f"flush: committed branch {branch} in {repo} from {start} (not pushed, not merged)")
+        print(f"flush: applied {len(applied_keys)} record(s)")
+        for msg in s["skipped"]:
+            print(f"flush: SKIPPED (stays pending) {msg}")
+        mark_done([p for p, r in items if rec_key(r) in applied_keys])
     finally:
         git(repo, "worktree", "remove", "--force", str(wt), check=False)
     return 0
@@ -1294,6 +1392,8 @@ def write_outputs(d: Path, digest, notes):
     (d / "testflight.txt").write_text(notes["testflight"])
     (d / "play.txt").write_text(notes["play"])
     (d / "appstore.txt").write_text(notes["appstore"])
+    if notes.get("testflight_full"):
+        (d / "testflight-full.txt").write_text(notes["testflight_full"])
 
 
 def do_apply(platform, build, notes, digest, outd, set_testflight, wait_min, dry_run, queue=True, rewriter="auto", source="") -> dict:
@@ -1306,12 +1406,16 @@ def do_apply(platform, build, notes, digest, outd, set_testflight, wait_min, dry
         log("apply:", m)
     status = {"set_testflight": None, "version": (digest or {}).get("version"), "notes_source": source}
     (outd / "source.txt").write_text(source)
-    if set_testflight and not dry_run and platform != "android":
-        status["set_testflight"] = set_whats_new(platform, build, fixed["testflight"], wait_min)
     if queue and digest and not dry_run:
         rng = digest["range"]
         rec = make_record(platform, build, status["version"], channel, rng["target_full"], rng["base_full"], fixed["changelog_md"], source)
         queue_pending(rec)
+    if set_testflight and not dry_run and platform != "android":
+        try:
+            status["set_testflight"] = set_whats_new(platform, build, fixed["testflight"], wait_min)
+        except Exception as e:
+            log(f"asc: What to Test failed ({type(e).__name__}: {str(e)[:200]}); the pending record is kept")
+            status["set_testflight"] = False
     return {"notes": fixed, "status": status}
 
 
@@ -1338,17 +1442,19 @@ def cmd_write(a):
 
 def cmd_apply(a):
     outd = Path(a.out) if a.out else out_dir(a.platform, a.build)
+    if a.levi_go and not a.dry_run and not a.reviewed:
+        raise NotesError("--levi-go needs --reviewed <file>: review appstore.txt, then pass that file")
     digest = json.loads((outd / "digest.json").read_text()) if (outd / "digest.json").exists() else None
     notes_path = Path(a.notes) if a.notes else outd / "notes.json"
     notes = validate_notes(json.loads(notes_path.read_text()))
     sp = notes_path.parent / "source.txt"
     src = sp.read_text().strip() if sp.exists() else "file"
     r = do_apply(a.platform, a.build, notes, digest, outd, a.set_testflight, a.wait_min, a.dry_run, source=src)
-    if a.set_appstore:
-        if a.levi_go and not a.dry_run:
-            print("app store What's New set:", set_appstore_whats_new(a.platform, r["notes"]["appstore"]))
+    if a.levi_go:
+        if a.dry_run:
+            print("app store What's New not set (dry run)")
         else:
-            print("app store What's New not set (draft only: needs --set-appstore --levi-go)")
+            print("app store What's New set:", set_appstore_from_file(a.platform, Path(a.reviewed)))
     print(json.dumps(r["status"]))
     return 0
 
@@ -1361,8 +1467,7 @@ def cmd_ship(a):
         return 0
     try:
         repo = Path(a.repo or REPO_DEFAULT)
-        since = a.since or os.environ.get("RELEASE_NOTES_SINCE") or None
-        d = gather(repo, a.platform, a.commit, since, "testflight", a.build, a.version)
+        d = gather(repo, a.platform, a.commit, a.since, "testflight", a.build, a.version)
         notes, src = write_notes(d, a.writer)
         outd = out_dir(a.platform, a.build)
         r = do_apply(a.platform, a.build, notes, d, outd, True, a.wait_min, False, source=src)
@@ -1375,10 +1480,11 @@ def cmd_ship(a):
 
 
 def cmd_play(a):
-    """Prints the Play release-notes text (en-US, 500 characters) for an Android bundle. Never uploads anything."""
+    """Prints the Play release-notes text (en-US, 500 characters) for an Android bundle. Never uploads anything.
+    The text is for a person to paste into Play Console; ship-play.sh never sends it to the website."""
     repo = Path(a.repo or REPO_DEFAULT)
     channel = a.channel
-    d = gather(repo, "android", a.commit, a.since or os.environ.get("RELEASE_NOTES_SINCE"), channel, a.build, a.version)
+    d = gather(repo, "android", a.commit, a.since, channel, a.build, a.version)
     notes, src = write_notes(d, a.writer)
     build = a.build or d["range"]["target"]
     outd = out_dir("android", build)
@@ -1389,15 +1495,21 @@ def cmd_play(a):
 
 
 def cmd_public(a):
-    """App Store (or Play production) draft text from the last public ship. Sets App Store What's New only with --levi-go."""
+    """App Store draft (printed and written under out/ only). With --levi-go it sets What's New from a reviewed file
+    (--reviewed); it never generates and sets in one step."""
+    if a.levi_go:
+        if not a.reviewed:
+            raise NotesError("--levi-go needs --reviewed <file>: review the draft (appstore.txt under out/), then pass that file")
+        print("app store What's New set:", set_appstore_from_file(a.platform, Path(a.reviewed)))
+        return 0
     repo = Path(a.repo or REPO_DEFAULT)
     d = gather(repo, a.platform, a.commit, a.since, "appstore", a.build, a.version)
     notes, src = write_notes(d, a.writer)
-    outd = out_dir(a.platform, a.build or d["range"]["target"])
-    r = do_apply(a.platform, a.build or d["range"]["target"], notes, d, outd, False, 0, False, queue=False, source=src)
+    build = a.build or d["range"]["target"]
+    outd = out_dir(a.platform, build)
+    r = do_apply(a.platform, build, notes, d, outd, False, 0, False, queue=False, source=src)
     print(r["notes"]["appstore"])
-    if a.levi_go:
-        print("app store What's New set:", set_appstore_whats_new(a.platform, r["notes"]["appstore"]))
+    print(f"draft (not set anywhere): {outd / 'appstore.txt'}")
     return 0
 
 
@@ -1417,6 +1529,26 @@ def cmd_record(a):
     sp = outd / "source.txt"
     rec = make_record(a.platform, a.build, a.version, a.channel, commit, base, changelog, sp.read_text().strip() if sp.exists() else "")
     print(queue_pending(rec))
+    return 0
+
+
+def cmd_base(a):
+    """Prints the base the next notes diff from, or a WARNING when none is recorded. Always exits 0."""
+    repo = Path(a.repo or REPO_DEFAULT)
+    label = f"{a.platform}/{a.channel}"
+    try:
+        b = find_base(repo, a.platform, a.channel, rev(repo, "HEAD"))
+    except NotesError as e:
+        print(f"WARNING: release notes base check failed for {label}: {e}")
+        return 0
+    env = os.environ.get("RELEASE_NOTES_SINCE") or None
+    if b:
+        print(f"release notes: base for {label} is {b['last_commit'][:8]} (build {b.get('build') or '?'})")
+    elif env:
+        print(f"release notes: no recorded base for {label}; the first run uses RELEASE_NOTES_SINCE={env[:12]}")
+    else:
+        print(f"WARNING: release notes: no recorded base for {label}. No notes are written until one is recorded: "
+              "run gather once with --since <sha>, or set RELEASE_NOTES_SINCE to a commit for the first run.")
     return 0
 
 
@@ -1443,7 +1575,7 @@ def build_parser():
     s = sub.add_parser("apply"); s.add_argument("--platform", required=True, choices=P); s.add_argument("--build", required=True)
     s.add_argument("--notes"); s.add_argument("--out"); s.add_argument("--set-testflight", action="store_true")
     s.add_argument("--wait-min", type=float, default=30); s.add_argument("--dry-run", action="store_true")
-    s.add_argument("--set-appstore", action="store_true"); s.add_argument("--levi-go", action="store_true"); s.set_defaults(fn=cmd_apply)
+    s.add_argument("--levi-go", action="store_true"); s.add_argument("--reviewed", help="reviewed App Store text file (with --levi-go)"); s.set_defaults(fn=cmd_apply)
 
     s = sub.add_parser("ship"); s.add_argument("--platform", required=True, choices=P[:4]); s.add_argument("--build", required=True)
     s.add_argument("--commit", required=True); s.add_argument("--since"); s.add_argument("--wait-min", type=float, default=30)
@@ -1455,10 +1587,14 @@ def build_parser():
 
     s = sub.add_parser("public"); s.add_argument("--platform", required=True, choices=P[:4]); s.add_argument("--commit", required=True)
     s.add_argument("--since"); s.add_argument("--build"); s.add_argument("--version"); s.add_argument("--writer", default="auto")
-    s.add_argument("--levi-go", action="store_true"); s.set_defaults(fn=cmd_public)
+    s.add_argument("--levi-go", action="store_true"); s.add_argument("--reviewed", help="reviewed App Store text file (with --levi-go)")
+    s.set_defaults(fn=cmd_public)
 
     s = sub.add_parser("record"); s.add_argument("--platform", required=True, choices=P); s.add_argument("--build", required=True)
     s.add_argument("--commit", required=True); s.add_argument("--channel", required=True, choices=CH); s.add_argument("--version"); s.set_defaults(fn=cmd_record)
+
+    s = sub.add_parser("base", help="print the base the next notes diff from (warns when none is recorded)")
+    s.add_argument("--platform", required=True, choices=P); s.add_argument("--channel", default="testflight", choices=CH); s.set_defaults(fn=cmd_base)
 
     s = sub.add_parser("flush"); s.add_argument("--base-ref", default="origin/main"); s.set_defaults(fn=cmd_flush)
 

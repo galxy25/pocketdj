@@ -200,7 +200,7 @@ def test_fit_field_scrubs_lint_for_appstore_but_not_for_play_internal():
     assert not rn.lint_hits(scrubbed)
     assert any("lint" in m for m in msgs)
     play_internal, _ = rn.fit_field("play", "Internal testers can try it.", 500, "play-internal")
-    assert play_internal == "Internal testers can try it."
+    assert not rn.lint_hits(play_internal), "Play is linted on every channel now"
     play_prod, _ = rn.fit_field("play", "Internal testers can try it.", 500, "play-production")
     assert not rn.lint_hits(play_prod)
 
@@ -298,10 +298,11 @@ def test_template_testflight_text_shape(repo, home_dir):
     notes = rn.write_template(d)
     tf = notes["testflight"]
     assert tf.startswith("What's new:")
-    assert "Known gaps / not finished:" in tf
-    assert "Not yet verified on a device" in tf
     assert tf.splitlines()[-1] == "Store build"
     assert "Heart" not in tf and "🖤" not in tf
+    assert "Not yet verified" not in tf, "gaps never reach the tester text from the template"
+    assert "Known gaps / not finished:" in notes["testflight_full"], "the full template keeps gaps for out/"
+    assert "Not yet verified on a device" in notes["testflight_full"]
     assert "Tested: iOS unit 231 pass" in notes["changelog_md"]
 
 
@@ -390,3 +391,201 @@ def test_android_titled_change_is_android_only():
 
 def test_tf_safe_writes_playback_symbols_as_words():
     assert rn.tf_safe("remote ▶, Mix ⏭") == "remote play, Mix skip"
+
+
+# --------------------------------------------------------------------------- review fixes
+
+def _ns(**kw):
+    base = {"repo": None, "platform": "ios", "build": None, "commit": "HEAD", "since": None, "wait_min": 0,
+            "writer": "template", "version": None, "channel": "testflight", "levi_go": False, "reviewed": None,
+            "base_ref": "main", "notes": None, "out": None, "set_testflight": False, "dry_run": False}
+    base.update(kw)
+    return type("A", (), base)()
+
+
+def test_template_tester_text_leaks_no_titles_refs_or_gaps(repo, home_dir):
+    _commit(repo, {"apple/PocketDJ/Mix/A.swift": "a\n"}, "Mix: secret DEBUG token dump",
+            "Not yet verified on a device, see credsync host guard.")
+    d = rn.gather(repo, "ios", "HEAD", repo.base, "testflight")
+    notes = rn.write_template(d)
+    for field in ("testflight", "play"):
+        text = notes[field]
+        for leak in ("DEBUG", "token", "dump", "credsync", "Not yet verified", d["changes"][0]["ref"], "secret"):
+            assert leak not in text, (field, leak)
+    assert "Updated areas: Mix" in notes["testflight"]
+    assert "Build " in notes["testflight"] or d["build"] is None
+
+
+def test_model_tester_text_with_internal_words_falls_back_to_fixed_text():
+    fixed = "What's new:\n- Updated areas: Mix\n\nStore build"
+    out, msgs = rn.fit_field("testflight", "What's new:\n- debug token dump (abc1234)", 4000, "testflight", None, fixed)
+    assert out == fixed
+    assert any("lint" in m for m in msgs)
+
+
+@pytest.mark.parametrize("text", [
+    "DEBUG token dump", "credsync host guard", "Rip-token 401 stall", "@AppStorage via launch defaults",
+    "Works 🎉 now", "see https://example.com/x", "edit Mix/Deck.swift", "aws bucket",
+])
+def test_lint_catches_review_misses(text):
+    assert rn.lint_hits(text), text
+
+
+def test_tf_safe_strips_variation_selectors_and_joiners():
+    assert rn.tf_safe("\u2665\ufe0f ok\u200d") == "favorite ok"
+
+
+def test_base_uses_environment_only_when_nothing_is_recorded(repo, home_dir, monkeypatch):
+    a = _commit(repo, {"apple/PocketDJ/Mix/A.swift": "a\n"}, "Mix: one")
+    b = _commit(repo, {"apple/PocketDJ/Mix/B.swift": "b\n"}, "Mix: two")
+    c = _commit(repo, {"apple/PocketDJ/Mix/C.swift": "c\n"}, "Mix: three")
+    # nothing recorded: RELEASE_NOTES_SINCE is used
+    d = rn.gather(repo, "ios", "HEAD", None, "testflight", env_since=a)
+    assert d["range"]["base_full"] == a
+    # a recorded base wins over the environment variable
+    rn.save_state(repo, {"schema": 1, "platforms": {"ios": {"testflight": {
+        "last_commit": b, "build": "1797000000", "date": "2026-12-30T10:00:00-08:00", "channel": "testflight"}}}})
+    d = rn.gather(repo, "ios", "HEAD", None, "testflight", env_since=a)
+    assert d["range"]["base_full"] == b
+    # an explicit --since still overrides
+    d = rn.gather(repo, "ios", "HEAD", a, "testflight", env_since=b)
+    assert d["range"]["base_full"] == a
+    assert c
+
+
+def test_pending_record_that_is_an_ancestor_is_the_base(repo, home_dir):
+    a = _commit(repo, {"apple/PocketDJ/Mix/A.swift": "a\n"}, "Mix: one")
+    _commit(repo, {"apple/PocketDJ/Mix/B.swift": "b\n"}, "Mix: two")
+    rec = rn.make_record("ios", "1797000000", "1.0.6", "testflight", a, None, "", "template")
+    rec["date"] = "2026-12-30T10:00:00-08:00"
+    rn.queue_pending(rec)
+    d = rn.gather(repo, "ios", "HEAD", None, "testflight")
+    assert d["range"]["base_full"] == a, "a shipped-but-unflushed record is the base"
+
+
+def test_find_build_waits_until_valid(home_dir, monkeypatch):
+    monkeypatch.setattr(rn, "app_id", lambda: "123")
+    monkeypatch.setattr(rn, "sleep", lambda s: None)
+    states = iter(["PROCESSING", "VALID"])
+    calls = []
+
+    def fake_asc(method, path, body=None):
+        calls.append((method, path))
+        if method == "GET" and path.startswith("/v1/builds?"):
+            return {"data": [{"id": "b1", "attributes": {"processingState": next(states)}}],
+                    "included": [{"type": "betaBuildLocalizations", "id": "loc1", "attributes": {"locale": "en-US"}}]}
+        if method == "PATCH":
+            return {}
+        if method == "GET" and "betaBuildLocalizations/loc1" in path:
+            return {"data": {"attributes": {"whatsNew": "hi"}}}
+        return {}
+
+    monkeypatch.setattr(rn, "asc", fake_asc)
+    assert rn.set_whats_new("ios", "1", "hi", wait_min=5) is True
+    assert sum(1 for m, _ in calls if m == "PATCH") == 1
+
+
+@pytest.mark.parametrize("state", ["FAILED", "INVALID"])
+def test_find_build_stops_on_failed_and_never_sets_text(home_dir, monkeypatch, state):
+    monkeypatch.setattr(rn, "app_id", lambda: "123")
+    monkeypatch.setattr(rn, "sleep", lambda s: None)
+    calls = []
+
+    def fake_asc(method, path, body=None):
+        calls.append((method, path))
+        if method == "GET" and path.startswith("/v1/builds?"):
+            return {"data": [{"id": "b1", "attributes": {"processingState": state}}]}
+        raise AssertionError("no write may follow a failed build")
+
+    monkeypatch.setattr(rn, "asc", fake_asc)
+    assert rn.set_whats_new("ios", "1", "hi", wait_min=30) is False
+    assert len(calls) == 1, "polling stops at a terminal state"
+
+
+def test_pending_record_survives_a_what_to_test_failure(repo, home_dir, monkeypatch):
+    _commit(repo, {"apple/PocketDJ/Mix/A.swift": "a\n"}, "Mix: deck meter")
+    d = rn.gather(repo, "ios", "HEAD", repo.base, "testflight", build="1797000000", version="1.0.6")
+    notes = rn.write_template(d)
+
+    def boom(*a, **k):
+        raise RuntimeError("asc down")
+
+    monkeypatch.setattr(rn, "set_whats_new", boom)
+    r = rn.do_apply("ios", "1797000000", notes, d, rn.out_dir("ios", "1797000000"), True, 0, False, source="template")
+    assert r["status"]["set_testflight"] is False
+    assert (rn.pending_dir() / "ios-1797000000-testflight.json").exists()
+
+
+def test_flush_marks_only_applied_done_and_chains_a_second_flush(repo, home_dir):
+    a = _commit(repo, {"apple/PocketDJ/Mix/A.swift": "a\n"}, "Mix: one")
+    b = _commit(repo, {"apple/PocketDJ/Mix/B.swift": "b\n"}, "Mix: two")
+    st = {"schema": 1, "platforms": {"ios": {"testflight": {"last_commit": b, "build": "1797000001", "date": "2026-12-30T10:00:00-08:00", "channel": "testflight"}}}}
+    _commit(repo, {"docs/release-state.json": json.dumps(st)}, "state at b")
+    c = _commit(repo, {"apple/PocketDJ/Mix/C.swift": "c\n"}, "Mix: three")
+    x = rn.make_record("ios", "1797000002", "1.0.6", "testflight", a, None, "", "template")        # older: skipped
+    y = rn.make_record("ios", "1797000003", "1.0.6", "testflight", c, None, "", "template")        # newer: applied
+    for r, dt_ in ((x, "2026-12-30T10:00:00-08:00"), (y, "2026-12-30T11:00:00-08:00")):
+        r["date"] = dt_
+        rn.queue_pending(r)
+    assert rn.cmd_flush(_ns(base_ref="main", repo=str(repo))) == 0
+    pend = sorted(p.name for p in rn.pending_dir().glob("*.json"))
+    done = sorted(p.name for p in (rn.pending_dir() / "done").glob("*.json"))
+    assert pend == ["ios-1797000002-testflight.json"], "skipped record stays pending"
+    assert done == ["ios-1797000003-testflight.json"]
+    first = _git(repo, "branch", "--list", "release-notes-*", "--format=%(refname:short)").split()
+    assert len(first) == 1
+    first_sha = _git(repo, "rev-parse", first[0])
+
+    # a second flush, before the first branch is merged, builds on that branch
+    z = rn.make_record("ios", "1797000004", "1.0.6", "testflight", _commit(repo, {"apple/PocketDJ/Mix/D.swift": "d\n"}, "Mix: four"), None, "", "template")
+    z["date"] = "2026-12-30T12:00:00-08:00"
+    rn.queue_pending(z)
+    assert rn.cmd_flush(_ns(base_ref="main", repo=str(repo))) == 0
+    branches = _git(repo, "branch", "--list", "release-notes-*", "--format=%(refname:short)").split()
+    second = [b_ for b_ in branches if b_ != first[0]]
+    assert len(second) == 1
+    assert _git(repo, "rev-parse", f"{second[0]}^") == first_sha, "second flush starts from the unmerged branch"
+    st2 = json.loads(_git(repo, "show", f"{second[0]}:docs/release-state.json"))
+    assert st2["platforms"]["ios"]["testflight"]["build"] == "1797000004"
+
+
+def test_public_levi_go_needs_a_reviewed_file_and_refuses_internal_words(repo, home_dir, monkeypatch, tmp_path):
+    calls = []
+    monkeypatch.setattr(rn, "set_appstore_whats_new", lambda p, t: calls.append((p, t)) or True)
+    with pytest.raises(rn.NotesError, match="--reviewed"):
+        rn.cmd_public(_ns(levi_go=True, platform="ios", reviewed=None))
+    bad = tmp_path / "bad.txt"
+    bad.write_text("- Works on TestFlight (abc1234)\n")
+    with pytest.raises(rn.NotesError, match="internal words"):
+        rn.cmd_public(_ns(levi_go=True, platform="ios", reviewed=str(bad)))
+    assert calls == [], "nothing is set when the reviewed file fails"
+    good = tmp_path / "good.txt"
+    good.write_text("Bug fixes and improvements.\n\n- Smoother deck transitions.")
+    assert rn.cmd_public(_ns(levi_go=True, platform="ios", reviewed=str(good))) == 0
+    assert calls and calls[0][1].startswith("Bug fixes")
+
+
+def test_base_command_warns_when_nothing_is_recorded(repo, home_dir, monkeypatch, capsys):
+    monkeypatch.delenv("RELEASE_NOTES_SINCE", raising=False)
+    assert rn.cmd_base(_ns(repo=str(repo), platform="ios", channel="testflight")) == 0
+    assert "WARNING" in capsys.readouterr().out
+    monkeypatch.setenv("RELEASE_NOTES_SINCE", "a" * 40)
+    assert rn.cmd_base(_ns(repo=str(repo), platform="ios", channel="testflight")) == 0
+    out = capsys.readouterr().out
+    assert "WARNING" not in out and "RELEASE_NOTES_SINCE" in out
+
+
+def test_anthropic_client_has_a_short_timeout(monkeypatch):
+    import types
+    seen = {}
+
+    class FakeClient:
+        def __init__(self, **kw):
+            seen.update(kw)
+
+    fake = types.ModuleType("anthropic")
+    fake.Anthropic = FakeClient
+    monkeypatch.setitem(sys.modules, "anthropic", fake)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "k-test")
+    rn._client()
+    assert 0 < seen["timeout"] <= 120
