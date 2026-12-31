@@ -947,6 +947,8 @@ final class SingleStateTests: XCTestCase {
         let rig = makeRig()
         rig.rips.setNowPlaying(Self.nowPlaying("x_explicit"))   // a no-set start under Prefer explicit plays the explicit id
         XCTAssertTrue(rig.seq.toggleCallerSongIfOn("x"), "the same song by base id toggles, not restarts")
+        XCTAssertFalse(rig.seq.isRunning, "the tap starts nothing: no set, no single")
+        XCTAssertNil(rig.seq.singleLoadingSongId)
         rig.seq.stop()
     }
 

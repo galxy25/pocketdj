@@ -6946,6 +6946,9 @@ final class SetlistPlayer {
             if coordinator.activeBackend == .youtube {
                 endStallEpisode(reason: "youtube")
                 endStartWindow(reason: "youtube")
+                // A caller's one-song set: its spinner ends once the YouTube lane accepts the start (this lane has no
+                // first-audio hook). Only the mark: no play count or telemetry from handleFirstAudio.
+                callerSetSongId = nil
                 logTrackStart(it, backend: "youtube", resumeAtMs: resumeAtMs)
                 return
             }

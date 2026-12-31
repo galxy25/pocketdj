@@ -623,6 +623,8 @@ Headless tests cover ordering, state and token rules. These need a real device:
 - Browse or Discover single, Prefer explicit on: the explicit cut plays with no set running (headless covers the stamp, not the audio).
 - Same-song second tap from Browse or Discover on Apple Music and on YouTube: pauses or resumes. The YouTube toggle has no headless test.
 - Every mounted row showing the song id alerts on a failure, including a row that Browse started (known gap, accepted).
+- Tap-unreachable hop (a tapped row that cannot be reached, with a ready buffer): the failure notice replaces "playing from your seed" on the deck. Check the notice text is the one shown.
+- No-set YouTube caller start: the row's spinner ends once the YouTube lane accepts the start; no headless test drives this lane (it needs the web player).
 - Caller one-song set on Apple Music that MusicKit accepts but never sounds: the row spinner stays until the never-started verdict, then the failure is shown once and the set ends. Pausing before sound keeps the spinner (as a single's does); pausing after sound shows ▶. Device only: the AM verdict path (handleAppleMusicEnded) is not headless.
 
 ## Late audio: what stops a superseded load, per lane
