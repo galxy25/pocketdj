@@ -253,12 +253,20 @@ of an incoming item when one exists (`upsertPlaylist` and `upsertPocket` match b
 a fresh copy. `importPlaylistZip` (`insertImported`) and `createPlaylist` mint fresh ids. `materializePortableItems`
 adds to the imported-songs store.
 
-A restore or import of a deleted playlist or pocket writes the item back into the sync ledger with
-`reviveInSyncLedger` (`CollectionsStore.swift`, called from `importCollection`, `mergeBackupCollections` and
-`insertImported`): a present record above the delete, the tombstone dropped, and every keyed item of every list in the
-restored copy at any depth (members, chapters, chapter members, pocket notes; `CollectionsSyncMerge.memberScopes`) given a
-present record above whatever it held, whether or not a removal record exists. A removal this device has not pulled yet
-can still beat the restore, since only the local ledger's revisions are known here. Without this the next merge applied the old delete record again and
+A restore or import of an existing or deleted item (`reviveInSyncLedger`, called from `importCollection`,
+`mergeBackupCollections`) writes ONE item-level revision: the highest revision known for the item or anything inside it,
+plus one, as the item's present record. Nothing is written per member. The merge then uses that restore revision:
+
+- A removal inside the item at or below it does not apply to a present member (`MemberLedger.isRemoved`). The restored
+  copy holds the member, so the restore wins.
+- A removal made after the restore applies: `MemberLedger.write` stamps removals above the item's restore revision.
+- Removal records for things the restored copy does NOT hold are re-stamped above the restore, so a stale device
+  cannot bring them back.
+- Two copies with different restore revisions: the higher wins (the ledger's usual rule).
+- An id the ledger has never seen (a fresh id, from `insertImported`) writes nothing.
+
+Accepted cost: a removal made on another device that has not seen the restore yet can come back once. Fresh ids
+write no bytes; a 160 × 200 restore adds well under 50 KB (`testRestoreOfALargeLibraryAddsLessThan50KB`). Without this the next merge applied the old delete record again and
 deleted the restored item (`CollectionsMergeStoreTests.testRestoredPlaylistSurvivesTheNextSyncAfterItsDelete`,
 `testRestoredPlaylistFromBackupSurvivesTheNextSync`). Those tests drive the real store; they are NOT RUN yet.
 
