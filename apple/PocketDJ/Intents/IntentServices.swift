@@ -342,6 +342,9 @@ final class IntentServices {
         var seen = Set<String>()
         var ids: [String] = []
         var variants: [String: SongVariant] = [:]
+        // Rows that came from a clean-only collection are locked to their edition (`editionLocked`), in a union too.
+        // Known gap: starting such a union again from its set view rebuilds its items without this lock.
+        var locked = Set<String>()
         for src in sources {
             // A clean-only crate plays its `<base>_clean` edition for each explicit song (or drops
             // it), exactly as Mix and the rip do: the variant rides in `variants`, keyed by base id.
@@ -359,23 +362,29 @@ final class IntentServices {
             case .setlist(let id):
                 (part, partVariants) = Self.takeRideIds(id, collections: collections, app: app)
             }
+            let cleanSource: Bool = {
+                switch src {
+                case .pocket(let id), .playlist(let id), .setlist(let id): return collections.isCollectionCleanOnly(id)
+                }
+            }()
             for id in part where seen.insert(SongVariant.baseId(id)).inserted {
                 ids.append(id)
                 if let v = partVariants[id] { variants[id] = v }
+                if cleanSource { locked.insert(SongVariant.baseId(id)) }
             }
         }
         guard !ids.isEmpty else { return 0 }
         let name = names.isEmpty ? "Mix crates" : names.joined(separator: " + ")
-        // One crate keeps its origin (clean-only gating and the Now Playing source follow it); a union has none.
+        // One crate keeps its origin (its clean-only and black-only flags then follow every row a listener adds).
+        // A union has none: its clean-only rows are locked per row instead.
         let origin: String? = {
             guard sources.count == 1 else { return nil }
             switch sources[0] {
-            case .pocket(let id), .playlist(let id): return id
-            case .setlist: return nil
+            case .pocket(let id), .playlist(let id), .setlist(let id): return id
             }
         }()
         guard let set = collections.playNow(songIds: ids, name: name, shuffle: ShuffleMode(booleanLiteral: shuffle), source: .mix,
-                                            originId: origin, variants: variants),
+                                            originId: origin, variants: variants, lockedSongIds: locked),
               !set.tracks.isEmpty else { return 0 }
         // ONE audio owner after the hand-off (review MUST 1+2):
         //  • the downloader's start-on-landing arm must die — otherwise the first song that
@@ -416,11 +425,11 @@ final class IntentServices {
 
     /// Start the sequencer on the freshly-upserted Now Playing setlist — the same
     /// track→item mapping SetlistDetailView.playableItems does (text cues stripped).
-    private static func items(_ tracks: [SetlistTrack]) -> [SetlistPlayer.Item] {
+    static func items(_ tracks: [SetlistTrack]) -> [SetlistPlayer.Item] {
         tracks.filter { $0.isText != true && !$0.songId.isEmpty }
             .map { SetlistPlayer.Item(id: $0.songId, title: $0.name, artist: $0.artist,
                                       lengthMs: $0.shownMs, variant: $0.songVariant,
-                                      editionLocked: $0.songVariant != nil) }
+                                      editionLocked: $0.songVariant != nil || $0.editionLocked == true) }
     }
 
     private func startNowPlaying(_ set: Setlist) {

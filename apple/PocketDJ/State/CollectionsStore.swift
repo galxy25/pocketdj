@@ -2281,7 +2281,8 @@ final class CollectionsStore {
     @discardableResult
     func playNow(songIds: [String], name: String = "Now Playing", shuffle: ShuffleMode = .off,
                  source: PlayHistoryStore.PlaySource? = nil, repeats: [String: Int] = [:],
-                 originId: String? = nil, variants: [String: SongVariant] = [:]) -> Setlist? {
+                 originId: String? = nil, variants: [String: SongVariant] = [:],
+                 lockedSongIds: Set<String> = []) -> Setlist? {
         // THE ONE FUNNEL every "start playing this set" path in the app goes through, which makes
         // it the only correct place to retire a stale recommendation scope. A For You list calls
         // `beginPlayback` immediately AFTER this returns; everything else (a playlist, an album,
@@ -2299,7 +2300,7 @@ final class CollectionsStore {
         let (tracks, totalMs) = Self.buildNowPlayingTracks(
             songIds: songIds, songsById: app.songsById, repeats: repeats, variants: variants,
             studioInfo: studioInfoSnapshot(for: songIds), studioArtist: studioArtist,
-            shuffle: shuffle.isOn)
+            shuffle: shuffle.isOn, locked: lockedSongIds)
         return playNowPrepared(tracks, totalMs: totalMs, name: name, source: source,
                                originId: originId, shuffleMode: shuffle)
     }
@@ -2469,7 +2470,7 @@ final class CollectionsStore {
         songIds: [String], songsById: [String: IndexSong],
         repeats: [String: Int], variants: [String: SongVariant],
         studioInfo: [String: (title: String, lengthMs: Int, bpm: Double?, camelot: String?)],
-        studioArtist: String, shuffle: Bool
+        studioArtist: String, shuffle: Bool, locked: Set<String> = []
     ) -> (tracks: [SetlistTrack], totalMs: Int) {
         var tracks: [SetlistTrack] = songIds.compactMap { id in
             // Per-item repeat (loop) count from the source collection — snapshotted so the
@@ -2488,10 +2489,13 @@ final class CollectionsStore {
                                     source: .explicit, repeatCount: rep)
             }
             guard let s = songsById[id] else { return nil }   // drop unresolvable ids
-            return SetlistTrack(songId: s.id, artist: s.artist, name: s.name,
-                                bpm: s.bpm, camelot: s.camelot, lengthMs: s.length,
-                                source: .explicit, repeatCount: rep,
-                                variant: variants[id]?.rawValue)
+            var track = SetlistTrack(songId: s.id, artist: s.artist, name: s.name,
+                                     bpm: s.bpm, camelot: s.camelot, lengthMs: s.length,
+                                     source: .explicit, repeatCount: rep,
+                                     variant: variants[id]?.rawValue)
+            // A row from a clean-only crate keeps its edition lock, so a union's replay still plays clean.
+            if locked.contains(id) { track.editionLocked = true }
+            return track
         }
         if shuffle { tracks.shuffle() }
         let totalMs = tracks.reduce(0) { $0 + $1.shownMs }
@@ -2702,8 +2706,8 @@ final class CollectionsStore {
     func isBlackOnly(sourceSetlistId id: String?) -> Bool {
         guard let origin = originCollection(forSourceSetlistId: id) else { return false }
         switch origin.kind {
-        case .playlist, .pocket, .setlist: return isCollectionBlack(origin.id)
-        default:                           return false
+        case .playlist, .pocket, .setlist, .mix: return isCollectionBlack(origin.id)
+        default:                                 return false
         }
     }
 
@@ -2749,17 +2753,19 @@ final class CollectionsStore {
         playlist(take.playlistId)?.cleanOnly == true || take.tracks.contains { $0.songVariant == .clean }
     }
 
+    /// Does the collection `id` (a playlist, a pocket, or a saved take) carry the clean-versions-only rule? The
+    /// one definition for every origin kind that names a collection, including a Mix crate handed to Now Playing.
+    func isCollectionCleanOnly(_ id: String) -> Bool {
+        if playlist(id)?.cleanOnly == true || pocket(id)?.cleanOnly == true { return true }
+        if let take = setlist(id) { return isTakeCleanOnly(take) }
+        return false
+    }
+
     func isCleanOnly(sourceSetlistId id: String?) -> Bool {
         guard let origin = originCollection(forSourceSetlistId: id) else { return false }
         switch origin.kind {
-        case .playlist: return playlist(origin.id)?.cleanOnly == true
-        case .pocket:   return pocket(origin.id)?.cleanOnly == true
-        case .setlist:
-            // A saved take carries its parent playlist id (no format change): it is clean-only when its
-            // playlist is, the same way `isCollectionBlack` resolves a take.
-            guard let take = setlist(origin.id) else { return false }
-            return isTakeCleanOnly(take)
-        default:        return false
+        case .playlist, .pocket, .setlist, .mix: return isCollectionCleanOnly(origin.id)
+        default:                                 return false
         }
     }
 

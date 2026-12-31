@@ -566,6 +566,9 @@ struct SetlistTrack: Codable, Hashable, Sendable, Identifiable {
     /// `SongVariant` string on the wire for forward tolerance (an unknown future value decodes
     /// and re-encodes; `songVariant` just reads nil). nil/absent ⇒ play the primary cut.
     var variant: String?
+    /// The row's edition is locked (a clean-only collection's row, carried into a Now Playing union so a replay keeps
+    /// it). nil = not locked; a row that carries a variant is locked by the variant alone.
+    var editionLocked: Bool? = nil
 
     /// The typed edition override (nil for a plain/unknown value).
     var songVariant: SongVariant? { variant.flatMap(SongVariant.init(rawValue:)) }
