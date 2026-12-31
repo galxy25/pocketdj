@@ -1782,6 +1782,99 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let newer = setlist(merged(stampedRename, unedited, base: base))
         XCTAssertEqual(newer?["name"]?.stringValue, "Local rename", "a stamp-stripping copy with no edit does not undo the newer rename")
     }
+
+    // MARK: Duplicates: a replaced collection reaches other devices (spec §10.3)
+
+    private let dupSong1 = "sng_0a1b2c3d4e5f", dupSong2 = "sng_1a1b2c3d4e5f", dupSong3 = "sng_2a1b2c3d4e5f"
+
+    /// The song ids of a playlist, in playback order.
+    private func songIds(of pl: Playlist?) -> [String] {
+        func walk(_ nodes: [PlaylistNode]) -> [String] {
+            nodes.flatMap { n in [n.songId].compactMap { $0 } + walk(n.children ?? []) }
+        }
+        return walk(pl?.sequences ?? [])
+    }
+
+    /// The playlist with one song's nodes taken out, as a duplicate merge would produce it.
+    private func withoutSong(_ songId: String, _ pl: Playlist) -> Playlist {
+        func strip(_ nodes: [PlaylistNode]) -> [PlaylistNode] {
+            nodes.compactMap { n in
+                if n.songId == songId { return nil }
+                var m = n
+                if let c = n.children { m.children = strip(c) }
+                return m
+            }
+        }
+        var out = pl
+        out.sequences = strip(pl.sequences)
+        return out
+    }
+
+    /// Device Y removes a song by replacing the playlist's contents (the path a duplicate merge takes), then saves,
+    /// as `resolve` does. Its removal record is at revision 1 and stamped now, inside the retention window.
+    private func replaceWithoutSong(_ store: CollectionsStore, _ id: String, _ songId: String) -> Int {
+        let edited = withoutSong(songId, store.playlist(id)!)
+        let removed = store.replaceContents(kind: .playlist, id: id, with: VersionContent(playlist: edited), at: nowMs)
+        store.save()
+        return removed
+    }
+
+    /// A device with no applied set (a fresh copy of the playlist, with the song still in it) pulls the cloud copy that
+    /// carries Y's removal. The removal wins: the song does not come back.
+    func testFreshDeviceWithNoAppliedSetTakesAReplacedRemoval() throws {
+        let x = makeStore(named: "dup-fresh-x.json")
+        let pl = x.createPlaylist("Shared", songIds: [dupSong1, dupSong2])
+        x.flushDocumentNow()
+        let backup = try Data(contentsOf: x.syncFileURL)           // X's file before any sync: no applied set
+
+        // Y edits: it pulls the playlist, then replaces its contents without the first song, and pushes.
+        var yBase: SyncJSON? = nil, cloud: SyncJSON? = nil
+        let y = makeStore(named: "dup-fresh-y.json")
+        _ = try devicePass(x, device: "x", base: &yBase, cloud: &cloud)   // X pushes the playlist with both songs
+        _ = try devicePass(y, device: "y", base: &yBase, cloud: &cloud)   // Y pulls it
+        XCTAssertEqual(songIds(of: y.playlist(pl.id)), [dupSong1, dupSong2])
+        XCTAssertEqual(replaceWithoutSong(y, pl.id, dupSong1), 1)
+        _ = try devicePass(y, device: "y", base: &yBase, cloud: &cloud)   // Y pushes the removal
+        let cloudAfterRemoval = try XCTUnwrap(cloud)
+
+        // Z is a fresh device: its file holds the playlist with both songs from the backup, and no applied set.
+        let zURL = dir.appendingPathComponent("dup-fresh-z.json")
+        try backup.write(to: zURL)
+        let z = CollectionsStore(fileURL: zURL)
+        XCTAssertEqual(songIds(of: z.playlist(pl.id)), [dupSong1, dupSong2])
+        var zBase: SyncJSON? = nil
+        var zCloud: SyncJSON? = cloudAfterRemoval
+        _ = try devicePass(z, device: "z", base: &zBase, cloud: &zCloud)
+
+        XCTAssertEqual(songIds(of: z.playlist(pl.id)), [dupSong2],
+                       "the replaced removal reaches a device with no applied set, and the song stays out")
+    }
+
+    /// Y removes a song by replacing the contents while X adds another song to the same playlist. Both syncs merge:
+    /// the removal and the addition both hold, on X and on Y.
+    func testReplacedRemovalAndAConcurrentAddBothSurviveOnEitherDevice() throws {
+        let x = makeStore(named: "dup-concurrent-x.json")
+        let y = makeStore(named: "dup-concurrent-y.json")
+        let pl = x.createPlaylist("Shared", songIds: [dupSong1, dupSong2])
+        x.flushDocumentNow()
+
+        var xBase: SyncJSON? = nil, yBase: SyncJSON? = nil, cloud: SyncJSON? = nil
+        _ = try devicePass(x, device: "x", base: &xBase, cloud: &cloud)   // X pushes the shared playlist
+        _ = try devicePass(y, device: "y", base: &yBase, cloud: &cloud)   // Y pulls it
+
+        // At the same time: Y replaces the contents without song 1; X adds song 3.
+        XCTAssertEqual(replaceWithoutSong(y, pl.id, dupSong1), 1)
+        x.addSong(dupSong3, toPlaylist: pl.id)
+        _ = try devicePass(y, device: "y", base: &yBase, cloud: &cloud)   // Y pushes its removal
+        _ = try devicePass(x, device: "x", base: &xBase, cloud: &cloud)   // X merges the removal with its addition
+
+        XCTAssertEqual(songIds(of: x.playlist(pl.id)), [dupSong2, dupSong3],
+                       "X keeps its addition and takes the removal")
+
+        _ = try devicePass(y, device: "y", base: &yBase, cloud: &cloud)   // Y pulls the addition
+        XCTAssertEqual(songIds(of: y.playlist(pl.id)), [dupSong2, dupSong3],
+                       "Y keeps its removal and takes the addition")
+    }
 }
 
 extension CollectionsSyncMerge {
