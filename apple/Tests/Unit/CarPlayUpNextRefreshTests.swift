@@ -11,6 +11,11 @@ final class CarPlayUpNextRefreshTests: XCTestCase {
         CarPlayUpNextSnapshot(songId: song, index: index, rows: rows)
     }
 
+    /// Rows alone, for the default song at index 0. Without this the rows would bind to the song parameter.
+    private func snap(_ rows: [UUID]) -> CarPlayUpNextSnapshot {
+        snap("s1", index: 0, rows)
+    }
+
     func testSongChangeWhileOnStackRefreshes() {
         XCTAssertTrue(CarPlayUpNextRefresh.shouldRefresh(onStack: true, built: snap("s1", [a, b]),
                                                          current: snap("s2", index: 1, [a, b])))
