@@ -556,3 +556,17 @@ from 0:00, not its position; the 16 pairings check structure, not which lane sou
 - Real-app repro: jump onto a cloud row while a single plays (the cloud-jump test is the unit version).
 - Device check: an AM single over a set row, lock screen shows the single's title, artwork and elapsed time; the row's card is gone.
 - Repro for the YouTube → burned overlap before its separate fix.
+
+## Device checklist (Levi's phone, not headless)
+
+Headless tests cover ordering, state and token rules. These need a real device:
+
+- Apple Music single over a set row: the single actually sounds, the set row stays silent, and the AM card appears.
+- YouTube single over a set row: the web view loads and plays; the set row is stopped.
+- Rip-streamed single: the stream is audible, and a failed rip ends the single within about 3 s with the row back.
+- Burned single over a burned row: audible, and the row's audio stops first.
+- Audible output: no overlap between the row and the single during the switch.
+- Pause during a slow load: the single arrives silent; ▶ starts it.
+- Route loss (speaker off) during a load: the single arrives silent on the phone.
+- Lock screen / CarPlay ▶ after a stray MusicKit play: a paused single is not resumed.
+- A late loser: whether it is silenced before sound or only after it starts (AM, rip and YouTube cannot be held before sound).

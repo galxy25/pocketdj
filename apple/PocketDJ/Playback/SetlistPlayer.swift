@@ -170,6 +170,13 @@ final class SetlistPlayer {
     @ObservationIgnored private var laneStartedToken = -1
     /// The single's own position, sampled about once a second while it sounds. A restart resumes from it (0:00 only when unknown).
     @ObservationIgnored private var singleLastPositionMs: Int?
+    /// Ordered lane calls for tests (empty and inert in Release): "stop:<lane>" from silenceAllLanes, "start:single" from attemptSingleLoad.
+    @ObservationIgnored private(set) var laneCallLogForTests: [String] = []
+    private func logLane(_ call: String) {
+        #if DEBUG
+        laneCallLogForTests.append(call)
+        #endif
+    }
     #if DEBUG
     /// Test seam: the start window for a single, in nanoseconds (the production value is 12 s).
     @ObservationIgnored var singleStartTimeoutOverrideForTests: UInt64?
@@ -178,13 +185,6 @@ final class SetlistPlayer {
     @ObservationIgnored var singleCloudLoadStubForTests: (@MainActor (Item) async -> Bool)?
     /// Test seam: the start offset the single's last load began at.
     @ObservationIgnored private(set) var lastSingleLoadStartMsForTests: Int?
-    /// Ordered lane calls for tests: "stop:<lane>" from silenceAllLanes, "start:single" from attemptSingleLoad.
-    @ObservationIgnored private(set) var laneCallLogForTests: [String] = []
-    private func logLane(_ call: String) {
-        #if DEBUG
-        laneCallLogForTests.append(call)
-        #endif
-    }
     #endif
     /// True while THIS player's engine actually owns the system Now Playing card
     /// (`NowPlayingArbiter`) — the "is `queue`/`index` really what's audible" check.
@@ -5626,7 +5626,6 @@ final class SetlistPlayer {
         djSkipPending = nil
         singleToken.advance()
         let token = singleToken.current
-        coordinator.ripProvider.onPlayFailed = { [weak self] id in self?.singleRipFailed(songId: id, token: token) }
         coordinator.supersedePendingPlay()
         // Step 4: silence every lane, then load (step 7).
         silenceAllLanes()
@@ -5717,6 +5716,7 @@ final class SetlistPlayer {
         #endif
         guard singleToken.accepts(token) else { return .cancelled }
         coordinator.ripProvider.singleWaitSongId = it.id
+        coordinator.ripProvider.onPlayFailed = { [weak self] id in self?.singleRipFailed(songId: id, token: token) }
         await coordinator.play(id: it.id, title: it.title, artist: it.artist, atMs: startMs, variant: it.variant)
         coordinator.ripProvider.singleWaitSongId = nil
         guard singleToken.accepts(token) else { silenceLateLane(token: token); return .cancelled }
@@ -5902,6 +5902,7 @@ final class SetlistPlayer {
 
     /// Test seam: the single's sampled position, as the ticker would record it.
     func setSinglePositionForTests(_ ms: Int?) { singleLastPositionMs = ms }
+    func singleLastPositionForTests() -> Int? { singleLastPositionMs }
     /// Test seam: is the single's load still running.
     var singleLoadingForTests: Bool { singleLoading }
     /// Test seam: ▶ while a single is set (resumes the single or leaves a load alone).
@@ -7245,7 +7246,7 @@ final class SetlistPlayer {
     /// ticker also runs while paused, and the listening session's idle clock must not.
     private func positionTick() {
         // A single's own position is kept for its restart; the set row's saved position is not written meanwhile.
-        if isSingleActive { singleLastPositionMs = sessionPositionMs(); return }
+        if isSingleActive { if isAudiblyPlaying { singleLastPositionMs = sessionPositionMs() }; return }
         sampleAudible()
         let playing = sessionIsPlaying()
         sessionStore?.updatePosition(ms: sessionPositionMs(), isPlaying: playing)

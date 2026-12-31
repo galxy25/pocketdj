@@ -566,6 +566,50 @@ final class SingleStateTests: XCTestCase {
         XCTAssertEqual(started, ["b"], "the first single's load was superseded before it could start")
     }
 
+    func testAnIdleTickDoesNotOverwriteTheSinglesSavedPosition() {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 0)
+        rig.seq.playSingle(item("x"))
+        rig.seq.setSinglePositionForTests(42_000)
+        rig.seq.positionTickForTesting()   // nothing is sounding: the tick must not record 0
+        XCTAssertEqual(rig.seq.singleLastPositionForTests(), 42_000)
+    }
+
+    func testABurnedSingleOverABurnedRowStopsTheRowBeforeItsLoadStarts() async {
+        // Local over local: both songs are burned into a temp store through a stub session (no network). The single's
+        // audio is not decoded here, so only the ordering of the lane calls is asserted.
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [SingleStubURLProtocol.self]
+        let rips = RipsStore(ripsBase: URL(string: "https://rips.test")!, session: URLSession(configuration: config))
+        let settings = SettingsStore(defaults: UserDefaults(suiteName: "test.\(UUID().uuidString)")!)
+        settings.ripServerURL = "https://imac.test"
+        settings.ripToken = ""
+        rips.settings = settings
+        let burnURL = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-single-local-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: burnURL) }
+        let burns = BurnStore(rips: rips, fileURL: burnURL)
+        rips.setManifest(["lr_1": .init(key: "rips/lr_1.mp3", source: "digital"),
+                          "lr_2": .init(key: "rips/lr_2.mp3", source: "digital"),
+                          "lr_x": .init(key: "rips/lr_x.mp3", source: "digital")])
+        SingleStubURLProtocol.body = Data("BURNT-MP3".utf8)
+        _ = await burns.burn([(id: "lr_1", title: "lr_1", artist: "A"), (id: "lr_2", title: "lr_2", artist: "A"),
+                              (id: "lr_x", title: "lr_x", artist: "A")])
+        XCTAssertNotNil(burns.localURL(forSong: "lr_x"), "precondition: the single is burned")
+        let player = PlayerEngine()
+        let coord = PlaybackCoordinator(
+            ripProvider: RipServerPlaybackProvider(rips: rips, player: player),
+            appleMusic: AppleMusicPlaybackProvider(provider: AppleMusicProvider()))
+        let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
+        seq.seedRunningSetForTests([item("lr_1"), item("lr_2"), item("lr_3")], index: 1)
+        seq.singleStartTimeoutOverrideForTests = 50_000_000   // the silent fixture may never sound: the window ends it
+        seq.playSingle(item("lr_x"))
+        for _ in 0..<200 where seq.singleLoadingForTests { try? await Task.sleep(nanoseconds: 10_000_000) }
+        let log = seq.laneCallLogForTests
+        guard let start = log.firstIndex(of: "start:single") else { return XCTFail("the single's load started: \(log)") }
+        XCTAssertTrue(log[..<start].contains("stop:burned"), "the row's lane is stopped before the single's load starts")
+        XCTAssertFalse(log[start...].contains { $0.hasPrefix("stop:") }, "no stop after the start")
+    }
+
     func testTheTrimStaysAtZeroDuringASingle() {
         // The gain decision, headless: a single is never leveled, DJ on or off. The set's row
         // is leveled again only once the single has ended.
@@ -629,4 +673,18 @@ final class SingleStateTests: XCTestCase {
         XCTAssertEqual(rig.seq.index, 0, "a natural end over a paused set returns to the interrupted row")
         XCTAssertTrue(rig.seq.isHeldForResume, "and it comes back paused, not started")
     }
+}
+
+/// A URLProtocol for local tests only: every request is answered from `body`, so no network is used.
+final class SingleStubURLProtocol: URLProtocol {
+    nonisolated(unsafe) static var body = Data()
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Self.body)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
 }

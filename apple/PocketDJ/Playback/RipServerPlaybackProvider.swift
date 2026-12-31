@@ -66,10 +66,12 @@ final class RipServerPlaybackProvider: TrackPlaybackProvider {
             let leadIn = leadInSongId == song.id && atMs == nil
             leadInSongId = nil
             let singleWait = singleWaitSongId == song.id ? Self.singleRipWaitSeconds : nil
+            failingSingleSongId = singleWait == nil ? nil : song.id
             singleWaitSongId = nil
             let now = try await rips.play((id: song.id, title: song.name, artist: song.artist),
                                           startMs: nil, atMs: atMs, playback: true, leadIn: leadIn,
                                           maxWaitSeconds: singleWait)
+            failingSingleSongId = nil
             // …and a CANCELLED one (the set hopped off this row) must not load it either.
             guard ticket == tryPlayGeneration, !Task.isCancelled else {
                 DiagLog.shared.telemetry("ripreq", "tryPlay superseded song=\(song.id) cancelled=\(Task.isCancelled ? 1 : 0)")
@@ -86,7 +88,9 @@ final class RipServerPlaybackProvider: TrackPlaybackProvider {
             // provider, so the cycle stops here rather than reporting "no provider".
             DiagLog.shared.telemetry("ripreq", "tryPlay fail song=\(song.id) elapsedMs=\(Int(-t0.timeIntervalSinceNow * 1000)) err=\((error as NSError).domain)#\((error as NSError).code) \(String(describing: (error as? RipsStore.RipError)))")
             lastError = error
-            onPlayFailed?(song.id)
+            // Only the single's own play, and only when it was not cancelled: a set row's cancelled play never fails a single.
+            if failingSingleSongId == song.id, !Task.isCancelled { onPlayFailed?(song.id) }
+            failingSingleSongId = nil
             return false
         }
     }
@@ -106,6 +110,8 @@ final class RipServerPlaybackProvider: TrackPlaybackProvider {
     /// The real result of a resolve: called with the song id when `rips.play` throws, so a single can end at once.
     var onPlayFailed: ((String) -> Void)?
     private var tryPlayGeneration = 0
+    /// The song id of an in-flight play that a single made (cleared when that play returns, succeeds or fails).
+    private var failingSingleSongId: String?
 
     /// Can this backend seek `songId` to a cue RIGHT NOW? Only a DURABLE cached S3 mp3
     /// seeks; a song that would rip on demand (or is mid-rip) streams live HLS, which
