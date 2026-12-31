@@ -687,11 +687,20 @@ struct CollectionsDocument: Codable, Sendable {
     /// `lastAddTarget` (the top-of-list entry is exactly that value), so the MRU syncs across
     /// devices. Deduped by (kind,id) IGNORING sequenceId; capped in the store.
     var recentAddTargets: [AddTarget]?
+    /// Deletions the cloud merge must honour: kind ("pockets" | "playlists" | "setlists" | "folders")
+    /// → id → deletedAt (epoch ms). ADDITIVE-OPTIONAL: an older build drops the key on its next write,
+    /// and a missing id WITHOUT a tombstone is never treated as a deletion. Pruned after 180 days.
+    var tombstones: [String: [String: Double]]?
+    /// Versions the merge could not choose between (both devices edited the same entity). The
+    /// in-place version lives in its collection; each entry here is the other version, as written
+    /// (`{kind, id, device, at, payload}`), so a later screen can let the person pick. Additive-optional.
+    var conflicts: [SyncJSON]?
 
     init(schemaVersion: Int = collectionsSchemaVersion,
          pockets: [Pocket] = [], playlists: [Playlist] = [], setlists: [Setlist] = [],
          folders: [PlaylistFolder] = [], lastAddTarget: AddTarget? = nil,
-         recentAddTargets: [AddTarget]? = nil) {
+         recentAddTargets: [AddTarget]? = nil,
+         tombstones: [String: [String: Double]]? = nil, conflicts: [SyncJSON]? = nil) {
         self.schemaVersion = schemaVersion
         self.pockets = pockets
         self.playlists = playlists
@@ -699,10 +708,13 @@ struct CollectionsDocument: Codable, Sendable {
         self.folders = folders
         self.lastAddTarget = lastAddTarget
         self.recentAddTargets = recentAddTargets
+        self.tombstones = tombstones
+        self.conflicts = conflicts
     }
 
     enum CodingKeys: String, CodingKey {
         case schemaVersion, pockets, playlists, setlists, folders, lastAddTarget, recentAddTargets
+        case tombstones, conflicts
     }
 
     init(from decoder: Decoder) throws {
@@ -719,6 +731,9 @@ struct CollectionsDocument: Codable, Sendable {
         // Additive-optional: absent in any pre-F11 document → nil (the `try?` also absorbs a
         // malformed value), so an old blob still yields all its collections intact.
         recentAddTargets = try? c.decode([AddTarget].self, forKey: .recentAddTargets)
+        // Additive-optional sync metadata (see the property docs): absent ⇒ nil, malformed ⇒ nil.
+        tombstones = try? c.decode([String: [String: Double]].self, forKey: .tombstones)
+        conflicts = try? c.decode([SyncJSON].self, forKey: .conflicts)
     }
 }
 

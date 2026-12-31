@@ -46,6 +46,12 @@ final class CollectionsStore {
     /// `.shuffle` and `.smart`); everything else starts the live mode OFF, exactly as before.
     private(set) var nowPlayingShuffleMode: ShuffleMode = .off
     private let fileURL: URL
+    /// Deletions of synced entities: kind ("pockets" | "playlists" | "setlists" | "folders") → id →
+    /// deletedAt (epoch ms). Every delete path records here; the cloud merge reads it (see
+    /// `CollectionsDocument.tombstones`). Cleared by `clear()` ("Erase everything").
+    private(set) var syncTombstones: [String: [String: Double]] = [:]
+    /// The losing versions of cloud merge conflicts (see `CollectionsDocument.conflicts`).
+    private(set) var syncConflicts: [SyncJSON] = []
     /// The off-main encode+write pipeline behind `save()` — see `CollectionsDocumentWriter`.
     @ObservationIgnored private let writer = CollectionsDocumentWriter()
     /// Monotonic version stamped on every writer operation so writes land in mutation order
@@ -187,6 +193,8 @@ final class CollectionsStore {
             folders = doc.folders
             lastAddTarget = doc.lastAddTarget
             recentAddTargets = doc.recentAddTargets ?? []
+            syncTombstones = doc.tombstones ?? [:]
+            syncConflicts = doc.conflicts ?? []
         }
         // LIFECYCLE: drop any stale reserved "Now Playing" setlist persisted last session
         // so it never shows on launch (it's a per-session, reusable scratch set).
@@ -336,6 +344,7 @@ final class CollectionsStore {
     }
     func renamePocket(_ id: String, _ name: String) { mutatePocket(id) { $0.name = name } }
     func deletePocket(_ id: String) {
+        recordTombstones("pockets", [id])
         pockets.removeAll { $0.id == id }
         for i in pockets.indices { pockets[i].childPocketIds.removeAll { $0 == id } }
         noteBlackFlags()     // a deleted flagged collection releases its gate
@@ -446,6 +455,8 @@ final class CollectionsStore {
     }
     func renamePlaylist(_ id: String, _ name: String) { mutatePlaylist(id) { $0.name = name } }
     func deletePlaylist(_ id: String) {
+        recordTombstones("playlists", [id])
+        recordTombstones("setlists", setlists.filter { $0.playlistId == id }.map(\.id))
         playlists.removeAll { $0.id == id }
         setlists.removeAll { $0.playlistId == id }   // cascade: drop its frozen takes
         noteBlackFlags()     // a deleted flagged collection releases its gate
@@ -1337,6 +1348,7 @@ final class CollectionsStore {
     }
     /// Delete a folder; its member playlists AND pockets fall back to the top level (folderId ⇒ nil).
     func deleteFolder(_ id: String) {
+        recordTombstones("folders", [id])
         folders.removeAll { $0.id == id }
         for i in playlists.indices where playlists[i].folderId == id {
             playlists[i].folderId = nil; playlists[i].updatedAt = now
@@ -2799,7 +2811,11 @@ final class CollectionsStore {
         if changed { save() }
     }
 
-    func deleteSetlist(_ id: String) { setlists.removeAll { $0.id == id }; save() }
+    func deleteSetlist(_ id: String) {
+        recordTombstones("setlists", [id])
+        setlists.removeAll { $0.id == id }
+        save()
+    }
 
     @discardableResult
     func renameSetlist(_ id: String, _ name: String) -> Setlist? {
@@ -3363,7 +3379,9 @@ final class CollectionsStore {
         let doc = CollectionsDocument(schemaVersion: collectionsSchemaVersion, pockets: pockets,
                                       playlists: playlists, setlists: setlists,
                                       folders: folders, lastAddTarget: lastAddTarget,
-                                      recentAddTargets: recentAddTargets.isEmpty ? nil : recentAddTargets)
+                                      recentAddTargets: recentAddTargets.isEmpty ? nil : recentAddTargets,
+                                      tombstones: syncTombstones.isEmpty ? nil : syncTombstones,
+                                      conflicts: syncConflicts.isEmpty ? nil : syncConflicts)
         saveVersion &+= 1
         let v = saveVersion, url = fileURL, w = writer
         let enroller = timbreEnrollment
@@ -3398,6 +3416,49 @@ final class CollectionsStore {
         return out
     }
 
+    /// Remember that these entities were deleted, so the cloud merge honours the deletion. The
+    /// hidden Now Playing entities are device-local and never recorded.
+    private func recordTombstones(_ kind: String, _ ids: [String]) {
+        let now = Date().timeIntervalSince1970 * 1000
+        for id in ids where id != nowPlayingSetlistId && id != nowPlayingPlaylistId {
+            syncTombstones[kind, default: [:]][id] = now
+        }
+    }
+
+    /// The merge base snapshot for this document (a sibling file, so it never syncs).
+    var syncBaseURL: URL { fileURL.appendingPathExtension("sync-base") }
+
+    /// The store's canonical bytes for a document copy (decode + re-encode). The cloud merge runs
+    /// every copy through this first, so an older build's bytes do not look like edits everywhere.
+    nonisolated static func canonicalCloudBytes(_ data: Data) -> Data? {
+        guard let doc = try? CollectionsCodec.decode(data) else { return nil }
+        return try? CollectionsCodec.encode(doc)
+    }
+
+    /// Adopt a MERGED document from the cloud merge (CloudSyncService's `applyMerged`). Every family
+    /// and the sync metadata are replaced by the merged content, EXCEPT the in-memory Now Playing
+    /// entities, which are device-local playback state and are never taken from the cloud. The
+    /// file is written synchronously behind the writer barrier, so a queued older save cannot land
+    /// on top, and observers are told once. Playback is not touched: the Now Playing setlist stays.
+    func applyCloudDocument(_ data: Data) {
+        guard let doc = try? CollectionsCodec.decode(data) else { return }
+        let localNowPlayingSetlists = setlists.filter { $0.id == nowPlayingSetlistId || $0.playlistId == nowPlayingPlaylistId }
+        let localNowPlayingPlaylists = playlists.filter { $0.id == nowPlayingPlaylistId }
+        pockets = doc.pockets
+        playlists = doc.playlists.filter { $0.id != nowPlayingPlaylistId } + localNowPlayingPlaylists
+        setlists = doc.setlists.filter { $0.id != nowPlayingSetlistId && $0.playlistId != nowPlayingPlaylistId }
+            + localNowPlayingSetlists
+        noteBlackFlags()
+        folders = doc.folders
+        lastAddTarget = doc.lastAddTarget
+        recentAddTargets = doc.recentAddTargets ?? []
+        syncTombstones = doc.tombstones ?? [:]
+        syncConflicts = doc.conflicts ?? []
+        membershipRevision &+= 1
+        flushDocumentNow()
+        onChange?()
+    }
+
     /// Synchronous last-chance write for the suspension seam (scenePhase `.background`) and the
     /// tests' reload round-trips: the async writer's in-flight encode dies with the process, so
     /// the freshest document must be on disk BEFORE iOS may kill us.
@@ -3412,7 +3473,9 @@ final class CollectionsStore {
         let doc = CollectionsDocument(schemaVersion: collectionsSchemaVersion, pockets: pockets,
                                       playlists: playlists, setlists: setlists,
                                       folders: folders, lastAddTarget: lastAddTarget,
-                                      recentAddTargets: recentAddTargets.isEmpty ? nil : recentAddTargets)
+                                      recentAddTargets: recentAddTargets.isEmpty ? nil : recentAddTargets,
+                                      tombstones: syncTombstones.isEmpty ? nil : syncTombstones,
+                                      conflicts: syncConflicts.isEmpty ? nil : syncConflicts)
         saveVersion &+= 1
         let v = saveVersion, url = fileURL, w = writer
         let barrier = DispatchSemaphore(value: 0)
@@ -3439,6 +3502,8 @@ final class CollectionsStore {
         folders = doc.folders
         lastAddTarget = doc.lastAddTarget
         recentAddTargets = doc.recentAddTargets ?? []
+        syncTombstones = doc.tombstones ?? [:]
+        syncConflicts = doc.conflicts ?? []
         setlists.removeAll { $0.id == nowPlayingSetlistId || $0.playlistId == nowPlayingPlaylistId }
         membershipRevision &+= 1
         // The file now holds cloud-pulled content newer than anything the async writer may still
@@ -3462,6 +3527,11 @@ final class CollectionsStore {
         folders = []
         lastAddTarget = nil
         recentAddTargets = []
+        // Erase is a LOCAL reset: it forgets the sync bookkeeping too, so the next pass starts from
+        // no base and no tombstones. Other devices keep their copies (a missing id with no tombstone
+        // is never a deletion), which is what "Erase everything" has always meant here.
+        syncTombstones = [:]
+        syncConflicts = []
         membershipRevision &+= 1
         // Version-ordered like save(): a queued async write of the PRE-wipe document must not
         // resurrect the file after this delete, so the delete goes through the same writer.

@@ -2180,7 +2180,13 @@ struct PocketDJApp: App {
         // file-only (no reload) — their snapshots are pulled BEFORE RootView's restore
         // calls read them (syncAtLaunch is awaited first).
         cloudSync.register("profile", fileURL: profile.syncFileURL) { [weak profile] in profile?.reloadFromDisk() }
-        cloudSync.register("collections", fileURL: collections.syncFileURL) { [weak collections] in collections?.reloadFromDisk() }
+        // Merge-synced (not newest-file-wins): a play on one device can no longer overwrite another
+        // device's new playlist. See docs/design/playlist-sync-merge.md.
+        cloudSync.register("collections", fileURL: collections.syncFileURL, merge: CloudSyncService.MergeSeam(
+            baseURL: collections.syncBaseURL,
+            prepareLocal: { [weak collections] in collections?.flushDocumentNow() },
+            applyMerged: { [weak collections] data in collections?.applyCloudDocument(data) },
+            normalize: { CollectionsStore.canonicalCloudBytes($0) }))
         cloudSync.register("edits", fileURL: edits.syncFileURL) { [weak edits, weak app] in
             edits?.reloadFromDisk()
             // Re-overlay a cross-device metadata edit into the LIVE catalog NOW (a title/artist/album
