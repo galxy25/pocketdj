@@ -64,27 +64,31 @@ extension CollectionsStore {
         }
     }
 
-    /// Merges, keeps or keeps both, in one save. Refuses (nothing written) when the library copy moved on since the
-    /// group was built, or when a newer build wrote it. The merge itself runs off the main actor on precomputed facts;
-    /// the library is checked again after it, so a change made meanwhile refuses too.
+    /// Merges, keeps or keeps both, in one save. Works for an import group (the other version is the file) and for a
+    /// stored or clashing version (the other version is the entry in `conflicts`, read again here). Refuses (nothing
+    /// written) when either copy moved on since the group was built, or when a newer build wrote the library copy.
+    /// The merge runs off the main actor on precomputed facts; the library is checked again after it.
     func resolve(_ group: DuplicateGroup, _ action: DuplicateAction) async -> DuplicateOutcome {
         guard Self.versionActionsEnabled else { return .disabled }
-        guard let parsed = group.importedFile, let survivorId = group.survivorId,
+        guard let survivorId = group.survivorId,
               let stored = group.versions.first(where: { $0.origin == .library }),
-              let file = group.versions.first(where: { $0.origin == .importedFile }),
+              let other = group.versions.first(where: { $0.origin != .library }),
               let current = libraryVersion(kind: group.kind, id: survivorId) else { return .changed }
         guard current.contentKey == stored.contentKey else { return .changed }
         guard current.readable else { return .notReadable }
+        // The other version as it is now. A file cannot change; a stored or clashing entry is read again and refused
+        // when its content is not the one the group was built from (its fingerprint moved).
+        guard let otherContent = currentContent(of: other, kind: group.kind), otherContent.contentKey == other.contentKey
+        else { return .changed }
 
         let now = Date().timeIntervalSince1970 * 1000
         let libraryContent = current.content
         let name = libraryContent.playlist?.name ?? libraryContent.pocket?.name ?? ""
         let ref = CollectionRef(id: survivorId, kind: group.kind, name: name)
-        let removed = removedMemberKeys(kind: group.kind, id: survivorId)
 
         if case .keepAll = action {
-            // The id is known before anything is staged, so a refusal here writes nothing.
-            guard let newId = parsed.playlist?.id ?? parsed.pocket?.id else { return .changed }
+            // Only an import has a file to keep beside the library copy. The id is known before anything is staged.
+            guard let parsed = group.importedFile, let newId = parsed.playlist?.id ?? parsed.pocket?.id else { return .changed }
             if let existing = existingImportCopy(of: parsed) {
                 return .done(CollectionRef(id: existing, kind: group.kind, name: parsed.name), added: 0, removed: 0,
                              leftOut: [], sameRecording: [], settingsKept: [], undo: nil)
@@ -97,28 +101,30 @@ extension CollectionsStore {
                          settingsKept: [], undo: nil)
         }
 
-        // The file as the library object would hold it, and its pockets matched to the library's.
+        let removed = removedMemberKeys(kind: group.kind, id: survivorId)
+        // The other version as the library object would hold it, and its pockets matched to the library's.
         let libraryPockets = libraryContent.pockets + (libraryContent.pocket.map { [$0] } ?? [])
-        let fileAligned = VersionMerge.alignPockets(file.content, libraryPockets: libraryPockets)
-        let (fileShelled, fileKept) = fileOnLibrary(fileAligned, library: libraryContent)
-        let pool = libraryPockets + fileAligned.pockets
+        let otherAligned = VersionMerge.alignPockets(otherContent, libraryPockets: libraryPockets)
+        let (otherShelled, otherKept) = fileOnLibrary(otherAligned, library: libraryContent)
+        let pool = libraryPockets + otherAligned.pockets
 
         switch action {
         case .merge(let baseVersion, let putBack):
-            let fromFile = baseVersion == Self.fileVersionId
-            let base = fromFile ? fileShelled : libraryContent
-            let others = [fromFile ? libraryContent : fileAligned]
-            let facts = factsTable(for: [base] + others, items: parsed.items)
+            let fromOther = baseVersion != Self.libraryVersionId
+            let base = fromOther ? otherShelled : libraryContent
+            let others = [fromOther ? libraryContent : otherAligned]
+            let facts = factsTable(for: [base] + others, items: otherContent.items)
             let options = VersionMerge.Options(putBackRemoved: putBack)
             let raw = await Task.detached(priority: .userInitiated) {
                 VersionMerge.merge(base: base, others: others, removedKeys: removed,
                                    facts: { facts[$0] }, options: options)
             }.value
             guard let again = libraryVersion(kind: group.kind, id: survivorId),
-                  again.contentKey == stored.contentKey else { return .changed }
+                  again.contentKey == stored.contentKey,
+                  currentContent(of: other, kind: group.kind)?.contentKey == other.contentKey else { return .changed }
             let (carried, carriedNames) = VersionMerge.carryLibrarySwitches(raw.content, library: libraryContent)
             let after = withPockets(carried, pool: pool)
-            let kept = orderedUnique(fileKept + raw.settingsKept + carriedNames)
+            let kept = orderedUnique(otherKept + raw.settingsKept + carriedNames)
             // A merge that changes nothing writes nothing (and so a second run of the same file is a no-op).
             guard after.contentKey != libraryContent.contentKey else {
                 return .done(ref, added: 0, removed: 0, leftOut: raw.leftOutAsRemoved, sameRecording: raw.sameRecording,
@@ -126,30 +132,54 @@ extension CollectionsStore {
             }
             let undo = storeVersion(kind: group.kind, id: survivorId, content: libraryContent, resolution: "merged", at: now)
             let gone = replaceContents(kind: group.kind, id: survivorId, with: after, at: now)
-            materializePortableItems(parsed.items)
+            materializeIfAny(otherContent.items)
             save()
             return .done(ref, added: raw.added, removed: gone, leftOut: raw.leftOutAsRemoved,
                          sameRecording: raw.sameRecording, settingsKept: kept, undo: undo)
 
         case .keep(let version):
-            if version == Self.fileVersionId {
-                let after = withPockets(fileShelled, pool: pool)
+            if version != Self.libraryVersionId {
+                // Keep the other version: the library copy is stored, and the other's switches that are on stay on.
+                let after = withPockets(otherShelled, pool: pool)
                 guard after.contentKey != libraryContent.contentKey else {
-                    return .done(ref, added: 0, removed: 0, leftOut: [], sameRecording: [], settingsKept: fileKept, undo: nil)
+                    return .done(ref, added: 0, removed: 0, leftOut: [], sameRecording: [], settingsKept: otherKept, undo: nil)
                 }
                 let undo = storeVersion(kind: group.kind, id: survivorId, content: libraryContent, resolution: "replaced", at: now)
                 let gone = replaceContents(kind: group.kind, id: survivorId, with: after, at: now)
-                materializePortableItems(parsed.items)
+                materializeIfAny(otherContent.items)
                 save()
-                return .done(ref, added: 0, removed: gone, leftOut: [], sameRecording: [], settingsKept: fileKept, undo: undo)
+                return .done(ref, added: 0, removed: gone, leftOut: [], sameRecording: [], settingsKept: otherKept, undo: undo)
             }
-            // The library stays as it is; the file's version is stored so it can be brought back.
-            let undo = storeVersion(kind: group.kind, id: survivorId, content: file.content, resolution: "kept", at: now)
+            // Keep the library copy. The other version is stored so it can be brought back. A switch that is on in the
+            // other version and off here is turned on here, and the outcome says so (Levi's rule, as for a merge).
+            let (carried, carriedNames) = VersionMerge.carryLibrarySwitches(libraryContent, library: otherAligned)
+            if carriedNames.isEmpty {
+                let undo = storeVersion(kind: group.kind, id: survivorId, content: otherContent, resolution: "kept", at: now)
+                save()
+                return .done(ref, added: 0, removed: 0, leftOut: [], sameRecording: [], settingsKept: [], undo: undo)
+            }
+            let undo = storeVersion(kind: group.kind, id: survivorId, content: otherContent, resolution: "kept", at: now)
+            _ = replaceContents(kind: group.kind, id: survivorId, with: withPockets(carried, pool: pool), at: now)
             save()
-            return .done(ref, added: 0, removed: 0, leftOut: [], sameRecording: [], settingsKept: [], undo: undo)
+            return .done(ref, added: 0, removed: 0, leftOut: [], sameRecording: [], settingsKept: carriedNames, undo: undo)
 
         case .keepAll:
-            return .changed   // handled above; kept for exhaustiveness
+            return .changed   // handled above
+        }
+    }
+
+    /// The content of the other version as it is now: the file's (fixed), or the stored or clashing entry's, read again.
+    /// Nil when the entry is gone, is not a collection of this kind, or a version this build cannot read.
+    private func currentContent(of version: CollectionVersion, kind: CollectionImportKind) -> VersionContent? {
+        switch version.origin {
+        case .importedFile:
+            return version.content
+        case .conflict(let key):
+            guard let entry = syncConflicts.first(where: { CollectionsSyncMerge.conflictKey($0) == key }),
+                  let stored = storedContent(entry), stored.kind == kind else { return nil }
+            return stored.content
+        case .library, .removals:
+            return nil
         }
     }
 
@@ -161,25 +191,11 @@ extension CollectionsStore {
     func undoVersion(_ key: String) -> [String]? {
         guard Self.versionActionsEnabled else { return nil }
         guard let entry = syncConflicts.first(where: { CollectionsSyncMerge.conflictKey($0) == key }),
-              let o = entry.objectValue, o["reason"]?.stringValue == "version",
-              let kindName = o["kind"]?.stringValue, let id = o["id"]?.stringValue,
-              let payload = o["payload"] else { return nil }
-        let kind: CollectionImportKind = kindName == "pockets" ? .pocket : .playlist
-        let decoder = JSONDecoder()
-        var content = VersionContent()
-        switch kind {
-        case .playlist:
-            guard let p = try? decoder.decode(Playlist.self, from: payload.canonicalData) else { return nil }
-            content.playlist = p
-        case .pocket:
-            guard let k = try? decoder.decode(Pocket.self, from: payload.canonicalData) else { return nil }
-            content.pocket = k
-        }
-        if let extras = o["pockets"]?.arrayValue {
-            content.pockets = extras.compactMap { try? decoder.decode(Pocket.self, from: $0.canonicalData) }
-        }
+              entry.objectValue?["reason"]?.stringValue == "version",
+              let stored = storedContent(entry) else { return nil }
+        let kind = stored.kind, id = stored.id, at = stored.at
+        var content = stored.content
         guard let current = libraryVersion(kind: kind, id: id) else { return nil }
-        let at = o["at"]?.numberValue ?? 0
         let now = Date().timeIntervalSince1970 * 1000
 
         var kept: [String] = []
@@ -195,6 +211,32 @@ extension CollectionsStore {
         replaceContents(kind: kind, id: id, with: content, at: now)
         save()
         return kept
+    }
+
+    /// A stored entry's content: its kind, the collection it belongs to, the contents it holds, and its `at`.
+    /// Nil when the payload does not decode (a newer build's shape).
+    private func storedContent(_ entry: SyncJSON) -> (kind: CollectionImportKind, id: String, content: VersionContent, at: Double)? {
+        guard let o = entry.objectValue, let kindName = o["kind"]?.stringValue, let id = o["id"]?.stringValue,
+              let payload = o["payload"] else { return nil }
+        let kind: CollectionImportKind = kindName == "pockets" ? .pocket : .playlist
+        let decoder = JSONDecoder()
+        var content = VersionContent()
+        switch kind {
+        case .playlist:
+            guard let p = try? decoder.decode(Playlist.self, from: payload.canonicalData) else { return nil }
+            content.playlist = p
+        case .pocket:
+            guard let k = try? decoder.decode(Pocket.self, from: payload.canonicalData) else { return nil }
+            content.pocket = k
+        }
+        if let extras = o["pockets"]?.arrayValue {
+            content.pockets = extras.compactMap { try? decoder.decode(Pocket.self, from: $0.canonicalData) }
+        }
+        return (kind, id, content, o["at"]?.numberValue ?? 0)
+    }
+
+    private func materializeIfAny(_ items: PortableItems.Payload) {
+        if !items.isEmpty { materializePortableItems(items) }
     }
 
     // MARK: - Helpers

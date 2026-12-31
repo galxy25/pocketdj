@@ -284,4 +284,61 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
         XCTAssertEqual(added, 0)
         XCTAssertEqual(store.playlists.count, 2)
     }
+
+    /// Review addition a: a stored version (a replaced copy in `conflicts`) is a group too. Its other version comes
+    /// from the stored entry, so the merge works without an import. Fails without the fix: resolve returned .changed.
+    func testAStoredVersionMergesIntoTheLibraryThroughResolve() async {
+        let store = CollectionsStore(fileURL: tempURL("stored-merge"))
+        let library = store.createPlaylist("Mix", songIds: [songId(1), songId(2)])
+        let other = filePlaylist(nodes: [PlaylistNode(nodeId: "f1", kind: .song, songId: songId(1)),
+                                         PlaylistNode(nodeId: "f3", kind: .song, songId: songId(3))])
+        guard let key = store.storeVersion(kind: .playlist, id: library.id, content: VersionContent(playlist: other),
+                                           resolution: "kept", at: now) else { return XCTFail("the version is stored") }
+        let version = CollectionVersion(id: "version", origin: .conflict(key: key), collectionId: library.id,
+                                        content: VersionContent(playlist: other))
+        let group = DuplicateGroup(id: "stored", kind: .playlist, reason: .syncClash, survivorId: library.id,
+                                   versions: [store.libraryVersion(kind: .playlist, id: library.id)!, version],
+                                   importedFile: nil)
+        let outcome = await store.resolve(group, .merge(baseVersion: "library", putBackRemoved: false))
+        guard case .done(_, let added, _, _, _, _, _) = outcome else { return XCTFail("expected done, got \(outcome)") }
+        XCTAssertEqual(added, 1)
+        XCTAssertEqual(Set(songs(store.playlist(library.id))), [songId(1), songId(2), songId(3)])
+    }
+
+    /// Review addition a, the fingerprint: a stored version whose content moved on (the group's copy differs from the
+    /// entry) is refused, and nothing is written. Fails without the fingerprint check.
+    func testAStoredVersionWhoseContentMovedOnIsRefused() async {
+        let store = CollectionsStore(fileURL: tempURL("stored-moved"))
+        let library = store.createPlaylist("Mix", songIds: [songId(1), songId(2)])
+        let stored = filePlaylist(nodes: [PlaylistNode(nodeId: "f1", kind: .song, songId: songId(1)),
+                                          PlaylistNode(nodeId: "f3", kind: .song, songId: songId(3))])
+        guard let key = store.storeVersion(kind: .playlist, id: library.id, content: VersionContent(playlist: stored),
+                                           resolution: "kept", at: now) else { return XCTFail("the version is stored") }
+        let shown = filePlaylist(nodes: [PlaylistNode(nodeId: "f1", kind: .song, songId: songId(1))])
+        let version = CollectionVersion(id: "version", origin: .conflict(key: key), collectionId: library.id,
+                                        content: VersionContent(playlist: shown))
+        let group = DuplicateGroup(id: "moved", kind: .playlist, reason: .syncClash, survivorId: library.id,
+                                   versions: [store.libraryVersion(kind: .playlist, id: library.id)!, version],
+                                   importedFile: nil)
+        let outcome = await store.resolve(group, .merge(baseVersion: "library", putBackRemoved: false))
+        XCTAssertEqual(outcome, .changed)
+        XCTAssertEqual(Set(songs(store.playlist(library.id))), [songId(1), songId(2)])
+    }
+
+    /// Review addition b: keeping the library copy turns on a switch that is on only in the other version, and the
+    /// outcome says so. Fails without the carry: blackOnly stayed nil and settingsKept was empty.
+    func testKeepLibraryTurnsOnTheSwitchTheOtherVersionHasAndSaysSo() async {
+        let store = CollectionsStore(fileURL: tempURL("keep-lib-switch"))
+        let library = store.createPlaylist("Mix", songIds: [songId(1), songId(2)])
+        var file = filePlaylist(nodes: [PlaylistNode(nodeId: "f1", kind: .song, songId: songId(1)),
+                                        PlaylistNode(nodeId: "f3", kind: .song, songId: songId(3))])
+        file.blackOnly = true
+        let outcome = await store.resolve(group(store, library.id, file: file), .keep(version: "library"))
+        guard case .done(_, _, _, _, _, let kept, let undo) = outcome else { return XCTFail("expected done, got \(outcome)") }
+        XCTAssertEqual(kept, ["blackOnly"])
+        XCTAssertEqual(store.playlist(library.id)?.blackOnly, true)
+        XCTAssertNotNil(undo, "the file's version is still stored so it can be brought back")
+        XCTAssertEqual(Set(songs(store.playlist(library.id))), [songId(1), songId(2)], "the songs are the library's")
+    }
 }
+
