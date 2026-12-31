@@ -595,12 +595,12 @@ final class CloudSyncService {
             // Sendable value inputs. Parsing a 1.8 MB document takes about 0.3 s, and nothing in it touches
             // the store; the apply below stays on the main actor.
             let cloudPayload = cloud?.payload
-            let attempt = await Task.detached(priority: .userInitiated) {
+            let computed = await Task.detached(priority: .userInitiated) {
                 Self.computeMerge(seam: seam, base: baseData, local: localData, cloud: cloudPayload,
                                   context: context)
             }.value
             let outcome: MergeOutcome
-            switch attempt {
+            switch computed {
             case .merged(let merged): outcome = merged
             case .deferred(let reason): return .deferred(reason)
             }
