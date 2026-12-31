@@ -108,6 +108,9 @@ enum SourceReconciler {
         let swapOld = Set(swapPairs.keys)
 
         // 2. Removal candidates: missing, not swapped or ambiguous, and seen by THIS device.
+        // Tombstones stay (not cleared on a listener re-add) on purpose: clearing one let a device with a lagging
+        // view bring the deleted id back (3456 simulation seeds failed I2). A re-add of a deleted recording is
+        // instead handled by the exclusion below and by gate-admitting tombstone identities.
         // A missing song whose recording the source still has under an id the listener deleted (a tombstone
         // in the snapshot, not a member) is not a removal: the recording is still there, and re-pairing it
         // would bring the deleted id back.

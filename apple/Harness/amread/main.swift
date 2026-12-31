@@ -253,7 +253,10 @@ func runSeed(_ seed: UInt64, legacy: Bool, mutant: Mutant = .none, steps: Int = 
                 var md = heldKey[dev] == key ? (missingDays[dev] ?? [:]) : [:]
                 heldKey[dev] = key
                 // The backstop (a non-empty read never empties a non-empty collection) keeps the last songs when
-                // every remaining song is missing: liveness does not apply to that pass.
+                // every remaining song is missing: liveness does not apply to that pass. Reason: such a pass is a
+                // full-collection drop that the backstop deliberately holds, so a 3-day count there would be a
+                // wrong expectation of removal, not a liveness bug. Liveness is per recording for the same reason:
+                // the ambiguity rule keeps a row whose recording the source still has under another id.
                 let emptyingPass = !view.isEmpty && !doc.members.isEmpty && doc.members.allSatisfy { !view.contains($0) && !viewRecordings.contains(simIdentity($0) ?? "") }
                 for x in Set(doc.members) {
                     if emptyingPass || view.contains(x) || viewRecordings.contains(simIdentity(x) ?? "") || listenerAdded.contains(x) {
