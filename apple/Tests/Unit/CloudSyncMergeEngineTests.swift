@@ -82,7 +82,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
     private var counters: [String: EditCounter] = [:]
 
     private func device(_ name: String, cloud: SharedCloud, withSongs: Bool = false,
-                        mergeHook: MergeHook? = nil) -> Device {
+                        mergeHook: MergeHook? = nil, checksLoss: Bool = false) -> Device {
         let dir = root.appendingPathComponent(name, isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appendingPathComponent("collections.json")
@@ -99,7 +99,9 @@ final class CloudSyncMergeEngineTests: XCTestCase {
                 // The hook runs where the real merge runs: inside the merge pass, off the main actor.
                 mergeHook?.run()
                 return CollectionsSyncMerge.merge(base: b, local: l, cloud: c, context: ctx).document
-            }))
+            },
+            // The app wires the typed-model check (PocketDJApp); tests opt in so other fixtures keep their behavior.
+            losesData: checksLoss ? { CollectionsSyncMerge.typedRoundTripLoses($0) } : { _ in false }))
         if withSongs {
             // The imported-songs document, merged with the same function the app registers.
             let songs = dir.appendingPathComponent("songs.json")
@@ -554,4 +556,32 @@ private func appendEdit(file: URL, id: String, mtimeMs: Double, counter: EditCou
     try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: mtimeMs / 1000)],
                                            ofItemAtPath: file.path)
     counter.bump()
+
+    // MARK: - A cloud copy this build cannot read whole
+
+    /// A newer build's copy: a field inside a playlist that this build's typed model drops. A fresh device that pulls it
+    /// must not make it the base (the next merge would read the dropped field as a change) and must push nothing.
+    func testLossyCloudCopyOnFreshDeviceIsNotPulledCleanlyNorTheBase() async throws {
+        let cloud = SharedCloud()
+        var doc = CollectionsDocument()
+        doc.playlists = [CollectionsFactory.makePlaylist("From the newer build", now: 1)]
+        guard case .object(var root) = try SyncJSON.parse(try CollectionsCodec.encode(doc)),
+              case .array(var lists)? = root["playlists"], case .object(var first)? = lists.first else {
+            return XCTFail("fixture shape")
+        }
+        first["futureField"] = .string("kept by the newer build")
+        lists[0] = .object(first)
+        root["playlists"] = .array(lists)
+        await cloud.externalWrite("collections", payload: SyncJSON.object(root).canonicalData,
+                                  modifiedAtMs: clock, device: "newer")
+
+        let dev = device("fresh", cloud: cloud, checksLoss: true)
+        let before = await cloud.count()
+        let pulled = await dev.svc.restoreForOnboarding() ?? []
+        XCTAssertEqual(pulled, [], "a copy this build cannot read whole is not a clean restore")
+        let base = dev.file.deletingLastPathComponent().appendingPathComponent("collections.json.sync-base")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: base.path), "the lossy copy is not written as the base")
+        let after = await cloud.count()
+        XCTAssertEqual(after, before, "nothing is pushed for it")
+    }
 }
