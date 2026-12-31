@@ -1213,7 +1213,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
         // Removing the keep rule in merge's pruning or in comparable() breaks the first assertion; removing the pruning
         // of conflicts, tombstones or the kind record breaks the last three.
         guard case .object(var edited) = doc else { return XCTFail("shape") }
-        edited["playlists"] = conflictDoc(songs: ["s9"], present: true, rev: 2, restoredAt: nil, at: stamp)["playlists"]
+        edited["playlists"] = conflictDoc(songs: ["s9"], present: true, rev: 2, restoredAt: nil, at: stamp).objectValue?["playlists"]
         let editedB = CollectionsSyncMerge.merge(base: doc, local: .object(edited), cloud: doc, context: context("B", at: edge + hour))
         XCTAssertTrue(editedB.differsFromCloud, "B's real edit past the edge uploads")
         XCTAssertEqual(conflictEntries(editedB.outgoingDocument).count, 0, "the uploaded copy has no expired conflict entry")

@@ -647,7 +647,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
     /// An erase that starts and finishes while a restore's readable-part hop runs off the main actor applies nothing. The hop is held
     /// open by the seam's readablePart closure (HopGate), and the erase counter moves while it is held, as clear() does. Removing
     /// the `stillValid` check after the hop in showReadablePart lets applyPartial write the readable part: the file then exists and
-    /// the test fails. Removing the `erasedBefore` capture in restoreForOnboarding leaves the same check comparing nil to nil.
+    /// the test fails.
     func testEraseDuringTheReadablePartHopAppliesNothing() async {
         let cloud = SharedCloud()
         await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData,
