@@ -2028,6 +2028,63 @@ extension CollectionsSyncMerge {
     /// A same-name fold reaches the other device, and the undo of it brings the second copy back on both devices.
     /// Fails without the fold's delete record (Y would keep the second copy) or without the undo's revive (X and Y
     /// would delete it again at the next pass).
+    /// Two devices that store the same version (same playlist, same pockets, same stamp) keep one entry in the synced
+    /// document after the merge: the entry's key and its pockets are derived the same way on both.
+    func testTwoDevicesStoringTheSameVersionKeepOneEntry() throws {
+        let x = makeStore(named: "ver-x.json")
+        let y = makeStore(named: "ver-y.json")
+        let lib = x.createPlaylist("Mix", songIds: [dupSong1])
+        x.flushDocumentNow()
+        var base: SyncJSON? = nil
+        var cloud: SyncJSON? = nil
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &base, cloud: &cloud)
+        let p = try XCTUnwrap(x.playlist(lib.id))
+        let child = Pocket(id: "pk_child", name: "Kid", songIds: [])
+        let content = VersionContent(playlist: p, pockets: [child])
+        let key = x.storeVersion(kind: .playlist, id: lib.id, content: content, resolution: "kept", at: 5000)
+        _ = y.storeVersion(kind: .playlist, id: lib.id, content: content, resolution: "kept", at: 5000)
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &base, cloud: &cloud)
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        let doc = try CollectionsCodec.decode(try XCTUnwrap(cloud).canonicalData)
+        let matching = (doc.conflicts ?? []).filter { CollectionsSyncMerge.conflictKey($0) == key }
+        XCTAssertEqual(matching.count, 1, "one entry for the one version")
+    }
+
+    /// Item 0 (digest key): two devices store the same payload with other pockets. Neither collides locally, but the
+    /// pockets digest keeps the two keys apart, so both versions survive the merge on both devices. Fails if the key
+    /// ignores the pockets (the merge would keep one).
+    func testSamePayloadWithOtherPocketsSurvivesTheMergeOnBothDevices() throws {
+        let x = makeStore(named: "pk-x.json")
+        let y = makeStore(named: "pk-y.json")
+        let lib = x.createPlaylist("Mix", songIds: [dupSong1])
+        x.flushDocumentNow()
+        var base: SyncJSON? = nil
+        var cloud: SyncJSON? = nil
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &base, cloud: &cloud)
+        let p = try XCTUnwrap(x.playlist(lib.id))
+        let kx = x.storeVersion(kind: .playlist, id: lib.id, content: VersionContent(playlist: p, pockets: [Pocket(id: "pk_a", name: "Kid", songIds: [])]),
+                                resolution: "kept", at: 5000)
+        let ky = y.storeVersion(kind: .playlist, id: lib.id, content: VersionContent(playlist: p, pockets: [Pocket(id: "pk_b", name: "Kid", songIds: [])]),
+                                resolution: "kept", at: 5000)
+        let keyX = try XCTUnwrap(kx)
+        let keyY = try XCTUnwrap(ky)
+        XCTAssertNotEqual(keyX, keyY, "other pockets give other keys")
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &base, cloud: &cloud)
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        let doc = try CollectionsCodec.decode(try XCTUnwrap(cloud).canonicalData)
+        let keys = Set((doc.conflicts ?? []).map { CollectionsSyncMerge.conflictKey($0) })
+        XCTAssertTrue(keys.contains(keyX), "device x's version is in the cloud")
+        XCTAssertTrue(keys.contains(keyY), "device y's version is in the cloud")
+        for store in [x, y] {
+            let local = Set(store.syncConflicts.map { CollectionsSyncMerge.conflictKey($0) })
+            XCTAssertTrue(local.contains(keyX) && local.contains(keyY), "both versions survive on every device")
+        }
+    }
+
     func testAFoldReachesTheOtherDeviceAndItsUndoBringsTheCopyBack() async throws {
         let x = makeStore(named: "fold-x.json")
         let a = x.createPlaylist("Shared", songIds: [dupSong1])

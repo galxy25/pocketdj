@@ -3837,33 +3837,30 @@ final class CollectionsStore {
             "resolvedAt": .number(t), "resolution": .string(resolution),
         ]
         if !content.pockets.isEmpty {
-            fields["pockets"] = .array(content.pockets.compactMap { encodedJSON($0) })
+            // Sorted by id bytes, so every device writes the same pockets for the same version.
+            let sorted = content.pockets.sorted { $0.id.utf8.lexicographicallyPrecedes($1.id.utf8) }
+            let pocketsJSON: SyncJSON = .array(sorted.compactMap { encodedJSON($0) })
+            fields["pockets"] = pocketsJSON
+            // conflictKey hashes the payload but not the pockets, so two versions with one payload and other pockets would
+            // share a key, and the merge would keep one of them. The key carries a digest of the pockets: the same pockets
+            // give the same key on every device, and no pockets means no key (conflictKey is unchanged).
+            fields["key"] = .string("pockets|" + Self.digestHex(pocketsJSON.canonicalData))
         }
         if let folded { fields["from"] = .string(folded) }
         if !setlistIds.isEmpty { fields["setlists"] = .array(setlistIds.map { .string($0) }) }
         let entry: SyncJSON = .object(fields)
         let key = CollectionsSyncMerge.conflictKey(entry)
-        guard let existing = syncConflicts.first(where: { CollectionsSyncMerge.conflictKey($0) == key }) else {
+        // The same key is the same version (the same payload and the same pockets). A stamp or resolution that differs
+        // is not a different version, so the store keeps the one it has.
+        if !syncConflicts.contains(where: { CollectionsSyncMerge.conflictKey($0) == key }) {
             syncConflicts.append(entry)
-            return key
         }
-        // The same key with the same entry is the same version; the store keeps one copy.
-        if existing.canonicalData == entry.canonicalData { return key }
-        // conflictKey does not hash everything (a pockets-only difference, for one), so this is a different version that
-        // would share the key. It is stored under a distinct key derived from its own canonical bytes, which every device
-        // derives the same way for the same entry. The `key` field is read only by conflictKey.
-        fields["key"] = .string("entry|" + Self.shortHash(entry.canonicalData))
-        let distinct: SyncJSON = .object(fields)
-        let distinctKey = CollectionsSyncMerge.conflictKey(distinct)
-        if !syncConflicts.contains(where: { $0.canonicalData == distinct.canonicalData }) {
-            syncConflicts.append(distinct)
-        }
-        return distinctKey
+        return key
     }
 
-    /// The first 8 bytes of SHA-256 over `data`, as lowercase hex.
-    private static func shortHash(_ data: Data) -> String {
-        SHA256.hash(data: data).prefix(8).map { String(format: "%02x", $0) }.joined()
+    /// The first 16 bytes of SHA-256 over `data`, as 32 lowercase hex characters.
+    private static func digestHex(_ data: Data) -> String {
+        SHA256.hash(data: data).prefix(16).map { String(format: "%02x", $0) }.joined()
     }
 
     /// Folds the live copy `foldedId` into `survivor`. The caller writes the survivor's own contents and stores its own
