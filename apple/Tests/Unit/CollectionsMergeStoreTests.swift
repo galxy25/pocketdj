@@ -1234,22 +1234,6 @@ final class CollectionsMergeStoreTests: XCTestCase {
         return cloud
     }
 
-    /// The other order: the store reopens first, then this device removes s1 (after reopening), then runs a pass. The base is the
-    /// cloud copy, as after a first pass. Returns the cloud copy after the pass.
-    private func cloudAfterReopenThenRemoval(named name: String) throws -> SyncJSON? {
-        let cloudDoc = try jsonOf(playlistWithSongs)
-        try assertShape(cloudDoc, songs: ["s1", "s2"])
-        let x = makeStore(named: name)
-        XCTAssertTrue(x.applyCloudDocument(cloudDoc.canonicalData))
-        x.flushDocumentNow()
-        let y = makeStore(named: name)
-        y.removeSong("s1", fromPlaylist: "P")
-        var base: SyncJSON? = cloudDoc
-        var cloud: SyncJSON? = cloudDoc
-        _ = try runPass(y, device: DeviceIdentity.current, base: &base, cloud: &cloud)
-        return cloud
-    }
-
     /// The applied set's trust rule on reopen: an older build's set (an update after an unpushed removal) keeps the removal; a
     /// newer build's set, another schema, or no build number derives nothing, so the removed song comes back from the cloud.
     func testAppliedSetTrustOnReopen() throws {
@@ -1274,10 +1258,47 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertTrue(holdsNode(noFormat, "n-s1"), "a set with no format derives nothing")
     }
 
-    /// The other order (reopen, then remove, then pass, with a base): a removal made after reopening is followed by the same build.
-    func testARemovalMadeAfterReopeningIsFollowed() throws {
-        let cloud = try cloudAfterReopenThenRemoval(named: "trust-after-reopen.json")
-        XCTAssertFalse(holdsNode(cloud, "n-s1"), "a removal made after reopening is followed")
+    /// The reopen-then-remove order: a pulled copy of P (songs s1, s2) is flushed and its applied set stamped by `stamp`. The store
+    /// then reopens, this device removes s1 after reopening, and a pass runs against the cloud copy that still holds s1, with the
+    /// base the cloud copy when `withBase`, else nil. Returns the cloud copy after the pass.
+    private func cloudAfterStampReopenRemove(named name: String, withBase: Bool,
+                                             stamp: (inout [String: SyncJSON]) -> Void) throws -> SyncJSON? {
+        let cloudDoc = try jsonOf(playlistWithSongs)
+        try assertShape(cloudDoc, songs: ["s1", "s2"])
+        let x = makeStore(named: name)
+        XCTAssertTrue(x.applyCloudDocument(cloudDoc.canonicalData))
+        x.flushDocumentNow()
+        guard case .object(var o) = try SyncJSON.parse(Data(contentsOf: x.syncFileURL)),
+              case .object(var applied)? = o[CollectionsSyncMerge.appliedMembersKey] else { XCTFail("no applied set in the file"); return nil }
+        stamp(&applied)
+        o[CollectionsSyncMerge.appliedMembersKey] = .object(applied)
+        try SyncJSON.object(o).canonicalData.write(to: x.syncFileURL)
+        let y = makeStore(named: name)
+        y.removeSong("s1", fromPlaylist: "P")
+        var base: SyncJSON? = withBase ? cloudDoc : nil
+        var cloud: SyncJSON? = cloudDoc
+        _ = try runPass(y, device: DeviceIdentity.current, base: &base, cloud: &cloud)
+        return cloud
+    }
+
+    /// The other order (reopen, then remove, then pass): a removal made after reopening is followed whatever the set's stamp, with
+    /// no base (an untrusted set is rebuilt from the file, which still holds s1, so the removal is the device's own) and with a base.
+    func testARemovalMadeAfterReopeningIsFollowedWhateverTheStamp() throws {
+        let current = pinnedBuild
+        let cases: [(label: String, stamp: (inout [String: SyncJSON]) -> Void)] = [
+            ("same build", { _ in }),
+            ("newer build", { $0["build"] = .number(Double(current + 1)) }),
+            ("other schema", { $0["schema"] = .number(Double(collectionsSchemaVersion + 1)) }),
+            ("no build number", { $0["build"] = .string("not a number") }),
+            ("other format", { $0["format"] = .number(Double(appliedSetFormatVersion + 1)) }),
+            ("no format", { $0["format"] = nil }),
+        ]
+        for (index, testCase) in cases.enumerated() {
+            let withBase = try cloudAfterStampReopenRemove(named: "trust-reopen-\(index).json", withBase: false, stamp: testCase.stamp)
+            XCTAssertFalse(holdsNode(withBase, "n-s1"), "\(testCase.label), no base: the removal made after reopening is followed")
+            let withCloudBase = try cloudAfterStampReopenRemove(named: "trust-reopen-base-\(index).json", withBase: true, stamp: testCase.stamp)
+            XCTAssertFalse(holdsNode(withCloudBase, "n-s1"), "\(testCase.label), with a base: the removal made after reopening is followed")
+        }
     }
 
     /// Every member kind and scope in one fixed document, with its applied keys written out. A change to how members are keyed

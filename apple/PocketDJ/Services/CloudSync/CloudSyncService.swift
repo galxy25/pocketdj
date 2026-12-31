@@ -325,9 +325,9 @@ final class CloudSyncService {
     /// whose local file was just materialized (an intent-written collections file, a
     /// backgrounding flush), which on a fresh install is always junk relative to the
     /// cloud copy the user explicitly asked to restore. `.pre-cloud` backups still
-    /// taken (the user-data-safety rule). The restore is a pull plus a merge: the merged
-    /// union may go up on the next ordinary pass (the user chose Restore, so that is the
-    /// same union they asked for). Returns the pulled doc keys; nil ⇒ the
+    /// taken (the user-data-safety rule). The restore is a pull plus a merge, and the merge
+    /// pass itself may push the merged union (syncMergeEntry is called with mayPush: true).
+    /// That is the union the user asked for by choosing Restore. Returns the pulled doc keys; nil ⇒ the
     /// pass couldn't run (disabled / no account) — the UI returns to the choice rather
     /// than advancing (an incomplete restore must never look complete).
     func restoreForOnboarding() async -> [String]? {
