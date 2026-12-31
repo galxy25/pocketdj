@@ -317,8 +317,10 @@ on a conflict, with fresh ids. Merge and replace are not built; they belong with
 and pockets are compared by content and counted. When the songs match but the order, pockets or notes do not, the
 message says so; it never says "different songs" unless songs differ.
 
-`differences` lists what differs, in this order: `songs`, `albums or pockets`, `order`, and
-`names, notes, repeats, targets or duplicates`. Each is computed on its own, so a rename with new songs names both.
+`differences` lists what differs, in this order: `songs`, `albums or pockets`, `order`,
+`names, notes, repeats, targets or duplicates`, and then `Clean only` and/or `Black artists only` when the file turns
+that switch on and the copy has it off (such a file is a conflict, never already imported). Each is computed on its
+own, so a rename with new songs names both.
 The last one covers the non-membership content (names, descriptions, chapter names, node text, notes, repeat
 counts, targets) and a song listed a different number of times. A repeated song is a duplicate, not a reordering:
 `order` compares the distinct members. The "only in the file" and "only in yours" lines appear only when their
