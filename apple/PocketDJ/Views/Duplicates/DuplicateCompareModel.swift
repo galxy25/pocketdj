@@ -430,6 +430,12 @@ final class DuplicateCompareModel {
         pendingRemoval = nil
     }
 
+    /// The question asked before a removal, naming the copy that goes.
+    var confirmationLine: String {
+        guard let copy = removedCopy else { return "" }
+        return "Remove the copy \"\(copy.name)\" (\(Self.countPhrase(copy.songs)))? Undo brings it back."
+    }
+
     static func countPhrase(_ songs: Int) -> String {
         songs == 1 ? "1 song" : "\(songs) songs"
     }

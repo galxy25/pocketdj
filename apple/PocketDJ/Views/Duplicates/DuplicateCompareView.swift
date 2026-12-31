@@ -206,12 +206,38 @@ struct DuplicateCompareView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) { buttonSet }
-                VStack(alignment: .leading, spacing: 8) { buttonSet }
+            if model.isMergedTab, !model.mergeRemovalLine.isEmpty {
+                Text(model.mergeRemovalLine)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if model.pendingRemoval != nil {
+                removalConfirmation
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { buttonSet }
+                    VStack(alignment: .leading, spacing: 8) { buttonSet }
+                }
             }
         }
         .padding()
+    }
+
+    /// Asked before Keep this or Merge unique removes the other copy of a same-name pair.
+    private var removalConfirmation: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(model.confirmationLine)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                Button("Cancel") { model.cancelRemoval() }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel("Cancel: keep both playlists as they are")
+                Button("Remove the copy", role: .destructive) { Task { await model.confirmRemoval() } }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityLabel("Remove the copy and continue")
+            }
+        }
     }
 
     private var mergedDetails: some View {
@@ -257,21 +283,37 @@ struct DuplicateCompareView: View {
         return text
     }
 
+    /// In a same-name group Keep both is the default (prominent, ⌘Return); Merge unique is the default otherwise.
     @ViewBuilder
     private var buttonSet: some View {
-        Button("Keep both") { Task { await model.keepBoth() } }
-            .buttonStyle(.bordered)
-            .disabled(!model.canAct)
-            .accessibilityLabel("Keep both: add the file as its own playlist")
+        if model.confirmsRemoval {
+            Button("Keep both") { Task { await model.keepBoth() } }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.return, modifiers: .command)
+                .disabled(!model.canAct)
+                .accessibilityLabel("Keep both: keep both playlists")
+        } else {
+            Button("Keep both") { Task { await model.keepBoth() } }
+                .buttonStyle(.bordered)
+                .disabled(!model.canAct)
+                .accessibilityLabel("Keep both: add the file as its own playlist")
+        }
         Button("Keep this") { Task { await model.keepSelected() } }
             .buttonStyle(.bordered)
             .disabled(!model.canAct || model.isMergedTab)
             .accessibilityLabel("Keep this version as it is")
-        Button("Merge unique") { Task { await model.mergeUnique() } }
-            .buttonStyle(.borderedProminent)
-            .keyboardShortcut(.return, modifiers: .command)
-            .disabled(!model.canAct)
-            .accessibilityLabel("Merge unique: one playlist with every song from both versions")
+        if model.confirmsRemoval {
+            Button("Merge unique") { Task { await model.mergeUnique() } }
+                .buttonStyle(.bordered)
+                .disabled(!model.canAct)
+                .accessibilityLabel("Merge unique: one playlist with every song from both versions")
+        } else {
+            Button("Merge unique") { Task { await model.mergeUnique() } }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.return, modifiers: .command)
+                .disabled(!model.canAct)
+                .accessibilityLabel("Merge unique: one playlist with every song from both versions")
+        }
     }
 }
 
