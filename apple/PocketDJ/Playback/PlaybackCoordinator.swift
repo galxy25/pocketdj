@@ -109,6 +109,8 @@ final class PlaybackCoordinator {
     /// `AMPlayBaselineStore` snapshot and must be recorded provisionally rather than added to a
     /// lifetime total twice. Every other backend is ours alone and accumulates permanently.
     @ObservationIgnored var onPlay: ((String, PlaybackBackend) -> Void)?
+    /// Set by a Now Playing single's return to the row it interrupted: that play is the same play, so it is not counted again.
+    @ObservationIgnored var suppressCountForNextPlay = false
 
     /// Bumped by every `play` — see its SUPERSEDE TOKEN.
     @ObservationIgnored private var playToken = 0
@@ -262,6 +264,8 @@ final class PlaybackCoordinator {
     /// id-convenience below pass nothing.
     func play(_ song: IndexSong, atMs: Int? = nil, statsId: String? = nil, preferLocalAudio: Bool = false,
               ripFirst: Bool = false) async {
+        let countThisPlay = !suppressCountForNextPlay
+        suppressCountForNextPlay = false
         // SUPERSEDE TOKEN: a skip storm overlaps plays. A superseded play must not touch the
         // shared state the NEWER one owns — before, an older resolve's late failure wrote
         // `lastErrorMessage` after the newer play cleared it, and the sequencer read that as
@@ -305,7 +309,7 @@ final class PlaybackCoordinator {
             }
             if won {
                 activeBackend = provider.backend
-                onPlay?(statsId ?? song.id, provider.backend)
+                if countThisPlay { onPlay?(statsId ?? song.id, provider.backend) }
                 // Ask the server to prepare this user's OWN copy, if they have one.
                 //
                 // SERVER CONTRACT (enforced server-side, not here): `/rip` processes ONLY

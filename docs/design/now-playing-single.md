@@ -390,9 +390,10 @@ What `playCurrent` does per start, and what a single loader would miss if it did
 - **Captures use the row uid** (`SingleCapture.rowUid: UUID`) and `followingUids`, resolved at exit time. Two rows of the
   same song have different uids, so they are told apart.
 - **History:** a single counts once, under its base id, on every lane (burned via `setNowPlaying`; cloud via `coordinator.onPlay`).
-  Going back to the interrupted row does not count again. NOT BUILT: the return counts a second play today (`coordinator.onPlay`
-  at PC:308 is unconditional and no no-count flag exists). Planned: `setNowPlaying(announce: false)` and a "continuing" flag
-  through the resume path.
+  Going back to the interrupted row does not count again when the row had already started: `applySingleOutcome` sets
+  `coordinator.suppressCountForNextPlay`, and `PlaybackCoordinator.play` skips `onPlay` for that play. A row interrupted
+  before it started has not been counted, so its return counts once. Built for the cloud lane only; the rip and burned
+  lanes still count through their own hooks (RipsStore.onPlay, burned setNowPlaying) and are NOT suppressed yet.
 - **Studio and profile ids:** no listed caller is known to pass them. The loader refuses such a play with a log line until
   a caller is shown to reach it.
 - **Callers keep their chain:** Browse and Discover stay burned-then-rip (no Apple Music). Collection rows and YouTube search
@@ -555,8 +556,11 @@ Status of 1c-ii after the review rounds (not compiled yet):
   route-lost (`singleHoldSilent`); the stray-MusicKit guard (`singleUserPaused`); the toggle during a load; ▶ routed to
   `resumeSingle` from a held set; the Backseat redirect (`redirectedToRemote(.playNow)`); the pure rules in `SingleRules`
   (`isOwnSong`, `loadSucceeded`, `soundedInTime`, `silencesLateLane`).
-- Not built: the "continuing" flag (no second play count or history entry on return); the failed-load hold (a listener
-  pause is lost when the load fails, so the captured row may start playing); the keep-alive runway during the resolve.
+- Built since: the keep-alive runway during the load (`keepAlive.hold(.start)` in `loadSingle`, released on settle or end);
+  every position writer goes through the captured position while a single is set (`persistSession`, `persistSnapshot`);
+  the continuing flag for the cloud lane; a failed or timed-out load after a pause or hold returns the row HELD.
+- Not built: the continuing flag on the rip and burned lanes; the DeadAirMeter and scrobble side of a continuing return
+  (`logTrackStart` still reports a track start).
 - Device only: which lane sounds; a late loser is audible for a moment on AM, rip and YouTube (no pre-sound hold exists).
 - The gain test is headless (`levelingWanted`), not an XCTSkip. The 16 pairings check stop-before-start ordering only.
 
@@ -579,3 +583,7 @@ Headless tests cover ordering, state and token rules. These need a real device:
 - Route loss (speaker off) during a load: the single arrives silent on the phone.
 - Lock screen / CarPlay ▶ after a stray MusicKit play: a paused single is not resumed.
 - A late loser: whether it is silenced before sound or only after it starts (AM, rip and YouTube cannot be held before sound).
+- Studio and profile rows as the set's row under a single: device only (the set side needs studioResolve/profileResolve).
+- An engaged DJ mix under a single: the audible trim and its ramp are device only (see the gain test, which is headless).
+- The continuing return on a rip or burned row: the play count and history entry on the device (see the lanes above).
+- A late load after Next (not only after the timeout), with the set sounding again: device only; headless covers the timeout case.

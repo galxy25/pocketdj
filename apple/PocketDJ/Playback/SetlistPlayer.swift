@@ -5578,6 +5578,7 @@ final class SetlistPlayer {
         singleSounded = false
         singleDecided = false
         singleTimer?.cancel(); singleTimer = nil
+        keepAlive.release(.start, why: "single-ended")
         singleHoldSilent = false
         singleUserPaused = false
         interruptingSingle = nil
@@ -5654,6 +5655,7 @@ final class SetlistPlayer {
         guard singleToken.accepts(token) else { return }
         singleDecided = false
         singleTimer?.cancel()
+        keepAlive.hold(.start)   // the runway: a locked phone is not suspended while the single's resolve waits
         let timeout = singleStartTimeout
         singleTimer = Task { [weak self] in
             try? await Task.sleep(nanoseconds: timeout)
@@ -5670,6 +5672,7 @@ final class SetlistPlayer {
         singleDecided = true
         singleLoading = false
         singleTimer?.cancel(); singleTimer = nil
+        keepAlive.release(.start, why: "single-settled")
         switch result {
         case .loaded:
             // It arrived while the listener held it or the route was gone: the lane goes silent; ▶ starts it.
@@ -5862,6 +5865,9 @@ final class SetlistPlayer {
         switch outcome.state {
         case .playing:
             exitHoldIfNeeded()   // a hold set during the single must not carry onto the row
+            // The return is the same play when the row had already started (its play was counted then). A row interrupted
+            // before it started has not been counted, so its return counts once.
+            if backToCaptured, capture.positionMs > 0 { coordinator.suppressCountForNextPlay = true }
             startPlayCurrent(fresh: !backToCaptured, resumeAtMs: positionMs > 0 ? positionMs : nil)
         case .paused, .held:
             isHeldForResume = true
@@ -7053,8 +7059,10 @@ final class SetlistPlayer {
     /// (play / index move / live-queue edit; that's how jukebox guest requests survive a
     /// force-quit). `positionMs` nil ⇒ read the live position; index moves pass 0 so a kill
     /// right after an advance never resumes the NEW track at the OLD track's offset.
-    private func persistSession(positionMs: Int? = nil) {
+    private func persistSession(positionMs requested: Int? = nil) {
         guard sessionStore != nil, isRunning else { return }
+        // While a single is set, the row's saved position is the captured one: no caller (queue edit, route loss) may write the single's clock.
+        let positionMs: Int? = isSingleActive ? singleCapture?.positionMs : requested
         guard let rows = sessionRowsMemo else {
             // COLD memo — the first snapshot right after a queue commit. Projecting a 26k-track
             // queue inline was a main-actor stall landing exactly on the ▶/🔀 tap, so the map

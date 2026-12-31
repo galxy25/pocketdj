@@ -654,6 +654,24 @@ final class SingleStateTests: XCTestCase {
         XCTAssertFalse(rig.seq.isSingleActive, "a controller does not start a local single")
     }
 
+    func testALateLoadAfterTheTimeoutNeverSilencesTheSet() async {
+        // Real path: the load is held until after the window ends the single, then returns. No lane may be stopped by it.
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2"), item("s3")], index: 1)
+        rig.seq.singleStartTimeoutOverrideForTests = 50_000_000
+        let gate = LateLoadGate()
+        rig.seq.singleCloudLoadStubForTests = { _ in await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in gate.continuation = c } }
+        rig.seq.playSingle(item("x"))
+        for _ in 0..<100 where rig.seq.isSingleActive { try? await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertFalse(rig.seq.isSingleActive, "the window ended the single")
+        let logBefore = rig.seq.laneCallLogForTests.count
+        gate.continuation?.resume(returning: true)   // the late load returns after the timeout
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        let later = Array(rig.seq.laneCallLogForTests.dropFirst(logBefore))
+        XCTAssertFalse(later.contains { $0.hasPrefix("stop:") }, "a late load silenced nothing: \(later)")
+        XCTAssertFalse(later.contains("start:single"), "a late load did not start a new single")
+    }
+
     func testTheTrimStaysAtZeroDuringASingle() {
         // The gain decision, headless: a single is never leveled, DJ on or off. The set's row
         // is leveled again only once the single has ended.
@@ -732,3 +750,9 @@ final class SingleStubURLProtocol: URLProtocol {
     }
     override func stopLoading() {}
 }
+
+/// Holds a stub load open until a test resolves it.
+final class LateLoadGate {
+    var continuation: CheckedContinuation<Bool, Never>?
+}
+
