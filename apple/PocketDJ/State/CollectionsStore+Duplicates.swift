@@ -113,9 +113,11 @@ extension CollectionsStore {
         let name = libraryContent.playlist?.name ?? libraryContent.pocket?.name ?? ""
         let ref = CollectionRef(id: survivorId, kind: group.kind, name: name)
         let otherIsLibrary = Self.isLibraryCopy(other)
-        // A clashing or stored version (a conflict entry): its switches are never forced on (spec §5.8), and it is settled.
+        // A sync clash (a conflict entry that is not a stored version): its switches are forced on as the stricter
+        // setting (spec §5.8 is not applied to it), and it is settled. A stored version keeps the stricter-switch rule
+        // and is already settled, so it is not settled again here.
         var settleKey: String?
-        if case .conflict(let key) = other.origin { settleKey = key }
+        if case .conflict(let key) = other.origin, !isStoredVersion(key) { settleKey = key }
         let isClash = settleKey != nil
 
         if case .keepAll = action {
@@ -249,6 +251,12 @@ extension CollectionsStore {
         case .keepAll:
             return .changed   // handled above
         }
+    }
+
+    /// True when the conflict entry with this key is a stored version (reason "version"), not a sync clash.
+    private func isStoredVersion(_ key: String) -> Bool {
+        syncConflicts.first(where: { CollectionsSyncMerge.conflictKey($0) == key })?
+            .objectValue?["reason"]?.stringValue == "version"
     }
 
     /// Records the other version's settlement (a clash only): `resolution` as the entry's resolution, at `now`.

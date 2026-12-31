@@ -439,8 +439,9 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
 
     // MARK: - Review items 9-15 and the same-name fold
 
-    /// Item 14: a stored version under the same key with other pockets is refused (not silently kept as the first one).
-    func testAStoredVersionUnderTheSameKeyWithOtherPocketsIsRefused() {
+    /// Item 14: a stored version with the same payload but other pockets is a separate stored version (its own key), and
+    /// the same version twice is still one entry. Fails without the pockets' key: both would share one key.
+    func testAStoredVersionWithOtherPocketsIsASeparateVersion() {
         let store = CollectionsStore(fileURL: tempURL("dedupe-pockets"))
         let library = store.createPlaylist("Mix", songIds: [songId(1)])
         let p = filePlaylist(nodes: [])
@@ -448,8 +449,15 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
         XCTAssertNotNil(store.storeVersion(kind: .playlist, id: library.id, content: VersionContent(playlist: p),
                                            resolution: "kept", at: at))
         let child = Pocket(id: "pk_child", name: "Kid", songIds: [])
-        XCTAssertNil(store.storeVersion(kind: .playlist, id: library.id,
-                                        content: VersionContent(playlist: p, pockets: [child]), resolution: "kept", at: at))
+        let withPockets = VersionContent(playlist: p, pockets: [child])
+        let second = store.storeVersion(kind: .playlist, id: library.id, content: withPockets, resolution: "kept", at: at)
+        XCTAssertNotNil(second)
+        XCTAssertNotEqual(second, store.storeVersion(kind: .playlist, id: library.id, content: VersionContent(playlist: p),
+                                                     resolution: "kept", at: at))
+        XCTAssertEqual(store.syncConflicts.count, 2, "two versions, one entry each")
+        XCTAssertEqual(store.storeVersion(kind: .playlist, id: library.id, content: withPockets, resolution: "kept", at: at),
+                       second, "the same version again is the same entry")
+        XCTAssertEqual(store.syncConflicts.count, 2)
     }
 
     /// Item 9: keep both on a stored version (a clash) adds the other version as "NAME (other version)" and records it.
@@ -507,8 +515,29 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
     }
 
     /// Item 15: a sync clash never forces a switch on the library copy (spec 5.8).
-    func testASyncClashDoesNotForceASwitchOnTheLibraryCopy() async {
+    /// A sync clash: a reason-less conflict entry (as the sync merge writes it), loaded through the cloud document. Its
+    /// switches are not forced on the library copy (spec §5.8). Fails if the gate is widened to stored versions too.
+    func testASyncClashDoesNotForceASwitchOnTheLibraryCopy() async throws {
         let store = CollectionsStore(fileURL: tempURL("clash-no-switch"))
+        let library = store.createPlaylist("Mix", songIds: [songId(1), songId(2)])
+        var clash = filePlaylist(id: library.id, nodes: [PlaylistNode(nodeId: "f1", kind: .song, songId: songId(1))])
+        clash.blackOnly = true
+        XCTAssertTrue(store.applyCloudDocument(try clashDocument(store.playlist(library.id)!, clash: clash, at: now - 5000)))
+        guard let entry = store.syncConflicts.first else { return XCTFail("the clash was not loaded") }
+        let key = CollectionsSyncMerge.conflictKey(entry)
+        let version = CollectionVersion(id: "version:" + key, origin: .conflict(key: key), collectionId: library.id,
+                                        content: VersionContent(playlist: clash))
+        let group = DuplicateGroup(id: "clash", kind: .playlist, reason: .syncClash, survivorId: library.id,
+                                   versions: [store.libraryVersion(kind: .playlist, id: library.id)!, version], importedFile: nil)
+        let outcome = await store.resolve(group, .keep(version: "library"))
+        guard case .done(_, _, _, _, _, let kept, _) = outcome else { return XCTFail("expected done, got \(outcome)") }
+        XCTAssertNotEqual(store.playlist(library.id)?.blackOnly, true)
+        XCTAssertEqual(kept, [])
+    }
+
+    /// A stored version (reason "version") keeps the stricter-switch rule: its black switch is carried to the library.
+    func testAStoredVersionKeepsTheStricterSwitchRule() async {
+        let store = CollectionsStore(fileURL: tempURL("stored-switch"))
         let library = store.createPlaylist("Mix", songIds: [songId(1), songId(2)])
         var other = filePlaylist(nodes: [PlaylistNode(nodeId: "f1", kind: .song, songId: songId(1))])
         other.blackOnly = true
@@ -516,12 +545,116 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
                                            resolution: "kept", at: now - 5000) else { return XCTFail("stored") }
         let version = CollectionVersion(id: "version:" + key, origin: .conflict(key: key), collectionId: library.id,
                                         content: VersionContent(playlist: other))
-        let group = DuplicateGroup(id: "clash", kind: .playlist, reason: .syncClash, survivorId: library.id,
+        let group = DuplicateGroup(id: "stored", kind: .playlist, reason: .syncClash, survivorId: library.id,
                                    versions: [store.libraryVersion(kind: .playlist, id: library.id)!, version], importedFile: nil)
         let outcome = await store.resolve(group, .keep(version: "library"))
         guard case .done(_, _, _, _, _, let kept, _) = outcome else { return XCTFail("expected done, got \(outcome)") }
-        XCTAssertNotEqual(store.playlist(library.id)?.blackOnly, true)
-        XCTAssertEqual(kept, [])
+        XCTAssertEqual(kept, ["blackOnly"])
+        XCTAssertEqual(store.playlist(library.id)?.blackOnly, true)
+    }
+
+    /// Item 10: resolving a sync clash settles it (its entry gets a resolvedAt and the resolution). Fails if the clash is
+    /// not settled by resolve.
+    func testSettlingAClashMarksItResolved() async throws {
+        let store = CollectionsStore(fileURL: tempURL("settle-clash"))
+        let library = store.createPlaylist("Mix", songIds: [songId(1), songId(2)])
+        let clash = filePlaylist(id: library.id, nodes: [PlaylistNode(nodeId: "f1", kind: .song, songId: songId(1))])
+        XCTAssertTrue(store.applyCloudDocument(try clashDocument(store.playlist(library.id)!, clash: clash, at: now - 5000)))
+        guard let entry = store.syncConflicts.first else { return XCTFail("the clash was not loaded") }
+        XCTAssertNil(entry.objectValue?["resolvedAt"], "open before it is resolved")
+        let key = CollectionsSyncMerge.conflictKey(entry)
+        let version = CollectionVersion(id: "version:" + key, origin: .conflict(key: key), collectionId: library.id,
+                                        content: VersionContent(playlist: clash))
+        let group = DuplicateGroup(id: "clash", kind: .playlist, reason: .syncClash, survivorId: library.id,
+                                   versions: [store.libraryVersion(kind: .playlist, id: library.id)!, version], importedFile: nil)
+        let outcome = await store.resolve(group, .keep(version: "library"))
+        guard case .done = outcome else { return XCTFail("expected done, got \(outcome)") }
+        let settled = store.syncConflicts.first { CollectionsSyncMerge.conflictKey($0) == key }
+        XCTAssertNotNil(settled?.objectValue?["resolvedAt"], "the clash is settled")
+        XCTAssertEqual(settled?.objectValue?["resolution"]?.stringValue, "kept")
+    }
+
+    /// Item 11: a song the library holds now is not subtracted, even when a removal record for it exists from an earlier
+    /// replace (addNode writes no member record, so the removal is still on file). Fails if the subtraction ignores
+    /// what the library holds.
+    func testASongTheLibraryHoldsNowIsNotSubtracted() async {
+        let store = CollectionsStore(fileURL: tempURL("subtract-held"))
+        let library = store.createPlaylist("Mix", songIds: [songId(1), songId(2)])
+        var without = store.playlist(library.id)!
+        without.sequences[0].children = (without.sequences[0].children ?? []).filter { $0.songId != songId(2) }
+        _ = store.replaceContents(kind: .playlist, id: library.id, with: VersionContent(playlist: without), at: now - 4000)
+        let sequenceId = store.playlist(library.id)!.sequences[0].nodeId
+        store.addNode(PlaylistNode(nodeId: "n2", kind: .song, songId: songId(2)), toPlaylist: library.id, sequenceId: sequenceId)
+        XCTAssertTrue(songs(store.playlist(library.id)).contains(songId(2)))
+
+        let file = filePlaylist(nodes: [PlaylistNode(nodeId: "f1", kind: .song, songId: songId(1))])
+        let outcome = await store.resolve(group(store, library.id, file: file), .merge(baseVersion: "file", putBackRemoved: false))
+        guard case .done = outcome else { return XCTFail("expected done, got \(outcome)") }
+        XCTAssertTrue(songs(store.playlist(library.id)).contains(songId(2)), "the library holds song 2 now, so it stays")
+    }
+
+    /// A same-name playlist fold moves the folded copy's setlists to the survivor; undo moves them back.
+    func testAPlaylistFoldMovesItsSetlistAndUndoMovesItBack() async throws {
+        let store = CollectionsStore(fileURL: tempURL("fold-setlist"))
+        let a = store.createPlaylist("Mix", songIds: [songId(1)])
+        let b = store.createPlaylist("Mix", songIds: [songId(2)])
+        let setlist = Setlist(id: "sl_1", playlistId: b.id, name: "Set", seed: "seed")
+        var doc = CollectionsDocument()
+        doc.playlists = [store.playlist(a.id)!, store.playlist(b.id)!]
+        doc.setlists = [setlist]
+        XCTAssertTrue(store.applyCloudDocument(try CollectionsCodec.encode(doc)))
+        let group = DuplicateGroup(id: "same", kind: .playlist, reason: .sameName, survivorId: a.id,
+                                   versions: [store.libraryVersion(kind: .playlist, id: a.id)!,
+                                              store.libraryCopyVersion(kind: .playlist, id: b.id)!],
+                                   importedFile: nil)
+        let outcome = await store.resolve(group, .merge(baseVersion: "library", putBackRemoved: false))
+        guard case .done(_, _, _, _, _, _, let undo) = outcome, let undoKey = undo else {
+            return XCTFail("expected done with an undo, got \(outcome)")
+        }
+        XCTAssertEqual(store.setlists.first { $0.id == "sl_1" }?.playlistId, a.id)
+        XCTAssertEqual(store.undoVersion(undoKey), [])
+        XCTAssertEqual(store.setlists.first { $0.id == "sl_1" }?.playlistId, b.id)
+    }
+
+    /// A pocket fold re-points each playlist node and each parent's child list at the survivor; undo points them back.
+    func testAPocketFoldRepointsPlaylistNodesAndChildPocketsAndUndoRestoresThem() async {
+        let store = CollectionsStore(fileURL: tempURL("fold-pocket"))
+        let dA = store.createPocket("Dance", songIds: [songId(2)])
+        let dB = store.createPocket("Dance", songIds: [songId(2)])
+        let parent = store.createPocket("Parent", songIds: [])
+        var pp = store.pocket(parent.id)!
+        pp.childPocketIds = [dB.id]
+        _ = store.replaceContents(kind: .pocket, id: parent.id, with: VersionContent(pocket: pp), at: now)
+        let playlist = store.createPlaylist("Mix", songIds: [songId(1)])
+        var pl = store.playlist(playlist.id)!
+        pl.sequences[0].children = (pl.sequences[0].children ?? []) + [PlaylistNode(nodeId: "pk", kind: .pocket, pocketId: dB.id)]
+        _ = store.replaceContents(kind: .playlist, id: playlist.id, with: VersionContent(playlist: pl), at: now)
+
+        let group = DuplicateGroup(id: "pk", kind: .pocket, reason: .sameName, survivorId: dA.id,
+                                   versions: [store.libraryVersion(kind: .pocket, id: dA.id)!,
+                                              store.libraryCopyVersion(kind: .pocket, id: dB.id)!],
+                                   importedFile: nil)
+        let outcome = await store.resolve(group, .merge(baseVersion: "library", putBackRemoved: false))
+        guard case .done(_, _, _, _, _, _, let undo) = outcome, let undoKey = undo else {
+            return XCTFail("expected done with an undo, got \(outcome)")
+        }
+        XCTAssertNil(store.pocket(dB.id))
+        XCTAssertTrue(store.playlist(playlist.id)?.sequences.first?.children?.contains { $0.pocketId == dA.id } ?? false)
+        XCTAssertEqual(store.pocket(parent.id)?.childPocketIds, [dA.id])
+
+        XCTAssertEqual(store.undoVersion(undoKey), [])
+        XCTAssertNotNil(store.pocket(dB.id))
+        XCTAssertTrue(store.playlist(playlist.id)?.sequences.first?.children?.contains { $0.pocketId == dB.id } ?? false)
+        XCTAssertEqual(store.pocket(parent.id)?.childPocketIds, [dB.id])
+    }
+
+    /// The cloud document that carries one clash: the library copy, and the conflict entry for the other version.
+    private func clashDocument(_ library: Playlist, clash: Playlist, at t: Double) throws -> Data {
+        let payload = try SyncJSON.parse(JSONEncoder().encode(clash))
+        var doc = CollectionsDocument()
+        doc.playlists = [library]
+        doc.conflicts = [.object(["kind": .string("playlists"), "id": .string(library.id), "at": .number(t), "payload": payload])]
+        return try CollectionsCodec.encode(doc)
     }
 
     /// Two live copies that share a name: the second is folded into the survivor (its songs, and a version entry with
