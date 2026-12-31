@@ -3499,6 +3499,7 @@ final class CollectionsStore {
     /// written, not inferred. Returns the number of removal records written.
     @discardableResult
     func replaceContents(kind: CollectionImportKind, id: String, with content: VersionContent, at t: Double) -> Int {
+        guard Self.versionActionsEnabled else { return 0 }
         let ledgerKind = kind == .pocket ? "pockets" : "playlists"
         guard let before = entityJSON(kind: kind, id: id) else { return 0 }
         let after: SyncJSON
@@ -3573,6 +3574,7 @@ final class CollectionsStore {
     @discardableResult
     func storeVersion(kind: CollectionImportKind, id: String, content: VersionContent,
                       resolution: String, at t: Double) -> String? {
+        guard Self.versionActionsEnabled else { return nil }
         let entity: SyncJSON?
         switch kind {
         case .playlist: entity = content.playlist.flatMap { encodedJSON($0) }

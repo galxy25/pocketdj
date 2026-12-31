@@ -112,6 +112,8 @@ enum CollectionImportJSON {
             return .object(["outcome": .string("changed")])
         case .notReadable:
             return .object(["outcome": .string("not_readable")])
+        case .disabled:
+            return .object(["outcome": .string("not_in_this_build")])
         }
     }
 

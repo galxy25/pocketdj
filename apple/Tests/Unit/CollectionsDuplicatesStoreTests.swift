@@ -4,6 +4,16 @@ import XCTest
 /// The store's duplicate writes (docs/design/playlist-duplicates.md §7.3, §8). Groups are built from a parsed value,
 /// so no file is read here.
 final class CollectionsDuplicatesStoreTests: XCTestCase {
+    override func setUp() {
+        super.setUp()
+        CollectionsStore.versionActionsEnabled = true
+    }
+
+    override func tearDown() {
+        CollectionsStore.versionActionsEnabled = false
+        super.tearDown()
+    }
+
     private func tempURL(_ tag: String) -> URL {
         let u = FileManager.default.temporaryDirectory
             .appendingPathComponent("pdj-\(tag)-\(UUID().uuidString).json")

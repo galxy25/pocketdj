@@ -18,10 +18,12 @@ final class CollectionsMergeStoreTests: XCTestCase {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         savedBuild = CollectionsSyncMerge.writerBuild
         CollectionsSyncMerge.writerBuild = pinnedBuild
+        CollectionsStore.versionActionsEnabled = true
     }
 
     override func tearDown() async throws {
         CollectionsSyncMerge.writerBuild = savedBuild
+        CollectionsStore.versionActionsEnabled = false
         try? FileManager.default.removeItem(at: dir)
     }
 
