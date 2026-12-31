@@ -3,15 +3,16 @@ import XCTest
 
 /// The store's duplicate writes (docs/design/playlist-duplicates.md §7.3, §8). Groups are built from a parsed value,
 /// so no file is read here. Each test here fails without the fix it names (see the comments on the review items).
+@MainActor
 final class CollectionsDuplicatesStoreTests: XCTestCase {
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         CollectionsStore.versionActionsEnabled = true
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         CollectionsStore.versionActionsEnabled = false
-        super.tearDown()
+        try await super.tearDown()
     }
 
     private func tempURL(_ tag: String) -> URL {
@@ -259,7 +260,10 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
         let outcome = await store.resolve(group, .keep(version: "library"))
         guard case .done(_, _, _, _, _, _, let undo) = outcome else { return XCTFail("expected done") }
         XCTAssertEqual(Set(songs(store.playlist(library.id))), [songId(1), songId(2)])
-        XCTAssertNotNil(undo, "the file version is stored so it can be brought back")
+        // Nothing of the library changed, so there is no undo that would not write the file over it (item 13). The
+        // file's version is still stored (its entry is in the conflicts list).
+        XCTAssertNil(undo)
+        XCTAssertFalse(store.syncConflicts.isEmpty, "the file version is stored")
     }
 
     func testKeepAllAddsACopyAndRecordsTheTwoAsDistinct() async {
@@ -340,5 +344,85 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
         XCTAssertNotNil(undo, "the file's version is still stored so it can be brought back")
         XCTAssertEqual(Set(songs(store.playlist(library.id))), [songId(1), songId(2)], "the songs are the library's")
     }
-}
 
+    // MARK: - Review items 1-8 (each test fails without its fix)
+
+    /// Item 1: a plain library copy is readable (the round-trip check wraps the one collection in a document).
+    func testAPlainLibraryCopyResolvesAndIsNotRefusedAsUnreadable() async {
+        let (store, library, group) = fixture("readable")
+        XCTAssertTrue(store.libraryVersion(kind: .playlist, id: library.id)?.readable ?? false)
+        let outcome = await store.resolve(group, .keep(version: "file"))
+        guard case .done = outcome else { return XCTFail("expected done, got \(outcome)") }
+    }
+
+    /// Items 3 and 4: the merged pocket is kept (not the library's copy of it), and a switch on in either copy stays on.
+    func testAMergedPocketKeepsItsStricterSwitchFromTheFile() async {
+        let (store, library, file, filePocket) = richFixture("pocket-switch")
+        var fp = filePocket
+        fp.blackOnly = true
+        let outcome = await store.resolve(group(store, library, file: file, pockets: [fp]),
+                                          .merge(baseVersion: "library", putBackRemoved: false))
+        guard case .done = outcome else { return XCTFail("expected done, got \(outcome)") }
+        XCTAssertEqual(store.pockets.first { $0.name == "Dance" }?.blackOnly, true)
+    }
+
+    /// Item 8: a song the library has in one chapter, and the file has in another, is one song, not two.
+    func testASongMovedToAnotherChapterIsNotAddedTwice() async {
+        let store = CollectionsStore(fileURL: tempURL("moved-chapter"))
+        let library = store.createPlaylist("Mix", songIds: [songId(1)])
+        var file = filePlaylist(nodes: [])
+        file.sequences = [
+            PlaylistNode(nodeId: "fa", kind: .sequence, name: "Main", children: []),
+            PlaylistNode(nodeId: "fb", kind: .sequence, name: "Encore",
+                         children: [PlaylistNode(nodeId: "fs", kind: .song, songId: songId(1))]),
+        ]
+        let outcome = await store.resolve(group(store, library.id, file: file), .merge(baseVersion: "library", putBackRemoved: false))
+        guard case .done = outcome else { return XCTFail("expected done, got \(outcome)") }
+        XCTAssertEqual(songs(store.playlist(library.id)).filter { $0 == songId(1) }.count, 1)
+    }
+
+    /// Item 5: a child pocket written by a replace is stamped with the write's time (so a sync does not take the old one).
+    func testAChangedChildPocketIsStampedWhenItIsWritten() {
+        let store = CollectionsStore(fileURL: tempURL("child-stamp"))
+        let child = store.createPocket("Kid", songIds: [songId(1)])
+        var parent = store.createPocket("Parent", songIds: [])
+        parent.childPocketIds = [child.id]
+        var changed = child
+        changed.songIds = [songId(1), songId(2)]
+        let t: Double = 1_000_000
+        _ = store.replaceContents(kind: .pocket, id: parent.id, with: VersionContent(pocket: parent, pockets: [changed]), at: t)
+        XCTAssertEqual(store.pocket(child.id)?.updatedAt, t)
+        XCTAssertEqual(store.pocket(child.id)?.songIds.count, 2)
+    }
+
+    /// Item 6(b): undo of a version whose child was deleted since revives the child over its delete record, so its
+    /// tombstone does not delete it again at the next sync.
+    func testUndoRevivesAChildPocketDeletedSinceTheVersion() {
+        let store = CollectionsStore(fileURL: tempURL("revive-child"))
+        let child = store.createPocket("Kid", songIds: [songId(1)])
+        var parent = store.createPocket("Parent", songIds: [])
+        parent.childPocketIds = [child.id]
+        let key = store.storeVersion(kind: .pocket, id: parent.id, content: VersionContent(pocket: parent, pockets: [child]),
+                                     resolution: "replaced", at: now - 5000)!
+        store.deletePocket(child.id)
+        XCTAssertNotNil(store.syncTombstones["pockets"]?[child.id])
+        XCTAssertNotNil(store.undoVersion(key))
+        XCTAssertNil(store.syncTombstones["pockets"]?[child.id], "the child is revived over its delete record")
+        XCTAssertNotNil(store.pocket(child.id))
+    }
+
+    /// Item 6(a): a child pocket no longer referenced, but edited after the version, is kept as it is now.
+    func testUndoKeepsAChildPocketEditedSinceTheVersionEvenWhenNoLongerReferenced() {
+        let store = CollectionsStore(fileURL: tempURL("keep-edited-child"))
+        let child = store.createPocket("Kid", songIds: [songId(1)])
+        var parent = store.createPocket("Parent", songIds: [])
+        parent.childPocketIds = [child.id]
+        let key = store.storeVersion(kind: .pocket, id: parent.id, content: VersionContent(pocket: parent, pockets: [child]),
+                                     resolution: "replaced", at: now - 5000)!
+        var edited = child
+        edited.songIds = [songId(1), songId(2)]
+        _ = store.replaceContents(kind: .pocket, id: child.id, with: VersionContent(pocket: edited), at: now)
+        XCTAssertNotNil(store.undoVersion(key))
+        XCTAssertEqual(store.pocket(child.id)?.songIds, [songId(1), songId(2)])
+    }
+}

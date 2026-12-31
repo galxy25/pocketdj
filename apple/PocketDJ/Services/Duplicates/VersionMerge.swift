@@ -168,8 +168,7 @@ enum VersionMerge {
             if let target = libraryByKey[contentKey(fp, among: content.pockets)] { map[fp.id] = target }
         }
         for fp in content.pockets where map[fp.id] == nil && !fp.songIds.isEmpty {
-            let songs = Set(fp.songIds)
-            if let lp = libraryPockets.first(where: { $0.name == fp.name && $0.kind == fp.kind && songs.isSubset(of: Set($0.songIds)) }) {
+            if let lp = libraryPockets.first(where: { covers($0, fp) }) {
                 map[fp.id] = lp.id
             }
         }
@@ -184,9 +183,28 @@ enum VersionMerge {
         return out
     }
 
+    /// A library pocket covers a file pocket when it has the file pocket's name and kind, and every song, album, child,
+    /// note and repeat count the file's has (a repeat count at least as large).
+    private static func covers(_ library: Pocket, _ file: Pocket) -> Bool {
+        library.name == file.name && library.kind == file.kind
+            && Set(file.songIds).isSubset(of: Set(library.songIds))
+            && Set(file.albumIds).isSubset(of: Set(library.albumIds))
+            && Set(file.childPocketIds).isSubset(of: Set(library.childPocketIds))
+            && file.notes.allSatisfy { library.notes.contains($0) }
+            && file.songRepeats.allSatisfy { (library.songRepeats[$0.key] ?? 1) >= $0.value }
+    }
+
     /// The content key the planner uses for a pocket: its content and the child pockets it references.
     private static func contentKey(_ pocket: Pocket, among pockets: [Pocket]) -> String {
-        let children = pockets.filter { pocket.childPocketIds.contains($0.id) && $0.id != pocket.id }
+        // Every descendant, not only the direct children: a grandchild that differs is a different pocket.
+        var children: [Pocket] = []
+        var seen: Set<String> = [pocket.id]
+        var queue = pocket.childPocketIds
+        while let id = queue.popLast() {
+            guard seen.insert(id).inserted, let child = pockets.first(where: { $0.id == id }) else { continue }
+            children.append(child)
+            queue += child.childPocketIds
+        }
         return CollectionFingerprint.pocket(pocket, children: children)
     }
 
@@ -315,6 +333,9 @@ enum VersionMerge {
         var sameRecording: [SameRecording] = []
         var leftOut: [String] = []
         var settingsKept: [String] = []
+        /// Occurrences of each member the base playlist holds, whole playlist (any chapter), not yet matched. An other-side
+        /// occurrence that finds one left here is the same member, so it is not added again (spec §5.4: the larger count).
+        var budget: [String: Int] = [:]
     }
 
     private static func mergeOne(base: VersionContent, other: VersionContent, context: inout Context) -> VersionContent {
@@ -338,6 +359,12 @@ enum VersionMerge {
         out.targetMs = base.targetMs ?? other.targetMs
         out.cleanOnly = switchMerge(base.cleanOnly, other.cleanOnly, "cleanOnly", context: &context)
         out.blackOnly = switchMerge(base.blackOnly, other.blackOnly, "blackOnly", context: &context)
+        context.budget = [:]
+        for chapter in base.sequences {
+            for leaf in chapter.children ?? [] {
+                if let key = memberKey(leaf) { context.budget[key, default: 0] += 1 }
+            }
+        }
 
         let pairs = pairChapters(base.sequences, other.sequences)
         var sequences = base.sequences
@@ -388,6 +415,7 @@ enum VersionMerge {
         for (oi, theirs) in other.enumerated() {
             if let bi = matchOf[oi] {
                 anchor = bi
+                if let key = memberKey(theirs) { context.budget[key, default: 0] -= 1 }
                 merged[bi].repeatCount = maxCount(merged[bi].repeatCount, theirs.repeatCount)
                 merged[bi].note = mergeText(merged[bi].note, theirs.note)
                 continue
@@ -404,6 +432,11 @@ enum VersionMerge {
             }
             if let key = memberKey(theirs), context.removedKeys.contains(key), !context.options.putBackRemoved {
                 context.leftOut.append(key)
+                continue
+            }
+            if let key = memberKey(theirs), (context.budget[key] ?? 0) > 0 {
+                // The base already holds this member in another chapter: the same member, not a second one.
+                context.budget[key, default: 0] -= 1
                 continue
             }
             inserts[anchor, default: []].append(theirs)
@@ -423,6 +456,10 @@ enum VersionMerge {
         for leaf in leaves {
             if let key = memberKey(leaf), context.removedKeys.contains(key), !context.options.putBackRemoved {
                 context.leftOut.append(key)
+                continue
+            }
+            if let key = memberKey(leaf), (context.budget[key] ?? 0) > 0 {
+                context.budget[key, default: 0] -= 1
                 continue
             }
             kept.append(leaf)
