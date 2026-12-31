@@ -673,6 +673,36 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertTrue(removedSlots(merged).contains { $0.key == "nodeId:note1#0" }, "the removed note is recoverable")
     }
 
+    /// The merge pass at 160 playlists x 200 songs (the largest library the size tests use) runs under 0.3 s on this machine. The
+    /// elapsed time is printed so a run records it. The budget is the one the design doc gives for the pass off the main actor.
+    func testMergeOf160PlaylistsBy200SongsTakesUnder300Ms() {
+        func song(_ i: Int, _ j: Int) -> SyncJSON {
+            .object(["kind": .string("song"), "nodeId": .string("n-\(i)-\(j)"), "songId": .string("s\(i)-\(j)")])
+        }
+        let playlists: [SyncJSON] = (0..<160).map { i in
+            .object(["id": .string("P\(i)"), "name": .string("P\(i)"), "createdAt": .number(1), "updatedAt": .number(1),
+                     "sequences": .array([.object(["nodeId": .string("c1"), "kind": .string("sequence"),
+                                                   "children": .array((0..<200).map { song(i, $0) })])])])
+        }
+        let doc: SyncJSON = .object(["syncFormat": .number(2), "playlists": .array(playlists), "memberRecords": .object([:])])
+        var local = doc
+        if case .object(var o) = doc {
+            // One local change per playlist, so the merge does real work on every list.
+            o["playlists"] = .array((0..<160).map { i in
+                .object(["id": .string("P\(i)"), "name": .string("Renamed \(i)"), "createdAt": .number(1), "updatedAt": .number(2),
+                         "sequences": .array([.object(["nodeId": .string("c1"), "kind": .string("sequence"),
+                                                       "children": .array((0..<200).map { song(i, $0) })])])])
+            })
+            local = .object(o)
+        }
+        let start = Date()
+        let out = CollectionsSyncMerge.merge(base: doc, local: local, cloud: doc, context: racingContext)
+        let elapsed = Date().timeIntervalSince(start)
+        print("MERGE_ELAPSED_MS \(Int(elapsed * 1000)) at 160 x 200")
+        XCTAssertEqual(out.document.objectValue?["playlists"]?.arrayValue?.count, 160, "every playlist is merged")
+        XCTAssertLessThan(elapsed, 0.3, "the merge pass takes \(Int(elapsed * 1000)) ms at 160 x 200")
+    }
+
     /// The number of member and kind records in a document's memberRecords (each is an object with a rev and a present flag).
     private func recordCount(_ doc: SyncJSON) -> Int {
         func count(_ value: SyncJSON) -> Int {
