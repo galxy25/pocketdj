@@ -99,6 +99,16 @@ final class CLICollectionsImportTests: XCTestCase {
         }
     }
 
+    func testBudgetEncodesARealFrameAtTheLimit() throws {
+        // Worst case for the frame: every byte 0xFF, whose base64 is all slashes, at the largest size accepted.
+        // A frame that escapes each slash would be about 4 MB larger and fail here.
+        let bytes = Data(repeating: 0xFF, count: CollectionImportLimits.maxBytes)
+        let req = CLIRequest(command: "collections.import",
+                             args: ["bytes": .string(bytes.base64EncodedString()), "keepBoth": .bool(false)])
+        let frame = try CLIFrame.encode(req)
+        XCTAssertLessThanOrEqual(frame.count, CLIFrame.headerBytes + CLIProtocol.maxFrameBytes)
+    }
+
     func testBudgetFitsTheFrameLimitWithBase64AndEnvelope() {
         let base64 = (CollectionImportLimits.maxBytes + 2) / 3 * 4
         XCTAssertLessThanOrEqual(base64 + 64 * 1024, CLIProtocol.maxFrameBytes)
