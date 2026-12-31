@@ -142,15 +142,46 @@ final class NowPlayingFilterSessionTests: XCTestCase {
 
     // MARK: 15 / a single song while a filter is on plays
 
-    func testSingleSongTappedWhileFilterOnStartsANewSessionAndIsNotRefused() {
+    // MARK: item 1: a single over a running queue keeps that queue's session
+
+    /// A single that keeps the queue keeps its chips and set-aside rows (np-filters §3.1). Fails if playSingle resets.
+    func testSingleOverARunningQueueKeepsItsChipsAndSetAside() {
         setenv("PDJ_HOLD_PLAYBACK", "1", 1)
         defer { unsetenv("PDJ_HOLD_PLAYBACK") }
         let seq = makeSequencer()
-        seq.play([item("sng_0000000000b1"), item("sng_0000000000b2")])
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000f2"), item("sng_0000000000b2")])
         seq.setBlackOnlySession(true)
-        seq.playSingle(item("sng_0000000000f2"))
-        XCTAssertNil(seq.blackOnlyChoice, "a single is a new Play: the chip goes off")
-        XCTAssertNotEqual(seq.playbackNotice, SetlistPlayer.blackOnlyRefusedNotice, "the single is not refused")
+        XCTAssertEqual(seq.setAside.map(\.item.id), ["sng_0000000000f2"])
+        seq.playSingle(item("sng_0000000000b2"))
+        XCTAssertEqual(seq.blackOnlyChoice, .on, "the queue's chip is untouched by a single over it")
+        XCTAssertEqual(seq.setAside.map(\.item.id), ["sng_0000000000f2"], "the set-aside row stays set aside")
+    }
+
+    /// A refused single changes nothing: the running queue's chip stays on. Fails if the reset runs before the refusal.
+    func testRefusedSingleOverARunningQueueChangesNothing() {
+        setenv("PDJ_HOLD_PLAYBACK", "1", 1)
+        defer { unsetenv("PDJ_HOLD_PLAYBACK") }
+        let seq = makeSequencer()
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000f2")])
+        seq.setBlackOnlySession(true)
+        seq.playSingle(item("sng_0000000000f9"))
+        XCTAssertEqual(seq.blackOnlyChoice, .on, "a refused single does not reset the session")
+        XCTAssertEqual(seq.playbackNotice, SetlistPlayer.blackOnlyRefusedNotice)
+        XCTAssertEqual(seq.setAside.map(\.item.id), ["sng_0000000000f2"])
+    }
+
+    // MARK: item 2: a NEW queue reads only its own collection's flag
+
+    /// prepareStamped runs before a new Play. The chip of the queue being replaced must not lock the new queue's rows.
+    /// Fails if prepareStamped reads cleanOnlyActive (the running queue's chip).
+    func testPrepareStampedReadsOnlyTheNewCollectionsFlag() async {
+        let seq = makeSequencer()
+        seq.play([item("sng_0000000000f2"), item("sng_0000000000f3")])
+        seq.setCleanOnlySession(true)
+        seq.cleanOnlyOrigin = { id in id == "pl_clean_crate" }
+        let out = await seq.prepareStamped([item("sng_0000000000f9")], sourceSetlistId: "pl_plain")
+        XCTAssertFalse(out[0].editionLocked, "a collection without the flag is not locked by the old queue's chip")
+        XCTAssertEqual(seq.cleanOnlyChoice, .on, "preparing does not touch the running queue")
     }
 
     // MARK: 8.3 Clean chip: explicit songs with a clean cut switch; explicit songs without one wait
