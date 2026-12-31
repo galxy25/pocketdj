@@ -68,6 +68,10 @@ So the Black filter needs a real home and a way back; the Clean filter needs a s
 Levi's decision: the filters reset with every new playback session. DJ Mode and Mix Mode are still remembered; these
 two are not. A chip is a choice about *this queue*, made while listening to it.
 
+Why the two behave differently, in one sentence: **DJ and Mix Mode change how music sounds, so forgetting to turn one
+off costs nothing, but a filter changes which songs play, and one left on from yesterday would quietly drop songs
+from a playlist he just pressed Play on.**
+
 **What a playback session is: one queue, from the Play that started it until another Play replaces it or it ends.**
 
 | Same session: the filters stay as set | New session: both start off |
@@ -82,6 +86,47 @@ two are not. A chip is a choice about *this queue*, made while listening to it.
 
 The test in plain words: *did the queue get replaced?* If yes, it is a new session. Adding to a queue is not
 replacing it. Restoring a queue is not replacing it.
+
+**The exact definition, in code.** A new playback session begins when `SetlistPlayer.play(_:sourceSetlistId:...)`
+(`SetlistPlayer.swift:1097`) is called by the listener and gets past its empty-queue guard (`:1124`), or when
+`stop()` (`:1661`) runs. Nothing else starts one. The tree's own comment says every "start playing this set" lands in
+`play` (`:1129`), and the callers bear that out:
+
+| Entry point | Session | Read at |
+|---|---|---|
+| Playlist, album, pocket, setlist Play or Shuffle | new | `SetlistDetailView.swift:110` and the collection play paths, all into `play` |
+| For You, a release, a station-like recommendation queue | new | `ForYouView.swift:485`, `ForYouDetailViews.swift:287`, `CarPlayForYou.swift:249` |
+| "Play ..." from Siri, Shortcuts, widgets | new | `IntentServices.swift:381` |
+| Pocket Wheel or List Play starting a run | new | `PocketRunStore.swift:239` |
+| In the Pocket, Collector's Puzzle, Music with Friends starting audio | new | `PocketDJApp.swift:1989`, `CollectorsPuzzleEngine.swift:383`, `MusicWithFriendsStore.swift:513` |
+| A Jukebox request arriving while nothing is playing | new | `JukeboxStore.swift:501` |
+| A Jukebox request arriving while something is playing | same | `JukeboxStore.swift:499` (placed into the queue) |
+| A pocket run extending itself (top-up rows) | same | `PocketRunStore.topUp` (`:426`) into `appendRunRows` (`SetlistPlayer.swift:2077`) |
+| Add to Queue, Play Next, insert before, random insert, DJ swaps, Smart Shuffle re-plans | same | `appendToQueue` `:2086`, `insertNextInQueue` `:2100`, `insertInQueue` `:2112`, `insertRandomInQueue` `:2130`, `replaceUpcoming` `:2039`, `replaceUpcomingSegment` `:6994` |
+| The safety buffer filling in behind a stalled song | same | `refreshSafetyBuffer` (`:788`, `:5851`) |
+| Repeat All wrapping, Repeat One | same | the advance path restarts the row (`:5625`) |
+| `play` calling itself after waiting for the Black artists list | same call, one reset | `:1108` |
+| App relaunch restoring the held queue | same | `restore(from:)` (`:6315`), never through `play` |
+| The queue reaching its end | ends the session | `stop()` at `:5635`. There is no autoplay after the last song in the tree today; if one is added it must go through an append, not `play`, to keep the filters. |
+| ⏹ / Stop | ends the session | `stop()` `:1661` |
+
+Other devices. The rule is that **the filters belong to the queue, and the queue has one owner**:
+
+- **A Remote speaker** applies the host's queue with `sequencer.play` inside `applyingRemote`
+  (`RemotePlaybackTarget.swift:112`, joined mid-set at `RemoteSessionController.swift:912`). That is the same session
+  arriving on another device. Under `applyingRemote`, `play` does not reset; the speaker takes the filter choices that
+  come with the session state.
+- **A Backseat or Remote controller** that starts a new set is redirected before any audio (`redirectedToRemote`,
+  `SetlistPlayer.swift:1128`; sends at `RemoteSessionController.swift:413`, `:416`). That is a new session for the
+  shared queue: the reset happens once, on the session, and every device shows both chips off. Adding from a
+  controller (`.playNow`, `.playNext`) is the same session.
+- **SharePlay** follows the same rule through the same session state: one queue, one pair of filter choices, shown
+  the same to everyone. A person joining gets the choices already in force.
+- **Handing the queue to another device** (speaker takes over, or hands back) keeps the choices, because the queue was
+  moved, not replaced.
+
+The session state does not carry filter choices today, and controller taps are not forwarded (§8.6, suspected). Until
+that is built, the chips are hidden on a controller and the filters are decided on the device that owns the queue.
 
 Consequences, stated so nobody is surprised:
 
@@ -293,6 +338,11 @@ it return, and upcoming songs are re-checked. Nothing audible changes.
 The app is dark-only on every platform (`preferredColorScheme(.dark)`, `PocketDJApp.swift:2496`; Android's palette is
 the same navy), so there is no light variant to design.
 
+On every platform the same three things hold after Levi's decision: a new Play shows both chips (or rows, or menu
+checkmarks) off; with nothing playing they are dimmed or disabled; and a held queue restored at launch shows them as
+they were. tvOS, CarPlay and Android reset on the same rule as the phone. On Android the reset goes in the
+sequencer's new-queue entry, the counterpart of `play`; that entry was not traced for this document.
+
 ### 6.1 iPhone
 
 - **Placement:** tier A, inline in the shuffle / repeat row, in the lower half of the screen under the transport, in
@@ -441,8 +491,10 @@ are the *same* session and must not reset:
 - a Remote speaker mirroring a host queue (`startIndex` / `startPaused` callers): it takes the host's choices;
 - `restore(from:)` (`:6315`), which does not go through `play` and reads the choices from the snapshot.
 
-`stop()` (`:1661`) clears the choices too. The callers of `play` have not all been traced; any internal caller that
-rebuilds the same queue (a re-plan, a repeat) must pass a "same session" flag. That audit is step 3's first task.
+`stop()` (`:1661`) clears the choices too. The callers of `play` were traced for this revision and are listed in
+§3.1; the only same-session callers are the three above. The reset goes after the empty-queue guard (`:1124`), so a
+refused Play leaves the old session untouched, and before the controller redirect (`:1128`), so a controller's new
+set resets the shared session.
 
 Delete the UserDefaults key on first launch of the new build and ignore `Snapshot.blackOnlySession == true` only if
 the snapshot is older than the build; simplest is to map an old `true` to `.on` for that one restored session.
@@ -672,6 +724,12 @@ Pure (`ListeningFiltersTests`):
 15a. New session resets: `play` with a new queue clears both choices and reports which were on; add-to-queue, Play
     Next, shuffle re-plan, Repeat All wrap, pause / resume and `restore` do not; `stop()` then `play` does; a refused
     `play` does not; a Remote mirror takes the host's values.
+15c. Same-session funnels keep the choices: `appendRunRows` (pocket top-up), `appendToQueue`, `insertNextInQueue`,
+    `insertInQueue`, `insertRandomInQueue`, `replaceUpcoming`, `replaceUpcomingSegment`, the safety buffer, and
+    `play` under `applyingRemote`. The re-entry after waiting for the list resets once, not twice.
+15d. The "New queue." notice is posted only when a choice was `.on` at the reset, and names the right filter or both.
+15e. Idle: `filterStatus.hasSession` is false, both setters are no-ops, and the Siri intent answers "Nothing is
+    playing." without changing anything.
 15b. DJ Mode and Mix Mode are still remembered across the same new `play` (guards the two rules against each other).
 
 UI (`NowPlayingFilterUITests`, iPhone and iPad; Mac per the repo's exclusive-display rule):
@@ -701,20 +759,24 @@ the chips' selected state and content descriptions.
 
 Steps 1 to 5 are the feature. Each later step ships on its own.
 
-## 9. Needs Levi's decision
+## 9. Defaults, unless Levi objects
 
 Settled by Levi: the filters reset every new playback session; DJ and Mix Mode are still remembered (§3.1).
 
-1. **A playlist's own saved setting, seen from Now Playing.** Recommended: the chip starts lit with the playlist
-   glyph, and one tap turns it off for this session only; the playlist is never written (§3.1). The alternative is a
-   lit chip that only explains and sends him to the playlist's menu, which is less work (it avoids gap 12).
-2. **An emptied queue.** Recommended for v1: say so at once with Undo, and let the music end after the current song.
-   The alternative is to keep playing matching songs from the library, which is a bigger feature.
-3. **Shortcut for Clean on Mac:** ⌥⌘E (E as in the explicit badge) or ⌥⌘K.
-4. **The visionOS ornament:** build it (step 11) or leave the chips in the panel only.
-5. **The "New queue. ... is off." notice** when a new Play clears a filter: show it (recommended), or reset silently.
-6. **Icon for Black artists:** keep `person.fill`, already shipped in the collection toolbar, or pick another neutral
-   glyph. No alternative is proposed here.
+Each item below has a default. It is what gets built if nothing is said.
+
+1. **A playlist's own saved setting, seen from Now Playing. Default: lit chip with the playlist glyph; one tap turns
+   it off for this session only; the playlist is never written** (§3.1). Otherwise: a lit chip that only explains
+   and points to the playlist's menu, which is less work (it avoids gap 12).
+2. **An emptied queue. Default: say so at once with Undo, and let the music end after the current song.** Otherwise:
+   keep playing matching songs from the library, a bigger feature for later.
+3. **The line when a new Play clears a filter. Default: yes, one line, once: "New queue. Black artists only is
+   off."** It shows only if a filter was on. Otherwise: the chips just show off.
+4. **Mac shortcuts. Default: ⌥⌘B and ⌥⌘E.** Both are unused in the app (every Option-Command chord in the tree is M,
+   J, F, S or P) and neither is a macOS system shortcut or in Apple's standard table. Otherwise: ⌥⌘K for Clean.
+5. **The visionOS ornament. Default: not in the first build.** The chips in the panel are the feature; the ornament
+   is step 11 and ships later if wanted.
+6. **Icon for Black artists. Default: keep `person.fill`,** already shipped in the collection toolbar.
 
 ## 10. Sources checked
 
