@@ -347,3 +347,37 @@ playlist can come back until every device has updated. There is no undo for a pl
 
 Not verified by a compiler against the app: `CollectionsStore.swift` and `PocketDJApp.swift`. Both
 are parse-checked only; the store depends on most of the app.
+
+## Status (not type-checked, not run)
+
+Branch `feat/playlist-sync-merge`, head `3630c55c` when this section was written. No compiler has run on any commit: the
+lead has not cleared it yet. Everything below is written and reviewed by reading only.
+
+Done in code, with tests written first where the rule is new:
+
+- Applied set: built from the typed document as the file holds it; trusted on load only when format, schema and build agree
+  (same or older build). Format number `appliedSetFormatVersion`; a fixed-document test pins the member keys.
+- Member conflict entries, expiry rule, byte survivor for equal keys, joined ties (order-independent).
+- Chapter delete against a restore keeps the recovery entries.
+- Old-build simulation: `oldBuildRead` reads bytes the way the shipped build (44893991) does. Old devices push when dirty,
+  pull otherwise. New devices add a sticker node and a colour field, which the shipped build drops.
+- Setlists carry an optional `updatedAt`, stamped by the store's setlist edits, so a stale rename cannot revert a newer one.
+  NOT stamped yet: the realize path that replaces a whole setlist (CollectionsStore, the `setlists[i] = set` assignment).
+- Erase cancels a merge pass in flight: `eraseCount` on the store, read by `MergeSeam.eraseCount`; a pass that started before
+  an erase applies, uploads and records nothing after it.
+- Deferred wording by reason: `unsupported` ("Nothing was changed") or `busy` ("PocketDJ will try again soon"), naming
+  playlists, imported songs or both. `applyPull` returns one Bool for both an unreadable copy and a failed local write, so a
+  failed local write is currently worded as `unsupported`. Known wording gap.
+
+Known limits, stated plainly:
+
+- A sticker written by a new build is dropped from the shared copy by the next old-build edit, and restored by the next new
+  build sync. No new device loses it. The shared copy keeps changing while an old device is editing; uploads stop once the
+  edits stop. The simulation must assert both before this is accepted.
+- A removal made just before an update, and not pushed, is followed only while the set's build is the same or older. A
+  downgrade or a format change derives nothing, so the member may return once from the cloud.
+- Not measured: CPU per pass, the 64 KB bound, launch decode time. Needs a compiler run.
+
+Still open, in order: the simulation strength items (mutation checks that must go red, expected state tracked per playlist
+and member, missing playlists, restore reusing ids, pockets/setlists/chapters/failed pushes/kills/old-build interlude), the
+breakage script with seed counts, and CPU.
