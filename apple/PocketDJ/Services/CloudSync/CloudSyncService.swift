@@ -270,8 +270,10 @@ final class CloudSyncService {
     @ObservationIgnored var mergeTickGapMs: Double = 2 * 60_000
     /// Merge documents: when each last started a merge (epoch ms, this run of the app only).
     @ObservationIgnored private var lastMergeAt: [String: Double] = [:]
-    /// The document whose sync failed in the last pass, if one did. While its retry waits for the merge gap, `lastError` stays.
-    @ObservationIgnored private var failedKey: String?
+    /// Merge documents whose last merge did not finish, and why. Kept until the document is next processed, so a problem stays on
+    /// screen while its retry waits for the merge gap, whatever other passes and documents do meanwhile.
+    @ObservationIgnored private var unsettled: [String: Unsettled] = [:]
+    private enum Unsettled { case failed(String), deferred(DeferReason) }
 
     /// Settings ▸ Profile "Sync Now".
     func syncNow() async { await runPass(manual: true) }
@@ -467,9 +469,7 @@ final class CloudSyncService {
         syncing = true
         defer { syncing = false }
         let generation = eraseGeneration
-        let previousError = lastError, previousFailedKey = failedKey
         lastError = nil
-        failedKey = nil
         lastPassAt = Date().timeIntervalSince1970 * 1000
 
         let available = await database.accountAvailable()
@@ -478,7 +478,7 @@ final class CloudSyncService {
             lastSummary = "iCloud account unavailable"
             return
         }
-        var current: String?
+        var merging: String?
         var pulled: [String] = [], pushed: [String] = []
         var deferred: [(key: String, reason: DeferReason)] = []
         var waiting = false
@@ -486,17 +486,27 @@ final class CloudSyncService {
             let meta = try await database.fetchMeta(keys: entries.map(\.key))
             for entry in entries {
                 if erasedSince(generation) || (Task.isCancelled && !manual) { break }
-                current = entry.key
                 if let seam = entry.merge {
+                    merging = entry.key
                     let step = try await syncMergeEntry(entry, seam: seam, cloudMs: meta[entry.key],
                                                         mayPush: pushAllowed?() ?? true, tick: tick)
+                    merging = nil
                     if step == .waiting {
                         waiting = true
-                        if entry.key == previousFailedKey { lastError = previousError; failedKey = previousFailedKey }
+                        switch unsettled[entry.key] {
+                        case .failed(let message): lastError = message
+                        case .deferred(let reason): deferred.append((key: entry.key, reason: reason))
+                        case nil: break
+                        }
+                        continue
                     }
+                    unsettled[entry.key] = nil
                     if step == .pulled { pulled.append(entry.key) }
                     if step == .pushed { pushed.append(entry.key) }
-                    if case .deferred(let reason) = step { deferred.append((key: entry.key, reason: reason)) }
+                    if case .deferred(let reason) = step {
+                        deferred.append((key: entry.key, reason: reason))
+                        unsettled[entry.key] = .deferred(reason)
+                    }
                     continue
                 }
                 let localMs = fileMtimeMs(entry.fileURL)
@@ -524,7 +534,7 @@ final class CloudSyncService {
             DiagLog.shared.log("sync", "pass ok manual=\(manual) pulled=[\(pulled.joined(separator: ","))] pushed=[\(pushed.joined(separator: ","))]")
         } catch {
             lastError = error.localizedDescription
-            failedKey = current
+            if let merging { unsettled[merging] = .failed(error.localizedDescription) }
             DiagLog.shared.log("error", "sync pass failed: \((error as NSError).domain)#\((error as NSError).code) \(error.localizedDescription)")
         }
     }

@@ -21,7 +21,10 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         func setFetchRacer(_ hook: (@Sendable () async -> Void)?) { beforeFetch = hook }
 
         func accountAvailable() async -> Bool { true }
+        var refusesMeta = false
+        func setRefusesMeta(_ on: Bool) { refusesMeta = on }
         func fetchMeta(keys: [String]) async throws -> [String: Double] {
+            if refusesMeta { throw URLError(.notConnectedToInternet) }
             if let hook = beforeFetchMeta { beforeFetchMeta = nil; await hook() }
             return Dictionary(uniqueKeysWithValues: keys.compactMap { k in docs[k].map { (k, $0.modifiedAtMs) } })
         }
@@ -567,6 +570,11 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertNotNil(a.svc.lastError, "the refused upload is reported")
         await a.svc.tickPass()
         XCTAssertNotNil(a.svc.lastError, "still reported while the retry waits")
+        await cloud.setRefusesMeta(true)
+        await a.svc.tickPass()
+        await cloud.setRefusesMeta(false)
+        await a.svc.tickPass()
+        XCTAssertNotNil(a.svc.lastError, "still reported after a pass that failed before reaching the document")
         await cloud.setRefusesSaves(false)
         a.svc.mergeTickGapMs = 0
         await a.svc.tickPass()
@@ -575,7 +583,21 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertEqual(count, 1, "and the edit arrived")
     }
 
-    /// One document waiting does not hide what another did: the summary still names the one that was sent.
+    /// A document this build cannot merge keeps its notice while it waits, even when another document is sent meanwhile.
+    func testAWaitingDocumentKeepsItsDeferredNotice() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud, withSongs: true, flushFails: true)   // every collections merge defers
+        writeDoc(a, doc([playlist("P1", name: "One")]))
+        await a.svc.tickPass()
+        XCTAssertTrue(a.svc.lastSummary?.contains("not synced yet") == true, "the deferral is reported: \(a.svc.lastSummary ?? "nil")")
+        writeSongs(a, [songEntry("s1", addedAt: 1)])
+        await a.svc.tickPass()
+        let songs = await cloud.payload("imported-songs")
+        XCTAssertNotNil(songs, "the songs were sent")
+        XCTAssertTrue(a.svc.lastSummary?.contains("not synced yet") == true, "still reported: \(a.svc.lastSummary ?? "nil")")
+    }
+
+    /// One document waiting does not hold back the report of another: the last-synced time moves when the other one is sent.
     func testAWaitingDocumentDoesNotFreezeTheSummaryOfAnother() async {
         let cloud = SharedCloud()
         let a = device("A", cloud: cloud, withSongs: true)
