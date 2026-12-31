@@ -153,9 +153,17 @@ which covers the common case.
   no longer holds it (`mergeArrays`, `MemberLedger.derivedRemovals`). The applied set is `appliedMembers` in the
   local document: per list scope, the member keys this device last applied, tagged with its device id. It is
   written in the same atomic write as the document it describes, stripped from every outgoing copy (cloud,
-  base, export), and changes only when a merge is applied, never on a local edit. Missing, unreadable or another
-  device's tag means no set, so no removal is derived (a first run after the upgrade, or a copy from another
-  device, derives nothing). The base copy is used for field comparisons only. Never derived from the cloud copy.
+  base, export), and changes only when a merge is applied, never on a local edit. It is built from the typed
+  document as the file will hold it (`CollectionsStore.appliedSet(writtenFrom:)`), never from the raw pulled bytes, so a
+  node this build cannot decode is never listed as applied. It carries the writer's build number and schema version. On
+  load it is trusted when the schema is this build's and the build is the same or older (an older build's set lists only
+  nodes that build could read); otherwise this build rebuilds it from the content, so no removal is derived from another
+  set. A missing set, another device's tag or a newer build means no removal is derived. The base copy is used for field
+  comparisons only. Never derived from the cloud copy.
+  Which removals need it: a member removed by a local edit (a song or a note taken out of a list) writes NO record at save
+  time (`removeSong` does not touch `memberRecords`). Its removal record is written only by the merge, from the applied set.
+  So such a removal depends on the set until the next merge. Deletes of a whole playlist, pocket or chapter write their
+  record at save time (`deletePlaylist` and the chapter delete), so they do not depend on the set.
   A device adding a member again after a record writes a higher revision, so it stays. Records that tie on
   revision and presence are joined (`Record.joined`): latest time, union of seen members, unfinished only if
   both are, so two devices holding the same delete agree and stop uploading. A present record beats a removal at
