@@ -605,6 +605,8 @@ final class IntentServicesTests: XCTestCase {
 
     /// Black-only ON with only Cobalt's songs allowed: "Red Clay" plays, and only its allowed tracks are queued.
     /// Removing the per-track filter would queue the album's songs and the test would see them.
+    /// Kept. The player's own queue filter also drops the refused track, so this passes even without the filter in
+    /// playDJTarget. It guards the end result (the queue), not that one filter.
     func testAskDJBlackOnlyPlaysOnlyTheAllowedTracks() async throws {
         let (services, _, _) = await makeServices()
         services.setlistPlayer.blackOnlyKeep = { id in id == "sng_6" }
@@ -625,15 +627,25 @@ final class IntentServicesTests: XCTestCase {
         XCTAssertEqual(services.setlistPlayer.queue.map(\.id), ["sng_6", "sng_7"])
     }
 
-    /// A-3: only what the Siri fallback offered is remembered for confirmation; the resolver's own pick is not.
+    /// A-3: the record is made by the real Siri album fallback, not by the test. The resolver's own album pick is
+    /// not remembered; a substring-only album is. "Red Cl" is chosen so the resolver gives no album for it.
     func testSiriFallbackRemembersOnlyWhatItOffered() async throws {
         let (services, _, _) = await makeServices()
-        let picked = await services.djAudioEntities(for: "red clay by cobalt")
+        let picked = await services.djAlbumEntities(matching: "red clay by cobalt")
         XCTAssertFalse(picked.isEmpty)
         XCTAssertFalse(services.djTakeOffered(.album(id: "alb_3")))
+        let fallback = await services.djAlbumEntities(matching: "Red Cl")
+        XCTAssertFalse(fallback.isEmpty)
+        XCTAssertTrue(services.djTakeOffered(.album(id: "alb_3")))
+        XCTAssertFalse(services.djTakeOffered(.album(id: "alb_3")), "an offer is confirmed once")
+    }
+
+    /// A new request clears the offers an earlier search left behind.
+    func testNewRequestClearsOldOffers() async throws {
+        let (services, _, _) = await makeServices()
         services.djRememberOffered([.song(id: "sng_6")])
-        XCTAssertTrue(services.djTakeOffered(.song(id: "sng_6")))
-        XCTAssertFalse(services.djTakeOffered(.song(id: "sng_6")), "an offer is confirmed once")
+        _ = try await services.askDJ("play red clay by cobalt")
+        XCTAssertFalse(services.djTakeOffered(.song(id: "sng_6")))
     }
 
     func testAskDJAskLineNamesChoicesWithDates() {

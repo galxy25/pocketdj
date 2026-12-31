@@ -163,11 +163,9 @@ enum DJRequestResolver {
         /// Compact album titles (with and without the version marker) and compact song titles.
         let exactTitles: Set<String>
         let artistGroups: [ArtistGroup]
-        /// Compact joined credits ("&" or " and ") that exist in the catalog as a whole artist.
-        let wholeKeys: Set<String>
 
-        /// The artist group of a credit (see `DJRequestResolver.groupKey`).
-        func groupKey(_ artist: String) -> String { DJRequestResolver.groupKey(artist, whole: wholeKeys) }
+        /// The artist group of a credit: its lead name (see `DJRequestResolver.groupKey`).
+        func groupKey(_ artist: String) -> String { DJRequestResolver.groupKey(artist) }
 
         init(albums: [AlbumRow], songs: [SongRow]) {
             self.albums = albums
@@ -182,11 +180,9 @@ enum DJRequestResolver {
             for song in songs { titles.insert(IntentSongMatcher.compact(song.name)) }
             exactTitles = titles
             let credits = Set(albums.map(\.artist) + songs.map(\.artist))
-            let whole = Set(credits.filter(DJRequestResolver.isJoinedCredit).map { IntentSongMatcher.compact($0) })
-            wholeKeys = whole
             var groups: [String: [String]] = [:]
             for name in credits.sorted() {
-                groups[DJRequestResolver.groupKey(name, whole: whole), default: []].append(name)
+                groups[DJRequestResolver.groupKey(name), default: []].append(name)
             }
             artistGroups = groups.sorted { $0.key < $1.key }.map { entry -> ArtistGroup in
                 let names = entry.value
@@ -314,13 +310,12 @@ enum DJRequestResolver {
     }
 
     /// "play Drake": when the best matches are artist names, the artist is the answer, and that artist's own
-    /// albums and songs leave the pool so they do not compete with it. An artist with exactly one album keeps the
-    /// old behaviour, where the album and the artist compete as before.
+    /// albums and songs leave the pool so they do not compete with it. A request that says "album" never gets here.
     private static func artistFirst(_ pool: [Cand], artists arts: [Cand], index: Index) -> [Cand] {
         guard let artBest = arts.map(\.tier).min() else { return pool }
         if let poolBest = pool.map(\.tier).min(), poolBest < artBest { return pool + arts }
         let winners = Set(arts.filter { $0.tier == artBest }.map { index.groupKey($0.title) })
-        let drop = winners.filter { key in index.albums.filter { index.groupKey($0.artist) == key }.count != 1 }
+        let drop = winners
         guard !drop.isEmpty else { return pool + arts }
         return pool.filter { !drop.contains(index.groupKey($0.artist)) } + arts
     }
@@ -372,17 +367,9 @@ enum DJRequestResolver {
         return out
     }
 
-    /// A credit with "&" or " and " (not feat/with/x/;). Such a credit that exists in the catalog as a whole
-    /// artist is that artist; only other joined credits split to their lead.
-    static func isJoinedCredit(_ artist: String) -> Bool {
-        artist.contains("&") || artist.range(of: " and ", options: .caseInsensitive) != nil
-    }
-
-    /// The artist group a credit belongs to: a whole joined credit present in the catalog, else its lead name.
-    static func groupKey(_ artist: String, whole: Set<String>) -> String {
-        let full = IntentSongMatcher.compact(artist)
-        if isJoinedCredit(artist), whole.contains(full) { return full }
-        return IntentSongMatcher.compact(leadArtist(artist))
+    /// The artist group of a credit: its lead name, so "Drake" and "Drake & Future" are one artist.
+    static func groupKey(_ artist: String) -> String {
+        IntentSongMatcher.compact(leadArtist(artist))
     }
 
     /// Artists grouped under their LEAD name, so "Drake" and "Drake feat. Future" are one artist. The exact
