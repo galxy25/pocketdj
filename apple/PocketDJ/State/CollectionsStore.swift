@@ -3508,12 +3508,19 @@ final class CollectionsStore {
     /// written, not inferred. Returns the number of songs the collection no longer has (the songs that really went away,
     /// not the removal records, which a re-minted chapter id would inflate).
     @discardableResult
+    /// Two copies of a pocket with the same content, ignoring the stamp (`updatedAt`).
+    static func samePocketContent(_ a: Pocket, _ b: Pocket) -> Bool {
+        var x = a, y = b
+        x.updatedAt = 0
+        y.updatedAt = 0
+        return x == y
+    }
+
     /// Each pocket that a write is about to overwrite, when its live copy differs, is stored as a version first (reason
     /// "version", "replaced"), so the overwritten content is not lost.
     private func storeOverwrittenPockets(_ children: [Pocket], at t: Double) {
         for child in children {
-            guard let live = pocket(child.id),
-                  VersionContent(pocket: live).contentKey != VersionContent(pocket: child).contentKey else { continue }
+            guard let live = pocket(child.id), !Self.samePocketContent(live, child) else { continue }
             storeVersion(kind: .pocket, id: live.id, content: VersionContent(pocket: live), resolution: "replaced", at: t)
         }
     }
@@ -3549,6 +3556,8 @@ final class CollectionsStore {
         // undo it). A child that is no longer live is revived over its delete record (its tombstone would delete it again).
         for child in content.pockets {
             if let j = pockets.firstIndex(where: { $0.id == child.id }) {
+                // A child that did not change keeps its live copy and its stamp; only a changed one is stamped and recorded.
+                if Self.samePocketContent(pockets[j], child) { continue }
                 let childBefore = entityJSON(kind: .pocket, id: child.id)
                 var stamped = child
                 stamped.updatedAt = t

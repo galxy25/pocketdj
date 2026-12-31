@@ -525,6 +525,20 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
         XCTAssertEqual(copy?.songIds, [songId(1)])
     }
 
+    /// A child pocket that a replace writes unchanged keeps its stamp; only a changed child is stamped now. Fails if every
+    /// child is stamped with the write's time.
+    func testAnUnchangedChildPocketKeepsItsStamp() {
+        let store = CollectionsStore(fileURL: tempURL("unchanged-child"))
+        let child = store.createPocket("Dance", songIds: [songId(1)])
+        let library = store.createPlaylist("Mix", songIds: [songId(9)])
+        let stamp = store.pocket(child.id)!.updatedAt
+        let past = stamp - 1000
+        var p = store.playlist(library.id)!
+        p.sequences[0].children = (p.sequences[0].children ?? []) + [PlaylistNode(nodeId: "pk", kind: .pocket, pocketId: child.id)]
+        _ = store.replaceContents(kind: .playlist, id: library.id, with: VersionContent(playlist: p, pockets: [store.pocket(child.id)!]), at: past)
+        XCTAssertEqual(store.pocket(child.id)?.updatedAt, stamp, "the unchanged child keeps its stamp")
+    }
+
     /// Item 5: a child pocket written by a replace is stamped with the write's time (so a sync does not take the old one).
     func testAChangedChildPocketIsStampedWhenItIsWritten() {
         let store = CollectionsStore(fileURL: tempURL("child-stamp"))
