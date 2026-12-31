@@ -1784,6 +1784,7 @@ extension DJModeTests {
         await waitUntil("advanced past d1") { r.seq.index == 1 }
         r.seq.stop()
         let first = try XCTUnwrap(store.plays.first { $0.songId == "d1" }, "the ended song's play is stored")
+        XCTAssertEqual(first.endReason, .ended, "a kept play with a listener move ends as ended")
         XCTAssertEqual(try XCTUnwrap(first.transition).settingsAtExit.rate, 1.1, accuracy: 1e-3)
     }
 
@@ -1834,6 +1835,7 @@ extension DJModeTests {
         try await startDJ(r, ["v1", "v2"])
         r.dsp.seek(toSongSeconds: 9)
         await waitUntil("near the end") { r.dsp.currentTime > 8.5 }
+        r.dsp.setRate(1.1)   // a listener move: the play is worth keeping (an untouched play is not stored)
         let end = try XCTUnwrap(r.dsp.onReachedEnd, "the DSP reports its end to the set")
         end()
         await waitUntil("advanced past v1") { r.seq.index == 1 }
@@ -1887,7 +1889,7 @@ extension DJModeTests {
         XCTAssertEqual(try XCTUnwrap(first.transition).settingsAtExit.rate, 1.1, accuracy: 1e-3)
     }
 
-    private func runDJFadeAndStore(_ r: Rig, ids: [String], afterFadeSeconds: Double = 2.5)
+    private func runDJFadeAndStore(_ r: Rig, ids: [String], tail: String, afterFadeSeconds: Double = 2.5)
         async throws -> [PerformancePlay] {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("pdj-dj-perf-\(UUID().uuidString)", isDirectory: true)
@@ -1901,6 +1903,8 @@ extension DJModeTests {
         await waitUntil("advanced at the fade start") { r.seq.index == 1 }
         await waitUntil("transition done") { !r.dsp.djTransitioning }
         await waitUntil("incoming has played on") { r.dsp.currentTime > afterFadeSeconds }
+        // A manual skip ends the incoming play (a skip is stored; an untouched stop is tally-only).
+        r.seq.playNow(item(tail))
         r.seq.stop()
         return store.plays
     }
@@ -1909,8 +1913,8 @@ extension DJModeTests {
     /// nearly all DJ Mode listening. Pre-roll is automated; once the fade, post-roll and ease are over,
     /// with no listener move, the rest of the song is NOT automated.
     func testDJFadeMarksOnlyTheMixAsAutomatedAndTheRestAsListened() async throws {
-        let r = try rig(["f1", "f2"], seconds: 10)
-        let plays = try await runDJFadeAndStore(r, ids: ["f1", "f2"])
+        let r = try rig(["f1", "f2", "f3"], seconds: 10)
+        let plays = try await runDJFadeAndStore(r, ids: ["f1", "f2"], tail: "f3")
         let outgoing = try XCTUnwrap(plays.first { $0.songId == "f1" }, "the outgoing song's play is stored")
         XCTAssertTrue(outgoing.heard.contains { $0.automated }, "the pre-roll under DJ automation is automated")
         let incoming = try XCTUnwrap(plays.first { $0.songId == "f2" }, "the mixed-into song's play is stored")
@@ -1923,8 +1927,8 @@ extension DJModeTests {
     /// A crossfade is two plays: the outgoing play closes with a DJ mix at the fade start, and the
     /// incoming opens there, so neither song's time is lost to the other.
     func testCrossfadeSplitsIntoTwoPlays() async throws {
-        let r = try rig(["x1", "x2"], seconds: 10)
-        let plays = try await runDJFadeAndStore(r, ids: ["x1", "x2"])
+        let r = try rig(["x1", "x2", "x3"], seconds: 10)
+        let plays = try await runDJFadeAndStore(r, ids: ["x1", "x2"], tail: "x3")
         let outgoing = try XCTUnwrap(plays.first { $0.songId == "x1" })
         XCTAssertEqual(outgoing.transition?.kind, .djMix, "the outgoing play closes as a DJ mix")
         XCTAssertEqual(outgoing.endReason, .mixed)

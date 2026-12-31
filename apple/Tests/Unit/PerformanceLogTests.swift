@@ -165,7 +165,29 @@ final class PerformanceLogTests: XCTestCase {
                            automated: false, transition: .natural)
         XCTAssertEqual(play?.events.count, 1, "a continuous drag inside one 120 ms bucket is one event")
         XCTAssertEqual(play?.events.first?.value, 1.04, "the LAST value of a drag is kept")
-        XCTAssertEqual(play?.heard.count, 5, "each value along the drag is heard for its own span")
+        // Spans under 400 ms merge into the next (design 3.2): [0,400) holds the 1.02 stretch, [400,6000) the 1.04.
+        XCTAssertEqual(play?.heard.map { [$0.fromMs, $0.toMs] }, [[0, 400], [400, 6_000]])
+        XCTAssertEqual(play?.heard.map { $0.settings.rate }, [1.02, 1.04])
+    }
+
+    /// Steps over 400 ms each stand alone: one span per value, and each step is its own event.
+    func testSlowDragGivesOneSpanPerValue() throws {
+        let clock = FakeClock()
+        var acc = makeAccumulator(clock)
+        _ = acc.begin(songId: "s", baseSongId: "s", songMs: 0, settings: .neutral, automated: false)
+        let rates = [1.01, 1.02, 1.03, 1.04]
+        for (i, r) in rates.enumerated() {
+            clock.ms += 1_000
+            acc.move(ListenerMove(kind: .tempo, param: nil, value: r, flag: nil),
+                     songMs: 1_000 * (i + 1), settings: settingsWithRate(r), automated: false)
+        }
+        clock.ms += 1_000
+        let play = acc.end(reason: .skipped, songMs: 5_000, settings: settingsWithRate(1.04),
+                           automated: false, transition: .natural)
+        XCTAssertEqual(play?.heard.map { [$0.fromMs, $0.toMs] },
+                       [[0, 1_000], [1_000, 2_000], [2_000, 3_000], [3_000, 4_000], [4_000, 5_000]])
+        XCTAssertEqual(play?.heard.map { $0.settings.rate }, [1.0, 1.01, 1.02, 1.03, 1.04])
+        XCTAssertEqual(play?.events.count, 4, "each step a second apart is its own event")
     }
 
     /// Pause, buffering and seek add no heard time; the song's own playhead does not move through them.
@@ -209,8 +231,8 @@ final class PerformanceLogTests: XCTestCase {
         clock.ms += 1_000; acc.settle(songMs: 10_000, settings: a, automated: false)
         clock.ms += 1;
         let play = acc.end(reason: .ended, songMs: 10_000, settings: a, automated: false, transition: .natural)
-        // The play is untouched (no move), so it is not stored. Check the heard data through a move.
-        XCTAssertNil(play, "an untouched play with only a natural end is not stored")
+        // The play is untouched (no move). The accumulator still returns it; the store decides it is tally-only.
+        XCTAssertEqual(play?.isWorthKeeping, false, "an untouched natural end is not worth keeping (tally only)")
 
         // Same stretch again, with one listener move so the play is kept.
         let clock2 = FakeClock()

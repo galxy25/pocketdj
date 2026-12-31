@@ -692,6 +692,7 @@ final class NPMixModeTests: XCTestCase {
         land(r, "a")
         XCTAssertTrue(r.seq.handOffCurrentToLocal(reason: "test"))
         clk.ms += 5_000; clk.song += 5_000                   // and a little more on the local file
+        r.seq.playNow(.init(id: "b", title: "b", artist: "A"))   // a manual skip: the play is stored
         r.seq.stop()
 
         let plays = store.plays.filter { $0.songId == "a" }
