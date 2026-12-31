@@ -211,11 +211,11 @@ extension AudioAlbumQuery: EntityStringQuery {
         await services.ensureReady()
         let needle = string.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !needle.isEmpty else { return [] }
-        return services.app.albums
-            .filter { $0.name.localizedCaseInsensitiveContains(needle)
-                   || $0.artist.localizedCaseInsensitiveContains(needle) }
-            .prefix(AudioSchemaSearch.resultCap)
-            .map { AudioAlbumEntity(album: $0, app: services.app, loadRelations: false) }
+        // The resolver is the only door: no match means no album, never a substring guess.
+        return (services.djAudioEntities(for: needle) ?? []).compactMap {
+            if case let .album(album) = $0 { return album }
+            return nil
+        }
     }
 }
 
@@ -410,11 +410,15 @@ extension AudioPlaylistQuery: IndexedEntityQuery {
 enum PocketDJAudioEntity {
     case song(AudioSongEntity)
     case playlist(AudioPlaylistEntity)
+    case album(AudioAlbumEntity)
+    case artist(AudioArtistEntity)
 
     var title: String {
         switch self {
         case .song(let song): return song.title
         case .playlist(let playlist): return playlist.title
+        case .album(let album): return album.title
+        case .artist(let artist): return artist.name
         }
     }
 }
@@ -483,6 +487,12 @@ struct PlayAudioIntent: AudioPlaybackIntent {
             try await services.playPocket(id: playlist.id, shuffle: shuffle)
         case .playlist(let playlist):
             try await services.playPlaylist(id: playlist.id, shuffle: shuffle)
+        case .album(let album):
+            try await services.playAlbum(id: album.id, shuffle: shuffle)
+        case .artist(let artist):
+            // "Something by <artist>": the resolver picks the artist's set, or asks when unsure.
+            // The resolver already chose this artist; play their set directly, so no second "which one?" is dropped.
+            _ = try await services.playDJTarget(.artist(name: artist.name), shuffle: shuffle)
         }
         return .result()
     }
@@ -530,17 +540,50 @@ extension PocketDJAudioEntity.AudioValueQuery: IntentValueQuery {
         await services.ensureReady()
         switch input.criteria {
         case .searchQuery(let query):
-            let songs = AudioSchemaSearch.songs(matching: query, app: services.app)
-                .map { PocketDJAudioEntity.song(AudioSongEntity(song: $0, app: services.app)) }
-            let playlists = AudioPlaylistEntity.all(in: services.collections)
+            // Resolver answer for songs, albums and artists. Empty = no match (no guessing).
+            // nil = only a collection matched, which has no resolver entity: use the playlist name search.
+            if let dj = services.djAudioEntities(for: query) { return dj }
+            return AudioPlaylistEntity.all(in: services.collections)
                 .filter { $0.title.localizedCaseInsensitiveContains(query) }
                 .map(PocketDJAudioEntity.playlist)
-            return playlists + songs
         case .unspecified:
             // "Play something": offer the user's own collections (Siri ranks/picks).
             return AudioPlaylistEntity.all(in: services.collections).map(PocketDJAudioEntity.playlist)
         default:
             return []
+        }
+    }
+}
+
+@available(iOS 27.0, macOS 27.0, visionOS 27.0, *)
+extension IntentServices {
+    /// Resolver-first answer for the schema queries: the one confident target, or the candidates
+    /// when unsure (so Siri can ask). `[]` when nothing matched; `nil` when the only answer is a
+    /// collection, which has no schema entity here.
+    @MainActor
+    func djAudioEntities(for text: String) -> [PocketDJAudioEntity]? {
+        switch resolveDJ(text) {
+        case .play(let target):
+            return schemaEntity(target).map { [$0] }
+        case .ask(let choices):
+            let mapped = choices.compactMap { schemaEntity($0.target) }
+            return mapped.isEmpty ? nil : mapped
+        case .none:
+            return []
+        }
+    }
+
+    @MainActor
+    private func schemaEntity(_ target: DJRequestResolver.Target) -> PocketDJAudioEntity? {
+        switch target {
+        case .album(let id):
+            return app.albumsById[id].map { .album(AudioAlbumEntity(album: $0, app: app, loadRelations: false)) }
+        case .song(let id):
+            return app.songsById[id].map { .song(AudioSongEntity(song: $0, app: app)) }
+        case .artist(let name):
+            return .artist(AudioArtistEntity(name: name))
+        case .collection:
+            return nil
         }
     }
 }

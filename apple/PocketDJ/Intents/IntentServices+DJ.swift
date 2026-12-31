@@ -36,14 +36,7 @@ extension IntentServices {
         try vetoDuringOnboarding()
         await ensureReady()
         let parsed = DJRequestResolver.parse(text)
-        let outcome = DJRequestResolver.resolve(text,
-                                                albums: djAlbumRows(),
-                                                songs: djSongRows(),
-                                                collections: djCollectionRows(),
-                                                dates: app.addedAtBySongId(),
-                                                now: now,
-                                                calendar: calendar)
-        switch outcome {
+        switch resolveDJ(text, now: now, calendar: calendar) {
         case .play(let target):
             return .played(try await playDJTarget(target, shuffle: parsed.shuffle))
         case .ask(let choices):
@@ -51,6 +44,18 @@ extension IntentServices {
         case .none:
             throw DJRequestError.noMatch
         }
+    }
+
+    /// The resolver over the live catalog, collections and add dates. Pure decision; plays nothing.
+    /// Shared by the Ask the DJ intent, the Siri album/artist schema queries and the Browse button.
+    func resolveDJ(_ text: String, now: Date = Date(), calendar: Calendar = .current) -> DJRequestResolver.Outcome {
+        DJRequestResolver.resolve(text,
+                                  albums: djAlbumRows(),
+                                  songs: djSongRows(),
+                                  collections: djCollectionRows(),
+                                  dates: app.addedAtBySongId(),
+                                  now: now,
+                                  calendar: calendar)
     }
 
     /// The spoken "which one?" line. At most five choices, nearest first, each with its add date.
@@ -70,7 +75,7 @@ extension IntentServices {
         return "I'm not sure which one you mean. Did you mean " + parts.joined(separator: "; ") + "?"
     }
 
-    private func playDJTarget(_ target: DJRequestResolver.Target, shuffle: Bool) async throws -> String {
+    func playDJTarget(_ target: DJRequestResolver.Target, shuffle: Bool) async throws -> String {
         switch target {
         case .album(let id):
             return try await playAlbum(id: id, shuffle: shuffle)

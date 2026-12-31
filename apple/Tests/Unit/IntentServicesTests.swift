@@ -549,7 +549,8 @@ final class IntentServicesTests: XCTestCase {
 
     func testAskDJAlbumTitleWithoutArtistPlays() async throws {
         let (services, _, _) = await makeServices()
-        XCTAssertEqual(try await services.askDJ("play brass era"), .played("Brass Era"))
+        let result = try await services.askDJ("play brass era")
+        XCTAssertEqual(result, .played("Brass Era"))
     }
 
     func testAskDJUnmatchedRequestThrowsAndPlaysNothing() async throws {
