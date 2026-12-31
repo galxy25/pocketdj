@@ -26,9 +26,13 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 OUT_DIR="${OUT_DIR:-$SCRIPT_DIR/../build/release-out}"
-# The version code is chosen here (same default as release-aab.sh) so the notes and the record command use the same build.
+# Absolute, so a relative OUT_DIR works from any directory (the notes step changes into the repo root).
+case "$OUT_DIR" in /*) ;; *) OUT_DIR="$PWD/$OUT_DIR" ;; esac
+# The version code and name are chosen here (same defaults as release-aab.sh) so the notes and the record command use
+# the same build.
 VERSION_CODE="${VERSION_CODE:-$(date +%s)}"
-export VERSION_CODE
+VERSION_NAME="${VERSION_NAME:-1.0.0}"
+export VERSION_CODE VERSION_NAME
 
 "$SCRIPT_DIR/release-aab.sh" "$OUT_DIR"
 
@@ -36,7 +40,7 @@ GEN_NOTES="$OUT_DIR/play-notes.txt"
 if [[ -z "$NOTES" && "${RELEASE_NOTES:-1}" != "0" ]]; then
   (cd "$REPO_DIR" && python3 scripts/release_notes.py base --platform android --channel play-internal) || true
   rm -f "$GEN_NOTES"
-  if (cd "$REPO_DIR" && python3 scripts/release_notes.py play --commit HEAD --channel play-internal --build "$VERSION_CODE" \
+  if (cd "$REPO_DIR" && python3 scripts/release_notes.py play --commit HEAD --channel play-internal --build "$VERSION_CODE" --version "$VERSION_NAME" \
         > "$GEN_NOTES" 2>>"${TMPDIR:-/tmp}/pocketdj-play-notes.log"); then
     echo "==> Play release notes (generated, NOT published to the website; paste into Play Console if wanted): $GEN_NOTES"
     cat "$GEN_NOTES"
@@ -56,5 +60,5 @@ fi
 AAB="$(ls -t "$OUT_DIR"/PocketDJ-*-*.aab | head -1)"
 echo "==> Website updated: $(curl -s https://pocket-dj.com/android/latest.json | tr -d '\n' | head -c 160)"
 echo "==> Upload to Play Console: $AAB"
-echo "==> After Play confirms the upload: python3 scripts/release_notes.py record --platform android --build $VERSION_CODE --commit $(git -C "$REPO_DIR" rev-parse HEAD 2>/dev/null || echo HEAD) --channel play-internal"
+echo "==> After Play confirms the upload: python3 scripts/release_notes.py record --platform android --build $VERSION_CODE --version $VERSION_NAME --commit $(git -C "$REPO_DIR" rev-parse HEAD 2>/dev/null || echo HEAD) --channel play-internal"
 echo "==> Shipped"

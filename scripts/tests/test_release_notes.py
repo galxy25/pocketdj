@@ -307,9 +307,11 @@ def test_template_testflight_text_shape(repo, home_dir):
 
 
 def test_template_tvos_howto_mentions_remote(repo, home_dir):
-    _commit(repo, {"apple/PocketDJ/Views/TVRemoteView.swift": "t\n"}, "Apple TV: row layout")
+    _commit(repo, {"apple/PocketDJ/Views/TVRemoteView.swift": "t\n"}, "Remote: Apple TV row layout")
     d = rn.gather(repo, "tvos", "HEAD", repo.base, "testflight")
-    assert "Siri Remote" in rn.write_template(d)["testflight"]
+    tf = rn.write_template(d)["testflight"]
+    assert "Siri Remote" in tf
+    assert tf.count("Siri Remote") == 1, "the Siri Remote hint is said once"
 
 
 # --------------------------------------------------------------------------- changelog, flush, ship
@@ -589,3 +591,133 @@ def test_anthropic_client_has_a_short_timeout(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "k-test")
     rn._client()
     assert 0 < seen["timeout"] <= 120
+
+
+# --------------------------------------------------------------------------- review items a-g
+
+def test_tester_area_ignores_the_fix_rule(repo, home_dir):
+    _commit(repo, {"apple/PocketDJ/Playback/Engine.swift": "e\n"}, "Fix: playback stalls after a format change")
+    d = rn.gather(repo, "ios", "HEAD", repo.base, "testflight")
+    assert d["changes"][0]["area"] == "Fixes"
+    assert d["changes"][0]["tester_area"] == "Now Playing and DJ"
+    tf = rn.safe_testflight(d, rn.load_areas())
+    assert "Updated areas: Now Playing and DJ" in tf and "Fixes" not in tf and "Other" not in tf
+
+
+def test_tester_text_says_bug_fixes_when_no_area_is_left(repo, home_dir):
+    _commit(repo, {"apple/PocketDJ/Unmapped/Thing.swift": "u\n"}, "Fix: something odd")
+    d = rn.gather(repo, "ios", "HEAD", repo.base, "testflight")
+    tf = rn.safe_testflight(d, rn.load_areas())
+    assert "Bug fixes and smaller changes" in tf
+    assert "Updated areas" not in tf and "Other" not in tf and "Fixes" not in tf
+    assert rn.safe_play(d) == "Bug fixes and smaller changes."
+
+
+def test_updated_areas_join_with_semicolons(repo, home_dir):
+    _commit(repo, {"apple/PocketDJ/CarPlay/A.swift": "a\n"}, "CarPlay: library row")
+    _commit(repo, {"apple/PocketDJ/Mix/B.swift": "b\n"}, "Mix: deck meter")
+    d = rn.gather(repo, "ios", "HEAD", repo.base, "testflight")
+    tf = rn.safe_testflight(d, rn.load_areas())
+    line = next(l for l in tf.splitlines() if l.startswith("- Updated areas"))
+    assert "; " in line and "CarPlay, widgets and Siri" in line and "Mix" in line
+
+
+def test_howto_hints_are_filtered_by_platform(repo, home_dir):
+    _commit(repo, {"apple/PocketDJ/CarPlay/A.swift": "a\n"}, "CarPlay: library row")
+    areas = rn.load_areas()
+    ios = rn.howto_lines(rn.gather(repo, "ios", "HEAD", repo.base, "testflight"), areas)
+    assert any("CarPlay" in l for l in ios) and any("Widgets" in l for l in ios)
+    mac = rn.howto_lines(rn.gather(repo, "macos", "HEAD", repo.base, "testflight"), areas)
+    assert not any("CarPlay" in l or "Widgets" in l for l in mac)
+    tv = rn.howto_lines(rn.gather(repo, "tvos", "HEAD", repo.base, "testflight"), areas)
+    assert not any("CarPlay" in l or "Widgets" in l for l in tv)
+    assert not any("Siri" in l and "Shortcuts" in l for l in tv)
+
+
+def test_android_version_name_comes_from_the_quoted_default(tmp_path):
+    g = tmp_path / "android" / "app"
+    g.mkdir(parents=True)
+    (g / "build.gradle.kts").write_text('        versionName = (project.findProperty("versionName") ?: "1.0.0").toString()\n')
+    assert rn.read_version(tmp_path, "android") == "1.0.0"
+    (g / "build.gradle.kts").write_text('        versionName = "2.4"\n')
+    assert rn.read_version(tmp_path, "android") == "2.4"
+
+
+def test_missing_base_warning_names_the_record_command(repo, home_dir, monkeypatch, capsys):
+    monkeypatch.delenv("RELEASE_NOTES_SINCE", raising=False)
+    rn.cmd_base(_ns(repo=str(repo), platform="ios", channel="testflight"))
+    out = capsys.readouterr().out
+    assert "record --platform ios --build <last shipped build> --commit <sha> --channel testflight" in out
+    assert "gather" not in out
+
+
+def test_same_build_records_are_not_their_own_base(repo, home_dir):
+    a = _commit(repo, {"apple/PocketDJ/Mix/A.swift": "a\n"}, "Mix: one")
+    b = _commit(repo, {"apple/PocketDJ/Mix/B.swift": "b\n"}, "Mix: two")
+    rn.save_state(repo, {"schema": 1, "platforms": {"ios": {"testflight": {
+        "last_commit": b, "build": "1797000002", "date": "2026-12-30T10:00:00-08:00", "channel": "testflight"}}}})
+    # re-running notes for build 1797000002 diffs from its predecessor, not from itself
+    assert rn.find_base(repo, "ios", "testflight", b, build="1797000002") is None
+    assert rn.find_base(repo, "ios", "testflight", b, build="1797000003")["last_commit"] == b
+    rec = rn.make_record("ios", "1797000002", "1.0.6", "testflight", b, a, "", "template")
+    rec["date"] = "2026-12-30T10:00:00-08:00"
+    rn.queue_pending(rec)
+    assert rn.find_base(repo, "ios", "testflight", b, build="1797000002") is None
+    d = rn.gather(repo, "ios", "HEAD", None, "testflight", build="1797000002", env_since=a)
+    assert d["range"]["base_full"] == a
+
+
+def test_flush_warns_when_stacking_and_fresh_starts_from_base(repo, home_dir, capsys):
+    a = _commit(repo, {"apple/PocketDJ/Mix/A.swift": "a\n"}, "Mix: one")
+    st = {"schema": 1, "platforms": {}}
+    _commit(repo, {"docs/release-state.json": json.dumps(st)}, "state")
+    r1 = rn.make_record("ios", "1797000010", "1.0.6", "testflight", a, None, "", "template")
+    r1["date"] = "2026-12-30T10:00:00-08:00"
+    rn.queue_pending(r1)
+    assert rn.cmd_flush(_ns(base_ref="main", repo=str(repo))) == 0
+    first = _git(repo, "branch", "--list", "release-notes-*", "--format=%(refname:short)").split()[0]
+    b = _commit(repo, {"apple/PocketDJ/Mix/B.swift": "b\n"}, "Mix: two")
+    r2 = rn.make_record("ios", "1797000011", "1.0.6", "testflight", b, a, "", "template")
+    r2["date"] = "2026-12-30T11:00:00-08:00"
+    rn.queue_pending(r2)
+    capsys.readouterr()
+    assert rn.cmd_flush(_ns(base_ref="main", repo=str(repo))) == 0
+    out = capsys.readouterr().out
+    assert "WARNING" in out and first in out and "git branch -D" in out
+    # fresh: starts from main, not from the unmerged branch
+    r3 = rn.make_record("ios", "1797000012", "1.0.6", "testflight", _commit(repo, {"apple/PocketDJ/Mix/C.swift": "c\n"}, "Mix: three"), b, "", "template")
+    r3["date"] = "2026-12-30T12:00:00-08:00"
+    rn.queue_pending(r3)
+    assert rn.cmd_flush(_ns(base_ref="main", repo=str(repo), fresh=True)) == 0
+    newest = sorted(_git(repo, "branch", "--list", "release-notes-*", "--format=%(refname:short)").split())[-1]
+    parent = _git(repo, "rev-parse", f"{newest}^")
+    assert parent == _git(repo, "rev-parse", "main")
+
+
+def test_ship_play_publishes_with_a_relative_out_dir_and_prints_the_record_command(tmp_path):
+    import shutil
+    root = tmp_path / "root"
+    (root / "android" / "scripts").mkdir(parents=True)
+    (root / "scripts").mkdir()
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    scripts = root / "android" / "scripts"
+    shutil.copy(SCRIPTS.parent / "android" / "scripts" / "ship-play.sh", scripts / "ship-play.sh")
+    (scripts / "release-aab.sh").write_text('#!/usr/bin/env bash\nmkdir -p "$1"; : > "$1/PocketDJ-1.0.0-7.aab"\n')
+    (scripts / "publish-apk.sh").write_text('#!/usr/bin/env bash\necho "PUBLISH $*"\n')
+    (root / "scripts" / "release_notes.py").write_text(
+        'import sys\nif "play" in sys.argv:\n    print("Play text for the test")\n')
+    (bindir / "curl").write_text("#!/usr/bin/env bash\necho '{}'\n")
+    for f in [scripts / "ship-play.sh", scripts / "release-aab.sh", scripts / "publish-apk.sh", bindir / "curl"]:
+        f.chmod(0o755)
+    env = {**os.environ, "PATH": f"{bindir}:{os.environ['PATH']}", "TMPDIR": str(tmp_path), "VERSION_CODE": "7"}
+    env.pop("RELEASE_NOTES", None)
+    p = subprocess.run(["bash", str(scripts / "ship-play.sh"), "out-rel"], cwd=scripts, env=env,
+                       capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    out_abs = (scripts / "out-rel").resolve()
+    publish = [l for l in p.stdout.splitlines() if l.startswith("PUBLISH ")]
+    assert len(publish) == 1 and "--notes" not in publish[0], "generated text is never sent to publish"
+    assert os.path.realpath(publish[0].split(" ", 1)[1]) == str(out_abs), "publish gets an absolute OUT_DIR"
+    assert (out_abs / "play-notes.txt").read_text().strip() == "Play text for the test"
+    assert "--build 7 --version 1.0.0" in p.stdout
