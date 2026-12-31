@@ -16,13 +16,20 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         /// Runs once, just before the next conditional save is evaluated (simulates another device
         /// writing between this device's fetch and its save).
         var beforeConditionalSave: (@Sendable () async -> Void)?
+        /// Runs once, inside the next fetch of a document, before the copy is returned (a fetch held open).
+        var beforeFetch: (@Sendable () async -> Void)?
+        func setFetchRacer(_ hook: (@Sendable () async -> Void)?) { beforeFetch = hook }
 
         func accountAvailable() async -> Bool { true }
         func fetchMeta(keys: [String]) async throws -> [String: Double] {
             if let hook = beforeFetchMeta { beforeFetchMeta = nil; await hook() }
             return Dictionary(uniqueKeysWithValues: keys.compactMap { k in docs[k].map { (k, $0.modifiedAtMs) } })
         }
-        func fetch(_ key: String) async throws -> CloudDoc? { docs[key] }
+        func fetch(_ key: String) async throws -> CloudDoc? {
+            let copy = docs[key]
+            if let hook = beforeFetch { beforeFetch = nil; await hook() }
+            return copy
+        }
         func save(_ doc: CloudDoc) async throws { docs[doc.key] = stamped(doc); saveCount += 1 }
         func saveIfUnchanged(_ doc: CloudDoc) async throws -> CloudSaveOutcome {
             if let hook = beforeConditionalSave {
@@ -665,6 +672,73 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: dev.file.path), "nothing is applied to the local file")
         XCTAssertFalse(dev.svc.restoreShowedPartial, "the erased restore reports no partial copy")
         XCTAssertFalse(dev.svc.needsNewerVersion, "no partial key is recorded")
+    }
+
+    /// The erase count is taken before the fetch of a copy. A fetch held open while an erase starts and completes returns the copy
+    /// from before the erase, and nothing is applied: not the whole copy, and not its readable part. The erase follows the real
+    /// sequence: pauseForErase with a short wait (it gives up while the held fetch keeps the restore running), the counter bump,
+    /// resumeAfterErase, then the release. Removing the capture before `database.fetch` in restoreForOnboarding, or the check after
+    /// it, lets applyPull or the partial apply write the file, and the file-exists assertion fails.
+    func testEraseDuringARestoreFetchAppliesTheWholeCopyNothing() async {
+        await assertEraseDuringAFetchAppliesNothing(partly: false)
+    }
+
+    func testEraseDuringARestoreFetchAppliesTheReadablePartNothing() async {
+        await assertEraseDuringAFetchAppliesNothing(partly: true)
+    }
+
+    private func assertEraseDuringAFetchAppliesNothing(partly: Bool) async {
+        let cloud = SharedCloud()
+        let payload = partly ? copyWithANewerItem().canonicalData : doc([playlist("c", name: "Cloud", updatedAt: 1)]).canonicalData
+        await cloud.externalWrite("collections", payload: payload, modifiedAtMs: clock, device: "other")
+        let erase = EditCounter()
+        let dev = device(partly ? "fetchEraseParts" : "fetchEraseWhole", cloud: cloud, checksLoss: partly, eraseCounter: erase)
+        let (enteredStream, enteredCont) = AsyncStream<Void>.makeStream()
+        let (releaseStream, releaseCont) = AsyncStream<Void>.makeStream()
+        await cloud.setFetchRacer {
+            enteredCont.yield(())                       // the fetch has started and is held here
+            var held = releaseStream.makeAsyncIterator()
+            _ = await held.next()
+        }
+        let restore = Task { await dev.svc.restoreForOnboarding() }
+        var entered = enteredStream.makeAsyncIterator()
+        _ = await entered.next()
+        let quiet = await dev.svc.pauseForErase(timeout: 0.01)
+        XCTAssertFalse(quiet, "the pause gives up: the restore is still held in its fetch")
+        erase.bump()                                    // the erase completes: the counter moves
+        dev.svc.resumeAfterErase()
+        releaseCont.yield(())                           // the fetch returns the copy from before the erase
+        let pulled = await restore.value
+        XCTAssertEqual(pulled, [], "the erased restore pulls nothing")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dev.file.path), "nothing is applied to the local file")
+        XCTAssertFalse(dev.svc.needsNewerVersion, "no partial key is recorded")
+    }
+
+    /// The same erase during a pass's fetch of a device with no local copy (syncMergeEntry's pull path, not the restore).
+    /// The erase count is taken before that fetch too: nothing is applied when the erase lands during it. Removing the capture
+    /// or the check after `database.fetch` in syncMergeEntry makes the file exist and this test fail.
+    func testEraseDuringAPassFetchAppliesTheWholeCopyNothing() async {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: doc([playlist("c", name: "Cloud", updatedAt: 1)]).canonicalData,
+                                  modifiedAtMs: clock, device: "other")
+        let erase = EditCounter()
+        let dev = device("fetchErasePass", cloud: cloud, eraseCounter: erase)
+        let (enteredStream, enteredCont) = AsyncStream<Void>.makeStream()
+        let (releaseStream, releaseCont) = AsyncStream<Void>.makeStream()
+        await cloud.setFetchRacer {
+            enteredCont.yield(())
+            var held = releaseStream.makeAsyncIterator()
+            _ = await held.next()
+        }
+        let pass = Task { await dev.svc.syncNow() }
+        var entered = enteredStream.makeAsyncIterator()
+        _ = await entered.next()
+        _ = await dev.svc.pauseForErase(timeout: 0.01)
+        erase.bump()
+        dev.svc.resumeAfterErase()
+        releaseCont.yield(())
+        await pass.value
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dev.file.path), "the pass applies nothing from the copy fetched before the erase")
     }
 
     /// The same wait, for a pass that is at its first await (the metadata fetch) when the erase starts.

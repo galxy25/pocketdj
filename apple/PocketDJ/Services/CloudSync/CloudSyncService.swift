@@ -366,13 +366,17 @@ final class CloudSyncService {
                     case .pulled, .pushed: pulled.append(entry.key)
                     case .idle: break
                     }
-                } else if let doc = try await database.fetch(entry.key) {
+                } else {
+                    // The erase count is taken BEFORE the fetch: an erase during the fetch makes the copy stale, so nothing is applied.
+                    // An entry with no merge seam has no counter: only `erasing` is checked (the remaining limit for those documents).
+                    let erasedBefore = entry.merge?.eraseCount?()
+                    guard let doc = try await database.fetch(entry.key) else { continue }
+                    if erasing || entry.merge?.eraseCount?() != erasedBefore { break }
                     switch try applyPull(doc, to: entry) {
                     case .applied: pulled.append(entry.key)
                     case .unreadable:
                         let step: MergeStep
                         if let seam = entry.merge {
-                            let erasedBefore = seam.eraseCount?()
                             step = await showReadablePart(entry.key, seam: seam, payload: doc.payload,
                                                           stillValid: { !erasing && seam.eraseCount?() == erasedBefore })
                         } else {
@@ -599,11 +603,14 @@ final class CloudSyncService {
 
         guard fileMtimeMs(entry.fileURL) != nil else {
             // No local copy (fresh device): a cloud copy is simply pulled, as before.
-            guard cloudMs != nil, let doc = try await database.fetch(key) else { return .idle }
+            guard cloudMs != nil else { return .idle }
+            // The erase count is taken BEFORE the fetch (see restoreForOnboarding): an erase during the fetch leaves nothing applied.
+            let erasedBefore = seam.eraseCount?()
+            guard let doc = try await database.fetch(key) else { return .idle }
+            if erasing || seam.eraseCount?() != erasedBefore { return .deferred(.busy) }
             switch try applyPull(doc, to: entry) {
             case .applied: return .pulled
             case .unreadable:
-                let erasedBefore = seam.eraseCount?()
                 return await showReadablePart(key, seam: seam, payload: doc.payload,
                                               stillValid: { !erasing && seam.eraseCount?() == erasedBefore })
             case .writeFailed: return .deferred(.busy)
