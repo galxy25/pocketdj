@@ -1,27 +1,200 @@
 import Foundation
 
 // ============================================================================
-// MARK: - Failed Apple Music reads must never remove songs (pure)
+// MARK: - Source reconcile rules (pure)
 // ============================================================================
 //
-// A source playlist that fails to read looks like a source that lost songs. The mirror used to take that
-// as "remove everything" and deleted songs from the listener's converted pocket or playlist. These rules
-// stop that, with no app state, so a standalone harness can run them:
+// A source playlist that fails to read, or that changes shape, must never make a converted pocket or
+// playlist lose songs it should keep. These rules hold no app state, so a standalone harness can run them
+// (see the harness in the scratchpad; it compiles this file with swiftc).
 //
-//   1. A playlist whose track read failed is `readFailed`. It keeps its previous membership, or is left
-//      out when it has none. A playlist that was read fine and is empty stays empty.
-//   2. A source update that would remove ALL of the snapshot's songs, or MORE THAN HALF of them when the
-//      snapshot has at least `majorityFloor`, is held. Removals are held until the same songs are missing
-//      on `confirmDays` different days, so a playlist the listener really cleared still follows.
-//   3. Additions always apply. Smaller removals apply as before.
-//   4. Paged reads load every batch. A failed batch means the whole read failed.
+//   1. Failed reads: a playlist whose track read failed is `readFailed` and keeps its previous membership
+//      (SourceReadRule). Every batch of a paged read is read or none is (PagedRead).
+//   2. Mass removal: a source update that would remove ALL of the snapshot's songs, or MORE THAN HALF of
+//      them when the snapshot has at least `majorityFloor`, is held (SourceRemovalGuard), until the same
+//      songs are missing on `confirmDays` different days.
+//   3. Id swaps: a source id that is replaced by another id for the same recording (same duplicate
+//      identity, one-to-one) is an in-place replacement, not a removal plus an add.
+//   4. Per-device rule: a device removes a song only if THIS device has seen that song at the source in an
+//      earlier good read (`SourceLocalRecord.seen`). The shared snapshot decides adds, not removals.
+//   5. Snapshot invariant: the snapshot records a source id only when it is a member now, or was one and the
+//      listener removed it. A duplicate the gate refused is never recorded as added.
+//
+// `SourceReconciler.reconcile` is the one function both the pocket and the playlist reconciler call.
 
-/// Removals that are being held, and the distinct days they were seen missing.
+/// Duplicate gate used while adding source songs. `SongDuplicateJudge.Seen` conforms in the app target.
+/// `admit` returns true (and remembers the identity) unless it duplicates one already admitted.
+protocol SourceDuplicateGate {
+    associatedtype Identity: Equatable
+    mutating func admit(_ identity: Identity) -> Bool
+}
+
+/// Per-device state for one collection. Local only (Application Support), never in the synced document.
+/// A missing or unreadable file means `nil`: the next pass seeds `seen` from the source and removes nothing.
+struct SourceLocalRecord: Codable, Equatable, Sendable {
+    /// Source song ids this device has seen in a good read and has not since had removed here.
+    var seen: [String]
+    /// Removals this device is holding back (see SourceRemovalGuard). nil when nothing is held.
+    var pending: SourceRemovalPending?
+}
+
+/// What one reconcile pass does. Callers apply it to their own storage (a pocket's songIds, or a playlist's nodes).
+struct SourceReconcileOutcome: Equatable {
+    /// The member rows after this pass, in order.
+    var members: [String]
+    /// The new shared snapshot.
+    var snapshot: [String]
+    /// Rows whose song was replaced in place: old id -> new id (keep position, chapter and repeat count).
+    var replacements: [String: String]
+    /// Rows removed by this pass (applied source removals, and swaps whose new id already had a row).
+    var removed: Set<String>
+    /// Rows appended by this pass, in order.
+    var appended: [String]
+    /// The new local record for this device. Write it locally; it never goes into the synced document.
+    var local: SourceLocalRecord
+    /// Source removals held back this pass.
+    var heldRemovals: Set<String>
+    var membersChanged: Bool
+    var snapshotChanged: Bool
+}
+
+enum SourceReconciler {
+    static func unique(_ ids: [String]) -> [String] {
+        var seen = Set<String>()
+        return ids.filter { seen.insert($0).inserted }
+    }
+
+    /// One reconcile pass.
+    /// - members: the collection's song ids in order (the rows).
+    /// - snapshot: the shared snapshot (`sourceSongIds`).
+    /// - source: the source's song ids from a GOOD read (a failed read never reaches this function).
+    /// - local: this device's record, or nil on first run / after the local file was lost.
+    /// - day: local calendar day (`yyyy-MM-dd`) for counting held removals.
+    /// - identity: duplicate identity of a song id, nil when unknown (an unknown id is never paired or gated).
+    /// - gate: a fresh duplicate gate for this pass.
+    static func reconcile<G: SourceDuplicateGate>(members: [String], snapshot: [String], source: [String],
+                                                 local: SourceLocalRecord?, day: String,
+                                                 identity: (String) -> G.Identity?, gate: G) -> SourceReconcileOutcome {
+        var gate = gate
+        let R = unique(source)
+        let S = unique(snapshot)
+        let Rset = Set(R), Sset = Set(S), Mset = Set(members)
+        let K = Set(local?.seen ?? [])
+        let pending = local?.pending
+        let addedBefore = Set(pending?.addedSongIds ?? [])
+
+        // 1. Id swaps: a missing snapshot id and a new source id with the same identity, one-to-one.
+        let missing = S.filter { !Rset.contains($0) }
+        let newIds = R.filter { !Sset.contains($0) }
+        let missingID = missing.map { ($0, identity($0)) }
+        let newID = newIds.map { ($0, identity($0)) }
+        var swapPairs: [String: String] = [:]
+        var ambiguous = Set<String>()
+        var usedNew = Set<String>()
+        for (m, im) in missingID {
+            guard let im else { continue }
+            let olds = missingID.filter { $0.1 == im }.count
+            let cands = newID.filter { $0.1 == im }.map { $0.0 }
+            if olds == 1 && cands.count == 1 {
+                swapPairs[m] = cands[0]
+                usedNew.insert(cands[0])
+            } else if !cands.isEmpty {
+                // Several candidates on either side: keep the old row and do not treat it as removed.
+                ambiguous.insert(m)
+            }
+        }
+        let swapOld = Set(swapPairs.keys)
+
+        // 2. Removal candidates: missing, not swapped or ambiguous, and seen by THIS device.
+        let candidates = missing.filter { !swapOld.contains($0) && !ambiguous.contains($0) && K.contains($0) }
+        let memberCandidates = candidates.filter { Mset.contains($0) }
+        var applied = Set<String>()
+        var held = Set<String>()
+        var heldRecord: SourceRemovalPending? = nil
+        if !memberCandidates.isEmpty {
+            switch SourceRemovalGuard.decide(removals: Set(memberCandidates), snapshot: Sset.subtracting(addedBefore),
+                                             pending: pending, day: day) {
+            case .apply:
+                applied = Set(memberCandidates)
+            case .hold(let record):
+                held = Set(memberCandidates)
+                heldRecord = record
+            }
+        }
+
+        // 3. Rows: swaps in place (or removed when the new id already has a row), then applied removals.
+        var rows: [String] = []
+        var replacements: [String: String] = [:]
+        var removed = Set<String>()
+        for m in members {
+            if let n = swapPairs[m] {
+                if Mset.contains(n) { removed.insert(m); continue }
+                rows.append(n)
+                replacements[m] = n
+                continue
+            }
+            if applied.contains(m) { removed.insert(m); continue }
+            rows.append(m)
+        }
+
+        // 4. Snapshot: swaps in place; applied removals leave. Listener-deleted ids stay, so a delete never returns.
+        var snap: [String] = []
+        for x in S {
+            if let n = swapPairs[x] {
+                snap.append(n)
+                // A listener-deleted old id stays as a tombstone, so a device whose view still lags
+                // and shows the old id cannot re-add it. A member's old id leaves: the gate refuses its twin.
+                if !Mset.contains(x) { snap.append(x) }
+            }
+            else if applied.contains(x) { continue }
+            else { snap.append(x) }
+        }
+
+        // 5. Adds, after removals, through the duplicate gate on the rows as they now are. A source id the
+        //    gate refuses is NOT recorded, so it can be tried again on a later pass.
+        var rowSet = Set(rows)
+        for r in rows { if let i = identity(r) { _ = gate.admit(i) } }
+        var appended: [String] = []
+        var recordedAdds: [String] = []
+        for x in R where !Sset.contains(x) && !usedNew.contains(x) {
+            if rowSet.contains(x) { snap.append(x); continue }
+            if let i = identity(x), !gate.admit(i) { continue }
+            rows.append(x)
+            rowSet.insert(x)
+            appended.append(x)
+            snap.append(x)
+            recordedAdds.append(x)
+        }
+        let snapshotOut = unique(snap)
+
+        // 6. Local record: this device has now seen everything in R; handled removals leave the seen set.
+        var seen = K.union(Rset)
+        seen.subtract(applied)
+        seen.subtract(swapOld)
+        seen.subtract(candidates.filter { !Mset.contains($0) })
+        var nextPending: SourceRemovalPending? = nil
+        if var record = heldRecord {
+            let added = addedBefore.union(recordedAdds)
+            record.addedSongIds = added.isEmpty ? nil : added.sorted()
+            nextPending = record
+        }
+
+        return SourceReconcileOutcome(
+            members: rows, snapshot: snapshotOut, replacements: replacements, removed: removed,
+            appended: appended,
+            local: SourceLocalRecord(seen: seen.sorted(), pending: nextPending),
+            heldRemovals: held,
+            membersChanged: rows != members,
+            snapshotChanged: snapshotOut != S)
+    }
+}
+
+/// Removals that are being held, and the distinct days they were seen missing (device-local).
 struct SourceRemovalPending: Codable, Equatable, Sendable {
     var songIds: [String]
     var days: [String]
-    /// Songs the source ADDED while these removals were held. They are recorded in the snapshot right
-    /// away, and the guard's ratio leaves them out so the adds cannot dilute it. Optional: older builds omit it.
+    /// Songs the source added while these removals were held. The guard's ratio leaves them out so the
+    /// adds cannot dilute a held removal into applying. Optional so older local files decode.
     var addedSongIds: [String]? = nil
 }
 
@@ -32,20 +205,20 @@ enum SourceRemovalGuard {
     static let majorityFloor = 4
 
     enum Decision: Equatable {
-        /// Apply the removals (and advance the snapshot as usual). Any pending hold is cleared.
+        /// Apply the removals. Any pending hold is cleared.
         case apply
-        /// Hold the removals. Store this pending record; keep the snapshot where it is.
+        /// Hold the removals. Store this pending record.
         case hold(SourceRemovalPending)
     }
 
-    /// Would this source update remove all of the source's songs, or most of them?
+    /// Would this source update remove all of the snapshot's songs, or most of them?
     static func isSuspicious(removals: Set<String>, snapshot: Set<String>) -> Bool {
         guard !removals.isEmpty, !snapshot.isEmpty else { return false }
         if removals.count >= snapshot.count { return true }
         return snapshot.count >= majorityFloor && removals.count * 2 > snapshot.count
     }
 
-    /// Decide what to do with `removals`. `day` is the local calendar day (`yyyy-MM-dd`) of this pass.
+    /// Decide what to do with `removals`. `day` is the local calendar day (`yyyy-MM-dd`).
     static func decide(removals: Set<String>, snapshot: Set<String>,
                        pending: SourceRemovalPending?, day: String) -> Decision {
         guard isSuspicious(removals: removals, snapshot: snapshot) else { return .apply }
@@ -54,47 +227,6 @@ enum SourceRemovalGuard {
         if !days.contains(day) { days.append(day) }
         if days.count >= confirmDays { return .apply }
         return .hold(SourceRemovalPending(songIds: songs, days: days))
-    }
-
-    /// What one reconcile pass does with its removals. Shared by the pocket and the playlist reconciler.
-    /// The snapshot may already hold songs the source added during an earlier hold (`addedSongIds`);
-    /// the ratio is judged on the snapshot without them, so adds never dilute a held removal.
-    static func plan(snapshot: [String], source: [String],
-                     pending: SourceRemovalPending?, day: String) -> Plan {
-        let snapSet = Set(snapshot)
-        let addedBefore = Set(pending?.addedSongIds ?? [])
-        let removals = snapSet.subtracting(source)
-        let judged = removals.subtracting(addedBefore)
-        guard !judged.isEmpty else { return Plan(applied: removals, held: [], pending: nil) }
-        let baseline = snapSet.subtracting(addedBefore)
-        switch decide(removals: judged, snapshot: baseline, pending: pending, day: day) {
-        case .apply:
-            return Plan(applied: removals, held: [], pending: nil)
-        case .hold(var record):
-            var added: [String] = Array(addedBefore)
-            for sid in source where !snapSet.contains(sid) && !addedBefore.contains(sid) { added.append(sid) }
-            record.addedSongIds = added.isEmpty ? nil : added.sorted()
-            return Plan(applied: removals.subtracting(judged), held: judged, pending: record)
-        }
-    }
-
-    struct Plan: Equatable {
-        /// Removals to apply now.
-        var applied: Set<String>
-        /// Removals held this pass (empty when they were applied).
-        var held: Set<String>
-        /// Pending record to store. nil when nothing is held.
-        var pending: SourceRemovalPending?
-
-        /// The snapshot to store. With nothing held it is the source list. While removals are held it keeps
-        /// the previous songs and records the source's new adds, so they are not re-added after a delete.
-        func nextSnapshot(source: [String], previous: [String]) -> [String] {
-            if held.isEmpty { return source }
-            var out = previous
-            let seen = Set(previous)
-            for sid in source where !seen.contains(sid) { out.append(sid) }
-            return out
-        }
     }
 
     /// The one-line reason shown to the listener after a manual sync held removals.

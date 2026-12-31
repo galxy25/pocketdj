@@ -404,86 +404,120 @@ final class CollectionsStoreTests: XCTestCase {
 
     private let fourSongs = ["sng_1", "sng_2", "sng_3", "sng_4"]
 
+    /// A store on a fresh file, so the per-device local file sits in a temp directory too.
+    private func sourceStore() -> (CollectionsStore, URL) {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-test-\(UUID().uuidString).json")
+        return (CollectionsStore(fileURL: url), url)
+    }
+
+    private func localRecord(_ url: URL, _ key: String) -> SourceLocalRecord? {
+        CollectionsStore.loadLocalSource(from: CollectionsStore.localSourceURL(beside: url))[key]
+    }
+
     func testPocketSourceClearingAllSongsHoldsRemovals() {
-        let s = store()
+        let (s, url) = sourceStore()
         s.sourceRemovalDayProvider = { "2026-12-30" }
         let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", fourSongs))
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", fourSongs)])   // good read seeds this device
         let changed = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", [])])
-        XCTAssertEqual(changed, 1)                                          // the hold is recorded
-        let after = s.pocket(p.id)!
-        XCTAssertEqual(after.songIds, fourSongs)                            // nothing removed
-        XCTAssertEqual(after.sourceSongIds, fourSongs)                      // snapshot NOT advanced
-        XCTAssertEqual(after.sourceRemovalPending?.songIds, fourSongs.sorted())
-        XCTAssertEqual(after.sourceRemovalPending?.days, ["2026-12-30"])
+        XCTAssertEqual(changed, 0)                                          // hold only: nothing synced changed
+        XCTAssertEqual(s.pocket(p.id)!.songIds, fourSongs)                  // nothing removed
+        XCTAssertEqual(s.pocket(p.id)!.sourceSongIds, fourSongs)            // snapshot NOT advanced
+        XCTAssertEqual(localRecord(url, "pocket:\(p.id)")?.pending?.days, ["2026-12-30"])
     }
 
     func testPocketHeldRemovalAppliesOnThirdDistinctDay() {
-        let s = store()
-        var day = "2026-12-29"
+        let (s, _) = sourceStore()
+        var day = "2026-12-28"
         s.sourceRemovalDayProvider = { day }
         let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", fourSongs))
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", fourSongs)])   // seed
         let gone = sourcePL("pl_1", "AM Mix", [])
-        s.syncConvertedCollections(with: [gone])                           // day 1: held
+        day = "2026-12-29"
+        _ = s.syncConvertedCollections(with: [gone])                       // day 1: held
         day = "2026-12-30"
-        s.syncConvertedCollections(with: [gone])                           // day 2: still held
+        _ = s.syncConvertedCollections(with: [gone])                       // day 2: still held
+        XCTAssertEqual(s.pocket(p.id)?.songIds, fourSongs)
+        day = "2026-12-30"
+        _ = s.syncConvertedCollections(with: [gone])                       // same day again: no extra count
         XCTAssertEqual(s.pocket(p.id)?.songIds, fourSongs)
         day = "2026-12-31"
-        s.syncConvertedCollections(with: [gone])                           // same day again: no extra count
-        XCTAssertEqual(s.pocket(p.id)?.sourceRemovalPending?.days.count, 3)
+        _ = s.syncConvertedCollections(with: [gone])                       // day 3: applied
+        XCTAssertEqual(s.pocket(p.id)?.songIds, [])
+        XCTAssertEqual(s.pocket(p.id)?.sourceSongIds, [])
     }
 
     func testPocketSmallRemovalStillAppliesAtOnce() {
-        let s = store()
+        let (s, url) = sourceStore()
         s.sourceRemovalDayProvider = { "2026-12-30" }
         let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", fourSongs))
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", fourSongs)])   // seed
         _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", ["sng_1", "sng_2", "sng_3"])])
         let after = s.pocket(p.id)!
         XCTAssertEqual(after.songIds, ["sng_1", "sng_2", "sng_3"])        // 1 of 4 removed: applied
         XCTAssertEqual(after.sourceSongIds, ["sng_1", "sng_2", "sng_3"])
-        XCTAssertNil(after.sourceRemovalPending)
+        XCTAssertNil(localRecord(url, "pocket:\(p.id)")?.pending)
     }
 
-    func testSourceAddDuringHoldIsNotReAddedAfterDelete() {
-        let s = store()
+    func testAddThenSourceDropThenReAddByHandStays() {
+        let (s, _) = sourceStore()
         s.sourceRemovalDayProvider = { "2026-12-30" }
         let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", fourSongs))
-        // Source swaps all four songs for sng_5: the removals are held, the add applies and is recorded.
-        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", ["sng_5"])])
-        XCTAssertEqual(s.pocket(p.id)?.songIds, fourSongs + ["sng_5"])
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", fourSongs)])   // seed
+        // Source swaps sng_4 for sng_5: sng_4 is removed (1 of 4), sng_5 is added and recorded.
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", ["sng_1", "sng_2", "sng_3", "sng_5"])])
+        XCTAssertTrue(s.pocket(p.id)!.songIds.contains("sng_5"))
         XCTAssertTrue(s.pocket(p.id)!.sourceSongIds!.contains("sng_5"))
-        // The listener deletes sng_5 here; the next pass must not bring it back.
-        s.removeSong("sng_5", fromPocket: p.id)
-        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", ["sng_5"])])
+        // Source drops sng_5: removed once, and it leaves the recorded snapshot.
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", ["sng_1", "sng_2", "sng_3"])])
         XCTAssertFalse(s.pocket(p.id)!.songIds.contains("sng_5"))
+        XCTAssertFalse(s.pocket(p.id)!.sourceSongIds!.contains("sng_5"))
+        // The listener adds it back by hand; the source still lacks it: it stays.
+        s.addSong("sng_5", toPocket: p.id)
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", ["sng_1", "sng_2", "sng_3"])])
+        XCTAssertTrue(s.pocket(p.id)!.songIds.contains("sng_5"))
     }
 
     func testHoldOnlyWriteReportsNoChange() {
-        let s = store()
+        let (s, _) = sourceStore()
         s.sourceRemovalDayProvider = { "2026-12-30" }
         let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", fourSongs))
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", fourSongs)])   // seed
         let before = s.pocket(p.id)!.updatedAt
-        // Source empties: nothing changes but the hold record, so nothing counts as an update.
+        // Source empties: the hold changes only the local file, so nothing counts as an update.
         XCTAssertEqual(s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", [])]), 0)
         XCTAssertEqual(s.pocket(p.id)!.updatedAt, before)
-        XCTAssertEqual(s.pocket(p.id)?.sourceRemovalPending?.days, ["2026-12-30"])
+    }
+
+    func testMissingLocalFileSeedsAndRemovesNothing() {
+        let (s, url) = sourceStore()
+        s.sourceRemovalDayProvider = { "2026-12-30" }
+        let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", fourSongs))
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", fourSongs)])   // seed
+        s.flushDocumentNow()
+        try? FileManager.default.removeItem(at: CollectionsStore.localSourceURL(beside: url))
+        let reloaded = CollectionsStore(fileURL: url)
+        XCTAssertEqual(reloaded.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", [])]), 0)
+        XCTAssertEqual(reloaded.pocket(p.id)!.songIds, fourSongs)          // no local set: nothing removed
     }
 
     func testPlaylistSourceClearingAllSongsHoldsRemovals() {
-        let s = store()
+        let (s, _) = sourceStore()
         s.sourceRemovalDayProvider = { "2026-12-30" }
         let pl = s.createPlaylist("001", songIds: fourSongs, source: sourcePL("pl_1", "001", fourSongs))
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "001", fourSongs)])      // seed
         _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "001", [])])
-        let after = s.playlist(pl.id)!
         XCTAssertEqual(playlistSongIds(s, pl.id), fourSongs)              // nodes kept
-        XCTAssertEqual(after.sourceSongIds, fourSongs)
-        XCTAssertEqual(after.sourceRemovalPending?.days, ["2026-12-30"])
+        XCTAssertEqual(s.playlist(pl.id)!.sourceSongIds, fourSongs)
     }
 
     func testPlaylistHeldRemovalAppliesOnThirdDistinctDay() {
-        let s = store()
-        var day = "2026-12-29"
+        let (s, _) = sourceStore()
+        var day = "2026-12-28"
         s.sourceRemovalDayProvider = { day }
         let pl = s.createPlaylist("001", songIds: fourSongs, source: sourcePL("pl_1", "001", fourSongs))
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "001", fourSongs)])      // seed
         let gone = sourcePL("pl_1", "001", [])
         for d in ["2026-12-29", "2026-12-30", "2026-12-31"] {
             day = d
@@ -491,14 +525,6 @@ final class CollectionsStoreTests: XCTestCase {
         }
         XCTAssertEqual(playlistSongIds(s, pl.id), [])                     // applied on the third day
         XCTAssertEqual(s.playlist(pl.id)!.sourceSongIds, [])
-        XCTAssertNil(s.playlist(pl.id)!.sourceRemovalPending)
-    }
-
-    func testOlderFileWithoutPendingFieldDecodes() throws {
-        let json = #"{"id":"pk_old","name":"Old","songIds":["sng_1"]}"#.data(using: .utf8)!
-        let p = try JSONDecoder().decode(Pocket.self, from: json)
-        XCTAssertNil(p.sourceRemovalPending)
-        XCTAssertEqual(p.songIds, ["sng_1"])
     }
 
     // MARK: Source sync — duplicated PLAYLISTS (the "Duplicate as editable playlist" path)
