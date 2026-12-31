@@ -434,26 +434,27 @@ final class CollectionsMergeStoreTests: XCTestCase {
         return (doc(present: localPresent, rev: localRev), doc(present: cloudPresent, rev: cloudRev))
     }
 
-    /// A playlist P with its kind record (rev, present, restoredAt) and optional member removal records.
+    /// A playlist P with its kind record (rev, present, restoredAt), optional member removal records and optional delete
+    /// seen-members. `copy: false` leaves P out of the playlists array, as a real delete does.
     private func conflictDoc(songs: [String], present: Bool, rev: Int, restoredAt: Double?,
-                             removed: [String] = [], seen: [String]? = nil) -> SyncJSON {
+                             removed: [String] = [], seen: [String]? = nil, copy: Bool = true) -> SyncJSON {
         let children: [SyncJSON] = songs.map { .object(["songId": .string($0)]) }
         var kind: [String: SyncJSON] = ["rev": .number(Double(rev)), "present": .bool(present), "at": .number(1)]
         if let restoredAt { kind["restoredAt"] = .number(restoredAt) }
         if let seen { kind["seenMembers"] = .array(seen.map { .string($0) }) }
         var records: [String: SyncJSON] = [:]
-        // A removal written after the restore (its time is later than restoredAt).
-        let removalAt = (restoredAt ?? 1) + 1
         for song in removed {
-            records["songId:\(song)#0"] = .object(["rev": .number(1), "present": .bool(false), "at": .number(removalAt)])
+            records["songId:\(song)#0"] = .object(["rev": .number(1), "present": .bool(false), "at": .number(1)])
         }
         var memberRecords: [String: SyncJSON] = ["playlists": .object(["P": .object(kind)])]
         if !records.isEmpty { memberRecords["playlists/P/sequences/nodeId:c1#0/children"] = .object(records) }
+        let playlist: SyncJSON = .object([
+            "id": .string("P"), "name": .string("P"), "createdAt": .number(1), "updatedAt": .number(1),
+            "sequences": .array([.object(["nodeId": .string("c1"), "children": .array(children)])]),
+        ])
         return .object([
             "schemaVersion": .number(1),
-            "playlists": .array([.object(["id": .string("P"), "name": .string("P"), "createdAt": .number(1),
-                                          "updatedAt": .number(1),
-                                          "sequences": .array([.object(["nodeId": .string("c1"), "children": .array(children)])])])]),
+            "playlists": .array(copy ? [playlist] : []),
             "memberRecords": .object(memberRecords),
         ])
     }
@@ -461,7 +462,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
     /// A delete that wins over a playlist restored within the retention window puts the whole copy in conflicts.
     func testDeleteOverARecentRestoreGoesToConflicts() {
         let now = Date().timeIntervalSince1970 * 1000
-        let local = conflictDoc(songs: [], present: false, rev: 3, restoredAt: now, seen: ["songId:s1#0"])
+        let local = conflictDoc(songs: [], present: false, rev: 3, restoredAt: now, seen: ["songId:s1#0"], copy: false)
         let cloud = conflictDoc(songs: ["s1"], present: true, rev: 2, restoredAt: now)
         let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: racingContext).document
         XCTAssertEqual(playlistIds(merged), [])

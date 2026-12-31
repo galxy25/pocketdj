@@ -365,6 +365,14 @@ enum CollectionsSyncMerge {
                             ledger.put(kind, id, present: true, rev: rec.rev + 1, at: rec.at, restoredAt: rec.restoredAt)
                             keep = kept
                             mergedTombs[id] = nil
+                        } else if recentRestoreAt(rec, nowMs: context.nowMs) != nil {
+                            // The delete record decides against a copy restored within the window: the copy goes to conflicts.
+                            let entry = conflictEntry(kind: kind, id: id, device: l != nil ? context.localDevice : context.cloudDevice,
+                                                      payload: kept)
+                            if conflictKeys.insert(conflictKey(entry)).inserted {
+                                conflicts.append(entry)
+                                newConflicts += 1
+                            }
                         }
                         // Otherwise the delete record decides: keep stays nil.
                     } else if let tomb {
@@ -427,21 +435,20 @@ enum CollectionsSyncMerge {
                     }
                 }
 
-                // A member this device still holds that another device removed AFTER a recent restore: the local copy goes to
-                // conflicts so the member can be recovered. A removal made before the restore is not a conflict.
-                if deleteRecordKinds.contains(kind), let l, let keep, let ra = recentRestoreAt(ledger.record(kind, id), nowMs: context.nowMs),
-                   memberScopes(kind: kind, id: id, l).contains(where: { s in
-                       guard let r = ledger.record(s.scope, s.key) else { return false }
-                       return !r.present && r.at > ra
-                   }), !memberKeys(kind: kind, keep).isSuperset(of: memberKeys(kind: kind, l)) {
+                if deleteRecordKinds.contains(kind), let k = keep {
+                    keep = applyRemovals(k, scope: "\(kind)/\(id)", ledger: ledger)
+                }
+                // A member this device still holds that a removal took away, inside an item restored within the last 180 days:
+                // the local copy goes to conflicts so the member can be recovered. No clock comparison (devices' clocks differ);
+                // an extra entry is harmless, a missing one is not.
+                if deleteRecordKinds.contains(kind), let l, let kept = keep,
+                   recentRestoreAt(ledger.record(kind, id), nowMs: context.nowMs) != nil,
+                   !memberKeys(kind: kind, kept).isSuperset(of: memberKeys(kind: kind, l)) {
                     let entry = conflictEntry(kind: kind, id: id, device: context.cloudDevice, payload: l)
                     if conflictKeys.insert(conflictKey(entry)).inserted {
                         conflicts.append(entry)
                         newConflicts += 1
                     }
-                }
-                if deleteRecordKinds.contains(kind), let k = keep {
-                    keep = applyRemovals(k, scope: "\(kind)/\(id)", ledger: ledger)
                 }
                 if let keep {
                     merged.append(keep)

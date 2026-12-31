@@ -264,13 +264,13 @@ Nothing is re-stamped. An id the ledger has never seen (a fresh id from `insertI
 restoring the same backup both keep the songs: each writes a present record above the other's untouched removal
 (`testTwoConcurrentRestoresOnDifferentDevicesKeepBothSongs`). Cost is bounded by the past removals.
 
-Known gap, now routed to `conflicts`: a removal made on another device that has not been pulled yet can still beat the
-restore. The merge keeps the local copy in `conflicts` (device = the device that removed) when a member this device holds
-is removed by a record written AFTER the item's `restoredAt`, and the item was restored within the last 180 days
-(`CollectionsSyncMerge.recentRestoreAt`). A removal made before the restore is not a conflict; it stays removed.
-A delete that beats a restore inside the same window keeps the whole deleted copy in `conflicts` (device = this device).
-`restoredAt` is stamped on the kind record by `reviveInSyncLedger` and kept by every later record write. Tests:
-`CollectionsMergeStoreTests.testDeleteOverARecentRestoreGoesToConflicts`, `testRemovalFromARecentRestoreGoesToConflicts`.
+Known gap, now routed to `conflicts`: a removal made on another device that has not been pulled yet can beat a restore.
+Inside an item restored within the last 180 days (`CollectionsSyncMerge.recentRestoreAt`, the one use of the clock), any
+removal that takes away a member this device still holds puts the local copy in `conflicts` (device = the device that
+removed). No clock is compared between devices, so an extra entry is possible and a missing one is not. A delete that
+beats a restore inside the window keeps the deleted copy in `conflicts`, on both the two-sided and the one-sided path.
+`restoredAt` is stamped on the kind record by `reviveInSyncLedger` and kept by every later record write.
+Tests: `CollectionsMergeStoreTests.testDeleteOverARecentRestoreGoesToConflicts`, `testRemovalFromARecentRestoreGoesToConflicts`.
 Not type-checked and not run yet.
 A 160 × 200 restore after 200 past removals adds well under 50 KB (`testRestoreOfALargeLibraryAddsLessThan50KB`). Without this the next merge applied the old delete record again and
 deleted the restored item (`CollectionsMergeStoreTests.testRestoredPlaylistSurvivesTheNextSyncAfterItsDelete`,
