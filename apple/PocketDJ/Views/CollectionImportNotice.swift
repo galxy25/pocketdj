@@ -22,6 +22,8 @@ struct CollectionImportNotice: Identifiable {
         case updated(count: Int)
         /// The file and the library disagree. `data` is kept so "Keep both" can import it.
         case conflict(CollectionImportConflict, data: Data)
+        /// Compare was chosen, but the file and the copy match now, so there is no difference to show.
+        case nothingToCompare
     }
     let id = UUID()
     let kind: Kind
@@ -103,6 +105,7 @@ enum CollectionImportNotices {
         case .nothingNew: return "Nothing new"
         case .updated: return "Collections updated"
         case .conflict: return "Different from your copy"
+        case .nothingToCompare: return "Nothing to compare"
         }
     }
 
@@ -116,6 +119,8 @@ enum CollectionImportNotices {
             return "\"\(ref.name)\" is already in your library. Nothing was changed."
         case .nothingNew:
             return "Nothing new was added from this collections file."
+        case .nothingToCompare:
+            return "This file and your copy match now, so there is nothing to compare."
         case .updated(let count):
             return "Updated \(count) \(count == 1 ? "collection" : "collections") from this file. Nothing new was added."
         case .conflict(let c, _):
@@ -189,7 +194,7 @@ private struct CollectionImportNoticeModifier: ViewModifier {
                 presenting: notice
             ) { n in
                 switch n.kind {
-                case .failed, .nothingNew, .updated:
+                case .failed, .nothingNew, .updated, .nothingToCompare:
                     Button("OK", role: .cancel) {}
                 case .importedWithMissing(let ref, _), .alreadyIn(let ref):
                     Button("Open") { onOpen(ref) }
@@ -212,7 +217,15 @@ private struct CollectionImportNoticeModifier: ViewModifier {
                 // The alert has been dismissed: open Compare for the chosen file, if any.
                 if let data = compareData {
                     compareData = nil
-                    compareGroup = try? store.importGroup(data: data)
+                    do {
+                        if let group = try store.importGroup(data: data) {
+                            compareGroup = group
+                        } else {
+                            notice = CollectionImportNotice(kind: .nothingToCompare)
+                        }
+                    } catch {
+                        notice = CollectionImportNotice(kind: .failed("Couldn't compare this file."))
+                    }
                 }
                 // Show or open what "Keep both" produced.
                 guard let next = followUp else { return }

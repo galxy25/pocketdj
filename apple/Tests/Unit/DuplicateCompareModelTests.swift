@@ -212,12 +212,12 @@ final class DuplicateCompareModelTests: XCTestCase {
         XCTAssertEqual(model.preview?.result.added, 1)
     }
 
-    func testKeepLineSaysWhenKeepingThisOneWouldTurnASwitchOff() {
+    func testKeepLineSaysASwitchThatIsOnInTheOtherVersionStaysOn() {
         let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
         let file = playlist("pl_file", "Mix", chapters: [("Main", [1])], clean: true)
         let model = model(group(library: lib, file: file), store: FakeDuplicateStore())
 
-        XCTAssertTrue(model.keepLine.contains("Clean only is on in Imported file. Keeping this one turns it off."),
+        XCTAssertTrue(model.keepLine.contains("Clean only stays on. It is on in Imported file."),
                       "got: \(model.keepLine)")
     }
 }

@@ -98,6 +98,7 @@ struct PlaylistsView: View {
     @State private var newFolderName = ""
     @State private var renamingFolderId: String?
     @State private var confirmingDedupeAll = false
+    @State private var duplicates = DuplicatesCoordinator()
     @State private var dedupeAllRemoved: Int?
     @State private var folderNameDraft = ""
     @State private var deletingFolderId: String?
@@ -193,6 +194,9 @@ struct PlaylistsView: View {
         .scrollContentBackground(.hidden).background(Theme.bg)
         .toolbar { toolbarContent }
         .modifier(folderDialogs)
+        #if !os(tvOS)
+        .modifier(DuplicatesSupport(coordinator: duplicates, store: collections))
+        #endif
         .alert("New Playlist", isPresented: $showNew) {
             TextField("Name", text: $newName)
             Button("Create") { let n = newName.trimmingCharacters(in: .whitespaces); if !n.isEmpty { collections.createPlaylist(n) }; newName = "" }
@@ -308,6 +312,9 @@ struct PlaylistsView: View {
     /// USER tab — your editable playlists + pockets + folders (no source rows), with the virtual
     /// "Recently added" row pinned at the top.
     @ViewBuilder private var userSections: some View {
+        #if !os(tvOS)
+        DuplicatesReviewRow(coordinator: duplicates)
+        #endif
         recentlyAddedSection
         yourPlaylistsSection
         yourPocketsSection
@@ -585,6 +592,14 @@ struct PlaylistsView: View {
     @ViewBuilder private func playlistRowMenu(_ pl: Playlist) -> some View {
         Button { nameDraft = pl.name; renamingId = pl.id } label: { Label("Rename", systemImage: "pencil") }
             .accessibilityIdentifier("list-rename-\(pl.id)")
+        #if !os(tvOS)
+        if CollectionsStore.versionActionsEnabled {
+            Button { duplicates.compare(collectionId: pl.id, store: collections) } label: {
+                Label("Compare versions…", systemImage: "rectangle.split.2x1")
+            }
+            .accessibilityIdentifier("compare-versions-\(pl.id)")
+        }
+        #endif
         Menu {
             if pl.folderId != nil {
                 Button { collections.setPlaylistFolder(pl.id, folderId: nil) } label: { Label("Top level", systemImage: "tray") }
@@ -695,6 +710,14 @@ struct PlaylistsView: View {
                 Label("Remove duplicates in all collections…", systemImage: "square.on.square.dashed")
             }
             .accessibilityIdentifier("collections-remove-duplicates")
+            #if !os(tvOS)
+            if CollectionsStore.versionActionsEnabled {
+                Button { duplicates.openList() } label: {
+                    Label("Duplicates…", systemImage: "square.on.square")
+                }
+                .accessibilityIdentifier("collections-duplicates")
+            }
+            #endif
         } label: {
             Image(systemName: "arrow.up.arrow.down")
         }

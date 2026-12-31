@@ -498,12 +498,12 @@ final class DuplicateCompareModel {
             lines.append("Your copy takes the file's contents: \(onlyHereCount) added, \(missingHereCount) removed. "
                 + "Your copy's version is stored for 180 days.")
         }
-        // A switch on in the other version and off here would be dropped by keeping this one. Say so.
+        // A switch on in the other version stays on, whichever version is kept (spec §5.8). Say so.
         let other = group.versions[compared].content
         let here = group.versions[selected].content
         for (name, switchKey) in [("Black artists only", "blackOnly"), ("Clean only", "cleanOnly")] {
             if Self.switchOn(other, switchKey) && !Self.switchOn(here, switchKey) {
-                lines.append("\(name) is on in \(label(compared)). Keeping this one turns it off.")
+                lines.append("\(name) stays on. It is on in \(label(compared)).")
             }
         }
         return lines.joined(separator: " ")
