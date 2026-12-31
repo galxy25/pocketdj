@@ -1,4 +1,5 @@
 import XCTest
+@testable import PocketDJ
 // Pure merge: an OLDER build re-saves the collections document. It drops fields it does not know
 // (import identity: importSourceId / importFingerprint; tombstones; conflicts). That loss must not count as
 // an edit, and must not erase those fields on updated devices. Standalone: merge source + SyncJSON only.

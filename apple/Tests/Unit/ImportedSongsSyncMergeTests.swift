@@ -1,4 +1,5 @@
 import XCTest
+@testable import PocketDJ
 // Pure merge: imported songs (union by id, tombstones for removals). No app types. Compiles with
 // apple/PocketDJ/Services/CloudSync/ImportedSongsSyncMerge.swift and SyncJSON alone.
 

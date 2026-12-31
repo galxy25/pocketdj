@@ -1,4 +1,5 @@
 import XCTest
+@testable import PocketDJ
 // Pure merge: no app types, no main actor. Compiles with the merge source alone
 // (apple/PocketDJ/Services/CloudSync/CollectionsSyncMerge.swift), so it can also be run as a
 // plain swiftc test without xcodebuild.
