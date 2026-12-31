@@ -29,17 +29,20 @@ final class PerformanceLogTests: XCTestCase {
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
         let sr = 44_100.0
         let fmt = AVAudioFormat(standardFormatWithSampleRate: sr, channels: 2)!
-        let file = try AVAudioFile(forWriting: url, settings: fmt.settings)
         let frames = AVAudioFrameCount(4 * sr)
         let buf = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: frames)!
         buf.frameLength = frames
         for c in 0..<2 {
             for i in 0..<Int(frames) { buf.floatChannelData![c][i] = Float(sin(2 * .pi * 440 * Double(i) / sr)) * 0.2 }
         }
-        try file.write(from: buf)
+        do {    // the file must be closed before it is read: until then its header says it is empty, and `engage` refuses it
+            let file = try AVAudioFile(forWriting: url, settings: fmt.settings)
+            try file.write(from: buf)
+        }
         d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "perf", play: false, stemKey: "perf")
         addTeardownBlock { @MainActor in d.disengage() }
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
+        _ = try XCTUnwrap(d.isEngaged ? true : nil, "the test song must be engaged, or every check below is empty")
         return d
     }
 

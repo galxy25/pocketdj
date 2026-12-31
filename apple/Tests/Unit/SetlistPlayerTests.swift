@@ -1957,7 +1957,7 @@ final class SetlistPlayerTests: XCTestCase {
         seq.play([.init(id: "sng_0000000000a1", title: "One", artist: "A"),
                   .init(id: "sng_0000000000a2", title: "Two", artist: "A")])
         await waitUntil("track 0 playing") { rips.nowPlaying?.songId == "sng_0000000000a1" }
-        seq.playNow(.init(id: "sng_0000000000a2", title: "Two", artist: "A"))
+        seq.skipNext()      // not Play Now, which would insert a second copy of the row and leave nothing to wrap
         await waitUntil("track 1 playing") { rips.nowPlaying?.songId == "sng_0000000000a2" }
         clock.advance(60_000)
         seq.skipNext()
