@@ -36,6 +36,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { loadLibraryXML, loadLibraryTSV, indexLibrary, findInLibrary, playerOnTrack } from '../../../scripts/lib/am-match.mjs';
 import { waitUntilPlaying, parsePlayerProbe, PROBE_SCRIPT } from '../../../scripts/lib/music-health.mjs';
+import { playByIdScript, searchPlayScript, DISMISS_LOCATE_SCRIPT } from '../../../scripts/lib/music-play-scripts.mjs';
 
 // ---------------- args ----------------
 function parseArgs(argv) {
@@ -82,6 +83,8 @@ const PLAY_START_TIMEOUT_MS = parseInt(args['play-start-timeout-ms'] || '20000',
 // AH creates the file when the session starts recording (which happened before `play`), so this
 // only has to cover filesystem latency. 0 disables the check.
 const AH_FILE_TIMEOUT_MS = parseInt(args['ah-file-timeout-ms'] || '15000', 10);
+// How long the play AppleScript may take before it counts as blocked.
+const PLAY_TIMEOUT_MS = parseInt(args['play-timeout-ms'] || '30000', 10);
 const MAX_SECONDS = args['max-seconds'] ? parseInt(args['max-seconds'], 10) : 0; // cap per-song record (0 = full track; for quick test samples)
 const LIMIT = args.limit ? parseInt(args.limit, 10) : Infinity;
 const DRY = !!args['dry-run'];
@@ -272,7 +275,7 @@ const newestFileSince = (dir, sinceMs) => {
 // Also skip rows Apple has retired ("no longer available"): they answer `duration` and
 // accept `play` exactly like the empty-kind placeholders do, and several of these songs
 // keep a PLAYABLE uploaded/matched copy right beside the dead subscription row.
-const PLAYABLE_CLAUSE = 'kind is not "" and cloud status is not no longer available';
+// (The clause and both play scripts live in scripts/lib/music-play-scripts.mjs.)
 
 // Duplicate rows are only swapped in when they are the SAME EDITION: their duration must be
 // within EDITION_TOL_S of the flagged row's. 2026-12-09: Kendrick "Alright" (To Pimp a Butterfly,
@@ -281,7 +284,6 @@ const PLAYABLE_CLAUSE = 'kind is not "" and cloud status is not no longer availa
 // captured a 75 s DJ-mix remix under the album track's id. A flagged row with a real asset
 // (kind not empty) is now played as-is when no same-edition duplicate exists, and the search
 // fallback prefers an exact title and the length closest to the expected one.
-const EDITION_TOL_S = 4;
 // 2026-12-11: the persistent ID comes from a static Library.xml export that can be months old,
 // so the row it names may be a different EDITION than the catalog song (3:58 compilation
 // "Borderline" for a 5:21 album song) while the right edition sits in the LIVE library. When the
@@ -290,72 +292,32 @@ const EDITION_TOL_S = 4;
 // "(...)"/"[...]" version marker, whose length is within that tolerance (nearest wins; HLS rows
 // lose near-ties). Skipped for edition-required (explicit/clean) rips. No such row: play the named row as
 // before; the length guard then judges the capture.
-function editionTolS(expectedSec) { return Math.max(EDITION_TOL_S, expectedSec * 0.02); }
+const MISSING_FILE_ERR = 'library row has no playable asset (its downloaded file is missing from this Mac)';
 function playByPersistentID(pid, expectedSec = 0, baseTitle = '') {
   const want = Number(expectedSec) > 0 ? Number(expectedSec) : 0;
-  const tol = want ? editionTolS(want) : 0;
-  const s = `tell application "Music"
-  set t to first track of library playlist 1 whose persistent ID is ${JSON.stringify(pid)}
-  set d0 to (duration of t)
-  set k0 to (kind of t)
-  if (k0 is "") or ((cloud status of t) is no longer available) then
-    set nm to name of t
-    set ar to artist of t
-    set picked to missing value
-    try
-      repeat with a in (every track of library playlist 1 whose name is nm and artist is ar)
-        if (kind of a) is not "" and ((cloud status of a) is not no longer available) then
-          set da to (duration of a)
-          if (da - d0) < ${EDITION_TOL_S} and (d0 - da) < ${EDITION_TOL_S} then
-            set picked to contents of a
-            exit repeat
-          end if
-        end if
-      end repeat
-    end try
-    if picked is not missing value then
-      set t to picked
-    else if k0 is "" then
-      return "UNPLAYABLE"
-    end if
-  end if
-  set want to ${want.toFixed(1)}
-  if want > 0 then
-    set dd0 to (duration of t) - want
-    if dd0 < 0 then set dd0 to -dd0
-    if dd0 > ${tol.toFixed(1)} then
-      set ar0 to artist of t
-      set bt to ${JSON.stringify(baseTitle || '')}
-      if bt is "" then set bt to name of t
-      set best to ${tol.toFixed(1)}
-      try
-        repeat with a in (every track of library playlist 1 whose artist is ar0 and (name is bt or name starts with (bt & " (") or name starts with (bt & " [")) and ${PLAYABLE_CLAUSE})
-          set da to (duration of a) - want
-          if da < 0 then set da to -da
-          -- prefer a real file over an HLS stream row on a near-tie (HLS rows have no-op'd play before)
-          if (kind of a) is "HLS media" then set da to da + 1
-          if da <= best then
-            set best to da
-            set t to contents of a
-          end if
-        end repeat
-      end try
-    end if
-  end if
-  set dur to (duration of t)
-  set pidOut to (persistent ID of t)
-  play t
-  return (dur as text) & "|" & pidOut
-end tell`;
-  const r = osa(s, 30000);
+  const r = osa(playByIdScript(pid, { expectedSec: want, baseTitle, strictEdition: !!REQUIRE_EXPL }), PLAY_TIMEOUT_MS);
   if (r.ok && r.out === 'UNPLAYABLE') {
     return { ok: false, durationSec: 0, err: 'library row has no playable asset (empty kind) and no playable same-edition duplicate' };
   }
-  const [durS, playedPid] = String(r.out || '').split('|');
-  if (r.ok && playedPid && playedPid !== pid) {
+  if (r.ok && r.out === 'MISSINGFILE') return { ok: false, durationSec: 0, err: MISSING_FILE_ERR };
+  if (!r.ok) return playError(r);
+  const [durS, playedPid, verdict] = String(r.out || '').split('|');
+  if (playedPid && playedPid !== pid) {
     console.log(`  edition swap: ${pid} -> ${playedPid} (${parseFloat(durS).toFixed(1)}s, expected ${want.toFixed(1)}s)`);
   }
-  return { ok: r.ok, durationSec: parseFloat(durS) || 0, err: r.err };
+  return { ok: true, durationSec: parseFloat(durS) || 0, retired: verdict === 'retired', err: r.err };
+}
+// A `play` that never answered. If the missing-file alert is what blocked it, cancel the alert and
+// blame the row; left up, it blocks every song after this one too. Anything else stays a timeout,
+// which rip-one reports as a HOST failure.
+function playError(r) {
+  if (!/ETIMEDOUT|-1712|timed out/i.test(r.err)) return { ok: false, durationSec: 0, err: r.err };
+  const d = osa(DISMISS_LOCATE_SCRIPT, 15000);
+  if (d.ok && d.out === 'DISMISSED') {
+    return { ok: false, durationSec: 0, blocked: true, err: `${MISSING_FILE_ERR}; Music's "Locate" pop-up was cancelled` };
+  }
+  const note = d.ok && d.out === 'OTHER' ? ' (another Music dialog is open and needs a person)' : '';
+  return { ok: false, durationSec: 0, blocked: true, err: r.err + note };
 }
 // Live-search fallback: exact title first, then substring; among candidates pick the one whose
 // length is closest to the expected length (when known) so a remix/DJ-mix row that merely
@@ -364,30 +326,11 @@ end tell`;
 // a live edition lookup matches on (equal, or followed by a space and a version marker).
 function baseTitleOf(title) { return String(title || '').split(' (')[0].split(' [')[0].trim(); }
 function searchAndPlay(artist, title, expectedSec = 0) {
-  const s = `tell application "Music"
-  set matches to (every track of library playlist 1 whose name is ${JSON.stringify(title)} and artist contains ${JSON.stringify(artist)} and ${PLAYABLE_CLAUSE})
-  if (count of matches) is 0 then set matches to (every track of library playlist 1 whose name contains ${JSON.stringify(title)} and artist contains ${JSON.stringify(artist)} and ${PLAYABLE_CLAUSE})
-  if (count of matches) is 0 then return "NONE"
-  set t to item 1 of matches
-  set want to ${Number(expectedSec) > 0 ? Number(expectedSec).toFixed(1) : '0'}
-  if want > 0 then
-    set best to 1.0E+9
-    repeat with a in matches
-      set dd to (duration of a) - want
-      if dd < 0 then set dd to -dd
-      if dd < best then
-        set best to dd
-        set t to contents of a
-      end if
-    end repeat
-  end if
-  set dur to (duration of t)
-  play t
-  return dur as text
-end tell`;
-  const r = osa(s, 30000);
+  const r = osa(searchPlayScript(artist, title, { expectedSec }), PLAY_TIMEOUT_MS);
   if (r.out === 'NONE') return { ok: false, durationSec: 0, err: 'no search match' };
-  return { ok: r.ok, durationSec: parseFloat(r.out) || 0, err: r.err };
+  if (r.out === 'MISSINGFILE') return { ok: false, durationSec: 0, err: MISSING_FILE_ERR };
+  if (!r.ok) return playError(r);
+  return { ok: true, durationSec: parseFloat(r.out) || 0, err: r.err };
 }
 const playerState = () => osa(PROBE_SCRIPT, 15000).out;
 const pauseMusic = () => osa('tell application "Music" to pause', 15000);
@@ -424,9 +367,16 @@ async function ripOne(p) {
     ? playByPersistentID(p.hit.persistentID, REQUIRE_EXPL ? 0 : (p.expectedMs || 0) / 1000, baseTitleOf(p.title))
     : { ok: false, durationSec: 0, err: 'not in static library export — trying live search' };
   if (!pr.ok || pr.durationSec === 0) {
-    const alt = searchAndPlay(p.artist, p.title, (p.expectedMs || p.hit?.lengthMs || 0) / 1000); // fallback: drive search, nearest length
-    if (alt.ok && alt.durationSec > 0) pr = alt;
-    else { AH.stop(); return { ...p, status: 'play-failed', err: pr.err || 'could not play (UI-automation fallback would need Accessibility — not attempted)' }; }
+    // Fallback: drive search, nearest length. NEVER for an edition-required rip (search cannot see the
+    // explicit flag), nor after a blocked play (the next AppleEvent would only block too).
+    const alt = REQUIRE_EXPL || pr.blocked ? null
+      : searchAndPlay(p.artist, p.title, (p.expectedMs || p.hit?.lengthMs || 0) / 1000);
+    if (alt?.ok && alt.durationSec > 0) pr = alt;
+    else {
+      AH.stop();
+      const why = alt?.blocked || /no playable asset/.test(alt?.err || '') ? alt.err : pr.err;
+      return { ...p, status: 'play-failed', err: why || 'could not play (UI-automation fallback would need Accessibility — not attempted)' };
+    }
   }
   // 2b) PLAYBACK HEALTH — the check whose absence cost 38 hours on 2026-08-12.
   // `play t` above was ACCEPTED and `duration of t` answered with a real number, yet the
@@ -438,6 +388,12 @@ async function ripOne(p) {
   if (!health.started) {
     AH.stop();
     pauseMusic();
+    // Apple has retired this row, so a play that does nothing is the row's fault. Calling it a wedge
+    // would restart Music.app and pause this Mac for a song that can never play.
+    if (pr.retired) {
+      return { ...p, status: 'play-failed', durationSec: pr.durationSec,
+        err: 'library row has no playable asset (Apple Music lists it as no longer available); add the song again' };
+    }
     return { ...p, status: 'play-not-started', durationSec: pr.durationSec,
       err: `play accepted but Music never reached state=playing within ${PLAY_START_TIMEOUT_MS}ms `
         + `(last state=${health.lastState}, position=${health.lastPosition == null ? 'missing value' : health.lastPosition}, `

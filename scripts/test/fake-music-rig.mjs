@@ -22,6 +22,9 @@
 //                          takes SECONDS, and a caller that runs it synchronously is off the air
 //                          for all of them — so a fake that returns instantly cannot expose the
 //                          bug. Blocking here (in this child process) is the point.
+//   PDJ_FAKE_PLAY_OUT      what the play-by-persistent-ID script answers (e.g. MISSINGFILE).
+//   PDJ_FAKE_PLAY_HANG=1   that script never answers: Music has its modal "Locate" alert up.
+//   PDJ_FAKE_DIALOG        what the alert-cancelling script answers (DISMISSED | OTHER | NONE).
 import { appendFileSync, writeFileSync, existsSync, readFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -44,6 +47,12 @@ const playing = () => MODE === 'healthy' || (MODE === 'wedged-then-healthy' && h
 if (argv[0] === '-e') {                          // ---- osascript ----
   const script = argv[1] || '';
   note('osascript', script);
+  if (/original file could not be found/.test(script)) { note('dismiss', ''); console.log(process.env.PDJ_FAKE_DIALOG || 'NONE'); process.exit(0); }
+  if (/whose persistent ID is/.test(script) && (process.env.PDJ_FAKE_PLAY_HANG || process.env.PDJ_FAKE_PLAY_OUT)) {
+    note('play-by-id', '');
+    if (process.env.PDJ_FAKE_PLAY_HANG) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 60_000);
+    console.log(process.env.PDJ_FAKE_PLAY_OUT); process.exit(0);
+  }
   if (/is running/.test(script)) { console.log(healed() ? 'yes' : 'no'); process.exit(0); }
   if (/to quit/.test(script)) { note('music-quit', ''); process.exit(0); }
   if (/to launch/.test(script)) {                // the relaunch is what "fixes" the wedge

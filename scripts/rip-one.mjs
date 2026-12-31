@@ -73,7 +73,7 @@ function cleanupScratch() {
 const RIP_TEST_TIMINGS = [
   ['RIP_TEST_SETTLE_MS', '--settle-ms'], ['RIP_TEST_TAIL_MS', '--tail-ms'],
   ['RIP_TEST_PLAY_START_MS', '--play-start-timeout-ms'], ['RIP_TEST_AH_FILE_MS', '--ah-file-timeout-ms'],
-  ['RIP_TEST_MAX_SECONDS', '--max-seconds'],
+  ['RIP_TEST_MAX_SECONDS', '--max-seconds'], ['RIP_TEST_PLAY_MS', '--play-timeout-ms'],
 ].flatMap(([env, flag]) => (process.env[env] ? [flag, process.env[env]] : []));
 mkdirSync(TMP, { recursive: true });
 
@@ -235,10 +235,10 @@ async function main() {
   } catch { /* no manifest (skill crashed before writing one) — handled below */ }
   if (!ripped) {
     cleanupScratch();
-    // Edition-required capture with nothing produced ⇒ the required edition isn't
-    // (verifiably) in the library — a TERMINAL, expected outcome for a variant rip
-    // (deliberately no automatic library-adds; see the rip-server variant docs).
-    if (EXPL) fail(`required ${EXPL} edition not in the library — nothing captured`, 'no-matching-edition');
+    // Edition-required, and the skill judged NO track (it skipped the row): the required edition isn't
+    // in the library export. When it did try a row, the real reason below wins: this check used to come
+    // first for every variant rip and hid a blocked Music.app behind "not in the library" (2026-12-30).
+    if (EXPL && !ripTrack && ripExit === 0) fail(`required ${EXPL} edition not in the library — nothing captured`, 'no-matching-edition');
     // PROPAGATE THE SKILL'S DIAGNOSIS. 'play-not-started' is the wedged-Music.app signature
     // (2026-08-12): the rip server heals on exactly this reason, so collapsing it into the
     // generic 'no-match' below would leave the remedy unreachable — which is what it did for

@@ -1,0 +1,156 @@
+// AppleScript builders for the rip skill's play step, kept apart from rip.mjs so they can be
+// compiled in tests and run READ-ONLY against a real library ({ play: false } picks the row and
+// reports it without playing).
+//
+// DEAD FILE ROWS (2026-12-30). A `file track` whose `location` is missing value is a download whose
+// file is gone from disk. It still answers `duration`, has a non-empty kind and says cloud status
+// "subscription", so it passes every other check, but `play` raises Music's modal "original file
+// could not be found / Locate" alert. That alert blocks the AppleEvent, the rip dies with ETIMEDOUT,
+// and the alert stays up and blocks the songs after it. Streaming rows are `shared track`s, which
+// have no location at all, so this test never rejects them.
+const IS_DEAD_HANDLER = `on isDead(a)
+  tell application "Music"
+    try
+      if (class of a) is file track then return ((location of a) is missing value)
+    end try
+  end tell
+  return false
+end isDead
+`;
+export const PLAYABLE_CLAUSE = 'kind is not "" and cloud status is not no longer available';
+export const EDITION_TOL_S = 4;
+export function editionTolS(expectedSec) { return Math.max(EDITION_TOL_S, expectedSec * 0.02); }
+
+// Output: "UNPLAYABLE" | "MISSINGFILE" | "<duration>|<persistent ID>|retired" | "<duration>|<persistent ID>|ok".
+// strictEdition (explicit/clean rips): play exactly the named row or nothing. AppleScript cannot read
+// a row's explicit flag, so ANY duplicate swapped in could be the other edition.
+export function playByIdScript(pid, { expectedSec = 0, baseTitle = '', strictEdition = false, play = true } = {}) {
+  const want = !strictEdition && Number(expectedSec) > 0 ? Number(expectedSec) : 0;
+  const tol = want ? editionTolS(want) : 0;
+  const swap = strictEdition ? '' : `
+    set nm to name of t
+    set ar to artist of t
+    try
+      repeat with a in (every track of library playlist 1 whose name is nm and artist is ar)
+        if (kind of a) is not "" and ((cloud status of a) is not no longer available) then
+          set da to (duration of a)
+          if (da - d0) < ${EDITION_TOL_S} and (d0 - da) < ${EDITION_TOL_S} and not (my isDead(contents of a)) then
+            set picked to contents of a
+            exit repeat
+          end if
+        end if
+      end repeat
+    end try`;
+  return `${IS_DEAD_HANDLER}tell application "Music"
+  set t to first track of library playlist 1 whose persistent ID is ${JSON.stringify(pid)}
+  set d0 to (duration of t)
+  set k0 to (kind of t)
+  set dead0 to my isDead(t)
+  set verdict to "ok"
+  if (k0 is "") or dead0 or ((cloud status of t) is no longer available) then
+    set picked to missing value${swap}
+    if picked is not missing value then
+      set t to picked
+    else if k0 is "" then
+      return "UNPLAYABLE"
+    else if dead0 then
+      return "MISSINGFILE"
+    else
+      set verdict to "retired"
+    end if
+  end if
+  set want to ${want.toFixed(1)}
+  if want > 0 then
+    set dd0 to (duration of t) - want
+    if dd0 < 0 then set dd0 to -dd0
+    if dd0 > ${tol.toFixed(1)} then
+      set ar0 to artist of t
+      set bt to ${JSON.stringify(baseTitle || '')}
+      if bt is "" then set bt to name of t
+      set best to ${tol.toFixed(1)}
+      try
+        repeat with a in (every track of library playlist 1 whose artist is ar0 and (name is bt or name starts with (bt & " (") or name starts with (bt & " [")) and ${PLAYABLE_CLAUSE})
+          set da to (duration of a) - want
+          if da < 0 then set da to -da
+          -- prefer a real file over an HLS stream row on a near-tie (HLS rows have no-op'd play before)
+          if (kind of a) is "HLS media" then set da to da + 1
+          if da <= best and not (my isDead(contents of a)) then
+            set best to da
+            set t to contents of a
+            set verdict to "ok"
+          end if
+        end repeat
+      end try
+    end if
+  end if
+  set dur to (duration of t)
+  set pidOut to (persistent ID of t)
+  ${play ? 'play t' : '-- dry: no play'}
+  return (dur as text) & "|" & pidOut & "|" & verdict
+end tell`;
+}
+
+// Output: "NONE" | "MISSINGFILE" (every match is a dead file row) | "<duration>".
+export function searchPlayScript(artist, title, { expectedSec = 0, play = true } = {}) {
+  return `${IS_DEAD_HANDLER}tell application "Music"
+  set matches to (every track of library playlist 1 whose name is ${JSON.stringify(title)} and artist contains ${JSON.stringify(artist)} and ${PLAYABLE_CLAUSE})
+  if (count of matches) is 0 then set matches to (every track of library playlist 1 whose name contains ${JSON.stringify(title)} and artist contains ${JSON.stringify(artist)} and ${PLAYABLE_CLAUSE})
+  if (count of matches) is 0 then return "NONE"
+  set t to missing value
+  set want to ${Number(expectedSec) > 0 ? Number(expectedSec).toFixed(1) : '0'}
+  set best to 1.0E+9
+  repeat with a in matches
+    set dd to 0
+    if want > 0 then set dd to (duration of a) - want
+    if dd < 0 then set dd to -dd
+    if dd < best and not (my isDead(contents of a)) then
+      set best to dd
+      set t to contents of a
+      if want is 0 then exit repeat
+    end if
+  end repeat
+  if t is missing value then return "MISSINGFILE"
+  set dur to (duration of t)
+  ${play ? 'play t' : '-- dry: no play'}
+  return dur as text
+end tell`;
+}
+
+// Cancel Music's missing-file alert, and ONLY that alert (matched on its text): any other dialog
+// (sign-in, update) is left for a person. Output: "DISMISSED" | "OTHER" | "NONE".
+// Needs Accessibility; without it osascript errors and the caller treats the alert as not cleared.
+export const DISMISS_LOCATE_SCRIPT = `tell application "System Events" to tell process "Music"
+  set found to "NONE"
+  set boxes to {}
+  repeat with w in windows
+    if (subrole of w) is "AXDialog" and (exists button "Cancel" of w) then set end of boxes to contents of w
+    repeat with s in sheets of w
+      set end of boxes to contents of s
+    end repeat
+  end repeat
+  repeat with b in boxes
+    set found to "OTHER"
+    set txt to ""
+    repeat with x in static texts of b
+      try
+        set txt to txt & " " & (value of x)
+      end try
+    end repeat
+    if txt contains "original file could not be found" and (exists button "Cancel" of b) then
+      click button "Cancel" of b
+      return "DISMISSED"
+    end if
+  end repeat
+  return found
+end tell`;
+
+// How many modal dialogs Music has up: sheets, plus stand-alone alerts (the missing-file alert can be
+// either). The Cancel-button test keeps ordinary Music windows out of the count.
+export const COUNT_DIALOGS_SCRIPT = `tell application "System Events" to tell process "Music"
+  set n to 0
+  repeat with w in windows
+    set n to n + (count of sheets of w)
+    if (subrole of w) is "AXDialog" and (exists button "Cancel" of w) then set n to n + 1
+  end repeat
+  return n as text
+end tell`;
