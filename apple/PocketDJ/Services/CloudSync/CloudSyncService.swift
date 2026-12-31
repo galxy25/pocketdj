@@ -54,6 +54,13 @@ final class CloudSyncService {
         var merge: MergeSeam? = nil
     }
 
+    /// The result of one merge computation (see `computeMerge`).
+    struct MergeOutcome: Sendable {
+        let mergedBytes: Data
+        let localChanged: Bool
+        let differsFromCloud: Bool
+    }
+
     /// How a merge-synced document is merged. The engine owns the cloud side; the store owns its
     /// file and its in-memory state, and reaches them only through these two closures.
     struct MergeSeam {
@@ -481,59 +488,67 @@ final class CloudSyncService {
         if !cloudChanged && !localDirty { return .idle }
 
         let baseData = baseExists ? try? Data(contentsOf: seam.baseURL) : nil
-        let baseJSON = baseData.flatMap { seam.normalize($0) }.flatMap { try? SyncJSON.parse($0) }
-        for attempt in 0..<3 {
+        var attempt = 0
+        var editRetries = 0
+        while attempt < 3 {
+            attempt += 1
             // The cloud copy to merge against. Unchanged since the base ⇒ the base IS the cloud copy.
             var cloud: CloudDoc?
             if cloudMs == nil {
                 cloud = nil                                             // nothing in the cloud yet
-            } else if cloudChanged || attempt > 0 || baseData == nil {
+            } else if cloudChanged || attempt > 1 || baseData == nil {
                 cloud = try await database.fetch(key)                   // nil if removed meanwhile
             } else {
                 cloud = CloudDoc(key: key, payload: baseData ?? Data(), modifiedAtMs: cloudMs ?? 0,
                                  deviceName: "", changeTag: knownTags[key])
             }
-            let cloudJSON: SyncJSON?
-            if let cloud {
-                // Never overwrite a cloud copy we cannot read.
-                guard let normalized = seam.normalize(cloud.payload),
-                      let parsed = try? SyncJSON.parse(normalized) else { return .deferred }
-                cloudJSON = parsed
-            } else {
-                cloudJSON = nil
+
+            // Flush the store first, so the merge reads exactly what the user sees. The store version is
+            // read right after the flush: any change after this point is an edit the merge must not overwrite.
+            seam.prepareLocal?()
+            let version = seam.version?()
+            guard let localData = try? Data(contentsOf: entry.fileURL) else { return .deferred }
+            let nowMs = Date().timeIntervalSince1970 * 1000
+            let context = CollectionsSyncMerge.Context(
+                localDevice: Self.deviceName, cloudDevice: cloud?.deviceName ?? "",
+                localModifiedAtMs: fileMtimeMs(entry.fileURL) ?? 0,
+                cloudModifiedAtMs: cloud?.modifiedAtMs ?? 0, nowMs: nowMs)
+            // The merge itself (parse, normalize, merge, typed-model check) runs OFF the main actor on
+            // Sendable value inputs. Parsing a 1.8 MB document takes about 0.3 s, and nothing in it touches
+            // the store; the apply below stays on the main actor.
+            let cloudPayload = cloud?.payload
+            let outcome = await Task.detached(priority: .userInitiated) {
+                Self.computeMerge(seam: seam, base: baseData, local: localData, cloud: cloudPayload,
+                                  context: context)
+            }.value
+            guard let outcome else { return .deferred }
+
+            // The store changed while the merge ran: the result is stale. Discard it and rerun once on the
+            // edited copy; a second change defers to the next pass. The file bytes are checked too, for
+            // stores that have no version (the imported-songs store writes its file on every mutation).
+            let storeChanged = (seam.version?().map { $0 != version } ?? false)
+                || (try? Data(contentsOf: entry.fileURL)) != localData
+            if storeChanged {
+                editRetries += 1
+                if editRetries > 1 { return .deferred }
+                DiagLog.shared.log("sync", "edit during merge on \(key), rerunning")
+                continue
             }
 
-            // Flush the store first, so the merge reads exactly what the user sees.
-            seam.prepareLocal?()
-            guard let localData = try? Data(contentsOf: entry.fileURL),
-                  let localNormalized = seam.normalize(localData),
-                  let localJSON = try? SyncJSON.parse(localNormalized) else { return .deferred }
-            let nowMs = Date().timeIntervalSince1970 * 1000
-            let mergedDocument = seam.merge(
-                baseJSON, localJSON, cloudJSON,
-                CollectionsSyncMerge.Context(
-                    localDevice: Self.deviceName, cloudDevice: cloud?.deviceName ?? "",
-                    localModifiedAtMs: fileMtimeMs(entry.fileURL) ?? 0,
-                    cloudModifiedAtMs: cloud?.modifiedAtMs ?? 0, nowMs: nowMs))
-            if seam.losesData(mergedDocument) { return .deferred }
-            let mergedBytes = mergedDocument.canonicalData
-            let localChanged = mergedBytes != localJSON.canonicalData
-            let differsFromCloud = mergedBytes != (cloudJSON?.canonicalData ?? Data())
-
-            if let cloud, !differsFromCloud {
+            if let cloud, !outcome.differsFromCloud {
                 // The cloud already holds exactly this content: adopt it locally, push nothing.
-                if localChanged { seam.applyMerged(mergedBytes) }
+                if outcome.localChanged { seam.applyMerged(outcome.mergedBytes) }
                 writeBase(cloud.payload, to: seam)
                 knownCloudMs[key] = cloud.modifiedAtMs
                 knownTags[key] = cloud.changeTag
                 pushedMtimeMs[key] = fileMtimeMs(entry.fileURL) ?? nowMs
-                return localChanged ? .pulled : .idle
+                return outcome.localChanged ? .pulled : .idle
             }
 
             // Local first, so this device shows the merged result even if the push defers.
-            if localChanged { seam.applyMerged(mergedBytes) }
+            if outcome.localChanged { seam.applyMerged(outcome.mergedBytes) }
             let stamp = max(nowMs, (knownCloudMs[key] ?? 0) + 1)
-            let outgoing = CloudDoc(key: key, payload: mergedBytes, modifiedAtMs: stamp,
+            let outgoing = CloudDoc(key: key, payload: outcome.mergedBytes, modifiedAtMs: stamp,
                                     deviceName: Self.deviceName, changeTag: cloud?.changeTag)
             // The watermark is taken BEFORE the upload: an edit saved while the upload is in flight
             // is newer than it, so it stays dirty and rides the next pass. Reading it after the save
@@ -541,7 +556,7 @@ final class CloudSyncService {
             let uploadWatermark = fileMtimeMs(entry.fileURL) ?? stamp
             switch try await database.saveIfUnchanged(outgoing) {
             case .saved(let tag):
-                writeBase(mergedBytes, to: seam)
+                writeBase(outcome.mergedBytes, to: seam)
                 knownCloudMs[key] = stamp
                 knownTags[key] = tag
                 pushedMtimeMs[key] = uploadWatermark
@@ -549,11 +564,34 @@ final class CloudSyncService {
             case .conflict:
                 // The cloud moved between our fetch and save. Do not trust the probe next time.
                 knownCloudMs[key] = nil
-                DiagLog.shared.log("sync", "merge conflict on \(key), attempt \(attempt + 1)")
+                DiagLog.shared.log("sync", "merge conflict on \(key), attempt \(attempt)")
                 continue
             }
         }
         return .deferred
+    }
+
+    /// The pure half of a merge pass: parse and normalize the copies, merge them, and run the typed-model check.
+    /// Returns nil when the pass must defer (an unreadable copy, or a merge the typed model would lose).
+    /// Touches no state, so it can run off the main actor.
+    nonisolated static func computeMerge(seam: MergeSeam, base: Data?, local: Data, cloud: Data?,
+                                         context: CollectionsSyncMerge.Context) -> MergeOutcome? {
+        let baseJSON = base.flatMap { seam.normalize($0) }.flatMap { try? SyncJSON.parse($0) }
+        var cloudJSON: SyncJSON?
+        if let cloud {
+            // Never overwrite a cloud copy we cannot read.
+            guard let normalized = seam.normalize(cloud), let parsed = try? SyncJSON.parse(normalized) else { return nil }
+            cloudJSON = parsed
+        }
+        guard let localNormalized = seam.normalize(local), let localJSON = try? SyncJSON.parse(localNormalized) else {
+            return nil
+        }
+        let mergedDocument = seam.merge(baseJSON, localJSON, cloudJSON, context)
+        if seam.losesData(mergedDocument) { return nil }
+        let mergedBytes = mergedDocument.canonicalData
+        return MergeOutcome(mergedBytes: mergedBytes,
+                            localChanged: mergedBytes != localJSON.canonicalData,
+                            differsFromCloud: mergedBytes != (cloudJSON?.canonicalData ?? Data()))
     }
 
     /// Write the base snapshot. Errors are swallowed like the other sync state files: a missing
