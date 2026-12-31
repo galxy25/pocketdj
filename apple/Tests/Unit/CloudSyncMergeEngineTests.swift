@@ -658,7 +658,9 @@ final class CloudSyncMergeEngineTests: XCTestCase {
     /// An erase that starts and finishes while a restore's readable-part hop runs off the main actor applies nothing. The hop is held
     /// open by the seam's readablePart closure (HopGate), and the erase counter moves while it is held, as clear() does. Removing
     /// the `stillValid` check after the hop in showReadablePart lets applyPartial write the readable part: the file then exists and
-    /// the test fails.
+    /// the test fails. Covered call sites of showReadablePart's recheck: this test (restore, no local copy) and
+    /// testEraseDuringAPassHopAppliesNothing (pass, no local copy). NOT covered: the partial path in syncMergeEntry for a local copy
+    /// that holds nothing with no base (it needs a local file, and its stillValid is the same check).
     func testEraseDuringTheReadablePartHopAppliesNothing() async {
         let cloud = SharedCloud()
         await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData,
@@ -668,14 +670,39 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         let dev = device("hopErase", cloud: cloud, checksLoss: true, eraseCounter: erase, readableHook: gate)
         let restore = Task { await dev.svc.restoreForOnboarding() }
         // The hop is running off the main actor and is now inside readablePart, holding the restore open.
-        await Task.detached { gate.entered.wait() }.value
+        let reached = await hopReached(gate)
         erase.bump()                                  // the erase starts and finishes: the counter moves, nothing else does
-        gate.release.signal()
+        gate.release.signal()                         // always released, so a hop that never got here cannot hang the test
         let pulled = await restore.value
+        XCTAssertTrue(reached, "the readable-part hop reached readablePart (it did not, so the rest of the test proves nothing)")
         XCTAssertEqual(pulled, [], "the erased restore pulls nothing")
         XCTAssertFalse(FileManager.default.fileExists(atPath: dev.file.path), "nothing is applied to the local file")
         XCTAssertFalse(dev.svc.restoreShowedPartial, "the erased restore reports no partial copy")
         XCTAssertFalse(dev.svc.needsNewerVersion, "no partial key is recorded")
+    }
+
+    /// The same erase during the hop, on the pass path: a device with no local copy pulls a partly readable copy through
+    /// syncMergeEntry's no-local-copy branch, whose stillValid check is the second call site of showReadablePart's recheck.
+    /// Removing that branch's captured count makes the file exist and this test fail.
+    func testEraseDuringAPassHopAppliesNothing() async {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData, modifiedAtMs: clock, device: "newer")
+        let gate = HopGate()
+        let erase = EditCounter()
+        let dev = device("passHopErase", cloud: cloud, checksLoss: true, eraseCounter: erase, readableHook: gate)
+        let pass = Task { await dev.svc.syncNow() }
+        let reached = await hopReached(gate)
+        erase.bump()
+        gate.release.signal()
+        await pass.value
+        XCTAssertTrue(reached, "the pass's hop reached readablePart")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dev.file.path), "the pass applies nothing after the erase")
+        XCTAssertFalse(dev.svc.needsNewerVersion, "no partial key is recorded")
+    }
+
+    /// Waits, bounded, for a hop to reach readablePart. False when it never did (after 10 s); the caller still releases the gate.
+    private func hopReached(_ gate: HopGate) async -> Bool {
+        await Task.detached { gate.entered.wait(timeout: .now() + 10) == .success }.value
     }
 
     /// The erase count is taken before the fetch of a copy. A fetch held open while an erase starts and completes returns the copy
