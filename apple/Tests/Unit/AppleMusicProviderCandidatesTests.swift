@@ -188,8 +188,20 @@ final class AppleMusicProviderCandidatesTests: XCTestCase {
         var carried = plainItem("sng_c"); carried.editionLocked = true
         let out = SetlistPlayer.stampEditionsPure([carried], cleanOnly: false,
                                                   songsById: ["sng_c": base], preferExplicitRaw: true)
-        XCTAssertNil(out[0].variant)
+        // A locked explicit base with a clean cut is frozen to that cut, so no lane can pick the explicit one.
+        XCTAssertEqual(out[0].variant, .clean)
+        XCTAssertEqual(out[0].editionCatalogId, "C")
         XCTAssertTrue(out[0].editionLocked)
+    }
+
+    func testVersionMarkersMatchWholeWordsIncludingParenthesised() {
+        // "(Mix)" in the row title is a version the song does not name: rejected.
+        XCTAssertFalse(AppleMusicProvider.sameVersionMarkers(rowTitle: "Neon (Mix)", songName: "Neon"))
+        // The song names the same marker, so it is accepted.
+        XCTAssertTrue(AppleMusicProvider.sameVersionMarkers(rowTitle: "Neon (Mix)", songName: "Neon (Mix)"))
+        // A marker inside a longer word is not a version marker ("Liverpool" is not "live").
+        XCTAssertTrue(AppleMusicProvider.sameVersionMarkers(rowTitle: "Liverpool", songName: "Liverpool"))
+        XCTAssertTrue(AppleMusicProvider.sameVersionMarkers(rowTitle: "Neon", songName: "Neon"))
     }
 
     func testPermittedLanesTable() {

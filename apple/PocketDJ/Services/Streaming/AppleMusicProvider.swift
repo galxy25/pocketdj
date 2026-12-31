@@ -286,6 +286,7 @@ final class AppleMusicProvider: StreamingProvider, StreamingSearch, SongRecogniz
             if let hit = rows.first(where: {
                 Self.editionMatches($0, name: song.name, artist: song.artist,
                                     lengthMs: song.length, wantExplicit: want)
+                    && (!locked || Self.sameVersionMarkers(rowTitle: $0.title, songName: song.name))
             }) {
                 return AppleMusicCatalog.track(from: hit)
             }
@@ -729,10 +730,13 @@ extension AppleMusicProvider {
     /// A search hit may not be a remix, live, karaoke or similar version the song's own title doesn't name.
     /// Paren-stripped title equality alone would accept "Song (Live)" for "Song".
     static func sameVersionMarkers(rowTitle: String, songName: String) -> Bool {
-        let markers = ["remix", "live", " mix", "acoustic", "karaoke", "instrumental", "demo", "radio",
-                       "extended", "session", "mono", "stereo"]
-        let row = rowTitle.lowercased(), name = songName.lowercased()
-        return markers.allSatisfy { !row.contains($0) || name.contains($0) }
+        let markers: Set<String> = ["remix", "remixed", "live", "mix", "acoustic", "karaoke", "instrumental",
+                                    "demo", "radio", "extended", "session", "mono", "stereo"]
+        func words(_ s: String) -> Set<String> {
+            Set(s.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init))
+        }
+        let rowWords = words(rowTitle), nameWords = words(songName)
+        return markers.allSatisfy { !rowWords.contains($0) || nameWords.contains($0) }
     }
 
     /// The edition the PRIMARY id must PROVE, or nil to keep its existence-only check.

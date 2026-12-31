@@ -1124,8 +1124,11 @@ final class SetlistPlayer {
         }
         guard !items.isEmpty else { return }
         let startIndex = max(0, min(keptBeforeStart, items.count - 1))
+        // Stamped ONCE, before the Backseat redirect, so a clean-only lock travels on the wire. The stamp
+        // is a pure function of the set and its source id, so the local path below gets the same rows.
+        let stamped = preStamped ? items : stampEditions(items, sourceSetlistId: sourceSetlistId)
         // A Backseat CONTROLLER plays nothing: the set goes to the session instead.
-        if redirectedToRemote(.play(items, startIndex: startIndex)) { return }
+        if redirectedToRemote(.play(stamped, startIndex: startIndex)) { return }
         // Telemetry funnel: EVERY "start playing this set" in the app lands here (rows, intents,
         // CarPlay, widgets), so one line captures them all — and doubles as the play-signal the
         // rec engine's remote analysis reads.
@@ -1148,7 +1151,7 @@ final class SetlistPlayer {
         // now-playing source), so every play in this run is attributed to the right set.
         capturedHistoryContext = historyContextProvider?(sourceSetlistId)
         capturedOrigin = originProvider?(sourceSetlistId)
-        queue = preStamped ? items : stampEditions(items, sourceSetlistId: sourceSetlistId)
+        queue = stamped
         index = startIndex
         noteTransition(.user)
         // Live shuffle is per-run (repeat mode is sticky). The one-shot `playNow(shuffle:)` already
@@ -1234,6 +1237,19 @@ final class SetlistPlayer {
         }.value
     }
 
+    /// The clean-only restriction on one row. An explicit song with a clean cut is FROZEN to that cut
+    /// (variant .clean, so the burned, cut, streamed and Mix lanes all pick the clean file); a clean base, or a
+    /// song with no clean cut, is just locked. Never the explicit cut.
+    nonisolated static func cleanOnlyStamp(_ it: Item, clean: EditionPolicy.Decision) -> Item {
+        var out = it
+        if clean.edition == .clean, clean.catalogId != nil {
+            out.variant = .clean
+            out.editionCatalogId = clean.catalogId
+        }
+        out.editionLocked = true
+        return out
+    }
+
     /// The pure per-row stamp — `stampEditions`' map body with `EditionPolicy.decide` inlined
     /// over a value snapshot (which is precisely what the app wires `editionDecider` to), so
     /// the detached path and the sync path produce identical rows. Keep in lockstep.
@@ -1250,18 +1266,12 @@ final class SetlistPlayer {
                                                             preferExplicitRaw: preferExplicitRaw).catalogId
                 return out
             }
-            // A lock carried from a clean-only run (remote wire, restore, a re-stamp): kept as it is.
-            if it.editionLocked { return it }
-            if cleanOnly {
-                // No preference substitution inside a clean-only run. An explicit song with a clean cut is
-                // frozen to that cut (played directly, never Rule A); a clean base is just locked.
-                let c = EditionPolicy.decide(song: songsById[it.id], collectionCleanOnly: true, preferExplicitRaw: nil)
-                if c.edition == .clean, c.catalogId != nil {
-                    out.variant = .clean
-                    out.editionCatalogId = c.catalogId
-                }
-                out.editionLocked = true
-                return out
+            // A clean-only restriction: a run that is clean-only, or a lock carried from one (remote wire,
+            // restore, a re-stamp). Either way the explicit cut is never the preference's to choose.
+            if it.editionLocked || cleanOnly {
+                return cleanOnlyStamp(out, clean: EditionPolicy.decide(song: songsById[it.id],
+                                                                      collectionCleanOnly: true,
+                                                                      preferExplicitRaw: nil))
             }
             let d = EditionPolicy.decide(song: songsById[it.id], collectionCleanOnly: false,
                                          preferExplicitRaw: preferExplicitRaw)
@@ -1515,17 +1525,8 @@ final class SetlistPlayer {
                 out.editionCatalogId = editionDecider?(it.id, true).catalogId
                 return out
             }
-            if it.editionLocked { return it }     // a lock carried from a clean-only run is kept
-            if cleanOnly {
-                // No preference substitution inside a clean-only run. An explicit song with a clean cut is
-                // frozen to that cut; a clean base is just locked.
-                let c = editionDecider?(it.id, true) ?? .unchanged
-                if c.edition == .clean, c.catalogId != nil {
-                    out.variant = .clean
-                    out.editionCatalogId = c.catalogId
-                }
-                out.editionLocked = true
-                return out
+            if it.editionLocked || cleanOnly {     // a clean-only restriction (see the pure twin)
+                return Self.cleanOnlyStamp(out, clean: editionDecider?(it.id, true) ?? .unchanged)
             }
             let d = editionDecider?(it.id, false) ?? .unchanged
             out.variant = d.edition
@@ -2113,11 +2114,18 @@ final class SetlistPlayer {
                                      preferExplicitRaw: inputs?.preferExplicitRaw)
     }
 
-    /// Pure core of `stampListenerRows`: the clean-only stamp applied to each non-explicit-only row.
+    /// THE decision for listener adds of a song that exists only as explicit (no clean cut) inside a clean-only
+    /// run. true (today's behaviour): such a row is left unlocked and plays the explicit cut. false: it is locked
+    /// like every other row, so it plays nothing. Open question for Levi.
+    nonisolated static let explicitOnlyListenerAddsStayExplicit = true
+
+    /// Pure core of `stampListenerRows`: the clean-only stamp applied to each listener-added row.
     nonisolated static func lockListenerRows(_ items: [Item], songsById: [String: IndexSong],
                                              preferExplicitRaw: Bool?) -> [Item] {
         items.map { it in
-            if it.variant == nil, CleanOnly.isSkipped(songsById[it.id]) { return it }
+            if explicitOnlyListenerAddsStayExplicit, it.variant == nil, CleanOnly.isSkipped(songsById[it.id]) {
+                return it
+            }
             return stampEditionsPure([it], cleanOnly: true, songsById: songsById,
                                      preferExplicitRaw: preferExplicitRaw)[0]
         }
@@ -2167,7 +2175,7 @@ final class SetlistPlayer {
     /// The slot is injectable so tests pin it; production uses the full-range default.
     func insertRandomInQueue(_ items: [Item],
                              slot: (ClosedRange<Int>) -> Int = { Int.random(in: $0) }) {
-        let items = applyBlackOnly(items, sourceSetlistId: sourceSetlistId)
+        let items = applyBlackOnly(stampListenerRows(items), sourceSetlistId: sourceSetlistId)
         guard isRunning, !items.isEmpty else { return }
         // DJ Mode holds the listener's next-up pick: a random request never lands ahead of it.
         // (DJ off: no hold — the Surprise Slot keeps its full right-after-current range.)
@@ -2242,10 +2250,11 @@ final class SetlistPlayer {
     ///
     /// The caller passes a fresh `Item` (a new uid): reusing the tapped row's would put a duplicate
     /// per-instance identity in the queue, which the uid-keyed live-queue edits rely on being unique.
-    func playNow(_ listenerItem: Item) {
+    func playNow(_ raw: Item) {
         guard isRunning else { return }
-        if redirectedToRemote(.playNow(listenerItem)) { return }
-        let item = stampListenerRows([listenerItem]).first ?? listenerItem
+        // Stamped before a Backseat redirect, so the clean-only lock travels on the wire.
+        let item = stampListenerRows([raw]).first ?? raw
+        if redirectedToRemote(.playNow(item)) { return }
         // Play-now of the SONG ALREADY PLAYING = "hear it from the top" — a restart the user
         // actively chose, never a skip verdict against the exact song they asked for again.
         if !isRestartOfCurrent(item.id) { noteAdvanceAway() }
