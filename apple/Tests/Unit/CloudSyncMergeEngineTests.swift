@@ -687,8 +687,8 @@ final class CloudSyncMergeEngineTests: XCTestCase {
 
     /// The partial path in syncMergeEntry: a local copy that holds nothing, no base, and a cloud copy this build reads only in part.
     /// Its readable-part hop runs off the main actor. An erase that starts and finishes during the hop applies nothing, so the local
-    /// copy keeps the bytes it had before the pass. Removing the stillValid check in that path lets applyPartial's own recheck decide
-    /// alone, and the test still passes, so this test covers the erase check, not the holds-nothing recheck.
+    /// copy keeps the bytes it had before the pass. Removing the stillValid check in that path makes applyPartial write the readable
+    /// part (the local copy still holds nothing), so the file changes and this test fails.
     func testEraseDuringTheSyncPassPartialPathHopAppliesNothing() async {
         let cloud = SharedCloud()
         await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData, modifiedAtMs: clock, device: "newer")
