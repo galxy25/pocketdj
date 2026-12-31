@@ -3842,9 +3842,12 @@ final class CollectionsStore {
         if !setlistIds.isEmpty { fields["setlists"] = .array(setlistIds.map { .string($0) }) }
         let entry: SyncJSON = .object(fields)
         let key = CollectionsSyncMerge.conflictKey(entry)
-        if !syncConflicts.contains(where: { CollectionsSyncMerge.conflictKey($0) == key }) {
-            syncConflicts.append(entry)
+        if let existing = syncConflicts.first(where: { CollectionsSyncMerge.conflictKey($0) == key }) {
+            // The same key is the same version only when the whole entry is (its pockets too). A different entry under the
+            // same key is refused, and nothing is written, rather than silently keeping the first one.
+            return existing.canonicalData == entry.canonicalData ? key : nil
         }
+        syncConflicts.append(entry)
         return key
     }
 
