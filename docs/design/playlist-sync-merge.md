@@ -155,10 +155,12 @@ which covers the common case.
   written in the same atomic write as the document it describes, stripped from every outgoing copy (cloud,
   base, export), and changes only when a merge is applied, never on a local edit. It is built from the typed
   document as the file will hold it (`CollectionsStore.appliedSet(writtenFrom:)`), never from the raw pulled bytes, so a
-  node this build cannot decode is never listed as applied. It carries the writer's build number and schema version. On
-  load it is trusted when the schema is this build's and the build is the same or older (an older build's set lists only
-  nodes that build could read); otherwise this build rebuilds it from the content, so no removal is derived from another
-  set. A missing set, another device's tag or a newer build means no removal is derived. The base copy is used for field
+  node this build cannot decode is never listed as applied. It carries the writer's build number, schema version and
+  applied-set format (`appliedSetFormatVersion`, beside the schema version). On load it is trusted when the format and the
+  schema are this build's and the build is the same or older (an older build's set lists only nodes that build could read);
+  otherwise this build rebuilds it from the content, so no removal is derived from another set. The format changes when the
+  member keys change (identity, memberScopes, decode strictness); a fixed-document test pins the keys, so a change to them
+  fails until the format is raised. A missing set, another device's tag or a newer build means no removal is derived. The base copy is used for field
   comparisons only. Never derived from the cloud copy.
   Which removals need it: a member removed by a local edit (a song or a note taken out of a list) writes NO record at save
   time (`removeSong` does not touch `memberRecords`). Its removal record is written only by the merge, from the applied set.

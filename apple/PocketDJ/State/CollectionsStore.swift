@@ -3540,11 +3540,12 @@ final class CollectionsStore {
 
     /// The applied set a file on this device describes when it is loaded. It is trusted when its schema is this build's schema
     /// and it was written by this build or an older one: an older build's set lists only nodes that build could read, and a
-    /// newer build with the same schema reads all of them. Otherwise (a newer build's set, a different schema, or no whole-number
-    /// build) this build takes the set from the content the file holds now, so it derives no removal from the other set.
+    /// newer build with the same schema reads all of them. It is also trusted only in the same applied-set format (the member
+    /// keys agree). Otherwise (a newer build's set, a different schema or format, or no whole-number build) this build takes the
+    /// set from the content the file holds now, so it derives no removal from the other set.
     /// The kept path is a few comparisons; the rebuild encodes and parses, and happens only on a mismatch.
     static func appliedSetOnLoad(_ doc: CollectionsDocument) -> AppliedMembers? {
-        if let set = doc.appliedMembers, set.schema == collectionsSchemaVersion,
+        if let set = doc.appliedMembers, set.schema == collectionsSchemaVersion, set.format == appliedSetFormatVersion,
            let written = set.build, let current = CollectionsSyncMerge.writerBuild, written <= current {
             return set
         }

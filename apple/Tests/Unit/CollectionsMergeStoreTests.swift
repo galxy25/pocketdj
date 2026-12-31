@@ -8,14 +8,20 @@ import XCTest
 final class CollectionsMergeStoreTests: XCTestCase {
 
     private var dir: URL!
+    /// The build number the trust tests pin (the test host's own build number may be missing or not a whole number).
+    private let pinnedBuild = 500
+    private var savedBuild: Int?
 
     override func setUp() async throws {
         dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("pdj-collections-merge-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        savedBuild = CollectionsSyncMerge.writerBuild
+        CollectionsSyncMerge.writerBuild = pinnedBuild
     }
 
     override func tearDown() async throws {
+        CollectionsSyncMerge.writerBuild = savedBuild
         try? FileManager.default.removeItem(at: dir)
     }
 
@@ -701,7 +707,22 @@ final class CollectionsMergeStoreTests: XCTestCase {
     /// A playlist with chapter-less songs, as a merged cloud document holds it.
     private func songsDoc(_ songs: [String], records: String = "{}") throws -> SyncJSON {
         let children = songs.map { "{\"kind\":\"song\",\"nodeId\":\"n-\($0)\",\"songId\":\"\($0)\"}" }.joined(separator: ",")
-        return try jsonOf("{\"syncFormat\":2,\"playlists\":[{\"id\":\"P\",\"name\":\"P\",\"children\":[\(children)]}],\"memberRecords\":\(records)}")
+        let doc = try jsonOf("{\"syncFormat\":2,\"playlists\":[{\"id\":\"P\",\"name\":\"P\",\"sequences\":[{\"nodeId\":\"c1\",\"kind\":\"sequence\",\"children\":[\(children)]}]}],\"memberRecords\":\(records)}")
+        try assertShape(doc, songs: songs)
+        return doc
+    }
+
+    /// The fixture, decoded by the real typed codec, holds exactly `songs` in P's first chapter. A wrong shape fails here.
+    private func assertShape(_ doc: SyncJSON, songs: [String], file: StaticString = #filePath, line: UInt = #line) throws {
+        let typed = try CollectionsCodec.decode(doc.canonicalData)
+        let chapter = try XCTUnwrap(typed.playlists.first?.sequences.first, "P has a chapter", file: file, line: line)
+        XCTAssertEqual(chapter.children?.compactMap(\.songId), songs, "the fixture's songs", file: file, line: line)
+    }
+
+    /// The children of P's first chapter, as JSON (a shape the typed codec may not read, such as an unknown node kind).
+    private func firstChapterChildren(_ doc: SyncJSON) -> [SyncJSON] {
+        doc.objectValue?["playlists"]?.arrayValue?.first?.objectValue?["sequences"]?.arrayValue?.first?
+            .objectValue?["children"]?.arrayValue ?? []
     }
 
     /// A playlist with chapters (sequences), each holding songs.
@@ -710,7 +731,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
             let kids = ch.songs.map { "{\"kind\":\"song\",\"nodeId\":\"n-\($0)\",\"songId\":\"\($0)\"}" }.joined(separator: ",")
             return "{\"nodeId\":\"\(ch.id)\",\"children\":[\(kids)]}"
         }.joined(separator: ",")
-        return try jsonOf("{\"syncFormat\":2,\"playlists\":[{\"id\":\"P\",\"name\":\"P\",\"children\":[],\"sequences\":[\(seqs)]}],\"memberRecords\":\(records)}")
+        return try jsonOf("{\"syncFormat\":2,\"playlists\":[{\"id\":\"P\",\"name\":\"P\",\"sequences\":[\(seqs)]}],\"memberRecords\":\(records)}")
     }
 
     /// A local copy whose applied set is the one `applied` gives on `device` (the state this device last applied).
@@ -853,13 +874,12 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let relaunched = mergeAs("x", base: base, local: pulled, cloud: cloud).document
         let songs = playlistSongs(relaunched)
         XCTAssertEqual(songs, ["s1", "s2"], "nothing pulled is seen as removed after a relaunch")
-        XCTAssertNil(relaunched.objectValue?[CollectionsSyncMerge.memberRecordsKey]?.objectValue?["playlists/P/children"],
+        XCTAssertNil(relaunched.objectValue?[CollectionsSyncMerge.memberRecordsKey]?.objectValue?["playlists/P/sequences/nodeId:c1#0/children"],
                      "no removal record is written for a pulled song")
     }
 
     private func playlistSongs(_ doc: SyncJSON) -> [String] {
-        let p = doc.objectValue?["playlists"]?.arrayValue?.first?.objectValue
-        return (p?["children"]?.arrayValue ?? []).compactMap { $0.objectValue?["songId"]?.stringValue }
+        firstChapterChildren(doc).compactMap { $0.objectValue?["songId"]?.stringValue }
     }
 
     /// A push failed after a pull was applied, then this device removed a pulled song locally: the removal is still derived,
@@ -872,7 +892,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let removedHere = try songsDoc(["s1"])                    // the local edit: s2 removed here
         let next = mergeAs("x", base: base, local: localWithApplied(removedHere, applied: pulled, device: "x"), cloud: cloud).document
         XCTAssertEqual(playlistSongs(next), ["s1"], "the local removal of a pulled song wins")
-        XCTAssertTrue(next.objectValue?[CollectionsSyncMerge.memberRecordsKey]?.objectValue?["playlists/P/children"]?.objectValue?["songId:s2#0"] != nil)
+        XCTAssertTrue(next.objectValue?[CollectionsSyncMerge.memberRecordsKey]?.objectValue?["playlists/P/sequences/nodeId:c1#0/children"]?.objectValue?["songId:s2#0"] != nil)
     }
 
     /// A copy whose applied set is tagged with another device derives no removals: a song it lacks stays.
@@ -1086,6 +1106,9 @@ final class CollectionsMergeStoreTests: XCTestCase {
     /// node survives. The pull is applied first, so the store really holds the playlist; the applied set must not list the node
     /// (else the pass would derive it as removed, and the deferral would not happen).
     func testUnknownNodeKindDefersTheWholeDocument() throws {
+        let fixtureKids = firstChapterChildren(try jsonOf(playlistWithFutureNode))
+        XCTAssertEqual(fixtureKids.map { $0.objectValue?["songId"]?.stringValue ?? $0.objectValue?["kind"]?.stringValue ?? "?" },
+                       ["s1", "s2", "futureKind"], "the fixture's shape: two songs, then the unknown node in the first chapter")
         let x = makeStore(named: "unknown-defer.json")
         XCTAssertTrue(x.applyCloudDocument(Data(playlistWithFutureNode.utf8)), "the pull applies")
         x.renamePlaylist("P", "Renamed")
@@ -1102,11 +1125,12 @@ final class CollectionsMergeStoreTests: XCTestCase {
     /// and runs a pass against the cloud copy that still holds s1. Returns the cloud copy after the pass.
     private func cloudAfterUnpushedRemoval(named name: String, stamp: (inout [String: SyncJSON]) -> Void) throws -> SyncJSON? {
         let cloudDoc = try jsonOf(playlistWithSongs)
+        try assertShape(cloudDoc, songs: ["s1", "s2"])
         let x = makeStore(named: name)
         XCTAssertTrue(x.applyCloudDocument(cloudDoc.canonicalData))
         x.flushDocumentNow()
         guard case .object(var o) = try SyncJSON.parse(Data(contentsOf: x.syncFileURL)),
-              case .object(var applied)? = o[CollectionsSyncMerge.appliedMembersKey] else { throw XCTSkip("no applied set") }
+              case .object(var applied)? = o[CollectionsSyncMerge.appliedMembersKey] else { XCTFail("no applied set in the file"); return nil }
         stamp(&applied)
         o[CollectionsSyncMerge.appliedMembersKey] = .object(applied)
         try SyncJSON.object(o).canonicalData.write(to: x.syncFileURL)
@@ -1121,7 +1145,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
     /// The applied set's trust rule on reopen: an older build's set (an update after an unpushed removal) keeps the removal; a
     /// newer build's set, another schema, or no build number derives nothing, so the removed song comes back from the cloud.
     func testAppliedSetTrustOnReopen() throws {
-        guard let current = CollectionsSyncMerge.writerBuild else { throw XCTSkip("no whole-number build in this test host") }
+        let current = pinnedBuild
         let older = try cloudAfterUnpushedRemoval(named: "trust-older.json") { $0["build"] = .number(Double(current - 1)) }
         XCTAssertFalse(holdsNode(older, "n-s1"), "an older build's set: the unpushed removal is followed")
         let newer = try cloudAfterUnpushedRemoval(named: "trust-newer.json") { $0["build"] = .number(Double(current + 1)) }
@@ -1132,11 +1156,48 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertTrue(holdsNode(schema, "n-s1"), "another schema derives nothing")
         let unnumbered = try cloudAfterUnpushedRemoval(named: "trust-nobuild.json") { $0["build"] = .string("not a number") }
         XCTAssertTrue(holdsNode(unnumbered, "n-s1"), "a set without a whole-number build derives nothing")
+        let otherFormat = try cloudAfterUnpushedRemoval(named: "trust-format.json") {
+            $0["format"] = .number(Double(appliedSetFormatVersion + 1))
+        }
+        XCTAssertTrue(holdsNode(otherFormat, "n-s1"), "another applied-set format derives nothing")
+        let noFormat = try cloudAfterUnpushedRemoval(named: "trust-noformat.json") { $0["format"] = nil }
+        XCTAssertTrue(holdsNode(noFormat, "n-s1"), "a set with no format derives nothing")
+    }
+
+    /// Every member kind and scope in one fixed document, with its applied keys written out. A change to how members are keyed
+    /// changes this list. If that was meant, raise appliedSetFormatVersion (CollectionsSchema.swift), so no old set is trusted.
+    func testAppliedKeysOfAFixedDocumentAreWrittenOut() throws {
+        let fixed = try jsonOf(#"""
+        {"syncFormat":2,
+         "pockets":[{"id":"K","name":"K","songIds":["s1"],"albumIds":["a1"],"childPocketIds":["k2"],"notes":[{"id":"pn1","text":"x"}]}],
+         "playlists":[{"id":"P","name":"P","sequences":[{"nodeId":"c1","kind":"sequence","children":[
+             {"kind":"song","nodeId":"n1","songId":"s2"},{"kind":"album","nodeId":"n2","albumId":"a2"},
+             {"kind":"pocket","nodeId":"n3","pocketId":"k1"},{"kind":"text","nodeId":"n4","text":"hi"}]}],
+           "notes":[{"id":"pn2","text":"y"}]}],
+         "setlists":[{"id":"S1","playlistId":"P","seed":"x","tracks":[{"songId":"s2"}]}],
+         "folders":[{"id":"F1","name":"F"}],
+         "memberRecords":{}}
+        """#)
+        let set = CollectionsSyncMerge.appliedObject(of: fixed, device: "fixed")
+        let actual = (set.objectValue?["scopes"]?.objectValue ?? [:]).mapValues { ($0.arrayValue ?? []).compactMap(\.stringValue) }
+        let expected: [String: [String]] = [
+            "pockets/K/songIds": ["s:s1#0"],
+            "pockets/K/albumIds": ["s:a1#0"],
+            "pockets/K/childPocketIds": ["s:k2#0"],
+            "pockets/K/notes": ["id:pn1#0"],
+            "playlists/P/sequences": ["nodeId:c1#0"],
+            "playlists/P/sequences/nodeId:c1#0/children": ["albumId:a2#0", "nodeId:n4#0", "pocketId:k1#0", "songId:s2#0"],
+            "playlists/P/notes": ["id:pn2#0"],
+            "setlists/S1/tracks": ["songId:s2#0"],
+        ]
+        XCTAssertEqual(actual, expected,
+                       "if you meant to change how members are keyed, raise the applied-set format number (appliedSetFormatVersion in CollectionsSchema.swift)")
+        XCTAssertEqual(set.objectValue?["format"]?.numberValue, Double(appliedSetFormatVersion))
     }
 
     /// After a rebuild on load, the first save writes this build's number, so the next launch trusts the file's set.
     func testFirstSaveAfterAForeignSetWritesThisBuildsNumber() throws {
-        guard let current = CollectionsSyncMerge.writerBuild else { throw XCTSkip("no whole-number build in this test host") }
+        let current = pinnedBuild
         let x = makeStore(named: "foreign-then-save.json")
         XCTAssertTrue(x.applyCloudDocument(try jsonOf(playlistWithSongs).canonicalData))
         x.flushDocumentNow()
