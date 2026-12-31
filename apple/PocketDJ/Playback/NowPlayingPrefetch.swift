@@ -105,6 +105,9 @@ final class NowPlayingPrefetcher {
         /// The catalog has stems for it (separated server-side).
         var stemsRemote: Bool
         var source: Source = .ripped
+        /// False for a row whose stems are keyed on a variant (`<base>_clean`): the cloud is never asked
+        /// to separate it. Its existing stem parts still play.
+        var mayRequestSeparation: Bool = true
     }
 
     struct Plan: Equatable {
@@ -146,7 +149,7 @@ final class NowPlayingPrefetcher {
         if let c = current, c.stemsRemote { stems(c) }
         for (i, t) in upcoming.prefix(reach).enumerated() {
             let hasStems = t.stemsRemote || t.stemsLocal.count == StemLock.partPriority.count
-            if i == 0, !hasStems { plan.stemify.append(t.songId) }
+            if i == 0, !hasStems, t.mayRequestSeparation { plan.stemify.append(t.songId) }
             guard t.songLocal || t.songFetchable else { continue }
             if !t.songLocal { plan.steps.append(.song(id: t.audioId, title: t.title, artist: t.artist)) }
             if t.stemsRemote { stems(t) }
@@ -267,7 +270,7 @@ final class NowPlayingPrefetcher {
             if let c = i.current { rows.append(c) }
             rows += i.upcoming.prefix(reach.ahead)
             for t in rows where (t.songLocal || t.songFetchable) && t.source != .appleMusicOnly && t.source != .catalogOnly
-                && !t.stemsRemote && t.stemsLocal.count < StemLock.partPriority.count && !stemify.contains(t.songId) {
+                && t.mayRequestSeparation && !t.stemsRemote && t.stemsLocal.count < StemLock.partPriority.count && !stemify.contains(t.songId) {
                 stemify.append(t.songId)
             }
         }

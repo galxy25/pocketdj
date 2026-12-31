@@ -85,6 +85,11 @@ final class SetlistPlayer {
         /// History/stats/favorites keep keying `id` (the real song).
         var resolveId: String { variant.map { SongVariant.variantId(id, $0) } ?? id }
 
+        /// The key this row's STEMS are stored, requested and matched under. A clean-only LOCKED row
+        /// plays `<base>_clean`, so its stems come only from that key, and none at all when it has
+        /// none: the base's stems carry the explicit vocals. Every other row keeps its id.
+        var stemKey: String { editionLocked && variant == .clean ? resolveId : id }
+
         /// Whether an OBSERVED now-playing id identifies THIS row — the ownership test every
         /// end-of-track / jump guard uses. A substituted row answers to BOTH of its ids
         /// because the two play paths stamp different ones: a stream / rip resolves under
@@ -2364,7 +2369,7 @@ final class SetlistPlayer {
         //    the card publish so a per-song local track whose catalog `lengthMs` is nil still gets a
         //    real card duration (the DSP slice length) instead of a 0-length card with no scrubber.
         dsp.engage(url: np.url, startMs: np.startMs, lengthMs: sliceLengthMs(it, startMs: np.startMs),
-                   atSeconds: atSeconds, songId: it.id, play: false)
+                   atSeconds: atSeconds, songId: it.id, play: false, stemKey: it.stemKey)
         // The DSP REFUSED the file (AVAudioFile can't open it — it picks its decoder by extension;
         // a corrupt / mislabelled burn; an empty slice): the AVPlayer keeps the track. Idling it
         // below anyway left a "playing" card over dead air for the whole track (every FX Lock
@@ -2677,14 +2682,14 @@ final class SetlistPlayer {
         dsp.applyCarriedStemControls(muted: Set(stemLock.muted), volumes: stemLock.volumes)
         dsp.stemPartsRequired = Set(stemLock.enabledParts)
         let t0 = Date()
-        stemLockRequestedAt = (it.id, t0)
+        stemLockRequestedAt = (it.stemKey, t0)
         guard dsp.applyStemMode(true) else {
             stemLockRequestedAt = nil
             stemLockUnavailableSongId = it.id
             StemLock.log("carry song=\(it.id) \(stemLock.logSummary) → UNAVAILABLE (no stems) — full mix, lock kept")
             return
         }
-        let local = burns.stemPartsBurned(forSong: it.id)
+        let local = burns.stemPartsBurned(forSong: it.stemKey)
         StemLock.log("carry song=\(it.id) \(stemLock.logSummary) local=\(local.sorted().joined(separator: ",")) → \(dsp.stemsOnAir ? "on air" : "full mix first, stems loading")")
     }
 
@@ -2967,15 +2972,17 @@ final class SetlistPlayer {
         let explicitPending = !isCurrent && burns.hasPendingExplicitDownload(songId: audioId)
         if explicitPending { fetchable = false }
         let local = hasDeviceFile(it) || prefetchedCutFile?(audioId) != nil
-        return .init(songId: it.id, audioId: audioId, title: it.title, artist: it.artist,
+        return .init(songId: it.stemKey, audioId: audioId, title: it.title, artist: it.artist,
                      // …but its STEMS are still planned: the download makes the song local, so it
                      // plans as local (no song step) instead of being skipped whole (the Stem
                      // Lock would otherwise lose the next track's stems to a pending download).
                      songLocal: local || explicitPending,
                      songFetchable: fetchable,
-                     stemsLocal: burns.stemPartsBurned(forSong: it.id),
-                     stemsRemote: burns.stemsRemote(forSong: it.id),
-                     source: prefetchSource(it, local: local, audioId: audioId))
+                     stemsLocal: burns.stemPartsBurned(forSong: it.stemKey),
+                     stemsRemote: burns.stemsRemote(forSong: it.stemKey),
+                     source: prefetchSource(it, local: local, audioId: audioId),
+                     // A clean-only row's stem key is `<base>_clean`: nothing asks the cloud to separate it.
+                     mayRequestSeparation: it.stemKey == it.id)
     }
 
     private func prefetchSource(_ it: Item, local: Bool, audioId: String) -> NowPlayingPrefetcher.Track.Source {
@@ -4616,7 +4623,7 @@ final class SetlistPlayer {
         }
         guard dsp.engageStreaming(s, lengthMs: sliceLengthMs(it, startMs: s.isCut ? nil : s.startMs),
                                   atSeconds: at, songId: it.id,
-                                  play: false, atTrackStart: true) else {
+                                  play: false, atTrackStart: true, stemKey: it.stemKey) else {
             clearGrowingCallbacks(dsp)
             NPMixMode.log("start song=\(it.id) growing file refused by the DSP → plain stream")
             return false
@@ -4830,7 +4837,7 @@ final class SetlistPlayer {
         // Open WITHOUT sounding (the AVPlayer is still the only voice), and only if it can play here now.
         guard dsp.engageStreaming(s, lengthMs: sliceLengthMs(it, startMs: s.isCut ? nil : s.startMs),
                                   atSeconds: songRel, songId: it.id, play: false,
-                                  atTrackStart: false, requireRunway: true) else {
+                                  atTrackStart: false, requireRunway: true, stemKey: it.stemKey) else {
             clearGrowingCallbacks(dsp)
             dsp.onReachedEnd = nil
             NPMixMode.log("touch song=\(it.id) growing hand-off refused (no runway at \(Int(songRel))s yet)")
@@ -4989,16 +4996,17 @@ final class SetlistPlayer {
             guard res.id == amHandOffTargetId(it) else { res.release?(); return }
             let start = burns.startMs(forSong: res.id)
             dsp.engage(url: res.url, startMs: start, lengthMs: sliceLengthMs(it, startMs: start), atSeconds: target, songId: it.id,
-                       play: false, release: res.release)
+                       play: false, release: res.release, stemKey: it.stemKey)
             url = res.url; startMs = start; kind = "burned"
         case let .cut(u):
-            dsp.engage(url: u, startMs: nil, lengthMs: it.lengthMs, atSeconds: target, songId: it.id, play: false)
+            dsp.engage(url: u, startMs: nil, lengthMs: it.lengthMs, atSeconds: target, songId: it.id, play: false,
+                       stemKey: it.stemKey)
             url = u; startMs = nil; kind = "cut"
         case let .growing(stream):
             armGrowingCallbacks(dsp, uid: it.uid)
             guard dsp.engageStreaming(stream, lengthMs: sliceLengthMs(it, startMs: stream.isCut ? nil : stream.startMs),
                                       atSeconds: target, songId: it.id,
-                                      play: false, atTrackStart: false, requireRunway: true) else {
+                                      play: false, atTrackStart: false, requireRunway: true, stemKey: it.stemKey) else {
                 clearGrowingCallbacks(dsp)
                 dsp.onReachedEnd = nil
                 NPMixMode.log("am-handoff song=\(it.id) refused by the DSP (no runway at \(Int(target))s) — stays on Apple Music")
