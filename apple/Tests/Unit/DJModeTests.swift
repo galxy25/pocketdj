@@ -971,8 +971,9 @@ final class DJModeTests: XCTestCase {
         await waitUntil("every hold is given back") { held == 0 }
         let gain = r.dsp.levelTargetDb
         r.seq.holdBurnFolder = { _, _ in nil }                // the folder can't be opened any more
+        r.dsp.setLevel(db: 0, ramp: false)                    // so only a remembered reading can restore it
         r.seq.relevelForTesting()
-        XCTAssertEqual(r.dsp.levelTargetDb, gain, accuracy: 0.01, "the cut stays")
+        XCTAssertEqual(r.dsp.levelTargetDb, gain, accuracy: 0.01, "the remembered reading levels it again")
         XCTAssertEqual(r.dsp.djDisplay.leveling.current.status, .measured)
     }
 
