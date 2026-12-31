@@ -435,7 +435,7 @@ enum CollectionsSyncMerge {
         }
         var newConflicts = 0
         // The playlists' folds: a setlist whose playlist folded into a survivor follows it (decided below, in the setlists pass).
-        let playlistFolds = foldTargets(conflicts, kind: "playlists", nowMs: context.nowMs)
+        let playlistFolds = foldTargets(conflicts, kind: "playlists", nowMs: context.nowMs, ledger: ledger, tombstones: tombs)
 
         // Playlists are merged before setlists, so a surviving playlist is known when its setlists are decided.
         var keptPlaylistIds = Set<String>()
@@ -675,9 +675,9 @@ enum CollectionsSyncMerge {
                                              cloud: cloudObj["recentAddTargets"], context: context)
 
         // Follow the folds (§7.2): after the entity pass, so the removals it derived saw the references as they were. The rewrite
-        // writes no member records and only ever points at a survivor, so it cannot ping-pong between devices.
-        let pocketFolds = foldTargets(conflicts, kind: "pockets", nowMs: context.nowMs)
-        followFolds(&out, playlistFolds: playlistFolds, pocketFolds: pocketFolds)
+        // only ever points at a survivor, so it cannot ping-pong between devices.
+        let pocketFolds = foldTargets(conflicts, kind: "pockets", nowMs: context.nowMs, ledger: ledger, tombstones: tombs)
+        followFolds(&out, playlistFolds: playlistFolds, pocketFolds: pocketFolds, ledger: ledger)
 
         let tombObject = tombstoneObject(tombs)
         if !tombObject.isEmpty { out["tombstones"] = .object(tombObject) } else { out["tombstones"] = nil }
@@ -1695,41 +1695,62 @@ enum CollectionsSyncMerge {
     static let settledRetentionMs: Double = 180 * 24 * 60 * 60 * 1000
 
     /// The folds this merge follows: a live `version` entry of `kind` names the folded id in `from` and its survivor in `id`.
-    /// When one id folded into two survivors, the smaller survivor id wins, so every device picks the same one.
-    static func foldTargets(_ conflicts: [SyncJSON], kind: String, nowMs: Double) -> [String: String] {
-        var map: [String: String] = [:]
+    /// An id folded into several survivors lists them all, in byte order. A fold counts only while the folded id's delete is the
+    /// fold's own: an id that came back and was deleted again later (its delete record is newer than the decision) was deleted
+    /// by a person, and nothing that pointed at it moves to the survivor.
+    static func foldTargets(_ conflicts: [SyncJSON], kind: String, nowMs: Double, ledger: MemberLedger,
+                            tombstones: [String: [String: Double]]) -> [String: [String]] {
+        var map: [String: Set<String>] = [:]
         for entry in conflicts {
             guard let o = entry.objectValue, o["reason"]?.stringValue == "version", o["kind"]?.stringValue == kind,
                   let from = o["from"]?.stringValue, let to = o["id"]?.stringValue, from != to,
                   !isExpired(o, nowMs: nowMs) else { continue }
-            if let current = map[from], current <= to { continue }
-            map[from] = to
+            let record = ledger.record(kind, from)
+            // An older build deletes with a tombstone alone, so both are read.
+            let deletedAt = max(record?.present == false ? record?.at ?? 0 : 0, tombstones[kind]?[from] ?? 0)
+            if deletedAt > (o["resolvedAt"]?.numberValue ?? 0) { continue }
+            map[from, default: []].insert(to)
         }
-        return map
+        return map.mapValues { $0.byteSorted() }
     }
 
-    /// A reference to `id` follows its folds (chains included) to the first survivor that is still alive. A cycle, or no alive
-    /// survivor, leaves the reference as it is.
-    static func followFold(_ id: String, folds: [String: String], alive: Set<String>) -> String {
+    /// A reference to `id` follows its folds (chains included, nearest first) to a survivor that is still alive. A cycle, or no
+    /// alive survivor, leaves the reference as it is.
+    static func followFold(_ id: String, folds: [String: [String]], alive: Set<String>) -> String {
         if alive.contains(id) { return id }
-        var current = id
         var seen: Set<String> = [id]
-        while let next = folds[current] {
-            if seen.contains(next) { return id }
-            seen.insert(next)
-            current = next
+        var queue = folds[id] ?? []
+        var next = 0
+        while next < queue.count {
+            let current = queue[next]
+            next += 1
+            guard seen.insert(current).inserted else { continue }
             if alive.contains(current) { return current }
+            queue += folds[current] ?? []
         }
         return id
     }
 
     /// Re-points the references to folded ids in the merged document: pocket nodes in playlists, pocket children, setlists'
-    /// `playlistId` and the add targets. A reference that would repeat one already in its list is dropped; a folded reference
-    /// is never pointed at its own owner.
-    private static func followFolds(_ out: inout [String: SyncJSON], playlistFolds: [String: String], pocketFolds: [String: String]) {
+    /// `playlistId` and the add targets. A reference that would repeat one already in its list is dropped (see `redirected`); a
+    /// folded reference is never pointed at its own owner. A slot the rewrite fills that has an old removal record (the survivor
+    /// was once removed from that list) gets a present record at rev + 1: otherwise the next merge would apply the old removal
+    /// and the folded content would leave the list with nothing said. The record keeps the removal's time, so every device
+    /// writes the same one.
+    private static func followFolds(_ out: inout [String: SyncJSON], playlistFolds: [String: [String]],
+                                    pocketFolds: [String: [String]], ledger: MemberLedger) {
         guard !playlistFolds.isEmpty || !pocketFolds.isEmpty else { return }
         let alivePlaylists = Set((out["playlists"]?.arrayValue ?? []).compactMap { $0.objectValue?["id"]?.stringValue })
         let alivePockets = Set((out["pockets"]?.arrayValue ?? []).compactMap { $0.objectValue?["id"]?.stringValue })
+
+        func keepRedirected(_ kind: String, before: SyncJSON, after: SyncJSON) {
+            guard before != after, let id = after.objectValue?["id"]?.stringValue else { return }
+            let had = Set(memberScopes(kind: kind, id: id, before).map { $0.scope + "\u{1}" + $0.key })
+            for slot in memberScopes(kind: kind, id: id, after) where !had.contains(slot.scope + "\u{1}" + slot.key) {
+                guard let removal = ledger.record(slot.scope, slot.key), !removal.present else { continue }
+                ledger.put(slot.scope, slot.key, present: true, rev: removal.rev + 1, at: removal.at)
+            }
+        }
 
         func retargetedItem(_ item: SyncJSON, owner: String?) -> SyncJSON? {
             guard var o = item.objectValue else { return nil }
@@ -1754,7 +1775,9 @@ enum CollectionsSyncMerge {
 
         if let playlists = out["playlists"]?.arrayValue {
             out["playlists"] = .array(playlists.map { item in
-                rewriteTree(item, owner: item.objectValue?["id"]?.stringValue)
+                let moved = rewriteTree(item, owner: item.objectValue?["id"]?.stringValue)
+                keepRedirected("playlists", before: item, after: moved)
+                return moved
             })
         }
         if let pockets = out["pockets"]?.arrayValue {
@@ -1766,6 +1789,7 @@ enum CollectionsSyncMerge {
                     let target = followFold(c, folds: pocketFolds, alive: alivePockets)
                     return target == c || target == owner ? nil : SyncJSON.string(target)
                 })
+                keepRedirected("pockets", before: item, after: .object(o))
                 return .object(o)
             })
         }
@@ -1793,16 +1817,22 @@ enum CollectionsSyncMerge {
         }
     }
 
-    /// Maps each item through `redirect` (nil keeps it). A redirected item is dropped when its identity is already in the list,
-    /// either as an unredirected item or as an earlier redirect. Order is kept.
+    /// Maps each item through `redirect` (nil keeps it). The list ends with as many copies of the survivor as the larger of its
+    /// own count and any one folded id's count, never the sum: a list with both keeps one, and an intended repeat stays a
+    /// repeat. Order is kept. A dropped reference takes its own note and repeat count with it.
     private static func redirected(_ items: [SyncJSON], _ redirect: (SyncJSON) -> SyncJSON?) -> [SyncJSON] {
         let plan = items.map { (item: $0, to: redirect($0)) }
-        var seen = Set<String>()
-        for p in plan where p.to == nil { seen.insert(identity(p.item)) }
+        var count: [String: Int] = [:]
+        for p in plan where p.to == nil { count[identity(p.item), default: 0] += 1 }
+        var occurrence: [String: Int] = [:]
         var result: [SyncJSON] = []
         for p in plan {
             guard let to = p.to else { result.append(p.item); continue }
-            if seen.insert(identity(to)).inserted { result.append(to) }
+            let n = occurrence[identity(p.item), default: 0]
+            occurrence[identity(p.item)] = n + 1
+            guard n >= count[identity(to), default: 0] else { continue }
+            count[identity(to), default: 0] += 1
+            result.append(to)
         }
         return result
     }

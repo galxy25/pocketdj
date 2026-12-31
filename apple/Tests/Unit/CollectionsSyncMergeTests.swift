@@ -536,9 +536,10 @@ final class CollectionsSyncMergeTests: XCTestCase {
     }
 
     func testFoldFollowsChainsAndStopsAtCycles() {
-        XCTAssertEqual(M.followFold("C", folds: ["C": "B", "B": "A"], alive: ["A"]), "A", "a chain ends at the live survivor")
-        XCTAssertEqual(M.followFold("B", folds: ["B": "C", "C": "B"], alive: []), "B", "a cycle with no survivor is left alone")
-        XCTAssertEqual(M.followFold("A", folds: ["A": "B"], alive: ["A"]), "A", "a live id never moves")
+        XCTAssertEqual(M.followFold("C", folds: ["C": ["B"], "B": ["A"]], alive: ["A"]), "A", "a chain ends at the live survivor")
+        XCTAssertEqual(M.followFold("B", folds: ["B": ["C"], "C": ["B"]], alive: []), "B", "a cycle with no survivor is left alone")
+        XCTAssertEqual(M.followFold("A", folds: ["A": ["B"]], alive: ["A"]), "A", "a live id never moves")
+        XCTAssertEqual(M.followFold("B", folds: ["B": ["A", "C"]], alive: ["C"]), "C", "the other survivor, when the first is gone")
     }
 
     /// Two devices fold B into A. Both orders produce one document, the references point at A, and the next pass uploads nothing.
@@ -630,6 +631,79 @@ final class CollectionsSyncMergeTests: XCTestCase {
                        "an offline setlist on the folded id follows the fold")
         XCTAssertEqual(p1Children(out), ["A"], "an offline pocket child on the folded id follows the fold, once")
         XCTAssertNil(playlist(in: merged, "B"), "the folded copy stays gone")
+    }
+
+    private func pocket(_ id: String, children: [String] = []) -> SyncJSON {
+        .object(["id": .string(id), "name": .string("p" + id), "updatedAt": .number(100), "createdAt": .number(10),
+                 "childPocketIds": .array(children.map { .string($0) })])
+    }
+
+    private func foldEntry(_ kind: String, from: String, into: String) -> SyncJSON {
+        .object(["kind": .string(kind), "id": .string(into), "reason": .string("version"), "from": .string(from),
+                 "at": .number(100), "payload": .object(["id": .string(from), "name": .string("old " + from)]),
+                 "resolvedAt": .number(now - 1_000), "resolution": .string("merged")])
+    }
+
+    /// The survivor was once removed from the lists that hold the folded copy. The reference moves to the survivor and stays
+    /// there on every later pass: the old removal must not take the folded content out of the list.
+    func testAFoldIntoASlotWithAnOldRemovalStaysOnLaterPasses() {
+        let removed = SyncJSON.object(["rev": .number(1), "present": .bool(false), "at": .number(now - 86_400_000)])
+        let q = playlist("Q", name: "Q", updatedAt: 100, extra: ["sequences": .array([.object([
+            "nodeId": .string("c1"), "children": .array([.object(["pocketId": .string("B"), "nodeId": .string("n1")])]),
+        ])])])
+        let start = doc(playlists: [q], pockets: [pocket("A"), pocket("P1", children: ["B"])],
+                        conflicts: [foldEntry("pockets", from: "B", into: "A")],
+                        unknown: ["memberRecords": .object([
+                            "pockets/P1/childPocketIds": .object(["s:A#0": removed]),
+                            "playlists/Q/sequences/nodeId:c1#0/children": .object(["pocketId:A#0": removed]),
+                        ])])
+        var current = mergeBothWays(base: nil, a: start, b: start)
+        for pass in 1...3 {
+            XCTAssertEqual(p1Children(current.objectValue ?? [:]), ["A"], "pocket child, pass \(pass)")
+            let nodes = playlist(in: current, "Q")?["sequences"]?.arrayValue?.first?.objectValue?["children"]?.arrayValue ?? []
+            XCTAssertEqual(nodes.compactMap { $0.objectValue?["pocketId"]?.stringValue }, ["A"], "playlist node, pass \(pass)")
+            let next = M.mergeAppliedFromBase(base: current, local: current, cloud: M.outgoing(current), context: ctx("A", "B"))
+            XCTAssertFalse(next.differsFromCloud, "pass \(pass) uploads nothing")
+            current = next.document
+        }
+    }
+
+    /// A folded id that came back and was deleted later was deleted by a person: its setlists stay deleted, and what pointed at
+    /// it does not move to the survivor. The later delete is a ledger record (this build) or a tombstone alone (an older one).
+    func testALaterDeleteOfAFoldedIdIsNotTheFold() {
+        let setlist = SyncJSON.object(["id": .string("S"), "playlistId": .string("B"), "name": .string("set"),
+                                       "updatedAt": .number(100), "createdAt": .number(10)])
+        let later = now - 100
+        let folds = [foldEntry("playlists", from: "B", into: "A"), foldEntry("pockets", from: "B", into: "A")]
+        let stale = doc(playlists: [playlist("A", name: "Kept")], pockets: [pocket("A"), pocket("P1", children: ["B"])],
+                        conflicts: folds, unknown: ["setlists": .array([setlist])])
+        let record = SyncJSON.object(["rev": .number(3), "present": .bool(false), "at": .number(later), "seenMembers": .array([])])
+        let records = SyncJSON.object(["playlists": .object(["B": record]), "pockets": .object(["B": record])])
+        for ledgered in [true, false] {
+            let cloud = doc(playlists: [playlist("A", name: "Kept")], pockets: [pocket("A"), pocket("P1", children: ["B"])],
+                            tombstones: ["playlists": ["B": later], "pockets": ["B": later], "setlists": ["S": later]],
+                            conflicts: folds, unknown: ledgered ? ["memberRecords": records] : [:])
+            let out = mergeBothWays(base: stale, a: stale, b: cloud).objectValue ?? [:]
+            XCTAssertEqual(out["setlists"]?.arrayValue?.count, 0, "the deleted setlist stays deleted (ledger: \(ledgered))")
+            XCTAssertEqual(p1Children(out), ["B"], "the reference is not moved to the survivor (ledger: \(ledgered))")
+        }
+    }
+
+    /// The larger count wins, never the sum: an intended repeat stays a repeat, and two folded copies side by side become one.
+    func testAFoldKeepsIntendedRepeatsAndNeverAddsThemUp() {
+        let folds = [foldEntry("pockets", from: "B", into: "A"), foldEntry("pockets", from: "C", into: "A")]
+        for (before, after) in [(["B", "B"], ["A", "A"]), (["A", "B"], ["A"]), (["B", "A", "B"], ["A", "A"]),
+                                (["B", "C"], ["A"]), (["B", "C", "B", "C"], ["A", "A"])] {
+            let q = playlist("Q", name: "Q", updatedAt: 100, extra: ["sequences": .array([.object([
+                "nodeId": .string("c1"), "children": .array(before.enumerated().map { i, id in
+                    .object(["pocketId": .string(id), "nodeId": .string("n\(i)")])
+                }),
+            ])])])
+            let merged = mergeBothWays(base: nil, a: doc(playlists: [q], pockets: [pocket("A")], conflicts: folds),
+                                       b: doc(playlists: [q], pockets: [pocket("A")], conflicts: folds))
+            let nodes = playlist(in: merged, "Q")?["sequences"]?.arrayValue?.first?.objectValue?["children"]?.arrayValue ?? []
+            XCTAssertEqual(nodes.compactMap { $0.objectValue?["pocketId"]?.stringValue }, after, "\(before)")
+        }
     }
 
     private func p1Children(_ out: [String: SyncJSON]) -> [String]? {
