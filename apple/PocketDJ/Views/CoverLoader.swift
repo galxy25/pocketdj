@@ -1,20 +1,31 @@
 import Foundation
 import Observation
 
-/// Loads one album cover from an ordered list of candidate URLs. The network fetch is
-/// injected so tests can drive it without touching the network. Extracted verbatim from
-/// `CoverImage`'s loading path; behaviour is unchanged by this step.
+/// Loads and holds the picture for ONE album cover at a time. The network fetch is injected so
+/// tests run offline. Rules:
+///  • a picture belongs to the album it was loaded for; `image(for:)` returns nil for any other
+///    album, so a failed load shows the placeholder, never the previous album's picture;
+///  • a result for an album the user has already left (or a cancelled task) is dropped;
+///  • a load that ends without a picture retries on a short backoff while on screen, and stops
+///    after the last step; a cover that loaded is never refetched.
 @MainActor
 @Observable
 final class CoverLoader {
     typealias Fetch = @Sendable (URL) async throws -> (Data, URLResponse)
 
+    enum Outcome: Equatable {
+        case loaded
+        /// No picture; `reason` is a code (HTTP status, error domain+code, "decode", "none").
+        case failed(reason: String)
+        case cancelled
+    }
+
+    private struct Picture { let albumId: String; let image: PlatformImage }
+    private var picture: Picture?
+    /// The album the most recent run is for: a late result for anything else is dropped.
+    private var current: String?
+
     private let fetch: Fetch
-
-    /// The picture the cover shows. Set only on a successful decode.
-    private(set) var image: PlatformImage?
-
-    /// Seconds to wait before each retry after a load that ended without a picture.
     private let backoff: [TimeInterval]
     private let sleep: @Sendable (TimeInterval) async -> Void
 
@@ -28,31 +39,92 @@ final class CoverLoader {
         self.sleep = sleep
     }
 
-    /// The picture to draw for `albumId`. Pre-fix seam: ignores the album id (the bug).
-    func image(for albumId: String) -> PlatformImage? { image }
-
-    /// One load for `albumId`: bundled candidates first, then the streaming fallback.
-    /// Pre-fix seam: a single attempt, no retry, no album keying.
-    func run(albumId: String, bundled: [URL], streaming: () async -> URL?) async {
-        if await loadFirst(bundled) { return }
-        if let url = await streaming() { await loadFirst([url]) }
+    /// The picture to draw for `albumId`, or nil (→ placeholder).
+    func image(for albumId: String) -> PlatformImage? {
+        picture?.albumId == albumId ? picture?.image : nil
     }
 
-    /// Try each URL in order; on the first that decodes to an image, set it and return true.
-    @discardableResult
-    func loadFirst(_ urls: [URL]) async -> Bool {
+    /// Load `albumId`'s cover: bundled candidates first, then the streaming fallback (asked for
+    /// only when bundled fail). Retries on the backoff; returns when loaded, cancelled, or out of steps.
+    func run(albumId: String, bundled: [URL], streaming: () async -> URL?,
+             deckSongId: String? = nil) async {
+        guard picture?.albumId != albumId else { return }   // already loaded: never refetch
+        current = albumId
+        var step = 0
+        while true {
+            let outcome = await attempt(albumId: albumId, bundled: bundled, streaming: streaming,
+                                        deckSongId: deckSongId)
+            switch outcome {
+            case .loaded, .cancelled:
+                return
+            case .failed:
+                guard step < backoff.count else { return }
+                await sleep(backoff[step])
+                step += 1
+                if Task.isCancelled || current != albumId { return }
+            }
+        }
+    }
+
+    private func attempt(albumId: String, bundled: [URL], streaming: () async -> URL?,
+                         deckSongId: String?) async -> Outcome {
+        let started = Date()
+        var result = await firstImage(in: bundled)
+        if result.image == nil, let url = await streaming() {
+            result = await firstImage(in: [url])
+        }
+        let ms = Int(Date().timeIntervalSince(started) * 1000)
+        let outcome: Outcome
+        if Task.isCancelled || current != albumId || result.reason == "cancelled" {
+            outcome = .cancelled
+        } else if let img = result.image {
+            picture = Picture(albumId: albumId, image: img)
+            outcome = .loaded
+        } else {
+            outcome = .failed(reason: result.reason)
+        }
+        if let deckSongId {
+            // Ids and codes only: no URLs, tokens or places.
+            let label: String
+            switch outcome {
+            case .loaded: label = "loaded"
+            case .cancelled: label = "cancelled"
+            case .failed(let reason): label = reason == "none" ? "none" : "failed"
+            }
+            var reason = "-"
+            if case .failed(let r) = outcome { reason = r }
+            DiagLog.shared.log("cover", "load song=\(deckSongId) album=\(albumId) \(label) reason=\(reason) ms=\(ms)")
+        }
+        return outcome
+    }
+
+    /// One line describing what the deck shows: the current song and the album whose picture is
+    /// on screen. Written on a song change or a return to the foreground; repeated lines are skipped.
+    func logDeckState(songId: String?, reason: String) {
+        let shown = picture?.albumId ?? "none"
+        let line = "deck song=\(songId ?? "none") picture=\(shown)"
+        guard line != lastStateLine else { return }
+        lastStateLine = line
+        DiagLog.shared.log("cover", "\(reason) \(line)")
+    }
+    private var lastStateLine: String?
+
+    /// First URL that decodes, or the reason the last attempt failed.
+    private func firstImage(in urls: [URL]) async -> (image: PlatformImage?, reason: String) {
+        var reason = "none"
         for url in urls {
             do {
                 let (data, response) = try await fetch(url)
-                if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) { continue }
-                if let img = PlatformImage(data: data) {
-                    image = img
-                    return true
+                if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                    reason = "http\(http.statusCode)"; continue
                 }
+                if let img = PlatformImage(data: data) { return (img, "ok") }
+                reason = "decode"
             } catch {
-                continue
+                if error is CancellationError { return (nil, "cancelled") }
+                reason = "err\((error as NSError).code)"
             }
         }
-        return false
+        return (nil, reason)
     }
 }

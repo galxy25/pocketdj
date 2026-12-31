@@ -642,7 +642,7 @@ struct NowPlayingDeckCluster: View {
             header
             if !hideRecord {
                 RecordPlayerView(album: currentAlbum, artworkURL: currentArtworkURL,
-                                 studioId: currentItem?.id, bpm: currentBpm,
+                                 studioId: currentItem?.id, coverSongId: currentItem?.id, bpm: currentBpm,
                                  spinning: currentItemAudible && !sequencer.isScratching, progress: playProgress,
                                  scratching: sequencer.isScratching,
                                  scratchSeconds: { dsp.scratchDisplacement })
@@ -1455,6 +1455,8 @@ struct RecordPlayerView: View {
     /// The now-playing song id — when it's a STUDIO performance item (no album), the PocketDJ icon
     /// is the record's center label instead of the generic disc placeholder.
     var studioId: String? = nil
+    /// The playing song's id, for the deck cover's remote diagnostics line (nil = not logged).
+    var coverSongId: String? = nil
     let bpm: Double?
     let spinning: Bool
     /// Play-position fraction 0…1 — the tonearm starts at the record's OUTER edge
@@ -1558,7 +1560,7 @@ struct RecordPlayerView: View {
                             .overlay(Image(systemName: "opticaldisc").foregroundStyle(Theme.fgDim))
                     }
                 } else if let album {
-                    CoverImage(album: album, corner: diameter * 0.21)
+                    CoverImage(album: album, corner: diameter * 0.21, deckSongId: coverSongId)
                 } else if let studioId, StudioFactory.isStudioId(studioId) {
                     Image("PocketDJIcon").resizable().aspectRatio(contentMode: .fill)
                 } else {

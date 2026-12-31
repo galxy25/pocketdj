@@ -110,13 +110,20 @@ final class CoverLoaderTests: XCTestCase {
         let gate = Gate()
         let covers = FakeCovers(["a.png": [.png(width: 3)], "b.png": [.png(width: 5)]])
         let loader = CoverLoader(fetch: { url in
+            let reply = await covers.reply(for: url)      // recorded at once, so the test can see A started
             if url.lastPathComponent == "a.png" { await gate.wait() }
-            let reply = await covers.reply(for: url)
             guard case .png(let w) = reply else { throw URLError(.badServerResponse) }
             return (coverTestPNG(width: w), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }, backoff: [])
 
         let slowA = Task { await loader.run(albumId: "A", bundled: [self.url("a.png")], streaming: { nil }) }
+        // Make the order explicit: A's load is in flight (blocked at the gate) before the user moves to B.
+        var started = false
+        for _ in 0..<100_000 where !started {
+            started = await covers.requests.contains("a.png")
+            if !started { await Task.yield() }
+        }
+        XCTAssertTrue(started, "A's fetch started")
         await loader.run(albumId: "B", bundled: [url("b.png")], streaming: { nil })
         await gate.release()
         await slowA.value
