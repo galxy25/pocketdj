@@ -68,6 +68,9 @@ final class PlayIsNotAnEditTests: XCTestCase {
         await b.sync.syncNow()
         XCTAssertEqual(songs(b, list), ["sng_aaaaaaaaaaaa"], "the pair starts in sync")
         try age(b.url, ms: 60_000)
+        // Sync remembers the time of the copy it just pulled and treats a file within 1 ms of it as that same copy. Nobody edits
+        // that fast, but this test can, so step past it.
+        try await Task.sleep(nanoseconds: 10_000_000)
         return (a, b, db, list)
     }
 
