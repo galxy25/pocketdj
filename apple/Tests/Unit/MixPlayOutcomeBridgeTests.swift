@@ -144,6 +144,17 @@ final class MixPlayOutcomeBridgeTests: XCTestCase {
         XCTAssertEqual(row(history, ev.id)?.outcome, .unknown)
         XCTAssertTrue(skips.isEmpty)
     }
+
+    /// A clean-only deck plays `<base>_clean`: its skip counts against the BASE song, the same as a
+    /// base-id play, so the cumulative count and the play history agree with every other surface.
+    func testCleanVariantSkipCountsAgainstTheBaseSong() {
+        let history = makeHistory()
+        let bridge = makeBridge(history)
+        let ev = mixPlay(history, bridge, "sng_0123456789ab_clean")!
+        bridge.noteTrackEnded(deck: .a, songId: "sng_0123456789ab_clean", played: 40, duration: 200, reason: .skip)
+        XCTAssertEqual(row(history, ev.id)?.wasSkipped, true)
+        XCTAssertEqual(skips, ["sng_0123456789ab"], "the per-song skip counter is keyed by the base id")
+    }
 }
 
 /// The MixEngine half: `onSongPlayed` fires ONCE per deck load (a resume is the same listen),
@@ -313,16 +324,5 @@ final class MixDeckOutcomeHookTests: XCTestCase {
         XCTAssertEqual(ended.first { $0.0 == "x" }?.1, .skip)
         e.stopAutoMix()
         e.teardown()
-    }
-
-    /// A clean-only deck plays `<base>_clean`: its skip counts against the BASE song, the same as a
-    /// base-id play, so the cumulative count and the play history agree with every other surface.
-    func testCleanVariantSkipCountsAgainstTheBaseSong() {
-        let history = makeHistory()
-        let bridge = makeBridge(history)
-        let ev = mixPlay(history, bridge, "sng_a_clean")!
-        bridge.noteTrackEnded(deck: .a, songId: "sng_a_clean", played: 40, duration: 200, reason: .skip)
-        XCTAssertEqual(row(history, ev.id)?.wasSkipped, true)
-        XCTAssertEqual(skips, ["sng_a"], "the per-song skip counter is keyed by the base id")
     }
 }

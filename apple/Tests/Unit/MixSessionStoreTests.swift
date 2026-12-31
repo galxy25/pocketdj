@@ -267,8 +267,8 @@ final class MixSessionStoreTests: XCTestCase {
     /// A clean-only `<base>_clean` play is the same song for the session's checkmarks as the base.
     func testCleanVariantPlayCountsAsItsBaseSongInTheSession() {
         let s = MixSessionStore(fileURL: tempURL())
-        s.notePlayed(songId: "sng_a_clean")
-        XCTAssertTrue(s.hasPlayed("sng_a"))
-        XCTAssertTrue(s.hasPlayed("sng_a_clean"))
+        s.notePlayed(songId: "sng_0123456789ab_clean")
+        XCTAssertTrue(s.hasPlayed("sng_0123456789ab"))
+        XCTAssertTrue(s.hasPlayed("sng_0123456789ab_clean"))
     }
 }
