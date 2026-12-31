@@ -253,20 +253,20 @@ of an incoming item when one exists (`upsertPlaylist` and `upsertPocket` match b
 a fresh copy. `importPlaylistZip` (`insertImported`) and `createPlaylist` mint fresh ids. `materializePortableItems`
 adds to the imported-songs store.
 
-A restore or import of an existing or deleted item (`reviveInSyncLedger`, called from `importCollection`,
-`mergeBackupCollections`) writes ONE item-level revision: the highest revision known for the item or anything inside it,
-plus one, as the item's present record. Nothing is written per member. The merge then uses that restore revision:
+A restore or import of an id the ledger knows (`reviveInSyncLedger`, from `importCollection` and
+`mergeBackupCollections`) writes:
 
-- A removal inside the item at or below it does not apply to a present member (`MemberLedger.isRemoved`). The restored
-  copy holds the member, so the restore wins.
-- A removal made after the restore applies: `MemberLedger.write` stamps removals above the item's restore revision.
-- Removal records for things the restored copy does NOT hold are re-stamped above the restore, so a stale device
-  cannot bring them back.
-- Two copies with different restore revisions: the higher wins (the ledger's usual rule).
-- An id the ledger has never seen (a fresh id, from `insertImported`) writes nothing.
+- the item's own present record at its highest known revision + 1 (a delete record above it is superseded);
+- a present record, at the member's highest revision + 1, for each restored member, chapter, chapter member and note that
+  ALREADY HAS a removal record. Members with no removal record need nothing.
 
-Accepted cost: a removal made on another device that has not seen the restore yet can come back once. Fresh ids
-write no bytes; a 160 × 200 restore adds well under 50 KB (`testRestoreOfALargeLibraryAddsLessThan50KB`). Without this the next merge applied the old delete record again and
+Nothing is re-stamped. An id the ledger has never seen (a fresh id from `insertImported`) writes nothing. Two devices
+restoring the same backup both keep the songs: each writes a present record above the other's untouched removal
+(`testTwoConcurrentRestoresOnDifferentDevicesKeepBothSongs`). Cost is bounded by the past removals.
+
+Known gap: a removal made on another device that has not been pulled yet can still beat the restore. Planned: when such
+a removal lands on an item restored in the last 180 days, keep it in `conflicts` so it can be recovered. Not built yet.
+A 160 × 200 restore after 200 past removals adds well under 50 KB (`testRestoreOfALargeLibraryAddsLessThan50KB`). Without this the next merge applied the old delete record again and
 deleted the restored item (`CollectionsMergeStoreTests.testRestoredPlaylistSurvivesTheNextSyncAfterItsDelete`,
 `testRestoredPlaylistFromBackupSurvivesTheNextSync`). Those tests drive the real store; they are NOT RUN yet.
 
