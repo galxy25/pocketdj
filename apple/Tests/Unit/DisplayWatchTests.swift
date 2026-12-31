@@ -60,14 +60,63 @@ final class DisplayWatchTests: XCTestCase {
         XCTAssertFalse(tracker.hasPending)
     }
 
-    /// The CarPlay watch keeps running in the background; the stop on background is skipped while connected.
+    /// A confirmed mismatch keeps showing on every later look, but does not ask for a faster look.
+    func testConfirmedMismatchKeepsReportingWithoutPendingLooks() {
+        var tracker = DisplayLookTracker()
+        let f = DisplayFinding(kind: .mismatch, place: "audio", field: .song, expected: "s1", actual: "s2")
+        _ = tracker.observe([f], at: t0)
+        XCTAssertEqual(tracker.observe([f], at: t0.addingTimeInterval(3)), [f])
+        XCTAssertFalse(tracker.hasPending, "a confirmed problem must not schedule a 3 s look")
+        XCTAssertEqual(tracker.observe([f], at: t0.addingTimeInterval(30)), [f],
+                       "the still-showing mismatch is reported, so no look logs ok while it is on screen")
+        XCTAssertFalse(tracker.hasPending)
+    }
+
+    /// The CarPlay watch keeps running with the phone locked; the stop on background is skipped while connected.
     func testCarPlayKeepsTheWatchRunningInTheBackground() {
         let w = watch(model: { nil }, audio: { nil })
         w.setCarPlayConnected(true, appActive: false)
+        XCTAssertTrue(w.isWatching, "connect with the phone locked starts the watch")
         w.stop()
-        XCTAssertTrue(w.carPlayConnected)
+        XCTAssertTrue(w.isWatching, "background stop is skipped while CarPlay is connected")
         w.setCarPlayConnected(false, appActive: false)
-        XCTAssertFalse(w.carPlayConnected)
+    }
+
+    /// Disconnect with the phone locked stops the watch: nothing needs it any more.
+    func testDisconnectWithPhoneLockedStopsTheWatch() {
+        let w = watch(model: { nil }, audio: { nil })
+        w.setCarPlayConnected(true, appActive: false)
+        w.setCarPlayConnected(false, appActive: false)
+        XCTAssertFalse(w.isWatching)
+    }
+
+    /// Disconnect with the phone in front keeps the foreground watch; it stops at the next background.
+    func testDisconnectWithPhoneInFrontKeepsTheWatch() {
+        let w = watch(model: { nil }, audio: { nil })
+        w.setCarPlayConnected(true, appActive: true)
+        w.setCarPlayConnected(false, appActive: true)
+        XCTAssertTrue(w.isWatching)
+        w.stop()
+        XCTAssertFalse(w.isWatching)
+    }
+
+    /// Burned and stream-rip files play through the engine; Apple Music and YouTube through their providers.
+    func testPlaybackRuleFollowsTheBackendThatOwnsTheAudio() {
+        // Burned or stream-rip (no backend): only the engine counts.
+        XCTAssertTrue(DisplayPlayback.isPlaying(onAppleMusic: false, onYouTube: false,
+                                                appleMusicPlaying: false, youtubePlaying: false, enginePlaying: true))
+        XCTAssertFalse(DisplayPlayback.isPlaying(onAppleMusic: false, onYouTube: false,
+                                                 appleMusicPlaying: false, youtubePlaying: false, enginePlaying: false))
+        // Apple Music row: its provider decides; a stale engine flag must not count.
+        XCTAssertTrue(DisplayPlayback.isPlaying(onAppleMusic: true, onYouTube: false,
+                                                appleMusicPlaying: true, youtubePlaying: false, enginePlaying: false))
+        XCTAssertFalse(DisplayPlayback.isPlaying(onAppleMusic: true, onYouTube: false,
+                                                 appleMusicPlaying: false, youtubePlaying: false, enginePlaying: true))
+        // YouTube row: its provider decides.
+        XCTAssertTrue(DisplayPlayback.isPlaying(onAppleMusic: false, onYouTube: true,
+                                                appleMusicPlaying: false, youtubePlaying: true, enginePlaying: false))
+        XCTAssertFalse(DisplayPlayback.isPlaying(onAppleMusic: false, onYouTube: true,
+                                                 appleMusicPlaying: true, youtubePlaying: false, enginePlaying: true))
     }
 
     // MARK: Look timing

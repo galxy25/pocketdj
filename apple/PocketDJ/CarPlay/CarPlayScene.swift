@@ -28,14 +28,22 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let controller = CarPlayController(interfaceController: interfaceController)
         self.controller = controller
         controller.start()
-        DisplayWatch.shared.setCarPlayConnected(true, appActive: UIApplication.shared.applicationState == .active)
+        DisplayWatch.shared.setCarPlayConnected(true, appActive: Self.phoneInFront)
+    }
+
+    /// True when the phone itself is in front. `applicationState` can read `.active` while only the
+    /// CarPlay scene is up, so the check asks for a foreground window scene instead (CarPlay's scene is not one).
+    static var phoneInFront: Bool {
+        UIApplication.shared.connectedScenes.contains {
+            ($0 as? UIWindowScene)?.activationState == .foregroundActive
+        }
     }
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didDisconnectInterfaceController interfaceController: CPInterfaceController) {
         DiagLog.shared.telemetry("car", "disconnect")
         controller = nil
-        DisplayWatch.shared.setCarPlayConnected(false, appActive: UIApplication.shared.applicationState == .active)
+        DisplayWatch.shared.setCarPlayConnected(false, appActive: Self.phoneInFront)
     }
 }
 

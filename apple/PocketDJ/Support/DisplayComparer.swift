@@ -229,8 +229,12 @@ struct DisplayLookTracker: Sendable {
         confirmed = confirmed.intersection(currentKeys)
 
         var out: [DisplayFinding] = []
-        for finding in findings where !confirmed.contains(finding.key) {
-            if let start = firstSeen[finding.key] {
+        for finding in findings {
+            // A confirmed problem is still showing: report it on every look until it goes away, so a
+            // look never logs "ok" while a mismatch is on screen.
+            if confirmed.contains(finding.key) {
+                out.append(finding)
+            } else if let start = firstSeen[finding.key] {
                 if now.timeIntervalSince(start) >= DisplayComparer.secondLookDelay {
                     confirmed.insert(finding.key)
                     out.append(finding)
@@ -242,12 +246,26 @@ struct DisplayLookTracker: Sendable {
         return out
     }
 
-    /// True while some difference waits for its second look. The watch uses it to schedule that look.
-    var hasPending: Bool { !firstSeen.isEmpty }
+    /// True while a difference waits for its second look. Confirmed problems do not count: they are
+    /// reported on each look but do not schedule a faster one.
+    var hasPending: Bool { firstSeen.keys.contains { !confirmed.contains($0) } }
 
     /// Forget everything, for example when the song changes or the app comes back.
     mutating func reset() {
         firstSeen = [:]
         confirmed = []
+    }
+}
+
+
+/// Which engine answers "is something playing" for the watch. The audio closure and the playing
+/// closure both use this, so they cannot disagree. Burned and stream-rip files play through the engine
+/// (the coordinator's `activeBackend` is nil); Apple Music and YouTube rows play through their providers.
+enum DisplayPlayback {
+    static func isPlaying(onAppleMusic: Bool, onYouTube: Bool,
+                          appleMusicPlaying: Bool, youtubePlaying: Bool, enginePlaying: Bool) -> Bool {
+        if onAppleMusic { return appleMusicPlaying }
+        if onYouTube { return youtubePlaying }
+        return enginePlaying
     }
 }

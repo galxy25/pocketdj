@@ -203,6 +203,9 @@ final class DisplayWatch {
         }
     }
 
+    /// True while the watch loop runs (tests and the CarPlay keep-alive rule read it).
+    var isWatching: Bool { loop != nil }
+
     /// Stops on background, except while CarPlay is connected. A head unit is mostly used with the
     /// phone locked, and the stale Up Next row is only found by the watch, so it must keep looking.
     func stop() {

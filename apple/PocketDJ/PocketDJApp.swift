@@ -1501,6 +1501,16 @@ struct PocketDJApp: App {
             session: playbackSession, history: playHistory, burns: burns, supervisor: playbackSupervisor))
         // Display telemetry (docs/design/display-telemetry.md): the watch reads the model and the
         // other layers through closures (no observation), and compares only while the app is active.
+        // One answer for "is something playing", shared by the expectations and the playing check.
+        let displayPlaying: () -> Bool = { [weak player, weak coordinator] in
+            guard let coordinator else { return false }
+            return DisplayPlayback.isPlaying(
+                onAppleMusic: coordinator.activeBackend == .appleMusic,
+                onYouTube: coordinator.activeBackend == .youtube,
+                appleMusicPlaying: coordinator.appleMusic.isPlaying,
+                youtubePlaying: coordinator.youtube?.isPlaying ?? false,
+                enginePlaying: player?.isPlaying ?? false)
+        }
         DisplayWatch.shared.sources = DisplayWatch.Sources(
             model: { [weak setlistPlayer, weak app] in
                 guard let p = setlistPlayer, p.isRunning, p.index < p.queue.count else { return nil }
@@ -1530,9 +1540,9 @@ struct PocketDJApp: App {
             // Whichever backend owns the audio: an Apple Music row never plays through the engine.
             expect: { [weak mix, weak coordinator] in
                 DisplayExpectations(mixOwnsCard: mix?.isRunning ?? false, audioResolving: false,
-                                    deckHeld: !(coordinator?.isPlaying ?? false))
+                                    deckHeld: !displayPlaying())
             },
-            playing: { [weak coordinator] in coordinator?.isPlaying ?? false },
+            playing: displayPlaying,
             backend: { [weak coordinator] in coordinator?.activeBackend?.rawValue ?? "none" },
             setlist: { [weak setlistPlayer] in
                 setlistPlayer.map { String(UInt(bitPattern: ObjectIdentifier($0).hashValue), radix: 16) } ?? "none"
