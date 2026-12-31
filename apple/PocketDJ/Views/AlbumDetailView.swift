@@ -128,9 +128,8 @@ struct AlbumDetailView: View {
             CoverImage(album: current)
                 .frame(width: 168, height: 168)
             VStack(alignment: .leading, spacing: 8) {
-                Text(current.name)
-                    .font(.title2.bold())
-                    .foregroundStyle(Theme.fg)
+                MarqueeText(text: current.name, font: .title2.bold(), color: Theme.fg,
+                            alignment: .leading)
                 // Artist is a HOTLINK to the artist's page (all their albums). Pushes
                 // straight onto the shared nav stack — deterministic, and it leaves the
                 // album underneath so Back returns here. Both presentations that show this

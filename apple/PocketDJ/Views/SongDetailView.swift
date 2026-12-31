@@ -315,7 +315,7 @@ struct SongDetailView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(current.name).font(.title2.bold()).foregroundStyle(Theme.fg)
+            MarqueeText(text: current.name, font: .title2.bold(), color: Theme.fg)
             // Artist + album are HOTLINKS into the Browser (Levi 2026-07-18).
             //
             // They PUSH onto the stack this view was given — the mechanism AlbumDetailView

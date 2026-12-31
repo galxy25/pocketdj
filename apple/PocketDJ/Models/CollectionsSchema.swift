@@ -566,6 +566,11 @@ struct SetlistTrack: Codable, Hashable, Sendable, Identifiable {
     /// `SongVariant` string on the wire for forward tolerance (an unknown future value decodes
     /// and re-encodes; `songVariant` just reads nil). nil/absent ⇒ play the primary cut.
     var variant: String?
+    /// DISPLAY-ONLY: the song's known length at Play time (its own `length`, else its vinyl side
+    /// segment — `CollectionCatalog.knownLengthMs`). Totals read it; playback NEVER does (it reads
+    /// `lengthMs`, which stays nil for a vinyl song so the player keeps its 210 s boundary). nil on
+    /// older sets and for songs with neither a length nor a segment, which then count `perPlayMs`.
+    var displayLengthMs: Int?
 
     /// The typed edition override (nil for a plain/unknown value).
     var songVariant: SongVariant? { variant.flatMap(SongVariant.init(rawValue:)) }
@@ -581,22 +586,31 @@ struct SetlistTrack: Codable, Hashable, Sendable, Identifiable {
         return (lengthMs.map { $0 > 0 ? $0 : RealizeEngine.defaultTrackMs }) ?? RealizeEngine.defaultTrackMs
     }
 
+    /// One play's length as TOTALS see it: the known length (display-only), else the player's
+    /// `perPlayMs`. Only a song with neither a length nor a segment falls back to the 210 s guess.
+    var displayPerPlayMs: Int {
+        if isText == true { return 0 }
+        if let known = displayLengthMs, known > 0 { return known }
+        return perPlayMs
+    }
+
     /// Duration a row contributes to TOTALS — one play × the repeat count, so a looped
     /// performance item counts for all its plays in Setlist.totalMs / the runtime label.
-    var shownMs: Int { perPlayMs * CollectionMembership.normalizedRepeat(repeatCount) }
+    var shownMs: Int { displayPerPlayMs * CollectionMembership.normalizedRepeat(repeatCount) }
 
     enum CodingKeys: String, CodingKey {
-        case songId, artist, name, bpm, camelot, lengthMs, source, sequenceName, note, isText, pocketId, mixSuggestions, repeatCount, variant
+        case songId, artist, name, bpm, camelot, lengthMs, source, sequenceName, note, isText, pocketId, mixSuggestions, repeatCount, variant, displayLengthMs
     }
     init(songId: String, artist: String, name: String, bpm: Double?, camelot: String?,
          lengthMs: Int? = nil, source: TrackSource = .explicit, sequenceName: String? = nil,
          note: String? = nil, isText: Bool? = nil, pocketId: String? = nil,
-         mixSuggestions: [MixSuggestion]? = nil, repeatCount: Int? = nil, variant: String? = nil) {
+         mixSuggestions: [MixSuggestion]? = nil, repeatCount: Int? = nil, variant: String? = nil,
+         displayLengthMs: Int? = nil) {
         self.songId = songId; self.artist = artist; self.name = name
         self.bpm = bpm; self.camelot = camelot; self.lengthMs = lengthMs
         self.source = source; self.sequenceName = sequenceName; self.note = note
         self.isText = isText; self.pocketId = pocketId; self.mixSuggestions = mixSuggestions
-        self.repeatCount = repeatCount; self.variant = variant
+        self.repeatCount = repeatCount; self.variant = variant; self.displayLengthMs = displayLengthMs
     }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -614,6 +628,7 @@ struct SetlistTrack: Codable, Hashable, Sendable, Identifiable {
         mixSuggestions = try? c.decode([MixSuggestion].self, forKey: .mixSuggestions)
         repeatCount = try? c.decode(Int.self, forKey: .repeatCount)
         variant = try? c.decode(String.self, forKey: .variant)
+        displayLengthMs = try? c.decode(Int.self, forKey: .displayLengthMs)
     }
 }
 

@@ -352,31 +352,8 @@ struct NowPlayingPanel: View {
                     Spacer(minLength: 4)
                 }
                 .contentShape(Rectangle())
-                .contextMenu {
-                    // "Play now" and "Rewind to here" are DIFFERENT, and both belong here.
-                    // Play now interrupts: that track starts immediately and the queue then
-                    // carries on exactly where it was. Rewind moves the needle back to that
-                    // point, so it and everything after it — including the tracks between it
-                    // and what was playing — play through again in order.
-                    Button { sequencer.playNow(replay(item)) } label: {
-                        Label("Play now", systemImage: "play.fill")
-                    }
-                    Button { sequencer.jumpToPlayed(uid: item.uid) } label: {
-                        Label("Rewind to here", systemImage: "backward.end.fill")
-                    }
-                    Divider()
-                    Button { sequencer.insertNextInQueue([replay(item)]) } label: {
-                        Label("Play again next", systemImage: "arrow.up.to.line")
-                    }
-                    Button { sequencer.appendToQueue([replay(item)]) } label: {
-                        Label("Play again last", systemImage: "arrow.down.to.line")
-                    }
-                    Divider()
-                    Button { openSongDetail(for: item) } label: {
-                        Label("Song details", systemImage: "info.circle")
-                    }
-                    AddToPlaylistMenu(item: .song(item.id))
-                }
+                .playedRowActions(item, sequencer: sequencer,
+                                  openDetail: { openSongDetail(for: $0) })
                 .listRowBackground(Theme.bg)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("np-played-\(offset)")
@@ -385,13 +362,6 @@ struct NowPlayingPanel: View {
             Text("Previously played (\(sequencer.played.count))")
                 .font(.caption2.weight(.semibold)).foregroundStyle(Theme.fgDim)
         }
-    }
-
-    /// A fresh Item for re-queueing a played row — never reuse the row itself: `uid` is
-    /// per-instance identity, and a duplicate would confuse every uid-keyed queue op.
-    private func replay(_ item: SetlistPlayer.Item) -> SetlistPlayer.Item {
-        .init(id: item.id, title: item.title, artist: item.artist,
-              lengthMs: item.lengthMs, repeatCount: item.repeatCount)
     }
 
     @ViewBuilder private var upNextSection: some View {
@@ -771,12 +741,10 @@ struct NowPlayingDeckCluster: View {
 
     @ViewBuilder private var header: some View {
         VStack(spacing: 2) {
-            Text(currentItem.map { app.songsById[$0.id]?.name ?? $0.title } ?? "—")
-                .font(.headline).foregroundStyle(Theme.fg).lineLimit(1)
-                .accessibilityIdentifier("np-title")
-            Text(currentItem?.artist ?? "")
-                .font(.subheadline).foregroundStyle(Theme.fgDim).lineLimit(1)
-                .accessibilityIdentifier("np-artist")
+            MarqueeText(text: currentItem.map { app.songsById[$0.id]?.name ?? $0.title } ?? "—",
+                        font: .headline, color: Theme.fg, identifier: "np-title")
+            MarqueeText(text: currentItem?.artist ?? "",
+                        font: .subheadline, color: Theme.fgDim, identifier: "np-artist")
             if currentItem?.smartRec == true { RecommendedBadge() }
         }
         .padding(.horizontal, 12)
@@ -978,10 +946,11 @@ struct NowPlayingMiniBar: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            Text(current?.title ?? "—")
-                .font(.subheadline.weight(.medium)).foregroundStyle(Theme.fg)
-                .lineLimit(1)
-                .accessibilityIdentifier("np-mini-title")
+            // Higher layout priority: the title takes the free width and the Spacer keeps only its
+            // minimum, instead of the two flexible views splitting the strip evenly.
+            MarqueeText(text: current?.title ?? "—", font: .subheadline.weight(.medium),
+                        color: Theme.fg, identifier: "np-mini-title")
+                .layoutPriority(1)
             Spacer(minLength: 8)
             // The current track's ♥ — the same reusable control, compact. Hidden while idle.
             if let current {

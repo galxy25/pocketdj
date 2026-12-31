@@ -2357,6 +2357,7 @@ final class CollectionsStore {
                 out.variant = SongVariant.clean.rawValue
                 return out
             }
+            backfillDisplayLengths(&setlist.tracks)
             setlist.totalMs = setlist.tracks.reduce(0) { $0 + $1.shownMs }
         }
         setlists.append(setlist)
@@ -2414,7 +2415,7 @@ final class CollectionsStore {
         let (tracks, totalMs) = Self.buildNowPlayingTracks(
             songIds: songIds, songsById: app.songsById, repeats: repeats, variants: variants,
             studioInfo: studioInfoSnapshot(for: songIds), studioArtist: studioArtist,
-            shuffle: shuffle.isOn)
+            shuffle: shuffle.isOn, albumsById: app.albumsById)
         return playNowPrepared(tracks, totalMs: totalMs, name: name, source: source,
                                originId: originId, shuffleMode: shuffle)
     }
@@ -2432,12 +2433,14 @@ final class CollectionsStore {
         onPlaybackReplaced?()
         guard let app else { return nil }
         let songsById = app.songsById               // O(1) CoW value grabs
+        let albumsById = app.albumsById
         let studioInfo = studioInfoSnapshot(for: songIds)
         let artist = studioArtist
         let (tracks, totalMs) = await Task.detached(priority: .userInitiated) {
             Self.buildNowPlayingTracks(songIds: songIds, songsById: songsById, repeats: repeats,
                                        variants: variants, studioInfo: studioInfo,
-                                       studioArtist: artist, shuffle: shuffle.isOn)
+                                       studioArtist: artist, shuffle: shuffle.isOn,
+                                       albumsById: albumsById)
         }.value
         return playNowPrepared(tracks, totalMs: totalMs, name: name, source: source,
                                originId: originId, shuffleMode: shuffle)
@@ -2486,7 +2489,8 @@ final class CollectionsStore {
             return Self.buildNowPlayingTracks(songIds: ids, songsById: songsById,
                                               repeats: Self.repeatMap(for: pl),
                                               variants: variants, studioInfo: studioInfo,
-                                              studioArtist: artist, shuffle: shuffle.isOn)
+                                              studioArtist: artist, shuffle: shuffle.isOn,
+                                              albumsById: albumsById)
         }.value
         return playNowPrepared(tracks, totalMs: totalMs, name: pl.name, source: .playlist,
                                originId: playlistId, shuffleMode: shuffle)
@@ -2527,7 +2531,7 @@ final class CollectionsStore {
             return Self.buildNowPlayingTracks(songIds: ids, songsById: songsById,
                                               repeats: repeats, variants: variants,
                                               studioInfo: studioInfo, studioArtist: artist,
-                                              shuffle: shuffle.isOn)
+                                              shuffle: shuffle.isOn, albumsById: albumsById)
         }.value
         return playNowPrepared(tracks, totalMs: totalMs, name: p.name, source: .pocket,
                                originId: pocketId, shuffleMode: shuffle)
@@ -2584,7 +2588,8 @@ final class CollectionsStore {
         songIds: [String], songsById: [String: IndexSong],
         repeats: [String: Int], variants: [String: SongVariant],
         studioInfo: [String: (title: String, lengthMs: Int, bpm: Double?, camelot: String?)],
-        studioArtist: String, shuffle: Bool
+        studioArtist: String, shuffle: Bool,
+        albumsById: [String: IndexAlbum] = [:]
     ) -> (tracks: [SetlistTrack], totalMs: Int) {
         var tracks: [SetlistTrack] = songIds.compactMap { id in
             // Per-item repeat (loop) count from the source collection — snapshotted so the
@@ -2600,13 +2605,16 @@ final class CollectionsStore {
                 guard let info = studioInfo[id] else { return nil }
                 return SetlistTrack(songId: id, artist: studioArtist, name: info.title,
                                     bpm: info.bpm, camelot: info.camelot, lengthMs: info.lengthMs,
-                                    source: .explicit, repeatCount: rep)
+                                    source: .explicit, repeatCount: rep,
+                                    displayLengthMs: info.lengthMs)
             }
             guard let s = songsById[id] else { return nil }   // drop unresolvable ids
             return SetlistTrack(songId: s.id, artist: s.artist, name: s.name,
                                 bpm: s.bpm, camelot: s.camelot, lengthMs: s.length,
                                 source: .explicit, repeatCount: rep,
-                                variant: variants[id]?.rawValue)
+                                variant: variants[id]?.rawValue,
+                                displayLengthMs: CollectionCatalog.knownLengthMs(
+                                    of: s, album: s.albumId.flatMap { albumsById[$0] }))
         }
         if shuffle { tracks.shuffle() }
         let totalMs = tracks.reduce(0) { $0 + $1.shownMs }
@@ -2659,7 +2667,11 @@ final class CollectionsStore {
                                 bpm: s?.bpm, camelot: s?.camelot,
                                 lengthMs: row.lengthMs ?? s?.length,
                                 source: .explicit,
-                                repeatCount: CollectionMembership.storedRepeat(row.repeatCount ?? 1))
+                                repeatCount: CollectionMembership.storedRepeat(row.repeatCount ?? 1),
+                                displayLengthMs: s.flatMap { song in
+                                    CollectionCatalog.knownLengthMs(of: song,
+                                        album: song.albumId.flatMap { app?.albumsById[$0] }) ?? row.lengthMs
+                                })
         }
         let totalMs = tracks.reduce(0) { $0 + $1.shownMs }
         let set = Setlist(id: nowPlayingSetlistId, playlistId: nowPlayingPlaylistId,
@@ -2710,7 +2722,8 @@ final class CollectionsStore {
         guard let app, let r = sectionRows(playlistId: playlistId, section: section) else { return [] }
         return Self.buildNowPlayingTracks(songIds: r.ids, songsById: app.songsById, repeats: r.repeats,
                                           variants: r.variants, studioInfo: studioInfoSnapshot(for: r.ids),
-                                          studioArtist: studioArtist, shuffle: false).0
+                                          studioArtist: studioArtist, shuffle: false,
+                                          albumsById: app.albumsById).0
     }
 
     /// ▶ one section of a playlist (the stream remote's warmup and live sets).
@@ -2937,7 +2950,20 @@ final class CollectionsStore {
     /// Recompute `totalMs` from the current tracks (text cues contribute 0), mirroring
     /// RealizeEngine's defaultTrackMs fallback so display + total never disagree.
     private func recomputeSetlistTotal(_ i: Int) {
+        backfillDisplayLengths(&setlists[i].tracks)
         setlists[i].totalMs = setlists[i].tracks.reduce(0) { $0 + $1.shownMs }
+    }
+
+    /// Sets saved before `displayLengthMs` existed carry no known length for their vinyl songs,
+    /// so their totals would read the 210 s guess. Fill it from the live catalog when a set is
+    /// edited. Playback fields (`lengthMs`, `perPlayMs`) are never written here.
+    private func backfillDisplayLengths(_ tracks: inout [SetlistTrack]) {
+        guard let app else { return }
+        for i in tracks.indices where tracks[i].displayLengthMs == nil && tracks[i].isText != true {
+            guard let song = app.songsById[tracks[i].songId] else { continue }
+            tracks[i].displayLengthMs = CollectionCatalog.knownLengthMs(
+                of: song, album: song.albumId.flatMap { app.albumsById[$0] })
+        }
     }
 
     /// Remove one track from a frozen setlist (keeps seed/provenance/generatedAt; just

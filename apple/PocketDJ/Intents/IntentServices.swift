@@ -371,10 +371,12 @@ final class IntentServices {
 
     /// Start the sequencer on the freshly-upserted Now Playing setlist — the same
     /// track→item mapping SetlistDetailView.playableItems does (text cues stripped).
-    private static func items(_ tracks: [SetlistTrack]) -> [SetlistPlayer.Item] {
+    /// `perPlayMs` (NOT `shownMs`) is the player's boundary. `shownMs` is the totals-only figure
+    /// (a vinyl side's known length, times repeats) and must never reach playback.
+    static func items(_ tracks: [SetlistTrack]) -> [SetlistPlayer.Item] {
         tracks.filter { $0.isText != true && !$0.songId.isEmpty }
             .map { SetlistPlayer.Item(id: $0.songId, title: $0.name, artist: $0.artist,
-                                      lengthMs: $0.shownMs, variant: $0.songVariant) }
+                                      lengthMs: $0.perPlayMs, variant: $0.songVariant) }
     }
 
     private func startNowPlaying(_ set: Setlist) {
