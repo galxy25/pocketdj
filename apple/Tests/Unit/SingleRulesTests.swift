@@ -1,22 +1,23 @@
 import XCTest
 @testable import PocketDJ
 
-/// The pure rules of a Now Playing single (SingleRules.swift): where the row is, and the outcome of each exit.
+/// The pure rules of a Now Playing single (SingleRules.swift): where the set continues, and the outcome of each exit.
 final class SingleRulesTests: XCTestCase {
-    private let u3 = UUID()
     private let other = UUID()
+    private let u3 = UUID()
     private let third = UUID()
-    private lazy var uids = [other, u3, third]
-    private lazy var playing = SingleCapture(rowUid: u3, rowPlace: 1, positionMs: 41_000, state: .playing)
-    private lazy var paused = SingleCapture(rowUid: u3, rowPlace: 1, positionMs: 41_000, state: .paused)
-    private lazy var held = SingleCapture(rowUid: u3, rowPlace: 1, positionMs: 41_000, state: .held)
+    private let fourth = UUID()
+    private lazy var uids = [other, u3, third, fourth]
+    private lazy var playing = SingleCapture(rowUid: u3, followingUids: [third, fourth], positionMs: 41_000, state: .playing)
+    private lazy var paused = SingleCapture(rowUid: u3, followingUids: [third, fourth], positionMs: 41_000, state: .paused)
+    private lazy var held = SingleCapture(rowUid: u3, followingUids: [third, fourth], positionMs: 41_000, state: .held)
 
     private func out(_ exit: SingleExit, _ c: SingleCapture, _ l: SingleLocation,
                      repeatAll: Bool = false, repeatOne: Bool = false) -> SingleOutcome {
         SingleRules.outcome(for: exit, captured: c, located: l, repeatAll: repeatAll, repeatOne: repeatOne)
     }
 
-    func testNaturalEndOverAPlayingSetAdvancesPlaying() {
+    func testNaturalEndOverAPlayingSetAdvances() {
         XCTAssertEqual(out(.naturalEnd, playing, SingleRules.locate(playing, in: uids)),
                        SingleOutcome(target: .followingRow, state: .playing))
     }
@@ -44,9 +45,9 @@ final class SingleRulesTests: XCTestCase {
         XCTAssertEqual(out(.naturalEnd, playing, last, repeatAll: true).target, .wrapToFirstRow)
     }
 
-    func testNextOverAPausedSetPlaysTheFollowingRowAndWrapsOnRepeatAll() {
-        let here = SingleRules.locate(paused, in: uids)
-        XCTAssertEqual(out(.next, paused, here), SingleOutcome(target: .followingRow, state: .playing))
+    func testNextOverAPausedSetPlaysTheFollowingRow() {
+        XCTAssertEqual(out(.next, paused, SingleRules.locate(paused, in: uids)),
+                       SingleOutcome(target: .followingRow, state: .playing))
         XCTAssertEqual(out(.next, held, SingleRules.locate(held, in: [other, u3]), repeatAll: true),
                        SingleOutcome(target: .wrapToFirstRow, state: .playing))
     }
@@ -75,30 +76,9 @@ final class SingleRulesTests: XCTestCase {
     }
 
     func testARowRemovedBeforeItIsStillFoundByUid() {
-        let located = SingleRules.locate(playing, in: [UUID()] + uids)
+        let located = SingleRules.locate(playing, in: [UUID(), other, u3, third, fourth])
         XCTAssertTrue(located.rowStillInQueue)
-        XCTAssertTrue(located.hasNextRow)
-    }
-
-    func testARowRemovedFromItsPlaceContinuesFromTheRowNowThere() {
-        let located = SingleRules.locate(playing, in: [other, third, UUID()])
-        XCTAssertFalse(located.rowStillInQueue)
-        XCTAssertTrue(located.hasNextRow, "a row exists at its old place")
-        XCTAssertEqual(out(.naturalEnd, playing, located).target, .followingRow)
-    }
-
-    func testARemovedLastRowFinishesTheSetWithoutRepeatAll() {
-        let located = SingleRules.locate(SingleCapture(rowUid: u3, rowPlace: 2, positionMs: 0, state: .playing), in: [other, third])
-        XCTAssertFalse(located.rowStillInQueue)
-        XCTAssertFalse(located.hasNextRow)
-        XCTAssertEqual(out(.naturalEnd, playing, located).target, .finish)
-    }
-
-    func testAGoneRowIsNeverResumed() {
-        let gone = SingleRules.locate(playing, in: [other, third, UUID()])
-        XCTAssertEqual(out(.previous, paused, gone).target, .noRow)
-        XCTAssertEqual(out(.failedBeforeSound, playing, gone).target, .noRow)
-        XCTAssertEqual(out(.naturalEnd, paused, gone).target, .noRow)
+        XCTAssertEqual(located.continueFrom, third)
     }
 
     func testAReorderIsFoundByUid() {
@@ -106,13 +86,34 @@ final class SingleRulesTests: XCTestCase {
     }
 
     func testTheSameSongTwiceIsToldApartByUid() {
-        let dup = UUID()
-        XCTAssertTrue(SingleRules.locate(playing, in: [dup, u3]).rowStillInQueue)
+        XCTAssertTrue(SingleRules.locate(playing, in: [UUID(), u3]).rowStillInQueue)
+    }
+
+    func testARemovedRowContinuesFromTheFirstFollowingRowStillThere() {
+        let located = SingleRules.locate(playing, in: [other, fourth])
+        XCTAssertFalse(located.rowStillInQueue)
+        XCTAssertEqual(located.continueFrom, fourth)
+        XCTAssertEqual(out(.naturalEnd, playing, located).target, .followingRow)
+    }
+
+    func testARemovedRowIsNeverAStop() {
+        let located = SingleRules.locate(playing, in: [other])
+        XCTAssertFalse(located.rowStillInQueue)
+        XCTAssertNil(located.continueFrom)
+        XCTAssertEqual(out(.naturalEnd, playing, located), SingleOutcome(target: .finish, state: .playing))
+        XCTAssertEqual(out(.naturalEnd, playing, located, repeatAll: true).target, .wrapToFirstRow)
+        XCTAssertEqual(out(.previous, paused, located).state, .playing)
+    }
+
+    func testAGoneRowMovesOnInsteadOfResuming() {
+        let located = SingleRules.locate(playing, in: [other, third, fourth])
+        XCTAssertEqual(out(.previous, paused, located), SingleOutcome(target: .followingRow, state: .playing))
+        XCTAssertEqual(out(.failedBeforeSound, playing, located), SingleOutcome(target: .followingRow, state: .playing))
+        XCTAssertEqual(out(.naturalEnd, paused, located), SingleOutcome(target: .followingRow, state: .paused))
     }
 
     func testASecondSingleKeepsTheFirstCapture() {
-        let second = SingleCapture(rowUid: u3, rowPlace: 1, positionMs: 0, state: .playing)
-        XCTAssertEqual(SingleCapture.keepingFirst(paused, second), paused)
+        XCTAssertEqual(SingleCapture.keepingFirst(paused, playing), paused)
         XCTAssertEqual(SingleCapture.keepingFirst(nil, playing), playing)
     }
 

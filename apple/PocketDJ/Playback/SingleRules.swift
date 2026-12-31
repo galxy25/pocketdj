@@ -10,13 +10,13 @@ enum SetPlayState: Equatable {
     case held     // a restored or held set: it does not start by itself
 }
 
-/// The row the set was on, with its saved position. The row is identified by its uid, because rows can be
-/// removed, moved or inserted during a single. `rowPlace` is the index it had when the single started: a
-/// removed row's place is where the set continues from.
+/// The row the set was on, with its saved position. Rows are identified by uid, because rows can be removed,
+/// moved or inserted during a single. `followingUids` are the uids of the rows after it, in queue order, at the
+/// moment of capture: if the row itself is removed, the set continues from the first of them still in the queue.
 /// The first capture is kept across successive singles.
 struct SingleCapture: Equatable {
     let rowUid: UUID
-    let rowPlace: Int
+    let followingUids: [UUID]
     let positionMs: Int
     let state: SetPlayState
 
@@ -30,8 +30,9 @@ struct SingleCapture: Equatable {
 struct SingleLocation: Equatable {
     /// The captured row's uid is still in the queue.
     let rowStillInQueue: Bool
-    /// The row after the interrupted one exists. When the row is gone, this means: a row exists at its old place.
-    let hasNextRow: Bool
+    /// The row the set continues from: the row after the captured row if it is still there; if the captured row
+    /// is gone, the first of its following rows still in the queue. nil when no such row exists.
+    let continueFrom: UUID?
 }
 
 /// How a single ended.
@@ -45,12 +46,11 @@ enum SingleExit: Equatable {
 
 /// Where the set goes after the single.
 enum SingleTarget: Equatable {
-    /// The row after the interrupted one. If the interrupted row was removed, the row now at its old place.
+    /// The row the set continues from (`SingleLocation.continueFrom`). Always a row that exists now.
     case followingRow
     case interruptedRow(positionMs: Int)   // the interrupted row (or the repeated row, on repeat-one) from its saved position
-    case wrapToFirstRow                    // after the last row, on repeat-all
-    case finish                            // after the last row, without repeat-all: the set finishes
-    case noRow                             // nothing to resume (a state that never returns to a gone row): logged, set stopped
+    case wrapToFirstRow                    // no row to continue from, on repeat-all
+    case finish                            // no row to continue from, without repeat-all: the set finishes
 }
 
 struct SingleOutcome: Equatable {
@@ -59,41 +59,48 @@ struct SingleOutcome: Equatable {
 }
 
 enum SingleRules {
-    /// Finds the captured row by uid. Repeated songs are distinguished by uid, not by song id.
+    /// Finds the captured row by uid, and the row the set continues from. Repeated songs are told apart by uid.
     static func locate(_ captured: SingleCapture, in uids: [UUID]) -> SingleLocation {
         if let i = uids.firstIndex(of: captured.rowUid) {
-            return SingleLocation(rowStillInQueue: true, hasNextRow: i + 1 < uids.count)
+            let next: UUID? = i + 1 < uids.count ? uids[i + 1] : nil
+            return SingleLocation(rowStillInQueue: true, continueFrom: next)
         }
-        // Gone: the set continues from the row now at the old place (or finishes if there is none).
-        return SingleLocation(rowStillInQueue: false, hasNextRow: captured.rowPlace < uids.count)
+        // Gone: continue from the first row that followed it and is still in the queue.
+        let present = Set(uids)
+        let next = captured.followingUids.first(where: { present.contains($0) })
+        return SingleLocation(rowStillInQueue: false, continueFrom: next)
     }
 
     /// The outcome of a single's exit.
-    /// - `repeatAll`: the set wraps to the first row after its last row.
+    /// - `repeatAll`: with no row to continue from, the set wraps to the first row.
     /// - `repeatOne`: a natural end over a playing set replays the repeated row from its saved position.
     ///   Next still advances. A row's remaining repeat count does not apply to a single: its count is not spent.
     static func outcome(for exit: SingleExit, captured: SingleCapture, located: SingleLocation,
                         repeatAll: Bool, repeatOne: Bool) -> SingleOutcome {
-        let after: SingleTarget = located.hasNextRow ? .followingRow : (repeatAll ? .wrapToFirstRow : .finish)
-        // The interrupted row is gone: it cannot be returned to. Next and a natural end over a playing set move on;
-        // everything that would return to the row becomes `.noRow`.
-        if !located.rowStillInQueue {
-            let movesOn = exit == .next || ((exit == .naturalEnd || exit == .failedMidway) && captured.state == .playing)
-            return movesOn ? SingleOutcome(target: after, state: .playing)
-                           : SingleOutcome(target: .noRow, state: captured.state)
+        func onward(_ state: SetPlayState) -> SingleOutcome {
+            if located.continueFrom != nil { return SingleOutcome(target: .followingRow, state: state) }
+            return SingleOutcome(target: repeatAll ? .wrapToFirstRow : .finish, state: state)
         }
+
+        // The interrupted row is gone: it cannot be returned to, so the set continues from the row after it.
+        // It plays, except that a paused or held set stays in its state when the single just ends.
+        if !located.rowStillInQueue {
+            let plays = exit == .next || exit == .previous || captured.state == .playing
+            return onward(plays ? .playing : captured.state)
+        }
+
         switch exit {
         case .naturalEnd, .failedMidway:
-            // Over a playing set: repeat-one replays the row; otherwise move on to the next row, playing.
+            // Over a playing set: repeat-one replays the row; otherwise move on, playing.
             // Over a paused or held set: come back to the interrupted row, in the same state, and do not start by itself.
             if captured.state == .playing {
                 if repeatOne { return SingleOutcome(target: .interruptedRow(positionMs: captured.positionMs), state: .playing) }
-                return SingleOutcome(target: after, state: .playing)
+                return onward(.playing)
             }
             return SingleOutcome(target: .interruptedRow(positionMs: captured.positionMs), state: captured.state)
         case .next:
             // Next is the listener asking for music: the row after the interrupted one, playing (repeat-one included).
-            return SingleOutcome(target: after, state: .playing)
+            return onward(.playing)
         case .previous:
             // Previous ends the single and plays the interrupted row from its saved position, playing.
             return SingleOutcome(target: .interruptedRow(positionMs: captured.positionMs), state: .playing)

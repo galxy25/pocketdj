@@ -313,9 +313,8 @@ when the backend is not Apple Music.
      endBoundaryMs: sharedFileEndBoundaryMs(it, startMs: start), atMs: <the listener's offset, if any>, release: res.release,
      leadIn: albumLeadIn(it, startMs: start))`. The listener's offset goes to `atMs:`, not `startMs:` (`startMs` is the
      shared-file song offset). Without the end boundary, a vinyl side plays past the song.
-   - **Studio and profile:** load through the same extraction as the set (`studioResolve` / `profileResolve` returning url
-     and release), then `playLocalFile` with no segment boundary. A single loads them the same way the set does, so no
-     separate rule.
+   - **Studio and profile:** refused with a log line (see Decisions). No `studioResolve` / `profileResolve` call from the
+     loader until a caller that reaches them is shown.
    - Each local load calls `stopNonEngineLanes()` before it, as the set's local starts do.
 
 **Start window for a single.** Yes, a single opens a start window while a cloud resolve runs (runway for a locked phone or
@@ -353,7 +352,7 @@ What `playCurrent` does per start, and what a single loader would miss if it did
 |---|---|---|---|
 | Edition choice (explicit/clean) | `it.editionDecision` (SP ~6107), `playedResolveId` | Collection rows pass an `EditionPolicy` decision (`CollectionSongRow`); Browse and Discover use the default | The item already carries `variant`, `editionLocked`, `editionCatalogId`, so clean-only is kept. The loader uses `it.editionDecision` for the burn lookup. It does NOT call `vocalsMutedEditionSubstitute` or `noteEditionSubstitution` (they write the row's substitution state) |
 | Burned-file choice | `burns.localURLForPlayback(forSong:decision:)` (~6125, ~6160) | Browse: default decision | Same call with the decision |
-| Studio row | `studioResolve`, `StudioFactory.isStudioId` (~6050–6070) | none | Extract `resolveLocalKind(_:)` returning url + release or nil; both paths use it |
+| Studio row | `studioResolve`, `StudioFactory.isStudioId` (~6050–6070) | none | Refused for a single until a caller reaches it (see Decisions); no extraction needed in phase 1 |
 | Profile row | `profileResolve`, `ProfileSourceStore.isProfileSongId` (~6080–6095) | none (Browse cannot reach a `pdj_` row) | Same extraction |
 | Vinyl segment start | `burns.startMs`, `albumLeadIn` (SP:5119) | Browse passes `startMs` for burned files only; rip path passes `now.startMs` | Same |
 | Vinyl segment end | `sharedFileEndBoundaryMs` (SP:5084) | none on any outside path: an analog side runs to its end | REQUIRED in phase 1. Burned file: `endBoundaryMs:`. Cloud rip: `player.setEndBoundary(...)` after the load wins. No lead-in |
@@ -368,29 +367,28 @@ What `playCurrent` does per start, and what a single loader would miss if it did
 
 ## Decisions and corrections (after review; these win over the text above)
 
-- **Stem Lock, FX Lock, Leveling and DJ Mode are NOT applied to a single.** Stem and FX locks call `engageMix` (the DSP),
-  and so does the leveling gain (only the DSP has it). A single cannot get them without engaging Mix, which the design
-  forbids. So the loader does not call `applyLocksOnTrackStart`. Plain playback has no gain at all, so with DJ Mode off a
-  single is at the same loudness as a queue row. With DJ Mode on, an unleveled single next to leveled rows is a loudness
-  jump. **Open for the lead:** either allow a leveling-only DSP engagement for a single, or accept the jump.
-  Stale gain check (read, not run): the leveling target lives in `NowPlayingDSP.levelTargetDb` (`NowPlayingDSP.swift:3432`).
-  `endMixEngagement` (SP:2423) calls `disengage` and `resetControls`, and neither clears `levelTargetDb`. A plain engine
-  single never reads it. The next DSP engage resets it through `applyDJLeveling` (SP:3942, sets 0 dB when DJ is off) on
-  the next row's start. So no audible stale gain, but a state leak that the next row's start clears.
+- **Stem Lock, FX Lock, Leveling and DJ Mode are NOT applied to a single in phases 1–4.** Stem and FX locks call `engageMix`,
+  and so does the leveling gain, so a single cannot get them without engaging Mix. The loader does not call
+  `applyLocksOnTrackStart`. Accepted by the lead: with DJ Mode on, an unleveled single next to leveled rows is a loudness
+  difference until phase 5. The clear path is checked: `disengage()` sets the leveling target to 0 dB and cancels the ramp
+  (`NowPlayingDSP.swift:802`, `setLevel` at :3495), so no gain leaks from one row to the next. Phase 5 must still call
+  `dsp.disengage()` and `resetControls()` on every clear of a single, because `endMixEngagement` returns early when
+  `mixEngaged` is false.
 - **Repeat-one (decided by the lead):** a natural end over a playing set with repeat-one on returns to the interrupted
-  row at its saved position (`interruptedRow(positionMs:)`). Next still advances to the following row. Repeat-all is
-  unchanged: a natural end on the last row wraps to the first row only when repeat-all is on.
+  row at its saved position (`interruptedRow(positionMs:)`). Next still advances to the following row. In every other
+  mode a natural end over a playing set moves on to the next row. Repeat-all wraps only when there is no row to continue
+  from.
 - **A remaining repeat count is not spent by a single.** The single does not consume a repeat count, and it does not
   change the set's repeat mode.
-- **Gone row (definition):** the capture holds the row's uid and its place. At exit the caller calls
-  `SingleRules.locate(_:in:)`. If the uid is still in the queue, that row is the interrupted row. If not, the row is
-  gone: `rowStillInQueue` is false, and `hasNextRow` is true only when a row now sits at the old place (`rowPlace < count`).
-  `followingRow` means the row now at the old place, not the row after the removed one. For a gone row: Next and
-  natural or failed-midway ends over a playing set move on (to the row at the old place, or finish when there is none);
-  every resume (previous, failed before sound, natural end over a paused or held set) is `noRow`: nothing is resumed,
-  and a log line says so.
-- **Captures use the row uid** (`SingleCapture.rowUid: UUID`) and its place (`rowPlace`), resolved at exit time.
-  Two rows of the same song have different uids, so they are told apart.
+- **The row the set continues from (decided by the lead, replaces the earlier "noRow" rule):** the capture holds the
+  interrupted row's uid and `followingUids`, the uids of the rows after it in queue order, captured when the single
+  starts. At exit, `SingleRules.locate(_:in:)` returns `continueFrom`: the row after the interrupted row if it is still
+  there; if the interrupted row is gone, the first of `followingUids` still in the queue. `nil` means there is no row
+  to continue from: the set finishes, or wraps to the first row on repeat-all. The set never stops because a row is
+  gone. A gone row is never resumed: previous, failed-before-sound and natural end over a paused set all move on to
+  `continueFrom` (state: playing, or the captured state for a paused or held set that just ends). Nothing is `noRow`.
+- **Captures use the row uid** (`SingleCapture.rowUid: UUID`) and `followingUids`, resolved at exit time. Two rows of the
+  same song have different uids, so they are told apart.
 - **History:** a single counts once, under its base id, on every lane (burned via `setNowPlaying`; cloud via `coordinator.onPlay`).
   Going back to the interrupted row does not count again: `setNowPlaying(announce: false)`, and `coordinator.play` gets a
   no-count flag (its `onPlay` at PC:308 is currently unconditional).
@@ -401,12 +399,10 @@ What `playCurrent` does per start, and what a single loader would miss if it did
 - **Black-only:** checked at the caller and once inside `playSingle`.
 
 Conclusion: a small single loader is possible without playCurrent. It calls the same primitives (`coordinator.play`,
-`playLocalFile`, `burns.localURLForPlayback`, `studioResolve`, `profileResolve`, `handOffCardToAppleMusic`,
-`applyLocksOnTrackStart`, `beginStartWindow`) and returns `loaded`, `failed` or `cancelled`. The pieces to extract from
-playCurrent are: the edition decision for the burn lookup, the studio and profile resolution, and the segment end
-boundary. Those three go into shared functions that both playCurrent and the loader call. playCurrent itself is not
-changed in phase 1. The one open decision is whether a single counts toward history, because `playLocalFile` does not
-count it today.
+`playLocalFile`, `burns.localURLForPlayback`, `handOffCardToAppleMusic`, `beginStartWindow`) and returns `loaded`,
+`failed` or `cancelled`. It does not call `applyLocksOnTrackStart` (see Decisions). The pieces to extract from playCurrent
+are the edition decision for the burn lookup and the segment end boundary; both go into shared functions that playCurrent
+and the loader call. playCurrent itself is not changed in phase 1. History is settled (see Decisions): a single counts once.
 
 ## Build phases
 
