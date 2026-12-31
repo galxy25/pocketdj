@@ -244,18 +244,15 @@ final class CollectionPlayRulesTests: XCTestCase {
         XCTAssertTrue(rig.sequencer.queue.isEmpty, "nothing plays while the credits load")
     }
 
-    /// The session-wide Black-only switch holds an ordinary playlist too, the same as `blackOnlyFiltered`.
-    func testSessionBlackSwitchWaitsForCreditsOnAnOrdinaryPlaylist() async throws {
+    /// np-filters R1: the Black-only switch belongs to the playing queue. A NEW play of an ordinary playlist never reads
+    /// the switch of the queue it replaces, so it neither waits for the credit list nor gets filtered by it.
+    func testSessionBlackSwitchDoesNotHoldAnOrdinaryPlaylist() async throws {
         let rig = await makeRig(creditsLoaded: false)
         rig.collections.blackSessionOn = { true }
         let pl = playlist(rig, ["sng_c", "sng_o"])
-        do {
-            _ = try await rig.services.playPlaylist(id: pl.id, shuffle: .off)
-            XCTFail("the session Black-only switch must wait for the credit list too")
-        } catch PocketDJIntentError.blackCreditsLoading {
-            // expected
-        }
-        XCTAssertTrue(rig.sequencer.queue.isEmpty)
+        _ = try await rig.services.playPlaylist(id: pl.id, shuffle: .off)
+        XCTAssertEqual(rig.sequencer.queue.map(\.id), ["sng_c", "sng_o"])
+        rig.sequencer.stop()
     }
 
     /// The same blind state does not hold back an ordinary playlist: only Black-only lists wait.

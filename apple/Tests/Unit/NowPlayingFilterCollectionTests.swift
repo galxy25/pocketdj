@@ -26,6 +26,8 @@ final class NowPlayingFilterCollectionTests: XCTestCase {
         }
     }
 
+    private var retainedApps: [AppModel] = []
+
     private func makeCollections() async throws -> (CollectionsStore, AppModel) {
         let app = AppModel(loader: CrateLoader())
         await app.loadIfNeeded()
@@ -34,6 +36,7 @@ final class NowPlayingFilterCollectionTests: XCTestCase {
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
         let collections = CollectionsStore(fileURL: url)
         collections.app = app
+        retainedApps.append(app)   // the store holds its catalog weakly; the test case keeps it alive
         return (collections, app)
     }
 
