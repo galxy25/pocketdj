@@ -552,10 +552,10 @@ final class CollectionsMergeStoreTests: XCTestCase {
     /// chapter A, s2 is removed, and the stale chapter copy goes to conflicts.
     func testChapterDeleteKeepsAnUnseenMemberInThePreviousChapter() {
         let local = chapterDoc([(id: "a", songs: ["s1"])], records: [
-            "playlists/P/sequences": ["nodeId:b#0": .object(["rev": .number(1), "present": .bool(false), "at": .number(2),
+            "playlists/P/sequences": ["nodeId:b#0": .object(["rev": .number(1), "present": .bool(false), "at": .number(nowMs),
                                                            "seenMembers": .array([.string("songId:s2#0")])])],
             "playlists/P/sequences/nodeId:b#0/children":
-                ["songId:s2#0": .object(["rev": .number(1), "present": .bool(false), "at": .number(2)])],
+                ["songId:s2#0": .object(["rev": .number(1), "present": .bool(false), "at": .number(nowMs)])],
         ])
         let cloud = chapterDoc([(id: "a", songs: ["s1"]), (id: "b", songs: ["s2", "s3"])])
         let merged = CollectionsSyncMerge.mergeAppliedFromBase(base: nil, local: local, cloud: cloud, context: racingContext).document
@@ -843,7 +843,8 @@ final class CollectionsMergeStoreTests: XCTestCase {
                                       applied: doc0, device: "x")
         let doc1 = mergeAs("x", base: doc0, local: xLocal, cloud: doc0).document
         // Y deletes B (its record holds the one member it saw, s9) and never saw the move.
-        let yRecords = #"{"playlists/P/sequences":{"nodeId:B#0":{"rev":1,"present":false,"at":1,"seenMembers":["songId:s9#0"]}}}"#
+        let stampNow = Int(Date().timeIntervalSince1970 * 1000)   // recent: records older than the retention are pruned at merge
+        let yRecords = #"{"playlists/P/sequences":{"nodeId:B#0":{"rev":1,"present":false,"at":\#(stampNow),"seenMembers":["songId:s9#0"]}}}"#
         let yLocal = localWithApplied(try chaptersDoc([(id: "A", songs: ["s3"])], records: yRecords),
                                       applied: doc0, device: "y")
         let doc2 = mergeAs("y", base: doc0, local: yLocal, cloud: doc1).document
