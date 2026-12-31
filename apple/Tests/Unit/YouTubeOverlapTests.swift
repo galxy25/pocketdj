@@ -7,7 +7,16 @@ import XCTest
 final class YouTubeOverlapTests: XCTestCase {
     private let ripsBase = URL(string: "https://rips.test")!
 
-    func testBurnedRowSilencesTheYouTubeLaneWithoutAdvancingTheSet() async {
+    private struct Rig {
+        let seq: SetlistPlayer
+        let player: PlayerEngine
+        let coord: PlaybackCoordinator
+        let youtube: YouTubePlaybackProvider
+        let rips: RipsStore
+        let burns: BurnStore
+    }
+
+    private func makeRig() -> Rig {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [OverlapStubURLProtocol.self]
         let rips = RipsStore(ripsBase: ripsBase, session: URLSession(configuration: config))
@@ -26,23 +35,68 @@ final class YouTubeOverlapTests: XCTestCase {
         let youtube = YouTubePlaybackProvider()
         coord.youtube = youtube
         let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
+        return Rig(seq: seq, player: player, coord: coord, youtube: youtube, rips: rips, burns: burns)
+    }
 
-        rips.setManifest(["ov_burn": .init(key: "rips/ov_burn.mp3", source: "digital")])
-        _ = await burns.burn([(id: "ov_burn", title: "Burned", artist: "A")])
-        XCTAssertNotNil(burns.localURL(forSong: "ov_burn"), "precondition: the burned file exists")
+    /// Puts a burned file for `ov_burn` on disk so the engine can play it.
+    private func prepareBurn(_ rig: Rig) async {
+        rig.rips.setManifest(["ov_burn": .init(key: "rips/ov_burn.mp3", source: "digital")])
+        _ = await rig.burns.burn([(id: "ov_burn", title: "Burned", artist: "A")])
+        XCTAssertNotNil(rig.burns.localURL(forSong: "ov_burn"), "precondition: the burned file exists")
+    }
+
+    func testBurnedRowSilencesTheYouTubeLaneWithoutAdvancingTheSet() async {
+        let rig = makeRig()
+        await prepareBurn(rig)
 
         // The YouTube row is sounding (seeded: no web page in a unit test).
-        youtube.setSongForTests(id: "yt_live")
-        coord.setActiveBackendForTests(.youtube)
-        XCTAssertTrue(youtube.isActive, "precondition: YouTube is sounding")
+        rig.youtube.setSongForTests(id: "yt_live")
+        rig.coord.setActiveBackendForTests(.youtube)
+        XCTAssertTrue(rig.youtube.isActive, "precondition: YouTube is sounding")
 
-        seq.play([.init(id: "ov_burn", title: "Burned", artist: "A")])
-        await waitUntil("burned row loads on the engine") { player.nowPlayingSongId == "ov_burn" }
+        rig.seq.play([.init(id: "ov_burn", title: "Burned", artist: "A"),
+                      .init(id: "ov_burn2", title: "Burned 2", artist: "A")])
+        await waitUntil("burned row loads on the engine") { rig.player.nowPlayingSongId == "ov_burn" }
 
-        XCTAssertFalse(youtube.isActive, "the burned start stops the YouTube lane")
-        XCTAssertNil(coord.activeBackend, "the streaming backend is cleared")
-        XCTAssertEqual(seq.index, 0, "the YouTube end callback must not advance the set")
-        XCTAssertEqual(player.nowPlayingSongId, "ov_burn", "the burned row keeps playing")
+        XCTAssertFalse(rig.youtube.isActive, "the burned start stops the YouTube lane")
+        XCTAssertNil(rig.coord.activeBackend, "the streaming backend is cleared")
+        XCTAssertTrue(rig.seq.isRunning, "the set is still running")
+        XCTAssertEqual(rig.seq.index, 0, "the YouTube end callback must not advance the set")
+        XCTAssertEqual(rig.player.nowPlayingSongId, "ov_burn", "the burned row keeps playing")
+    }
+
+    /// A rip-server backend that goes active while the engine has a burned row loaded: the streaming silence
+    /// helper must not touch the engine or the rip backend, so the burned row keeps playing.
+    func testSilencingDoesNotStopTheEngineWhenARipBackendFollows() async {
+        let rig = makeRig()
+        await prepareBurn(rig)
+        rig.seq.play([.init(id: "ov_burn", title: "Burned", artist: "A")])
+        await waitUntil("burned row loads on the engine") { rig.player.nowPlayingSongId == "ov_burn" }
+
+        rig.coord.setActiveBackendForTests(.ripServer)
+        rig.coord.silenceStreamingLanesForLocalPlay()
+
+        XCTAssertEqual(rig.player.nowPlayingSongId, "ov_burn", "the engine is not stopped by a streaming silence")
+        XCTAssertEqual(rig.coord.activeBackend, .ripServer, "a rip backend is not cleared by the silence helper")
+    }
+
+    /// A skip while the YouTube match is still running cancels that play: the song must never load.
+    func testSkipDuringMatchingNeverLoadsTheYouTubeSong() async {
+        let youtube = YouTubePlaybackProvider()
+        youtube.matchForTests = { _ in
+            try? await Task.sleep(nanoseconds: 50_000_000)   // the match is still running
+            return "ytLateVideo"
+        }
+        let song = IndexSong(id: "yt_late_row", albumId: nil, artist: "A", name: "Late", trackNumber: nil,
+                             year: nil, sentimentKeywords: nil, explicit: nil, bpm: nil, key: nil, camelot: nil,
+                             length: nil, fileType: nil, lyricsStatus: nil, appleMusicId: nil)
+        let play = Task { await youtube.tryPlay(song, atMs: nil) }
+        play.cancel()                                        // the listener skips during matching
+        let won = await play.value
+
+        XCTAssertFalse(won, "a cancelled play reports it did not win")
+        XCTAssertFalse(youtube.isActive, "the YouTube song never becomes active")
+        XCTAssertNil(youtube.videoId, "no video was loaded")
     }
 
     private func waitUntil(_ message: String, _ predicate: () -> Bool) async {

@@ -4575,7 +4575,7 @@ final class SetlistPlayer {
             return false
         }
         // The outgoing source goes quiet first; the card + remote transport go to the DSP.
-        coordinator.stopAppleMusicIfActive()
+        coordinator.silenceStreamingLanesForLocalPlay()
         // A START, like `PlayerEngine.load`: an interruption that never ended (MusicKit's own
         // start leaves one open for the whole Apple Music row before this) is over — or the
         // mid-song hold fallback (`growingBufferingChanged`) would never fire for this row.
