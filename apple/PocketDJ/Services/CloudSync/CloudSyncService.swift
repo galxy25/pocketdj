@@ -526,12 +526,16 @@ final class CloudSyncService {
             let stamp = max(nowMs, (knownCloudMs[key] ?? 0) + 1)
             let outgoing = CloudDoc(key: key, payload: mergedBytes, modifiedAtMs: stamp,
                                     deviceName: Self.deviceName, changeTag: cloud?.changeTag)
+            // The watermark is taken BEFORE the upload: an edit saved while the upload is in flight
+            // is newer than it, so it stays dirty and rides the next pass. Reading it after the save
+            // would mark that edit as already pushed and lose it.
+            let uploadWatermark = fileMtimeMs(entry.fileURL) ?? stamp
             switch try await database.saveIfUnchanged(outgoing) {
             case .saved(let tag):
                 writeBase(mergedBytes, to: seam)
                 knownCloudMs[key] = stamp
                 knownTags[key] = tag
-                pushedMtimeMs[key] = fileMtimeMs(entry.fileURL) ?? stamp
+                pushedMtimeMs[key] = uploadWatermark
                 return .pushed
             case .conflict:
                 // The cloud moved between our fetch and save. Do not trust the probe next time.

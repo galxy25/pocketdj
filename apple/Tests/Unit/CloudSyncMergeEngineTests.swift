@@ -395,6 +395,25 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertEqual(names(b), ["P", "Q", "X"])
     }
 
+    /// An edit saved while A's upload is in flight must not be marked as pushed: the next pass sends it.
+    func testEditDuringUploadIsPushedOnNextPass() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud), b = device("B", cloud: cloud)
+        writeDoc(a, doc([playlist("X", name: "X")])); await sync(a)
+        await sync(b)
+        importPlaylist(a, "P")
+        await cloud.setRacer {
+            // The user saves an edit while A's upload is in flight. The short wait gives the edit a
+            // file time strictly later than the upload's watermark.
+            try? await Task.sleep(nanoseconds: 20_000_000)
+            self.importPlaylist(a, "LATE")
+        }
+        await sync(a)
+        await sync(a); await sync(b)
+        XCTAssertEqual(names(a), ["LATE", "P", "X"])
+        XCTAssertEqual(names(b), ["LATE", "P", "X"], "the edit made during the upload reached the cloud")
+    }
+
     /// Helper for the race hook: B's write, run inside the cloud actor's hook.
     private func racePush(_ b: Device, playlistId: String) async {
         importPlaylist(b, playlistId)
