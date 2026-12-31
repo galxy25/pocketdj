@@ -1037,6 +1037,12 @@ final class SetlistPlayer {
         perfTick = nil
     }
 
+    /// The audio is stopping: settle the open span at the position it stopped, and stop the tick.
+    private func performancePause() {
+        performanceSettle()
+        stopPerformanceTick()
+    }
+
     private func performanceCheckpoint() {
         guard let store = performance, performanceIsCurrent() else { return }
         store.checkpoint(perf.snapshot(songMs: performanceSongMs(), settings: performanceSettings(),
@@ -7300,6 +7306,7 @@ extension SetlistPlayer {
         DeadAirMeter.shared.transitionAbandoned(reason: reason)
         waitingForLive = false
         endMixEngagement()
+        performancePause()   // shadow-DJ: settle the span at the position it stopped
         if coordinator.activeBackend == .appleMusic { coordinator.appleMusic.pausePlayback() }
         if coordinator.activeBackend == .youtube, coordinator.youtube?.isPlaying == true { coordinator.youtube?.togglePlayPause() }
         player.pause()
@@ -7345,6 +7352,7 @@ extension SetlistPlayer {
         endStartWindow(reason: "cascade-halt")
         DeadAirMeter.shared.transitionAbandoned(reason: "cascade-halt")
         waitingForLive = false
+        performancePause()   // shadow-DJ: settle the span at the position it stopped
         if coordinator.activeBackend == .appleMusic { coordinator.appleMusic.pausePlayback() }
         if coordinator.activeBackend == .youtube, coordinator.youtube?.isPlaying == true { coordinator.youtube?.togglePlayPause() }
         player.pause()
