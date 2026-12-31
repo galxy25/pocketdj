@@ -40,7 +40,8 @@ final class MixPlayOutcomeBridge {
     }
 
     /// `deck` started playing `songId`; `event` is what `record` returned (nil = collapsed).
-    func notePlayed(deck: MixEngine.Deck, songId: String, event: PlayHistoryStore.PlayEvent?) {
+    func notePlayed(deck: MixEngine.Deck, songId rawId: String, event: PlayHistoryStore.PlayEvent?) {
+        let songId = SongVariant.baseId(rawId)
         guard let ev = event ?? history?.lastLocalEvent(forSongId: songId) else {
             eventByDeck[deck] = nil   // never let a stale mapping take this load's end
             return
@@ -50,8 +51,9 @@ final class MixPlayOutcomeBridge {
 
     /// `deck`'s track (`songId`) stopped being the music. Seconds are SOURCE seconds; an
     /// unknown (zero) duration reports nothing — never guess against the listener.
-    func noteTrackEnded(deck: MixEngine.Deck, songId: String, played: Double, duration: Double,
+    func noteTrackEnded(deck: MixEngine.Deck, songId rawId: String, played: Double, duration: Double,
                         reason: MixTrackEndReason) {
+        let songId = SongVariant.baseId(rawId)
         guard let mapped = eventByDeck.removeValue(forKey: deck), mapped.songId == songId,
               !endedSet.contains(mapped.event) else { return }
         let eid = mapped.event

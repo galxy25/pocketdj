@@ -17,17 +17,17 @@ final class BlackOnlyTests: XCTestCase {
             { "manifest": { "sourceName": "Black Crate", "counts": { "albums": 1, "songs": 6 } },
               "albums": [ { "id": "alb_1", "artist": "Mixed", "name": "Mix", "genre": "Soul",
                             "year": 2020, "country": "US",
-                            "trackList": ["sng_b1","sng_b2","sng_b3","sng_w1","sng_w2","sng_w3"], "fileType": "mp3" } ],
+                            "trackList": ["sng_0000000000b1","sng_0000000000b2","sng_0000000000b3","sng_0000000000f1","sng_0000000000f2","sng_0000000000f3"], "fileType": "mp3" } ],
               "songs": [
-                { "id": "sng_b1", "albumId": "alb_1", "artist": "Jill Scott", "name": "Golden", "length": 200000, "explicit": false },
-                { "id": "sng_b2", "albumId": "alb_1", "artist": "Kendrick Lamar & SZA", "name": "Collab", "length": 210000,
+                { "id": "sng_0000000000b1", "albumId": "alb_1", "artist": "Jill Scott", "name": "Golden", "length": 200000, "explicit": false },
+                { "id": "sng_0000000000b2", "albumId": "alb_1", "artist": "Kendrick Lamar & SZA", "name": "Collab", "length": 210000,
                   "explicit": true, "appleMusicId": "800000101", "appleMusicIdClean": "900000101" },
-                { "id": "sng_b3", "albumId": "alb_1", "artist": "Kendrick Lamar & SZA", "name": "Dirty", "length": 220000,
+                { "id": "sng_0000000000b3", "albumId": "alb_1", "artist": "Kendrick Lamar & SZA", "name": "Dirty", "length": 220000,
                   "explicit": true },
-                { "id": "sng_w1", "albumId": "alb_1", "artist": "Kendrick Lamar", "name": "Solo", "length": 230000, "explicit": false },
-                { "id": "sng_w2", "albumId": "alb_1", "artist": "Cobalt", "name": "Loud", "length": 240000,
+                { "id": "sng_0000000000f1", "albumId": "alb_1", "artist": "Kendrick Lamar", "name": "Solo", "length": 230000, "explicit": false },
+                { "id": "sng_0000000000f2", "albumId": "alb_1", "artist": "Cobalt", "name": "Loud", "length": 240000,
                   "explicit": true, "appleMusicId": "800000102", "appleMusicIdClean": "900000102" },
-                { "id": "sng_w3", "albumId": "alb_1", "artist": "Cobalt", "name": "Quiet", "length": 250000, "explicit": false }
+                { "id": "sng_0000000000f3", "albumId": "alb_1", "artist": "Cobalt", "name": "Quiet", "length": 250000, "explicit": false }
               ] }
             """
             return try JSONDecoder().decode(IndexJSON.self, from: Data(json.utf8))
@@ -62,40 +62,51 @@ final class BlackOnlyTests: XCTestCase {
         let app = await appModel()
         let creds = loadedCredits()
         // Black artist ⇒ plays.
-        XCTAssertFalse(BlackOnly.isSkipped(song: song("sng_b1", app), credits: creds))
+        XCTAssertFalse(BlackOnly.isSkipped(song: song("sng_0000000000b1", app), credits: creds))
         // Absent (not on the list, incl. a plain non-black artist) ⇒ skipped.
-        XCTAssertTrue(BlackOnly.isSkipped(song: song("sng_w2", app), credits: creds))
+        XCTAssertTrue(BlackOnly.isSkipped(song: song("sng_0000000000f2", app), credits: creds))
         // Unknown id (studio / profile / YouTube: no IndexSong) ⇒ skipped.
         XCTAssertTrue(BlackOnly.isSkipped(song: nil, credits: creds))
         // Credits list NOT loaded ⇒ even a black artist is skipped: the switch never fails open.
-        XCTAssertTrue(BlackOnly.isSkipped(song: song("sng_b1", app), credits: .notLoaded))
+        XCTAssertTrue(BlackOnly.isSkipped(song: song("sng_0000000000b1", app), credits: .notLoaded))
     }
 
     func testCollabCreditMatchesExactlyOnly() async {
         let app = await appModel()
         let creds = loadedCredits()
         // The exact collab credit string matches…
-        XCTAssertFalse(BlackOnly.isSkipped(song: song("sng_b2", app), credits: creds))
+        XCTAssertFalse(BlackOnly.isSkipped(song: song("sng_0000000000b2", app), credits: creds))
         // …but the lead name alone is NOT a credit (no client-side normalization: exact match only).
-        XCTAssertTrue(BlackOnly.isSkipped(song: song("sng_w1", app), credits: creds))
+        XCTAssertTrue(BlackOnly.isSkipped(song: song("sng_0000000000f1", app), credits: creds))
         // A trailing-space variant is a different string and is skipped.
         var spaced = creds; spaced.names = ["Kendrick Lamar & SZA "]
-        XCTAssertTrue(BlackOnly.isSkipped(song: song("sng_b2", app), credits: spaced))
+        XCTAssertTrue(BlackOnly.isSkipped(song: song("sng_0000000000b2", app), credits: spaced))
     }
 
     func testFilterKeepsOrderAndDropsUnknownAndNonBlack() async {
         let app = await appModel()
-        let ids = ["sng_w2", "sng_b1", "sng_studio_x", "sng_b2", "sng_w1"]
+        let ids = ["sng_0000000000f2", "sng_0000000000b1", "sng_studio_x", "sng_0000000000b2", "sng_0000000000f1"]
         XCTAssertEqual(BlackOnly.filter(ids: ids, songsById: app.songsById, credits: loadedCredits()),
-                       ["sng_b1", "sng_b2"])
+                       ["sng_0000000000b1", "sng_0000000000b2"])
         XCTAssertEqual(BlackOnly.filter(ids: ids, songsById: app.songsById, credits: .notLoaded), [])
+    }
+
+    /// A clean-variant id (`<base>_clean`) is judged by its BASE song: a black artist's clean copy stays,
+    /// a white artist's clean copy drops. Before this, the raw id missed the catalog and the copy was refused.
+    func testFilterJudgesCleanVariantIdsByTheirBaseSong() async {
+        let app = await appModel()
+        let ids = ["sng_0000000000f2_clean", "sng_0000000000b1_clean", "sng_0000000000b2_clean", "sng_0000000000f1_clean"]
+        XCTAssertEqual(BlackOnly.filter(ids: ids, songsById: app.songsById, credits: loadedCredits()),
+                       ["sng_0000000000b1_clean", "sng_0000000000b2_clean"])
+        XCTAssertFalse(BlackOnly.isSkipped(song: app.songsById[SongVariant.baseId("sng_0000000000b1_clean")],
+                                           credits: loadedCredits()))
     }
 
     func testUnresearchedCountsSongsAndDistinctArtists() async {
         let app = await appModel()
-        let r = BlackOnly.unresearched(ids: ["sng_b1", "sng_w1", "sng_w2", "sng_w3", "sng_unknown"],
+        let r = BlackOnly.unresearched(ids: ["sng_0000000000b1", "sng_0000000000f1", "sng_0000000000f2", "sng_0000000000f3", "sng_unknown"],
                                        songsById: app.songsById, credits: loadedCredits())
-        XCTAssertEqual(r.songs, 3)                          // sng_w1, sng_w2, sng_w3 (unknown not counted)
+        XCTAssertEqual(r.songs, 3)                          // sng_0000000000f1, sng_0000000000f2, sng_0000000000f3 (unknown not counted)
         XCTAssertEqual(r.artists, ["Cobalt", "Kendrick Lamar"])
     }
 
@@ -146,20 +157,20 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertTrue(credits.apply(data: Self.creditsDoc))
         s.blackCredits = credits
         let pl = s.createPlaylist("Mix Take Gate")
-        for id in ["sng_b1", "sng_b2", "sng_w2"] { s.addSong(id, toPlaylist: pl.id) }
+        for id in ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000f2"] { s.addSong(id, toPlaylist: pl.id) }
         s.setBlackOnly(true, forPlaylist: pl.id)
         let take = s.realize(playlistId: pl.id, seed: "mix-take-gate")!
-        let burns = try MixBurnFixture.burnStore(ids: ["sng_b1", "sng_b2", "sng_w2"])
+        let burns = try MixBurnFixture.burnStore(ids: ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000f2"])
         let studioURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("pdj-mix-take-studio-\(UUID().uuidString).json")
         addTeardownBlock { try? FileManager.default.removeItem(at: studioURL) }
         let resolver = MixResolver(app: app, collections: s, burns: burns, studio: StudioStore(fileURL: studioURL))
 
         // Parent flag on: the non-black Cobalt song never loads from the take; the collab does (credit confirmed).
-        XCTAssertEqual(resolver.loadables(for: .setlist(take.id)).map(\.songId), ["sng_b1", "sng_b2"])
+        XCTAssertEqual(resolver.loadables(for: .setlist(take.id)).map(\.songId), ["sng_0000000000b1", "sng_0000000000b2"])
         // Parent flag off: the take plays every song again.
         s.setBlackOnly(false, forPlaylist: pl.id)
-        XCTAssertEqual(resolver.loadables(for: .setlist(take.id)).map(\.songId), ["sng_b1", "sng_b2", "sng_w2"])
+        XCTAssertEqual(resolver.loadables(for: .setlist(take.id)).map(\.songId), ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000f2"])
     }
 
     // MARK: Toolbar toggle binding (the same path as the ⋯ menu switch)
@@ -225,35 +236,48 @@ final class BlackOnlyTests: XCTestCase {
 
     // MARK: Chokepoints + filter order with CleanOnly
 
+    /// The Mix engine's black gate calls `collections.blackOnlyFiltered([id], on:)` (PocketDJApp `mix.blackGate`).
+    /// Through that real chokepoint, a black artist's `<base>_clean` copy stays and a white artist's is refused.
+    func testBlackGateKeepsTheCleanCopyOfABlackArtistThroughTheChokepoint() async {
+        let app = await appModel()
+        let s = store(); s.app = app
+        let credits = BlackArtistCredits()
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))
+        s.blackCredits = credits
+        XCTAssertEqual(s.blackOnlyFiltered(["sng_0000000000b2_clean"], on: true), ["sng_0000000000b2_clean"])
+        XCTAssertEqual(s.blackOnlyFiltered(["sng_0000000000f1_clean"], on: true), [])
+        XCTAssertEqual(s.blackOnlyFiltered(["sng_0000000000f1_clean"], on: false), ["sng_0000000000f1_clean"], "no gate, no drop")
+    }
+
     func testPlayNowFiltersBlackBeforeCleanOnly() async {
         let app = await appModel()
         let s = store(); s.app = app
         let pl = s.createPlaylist("Black Set")
-        for id in ["sng_b1", "sng_b2", "sng_b3", "sng_w2", "sng_w1"] { s.addSong(id, toPlaylist: pl.id) }
+        for id in ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000b3", "sng_0000000000f2", "sng_0000000000f1"] { s.addSong(id, toPlaylist: pl.id) }
 
         // Credits not wired ⇒ a black-only playlist plays nothing (never fails open).
         s.setBlackOnly(true, forPlaylist: pl.id)
         XCTAssertEqual(s.playNow(playlistId: pl.id)?.tracks.map(\.songId), [])
 
-        // Wire a loaded list: black-only keeps all three black-artist songs (sng_b3 is black, just not clean).
+        // Wire a loaded list: black-only keeps all three black-artist songs (sng_0000000000b3 is black, just not clean).
         let credits = BlackArtistCredits()
         XCTAssertTrue(credits.apply(data: Self.creditsDoc))
         s.blackCredits = credits
         let blackOnly = s.playNow(playlistId: pl.id)
-        XCTAssertEqual(blackOnly?.tracks.map(\.songId), ["sng_b1", "sng_b2", "sng_b3"])
+        XCTAssertEqual(blackOnly?.tracks.map(\.songId), ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000b3"])
         XCTAssertTrue(blackOnly!.tracks.allSatisfy { $0.variant == nil })
 
-        // CleanOnly on: it then drops the explicit black song without a clean id (sng_b3) and
-        // substitutes the clean cut for sng_b2. The non-black songs were already gone.
+        // CleanOnly on: it then drops the explicit black song without a clean id (sng_0000000000b3) and
+        // substitutes the clean cut for sng_0000000000b2. The non-black songs were already gone.
         s.setCleanOnly(true, forPlaylist: pl.id)
         let on = s.playNow(playlistId: pl.id)
-        XCTAssertEqual(on?.tracks.map(\.songId), ["sng_b1", "sng_b2"])
+        XCTAssertEqual(on?.tracks.map(\.songId), ["sng_0000000000b1", "sng_0000000000b2"])
         XCTAssertEqual(on?.tracks.last?.variant, "clean")
 
         // ripIds follow the same chain (black first, then the CleanOnly variant ids).
-        XCTAssertEqual(s.ripIds(forPlaylist: pl.id), ["sng_b1", "sng_b2_clean"])
+        XCTAssertEqual(s.ripIds(forPlaylist: pl.id), ["sng_0000000000b1", "sng_0000000000b2_clean"])
         // The CSV/Storage-facing songIds is untouched by the toggle.
-        XCTAssertEqual(s.songIds(forPlaylist: pl.id), ["sng_b1", "sng_b2", "sng_b3", "sng_w2", "sng_w1"])
+        XCTAssertEqual(s.songIds(forPlaylist: pl.id), ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000b3", "sng_0000000000f2", "sng_0000000000f1"])
     }
 
     func testPlayNowPocketAndIsBlackOnlyOrigin() async {
@@ -263,14 +287,14 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertTrue(credits.apply(data: Self.creditsDoc))
         s.blackCredits = credits
         let pk = s.createPocket("Crate")
-        for id in ["sng_b1", "sng_w2"] { s.addSong(id, toPocket: pk.id) }
-        XCTAssertEqual(s.playNow(pocketId: pk.id)?.tracks.map(\.songId), ["sng_b1", "sng_w2"])
+        for id in ["sng_0000000000b1", "sng_0000000000f2"] { s.addSong(id, toPocket: pk.id) }
+        XCTAssertEqual(s.playNow(pocketId: pk.id)?.tracks.map(\.songId), ["sng_0000000000b1", "sng_0000000000f2"])
         s.setBlackOnly(true, forPocket: pk.id)
-        XCTAssertEqual(s.playNow(pocketId: pk.id)?.tracks.map(\.songId), ["sng_b1"])
+        XCTAssertEqual(s.playNow(pocketId: pk.id)?.tracks.map(\.songId), ["sng_0000000000b1"])
         // The origin seam: a run from this pocket is black-only.
         XCTAssertFalse(s.isBlackOnly(sourceSetlistId: nil))                   // no run ⇒ no origin
-        XCTAssertEqual(s.blackOnlyFiltered(["sng_b1", "sng_w2"], on: false), ["sng_b1", "sng_w2"])
-        XCTAssertEqual(s.blackOnlyFiltered(["sng_b1", "sng_w2"], on: true), ["sng_b1"])
+        XCTAssertEqual(s.blackOnlyFiltered(["sng_0000000000b1", "sng_0000000000f2"], on: false), ["sng_0000000000b1", "sng_0000000000f2"])
+        XCTAssertEqual(s.blackOnlyFiltered(["sng_0000000000b1", "sng_0000000000f2"], on: true), ["sng_0000000000b1"])
     }
 
     func testRealizeKeepsEveryTrackAndTheTakeFollowsTheParentFlag() async {
@@ -280,19 +304,19 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertTrue(credits.apply(data: Self.creditsDoc))
         s.blackCredits = credits
         let pl = s.createPlaylist("Freeze")
-        for id in ["sng_b1", "sng_w2", "sng_b2"] { s.addSong(id, toPlaylist: pl.id) }
+        for id in ["sng_0000000000b1", "sng_0000000000f2", "sng_0000000000b2"] { s.addSong(id, toPlaylist: pl.id) }
         s.setBlackOnly(true, forPlaylist: pl.id)
         let set = s.realize(playlistId: pl.id, seed: "fixed")
         // Nothing is dropped at save: a song the list confirms later must come back on the next Play.
-        XCTAssertEqual(set?.tracks.map(\.songId), ["sng_b1", "sng_w2", "sng_b2"])
+        XCTAssertEqual(set?.tracks.map(\.songId), ["sng_0000000000b1", "sng_0000000000f2", "sng_0000000000b2"])
         // The take resolves to its parent playlist's flag at play, queue and rip time.
         XCTAssertTrue(s.isBlackOnly(sourceSetlistId: set?.id))
-        XCTAssertEqual(s.playableIds(forSetlist: set!.id), ["sng_b1", "sng_b2"])
-        XCTAssertEqual(s.ripIds(forSetlist: set!.id), ["sng_b1", "sng_b2"])
+        XCTAssertEqual(s.playableIds(forSetlist: set!.id), ["sng_0000000000b1", "sng_0000000000b2"])
+        XCTAssertEqual(s.ripIds(forSetlist: set!.id), ["sng_0000000000b1", "sng_0000000000b2"])
         // Flip the parent's switch off: the take is no longer gated by it.
         s.setBlackOnly(false, forPlaylist: pl.id)
         XCTAssertFalse(s.isBlackOnly(sourceSetlistId: set?.id))
-        XCTAssertEqual(s.setlist(set!.id)?.tracks.map(\.songId), ["sng_b1", "sng_w2", "sng_b2"])
+        XCTAssertEqual(s.setlist(set!.id)?.tracks.map(\.songId), ["sng_0000000000b1", "sng_0000000000f2", "sng_0000000000b2"])
     }
 
     /// A saved take of a black-only playlist keeps every song. The gate runs at play. A song whose artist
@@ -304,10 +328,10 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertTrue(credits.apply(data: Data(#"{"schema":1,"credits":["Jill Scott"]}"#.utf8)))
         s.blackCredits = credits
         let pl = s.createPlaylist("Take Gate")
-        for id in ["sng_b1", "sng_b2", "sng_w2"] { s.addSong(id, toPlaylist: pl.id) }
+        for id in ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000f2"] { s.addSong(id, toPlaylist: pl.id) }
         s.setBlackOnly(true, forPlaylist: pl.id)
         let take = s.realize(playlistId: pl.id, seed: "take-gate")
-        XCTAssertEqual(take?.tracks.map(\.songId), ["sng_b1", "sng_b2", "sng_w2"])
+        XCTAssertEqual(take?.tracks.map(\.songId), ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000f2"])
 
         let seq = makeSequencer()
         seq.blackOnlyOrigin = { s.isBlackOnly(sourceSetlistId: $0) }
@@ -316,13 +340,13 @@ final class BlackOnlyTests: XCTestCase {
 
         // Unconfirmed artist (Kendrick Lamar & SZA) and the non-black Cobalt: both gated at play.
         seq.play(items, sourceSetlistId: take!.id)
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1"])
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1"])
         seq.stop()
 
         // The list confirms the collab: that song now passes; the non-black song is still gated.
         XCTAssertTrue(credits.apply(data: Data(#"{"schema":1,"credits":["Jill Scott","Kendrick Lamar & SZA"]}"#.utf8)))
         seq.play(items, sourceSetlistId: take!.id)
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2"])
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b2"])
     }
 
     // MARK: SetlistPlayer: session flag, origin seam, insert + replace paths
@@ -363,64 +387,64 @@ final class BlackOnlyTests: XCTestCase {
             let json = #"{"id":"\#(id)","albumId":"alb_1","artist":"\#(artist)","name":"N","length":1000}"#
             return try! JSONDecoder().decode(IndexSong.self, from: Data(json.utf8))
         }
-        return ["sng_b1": s("sng_b1", "Jill Scott"), "sng_b2": s("sng_b2", "Kendrick Lamar & SZA"),
-                "sng_b3": s("sng_b3", "Kendrick Lamar & SZA"),
-                "sng_w1": s("sng_w1", "Kendrick Lamar"), "sng_w2": s("sng_w2", "Cobalt"),
-                "sng_w3": s("sng_w3", "Cobalt")]
+        return ["sng_0000000000b1": s("sng_0000000000b1", "Jill Scott"), "sng_0000000000b2": s("sng_0000000000b2", "Kendrick Lamar & SZA"),
+                "sng_0000000000b3": s("sng_0000000000b3", "Kendrick Lamar & SZA"),
+                "sng_0000000000f1": s("sng_0000000000f1", "Kendrick Lamar"), "sng_0000000000f2": s("sng_0000000000f2", "Cobalt"),
+                "sng_0000000000f3": s("sng_0000000000f3", "Cobalt")]
     }()
 
     private func item(_ id: String) -> SetlistPlayer.Item { .init(id: id, title: id, artist: "A") }
 
     func testPlayDropsNonBlackWhenSessionOrOriginOn() {
         let seq = makeSequencer()
-        seq.play([item("sng_w2"), item("sng_b1")])                       // switch OFF: both play
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_w2", "sng_b1"])
+        seq.play([item("sng_0000000000f2"), item("sng_0000000000b1")])                       // switch OFF: both play
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000f2", "sng_0000000000b1"])
         seq.stop()
         seq.setBlackOnlySession(true)
-        seq.play([item("sng_w2"), item("sng_b1"), item("sng_w3")], sourceSetlistId: nil)
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1"])
+        seq.play([item("sng_0000000000f2"), item("sng_0000000000b1"), item("sng_0000000000f3")], sourceSetlistId: nil)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1"])
         // The ORIGIN seam alone (collection flag, session off) also drops.
         seq.stop()
         seq.setBlackOnlySession(false)
         seq.blackOnlyOrigin = { _ in true }
-        seq.play([item("sng_w2"), item("sng_b2")], sourceSetlistId: "pls_origin")
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_b2"])
+        seq.play([item("sng_0000000000f2"), item("sng_0000000000b2")], sourceSetlistId: "pls_origin")
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b2"])
     }
 
     func testInsertPathsDropWhenSessionFlagOn() {
         let seq = makeSequencer()
-        seq.play([item("sng_b1"), item("sng_b2")])
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000b2")])
         seq.setBlackOnlySession(true)
-        seq.appendToQueue([item("sng_w2"), item("sng_w3")])               // all non-black: nothing added
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2"])
-        seq.appendToQueue([item("sng_w2"), item("sng_b1")])              // only the black one lands
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2", "sng_b1"])
-        seq.insertNextInQueue([item("sng_w1")])
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2", "sng_b1"])
-        seq.insertRandomInQueue([item("sng_w3"), item("sng_b2")], slot: { $0.lowerBound })
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2", "sng_b2", "sng_b1"])
-        seq.insertNextInQueue([item("sng_b2")])
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2", "sng_b2", "sng_b2", "sng_b1"])
+        seq.appendToQueue([item("sng_0000000000f2"), item("sng_0000000000f3")])               // all non-black: nothing added
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b2"])
+        seq.appendToQueue([item("sng_0000000000f2"), item("sng_0000000000b1")])              // only the black one lands
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000b1"])
+        seq.insertNextInQueue([item("sng_0000000000f1")])
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000b1"])
+        seq.insertRandomInQueue([item("sng_0000000000f3"), item("sng_0000000000b2")], slot: { $0.lowerBound })
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000b2", "sng_0000000000b1"])
+        seq.insertNextInQueue([item("sng_0000000000b2")])
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000b2", "sng_0000000000b2", "sng_0000000000b1"])
     }
 
     func testReplacePathsDropNonBlackReplacements() {
         let seq = makeSequencer()
-        seq.play([item("sng_b1"), item("sng_b2"), item("sng_b1")])
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000b2"), item("sng_0000000000b1")])
         seq.setBlackOnlySession(true)
         let uid = seq.queue[1].uid
         // A non-black replacement is never taken (the filter runs before the protection rules).
-        _ = seq.replaceUpcoming([uid: item("sng_w2")], removing: [])
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2", "sng_b1"])
-        seq.replaceUpcomingSegment(count: 1, with: [item("sng_w2"), item("sng_b2")])
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2", "sng_b1"])
+        _ = seq.replaceUpcoming([uid: item("sng_0000000000f2")], removing: [])
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000b1"])
+        seq.replaceUpcomingSegment(count: 1, with: [item("sng_0000000000f2"), item("sng_0000000000b2")])
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000b1"])
     }
 
     func testTurningSessionOnTrimsUpcomingOnly() {
         let seq = makeSequencer()
-        seq.play([item("sng_w2"), item("sng_b1"), item("sng_w1"), item("sng_b2"), item("sng_w3")])
-        // The current row (sng_w2, index 0) finishes; only the UPCOMING non-black rows go.
+        seq.play([item("sng_0000000000f2"), item("sng_0000000000b1"), item("sng_0000000000f1"), item("sng_0000000000b2"), item("sng_0000000000f3")])
+        // The current row (sng_0000000000f2, index 0) finishes; only the UPCOMING non-black rows go.
         seq.setBlackOnlySession(true)
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_w2", "sng_b1", "sng_b2"])
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000f2", "sng_0000000000b1", "sng_0000000000b2"])
         XCTAssertTrue(seq.blackOnlySession)
     }
 
@@ -442,7 +466,7 @@ final class BlackOnlyTests: XCTestCase {
     func testSnapshotFieldCodecAndOldSnapshotDecodesOff() throws {
         let snap = PlaybackSessionStore.Snapshot(
             sessionId: "pses_bo", source: .init(kind: "playlist", id: "pls_bo", name: "Black"),
-            queue: [.init(songId: "sng_b1", title: "Golden", artist: "Jill Scott", lengthMs: 200_000, repeatCount: nil)],
+            queue: [.init(songId: "sng_0000000000b1", title: "Golden", artist: "Jill Scott", lengthMs: 200_000, repeatCount: nil)],
             index: 0, positionMs: 0, isPlaying: false, blackOnlySession: true, updatedAt: 0)
         let roundTrip = try JSONDecoder().decode(PlaybackSessionStore.Snapshot.self, from: JSONEncoder().encode(snap))
         XCTAssertEqual(roundTrip.blackOnlySession, true)
@@ -466,7 +490,7 @@ final class BlackOnlyTests: XCTestCase {
         seq.setBlackOnlySession(true)
         var proceeded = false
         // Loaded list, not black ⇒ refused with the notice.
-        XCTAssertFalse(seq.singleSongMayPlay("sng_w2") { proceeded = true })
+        XCTAssertFalse(seq.singleSongMayPlay("sng_0000000000f2") { proceeded = true })
         XCTAssertEqual(seq.playbackNotice, SetlistPlayer.blackOnlyRefusedNotice)
 
         // List not loaded ⇒ the not-loaded notice, then the bounded wait. A list that lands in time
@@ -474,7 +498,7 @@ final class BlackOnlyTests: XCTestCase {
         var landed = false
         seq.blackCreditsLoaded = { landed }
         seq.awaitBlackCredits = { _ in landed = true; return true }   // the list lands within the bound
-        XCTAssertFalse(seq.singleSongMayPlay("sng_b1") { proceeded = true })
+        XCTAssertFalse(seq.singleSongMayPlay("sng_0000000000b1") { proceeded = true })
         XCTAssertEqual(seq.playbackNotice, SetlistPlayer.blackOnlyNotListedNotice)
         try? await Task.sleep(nanoseconds: 150_000_000)
         XCTAssertTrue(proceeded)
@@ -483,7 +507,7 @@ final class BlackOnlyTests: XCTestCase {
         proceeded = false
         landed = false
         seq.awaitBlackCredits = { _ in false }
-        XCTAssertFalse(seq.singleSongMayPlay("sng_b1") { proceeded = true })
+        XCTAssertFalse(seq.singleSongMayPlay("sng_0000000000b1") { proceeded = true })
         try? await Task.sleep(nanoseconds: 150_000_000)
         XCTAssertFalse(proceeded)
         XCTAssertEqual(seq.playbackNotice, SetlistPlayer.blackOnlyNotListedNotice)
@@ -511,10 +535,10 @@ final class BlackOnlyTests: XCTestCase {
         s.blackCredits = credits
         let seq = makeSequencer()
         seq.setBlackOnlySession(true)
-        let set = s.playNow(songIds: ["sng_b1", "sng_w2", "sng_b2", "sng_w1"], name: "Album", source: .album)
+        let set = s.playNow(songIds: ["sng_0000000000b1", "sng_0000000000f2", "sng_0000000000b2", "sng_0000000000f1"], name: "Album", source: .album)
         let items = (set?.tracks ?? []).map { SetlistPlayer.Item(id: $0.songId, title: $0.name, artist: $0.artist) }
         seq.play(items, sourceSetlistId: nil)
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2"])
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b2"])
     }
 
     func testIntentSongPlayIsGated() async {
@@ -526,7 +550,7 @@ final class BlackOnlyTests: XCTestCase {
         s.blackCredits = credits
         let seq = makeSequencer()
         seq.setBlackOnlySession(true)
-        let set = s.playNow(songIds: ["sng_w2"], name: "Loud", source: .browser)
+        let set = s.playNow(songIds: ["sng_0000000000f2"], name: "Loud", source: .browser)
         seq.play((set?.tracks ?? []).map { SetlistPlayer.Item(id: $0.songId, title: $0.name, artist: $0.artist) })
         XCTAssertTrue(seq.queue.isEmpty)
         XCTAssertEqual(seq.playbackNotice, SetlistPlayer.blackOnlyRefusedNotice)
@@ -535,7 +559,7 @@ final class BlackOnlyTests: XCTestCase {
     func testRewindNeverLandsOnARefusedRow() {
         // Played rows: [b1, w2(played), b2(current)]. The switch goes ON mid-run.
         let seq = makeSequencer()
-        seq.play([item("sng_b1"), item("sng_w2"), item("sng_b2")])
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000f2"), item("sng_0000000000b2")])
         seq.skipNext(); seq.skipNext()
         XCTAssertEqual(seq.index, 2)
         seq.setBlackOnlySession(true)
@@ -551,32 +575,32 @@ final class BlackOnlyTests: XCTestCase {
 
     func testSingleSongPlayRefusedWhenSessionOnUnlessBlack() {
         let seq = makeSequencer()
-        XCTAssertFalse(seq.refusesSingleSongPlay(songId: "sng_w2"))   // switch off: nothing refused
+        XCTAssertFalse(seq.refusesSingleSongPlay(songId: "sng_0000000000f2"))   // switch off: nothing refused
         seq.setBlackOnlySession(true)
-        XCTAssertTrue(seq.refusesSingleSongPlay(songId: "sng_w2"))    // not black: refused
+        XCTAssertTrue(seq.refusesSingleSongPlay(songId: "sng_0000000000f2"))    // not black: refused
         XCTAssertTrue(seq.refusesSingleSongPlay(songId: "sng_unknown")) // unknown id: refused
-        XCTAssertFalse(seq.refusesSingleSongPlay(songId: "sng_b1"))   // black: allowed
+        XCTAssertFalse(seq.refusesSingleSongPlay(songId: "sng_0000000000b1"))   // black: allowed
     }
 
     func testOffIsAStrictNoOpUnderCleanOnlyOrigin() {
         // OFF is the pre-branch behaviour: switching the black gate off never re-decides the queue, so the
-        // explicit black song with no clean cut (sng_b3) is kept, exactly as it was played.
+        // explicit black song with no clean cut (sng_0000000000b3) is kept, exactly as it was played.
         let seq = makeSequencer()
         seq.cleanOnlyOrigin = { $0 == "pls_clean" }
-        seq.cleanOnlyDrop = { $0 == "sng_b3" }
+        seq.cleanOnlyDrop = { $0 == "sng_0000000000b3" }
         seq.setBlackOnlySession(true)
-        seq.play([item("sng_b1"), item("sng_b2"), item("sng_b3")], sourceSetlistId: "pls_clean")
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2", "sng_b3"])  // play doesn't clean-drop
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000b2"), item("sng_0000000000b3")], sourceSetlistId: "pls_clean")
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000b3"])  // play doesn't clean-drop
         seq.setBlackOnlySession(false)                                       // OFF: strict no-op
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1", "sng_b2", "sng_b3"])
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000b3"])
 
-        // Control: a non-clean-only run keeps sng_b3 when the switch goes off.
+        // Control: a non-clean-only run keeps sng_0000000000b3 when the switch goes off.
         let plain = makeSequencer()
-        plain.cleanOnlyDrop = { $0 == "sng_b3" }
+        plain.cleanOnlyDrop = { $0 == "sng_0000000000b3" }
         plain.setBlackOnlySession(true)
-        plain.play([item("sng_b1"), item("sng_b3")], sourceSetlistId: "pls_plain")
+        plain.play([item("sng_0000000000b1"), item("sng_0000000000b3")], sourceSetlistId: "pls_plain")
         plain.setBlackOnlySession(false)
-        XCTAssertEqual(plain.queue.map(\.id), ["sng_b1", "sng_b3"])
+        XCTAssertEqual(plain.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b3"])
         // Control's clean-only twin: an OFF flip never trims (no-op), so a played row stays.
     }
 
@@ -585,8 +609,8 @@ final class BlackOnlyTests: XCTestCase {
         // The list hasn't loaded: a black-only run plays nothing, and every single play is refused.
         seq.blackOnlyKeep = { id in !BlackOnly.isSkipped(song: Self.keepSongs[id], credits: .notLoaded) }
         seq.setBlackOnlySession(true)
-        XCTAssertTrue(seq.refusesSingleSongPlay(songId: "sng_b1"))
-        seq.play([item("sng_b1"), item("sng_b2")])
+        XCTAssertTrue(seq.refusesSingleSongPlay(songId: "sng_0000000000b1"))
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000b2")])
         XCTAssertTrue(seq.queue.isEmpty)
 
         // The list landing fires the hook (the app re-decides the running queue from it).
@@ -602,10 +626,10 @@ final class BlackOnlyTests: XCTestCase {
     private static func blindSnapshot() -> PlaybackSessionStore.Snapshot {
         PlaybackSessionStore.Snapshot(
             sessionId: "pses_hold", source: .init(kind: "playlist", id: "pls_hold", name: "H"),
-            queue: [.init(songId: "sng_w2", title: "Loud", artist: "Cobalt", lengthMs: 240_000, repeatCount: nil),
-                    .init(songId: "sng_b1", title: "Golden", artist: "Jill Scott", lengthMs: 200_000, repeatCount: nil),
-                    .init(songId: "sng_w1", title: "Solo", artist: "Kendrick Lamar", lengthMs: 230_000, repeatCount: nil),
-                    .init(songId: "sng_b2", title: "Collab", artist: "Kendrick Lamar & SZA", lengthMs: 210_000, repeatCount: nil)],
+            queue: [.init(songId: "sng_0000000000f2", title: "Loud", artist: "Cobalt", lengthMs: 240_000, repeatCount: nil),
+                    .init(songId: "sng_0000000000b1", title: "Golden", artist: "Jill Scott", lengthMs: 200_000, repeatCount: nil),
+                    .init(songId: "sng_0000000000f1", title: "Solo", artist: "Kendrick Lamar", lengthMs: 230_000, repeatCount: nil),
+                    .init(songId: "sng_0000000000b2", title: "Collab", artist: "Kendrick Lamar & SZA", lengthMs: 210_000, repeatCount: nil)],
             index: 0, positionMs: 0, isPlaying: false, updatedAt: 0)
     }
 
@@ -670,7 +694,7 @@ final class BlackOnlyTests: XCTestCase {
         let seq = makeSequencer()
         seq.blackCreditsLoaded = { false }
         seq.blackOnlyKeep = { _ in false }
-        seq.play([item("sng_w1"), item("sng_w2")])
+        seq.play([item("sng_0000000000f1"), item("sng_0000000000f2")])
         XCTAssertTrue(seq.mayStartRow(0))
         XCTAssertTrue(seq.mayStartRow(1))
         XCTAssertFalse(seq.blindHeld)
@@ -684,34 +708,34 @@ final class BlackOnlyTests: XCTestCase {
         let seq = makeSequencer()
         var loaded = true
         seq.blackCreditsLoaded = { loaded }
-        seq.play([item("sng_w1"), item("sng_b1"), item("sng_w2"), item("sng_b2")])   // switch OFF
+        seq.play([item("sng_0000000000f1"), item("sng_0000000000b1"), item("sng_0000000000f2"), item("sng_0000000000b2")])   // switch OFF
         await settle()
         loaded = false                                       // readiness drops
         seq.setBlackOnlySession(true)
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_w1", "sng_b1", "sng_w2", "sng_b2"], "blind: no trim")
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000f1", "sng_0000000000b1", "sng_0000000000f2", "sng_0000000000b2"], "blind: no trim")
     }
 
     /// A restore while blind keeps the whole queue HELD (no filter); the landing re-decides and trims.
     func testBlindRestoreKeepsWholeQueueHeldAndTrimsOnLanding() {
         let snap = PlaybackSessionStore.Snapshot(
             sessionId: "pses_blind", source: .init(kind: "playlist", id: "pls_blind", name: "B"),
-            queue: [.init(songId: "sng_w2", title: "Loud", artist: "Cobalt", lengthMs: 240_000, repeatCount: nil),
-                    .init(songId: "sng_b1", title: "Golden", artist: "Jill Scott", lengthMs: 200_000, repeatCount: nil),
-                    .init(songId: "sng_w1", title: "Solo", artist: "Kendrick Lamar", lengthMs: 230_000, repeatCount: nil),
-                    .init(songId: "sng_b2", title: "Collab", artist: "Kendrick Lamar & SZA", lengthMs: 210_000, repeatCount: nil)],
+            queue: [.init(songId: "sng_0000000000f2", title: "Loud", artist: "Cobalt", lengthMs: 240_000, repeatCount: nil),
+                    .init(songId: "sng_0000000000b1", title: "Golden", artist: "Jill Scott", lengthMs: 200_000, repeatCount: nil),
+                    .init(songId: "sng_0000000000f1", title: "Solo", artist: "Kendrick Lamar", lengthMs: 230_000, repeatCount: nil),
+                    .init(songId: "sng_0000000000b2", title: "Collab", artist: "Kendrick Lamar & SZA", lengthMs: 210_000, repeatCount: nil)],
             index: 0, positionMs: 0, isPlaying: false, updatedAt: 0)
         let seq = makeSequencer()
         var loaded = false
         seq.blackCreditsLoaded = { loaded }
         seq.setBlackOnlySession(true)
         seq.restore(from: snap)
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_w2", "sng_b1", "sng_w1", "sng_b2"], "blind restore: not filtered")
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000f2", "sng_0000000000b1", "sng_0000000000f1", "sng_0000000000b2"], "blind restore: not filtered")
         XCTAssertTrue(seq.isHeldForResume)
         XCTAssertFalse(seq.blindHeld, "a restore hold never auto-starts audio")
         loaded = true
         seq.reapplySessionGatesToUpcoming()
-        // The held row (sng_w2) is ruled out: the cursor moves to the first black row; the tail is trimmed.
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_w2", "sng_b1", "sng_b2"])
+        // The held row (sng_0000000000f2) is ruled out: the cursor moves to the first black row; the tail is trimmed.
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000f2", "sng_0000000000b1", "sng_0000000000b2"])
         XCTAssertEqual(seq.index, 1)
         XCTAssertFalse(seq.blindHeld)
     }
@@ -723,9 +747,9 @@ final class BlackOnlyTests: XCTestCase {
         let seq = makeSequencer()
         seq.blackCreditsLoaded = { true }
         seq.setBlackOnlySession(true)
-        seq.play([item("sng_w1"), item("sng_w2"), item("sng_b1")], startIndex: 2)
+        seq.play([item("sng_0000000000f1"), item("sng_0000000000f2"), item("sng_0000000000b1")], startIndex: 2)
         await settle()
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_b1"])
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1"])
         XCTAssertEqual(seq.index, 0, "requested row is the first kept row")
     }
 
@@ -737,7 +761,7 @@ final class BlackOnlyTests: XCTestCase {
         var loaded = true
         seq.blackCreditsLoaded = { loaded }
         seq.setBlackOnlySession(true)
-        seq.play([item("sng_b1"), item("sng_b2")])
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000b2")])
         await settle()
         loaded = false
         seq.skipNext()
@@ -753,7 +777,7 @@ final class BlackOnlyTests: XCTestCase {
         let store = store()
         store.app = app
         store.blackCredits = credits
-        let ids = ["sng_b1", "sng_w1", "sng_w2"]
+        let ids = ["sng_0000000000b1", "sng_0000000000f1", "sng_0000000000f2"]
         var session = false
         store.blackSessionOn = { session }
         XCTAssertEqual(store.blackOnlyFiltered(ids, on: false), ids, "switch and crate both off: untouched")
@@ -793,7 +817,7 @@ final class BlackOnlyTests: XCTestCase {
         mix.blackCrateFlagged = { _ in false }
         mix.blackBlind = { true }
         mix.blackGate = { _, _ in false }
-        mix.setAutoQueueForTesting([mixItem("sng_w1"), mixItem("sng_w2")])
+        mix.setAutoQueueForTesting([mixItem("sng_0000000000f1"), mixItem("sng_0000000000f2")])
         let probe = mix.blackProbeForTesting(origin: nil)
         XCTAssertFalse(probe.active)
         XCTAssertFalse(probe.blind)
@@ -808,7 +832,7 @@ final class BlackOnlyTests: XCTestCase {
         mix.blackCrateFlagged = { _ in false }
         mix.blackBlind = { true }
         mix.blackGate = { _, _ in true }
-        mix.setAutoQueueForTesting([mixItem("sng_w1")])
+        mix.setAutoQueueForTesting([mixItem("sng_0000000000f1")])
         let probe = mix.blackProbeForTesting(origin: nil)
         XCTAssertTrue(probe.active)
         XCTAssertTrue(probe.blind)
@@ -822,8 +846,8 @@ final class BlackOnlyTests: XCTestCase {
         mix.blackSessionOn = { false }
         mix.blackCrateFlagged = { $0 == "pls_black" }
         mix.blackBlind = { false }
-        mix.blackGate = { id, _ in id != "sng_w1" }
-        mix.setAutoQueueForTesting([mixItem("sng_w1", origin: "pls_black"), mixItem("sng_w2", origin: "pls_plain")])
+        mix.blackGate = { id, _ in id != "sng_0000000000f1" }
+        mix.setAutoQueueForTesting([mixItem("sng_0000000000f1", origin: "pls_black"), mixItem("sng_0000000000f2", origin: "pls_plain")])
         XCTAssertEqual(mix.nextUnplayedForTesting(), 1, "the flagged w1 is refused; the unflagged w2 loads")
     }
 
@@ -833,10 +857,10 @@ final class BlackOnlyTests: XCTestCase {
         mix.blackSessionOn = { true }
         mix.blackCrateFlagged = { _ in false }
         mix.blackBlind = { false }
-        mix.blackGate = { id, _ in id != "sng_w1" }
-        mix.setAutoQueueForTesting([mixItem("sng_w2"), mixItem("sng_w1"), mixItem("sng_b1")])
+        mix.blackGate = { id, _ in id != "sng_0000000000f1" }
+        mix.setAutoQueueForTesting([mixItem("sng_0000000000f2"), mixItem("sng_0000000000f1"), mixItem("sng_0000000000b1")])
         mix.reapplyBlackGateToUpcoming()
-        XCTAssertEqual(mix.autoQueueIdsForTesting, ["sng_w2", "sng_b1"])
+        XCTAssertEqual(mix.autoQueueIdsForTesting, ["sng_0000000000f2", "sng_0000000000b1"])
     }
 
     /// Blind: a Mix re-decide drops nothing (the landing does it).
@@ -845,10 +869,10 @@ final class BlackOnlyTests: XCTestCase {
         mix.blackSessionOn = { true }
         mix.blackCrateFlagged = { _ in false }
         mix.blackBlind = { true }
-        mix.blackGate = { id, _ in id != "sng_w1" }
-        mix.setAutoQueueForTesting([mixItem("sng_w2"), mixItem("sng_w1")])
+        mix.blackGate = { id, _ in id != "sng_0000000000f1" }
+        mix.setAutoQueueForTesting([mixItem("sng_0000000000f2"), mixItem("sng_0000000000f1")])
         mix.reapplyBlackGateToUpcoming()
-        XCTAssertEqual(mix.autoQueueIdsForTesting, ["sng_w2", "sng_w1"])
+        XCTAssertEqual(mix.autoQueueIdsForTesting, ["sng_0000000000f2", "sng_0000000000f1"])
     }
 
     /// A row from a FLAGGED collection honours that flag on its own ▶ (Collections), even with the switch OFF.
@@ -858,10 +882,10 @@ final class BlackOnlyTests: XCTestCase {
         seq.blackCatalogLoaded = { true }
         seq.setBlackOnlySession(false)
         var proceeded = false
-        XCTAssertTrue(seq.singleSongMayPlay("sng_w1", proceed: { proceeded = true }), "OFF, no flag: untouched")
-        XCTAssertFalse(seq.singleSongMayPlay("sng_w1", collectionBlack: true, proceed: { proceeded = true }))
+        XCTAssertTrue(seq.singleSongMayPlay("sng_0000000000f1", proceed: { proceeded = true }), "OFF, no flag: untouched")
+        XCTAssertFalse(seq.singleSongMayPlay("sng_0000000000f1", collectionBlack: true, proceed: { proceeded = true }))
         XCTAssertEqual(seq.playbackNotice, SetlistPlayer.blackOnlyRefusedNotice)
-        XCTAssertTrue(seq.singleSongMayPlay("sng_b1", collectionBlack: true, proceed: {}), "a black row passes")
+        XCTAssertTrue(seq.singleSongMayPlay("sng_0000000000b1", collectionBlack: true, proceed: {}), "a black row passes")
         XCTAssertFalse(proceeded)
     }
 
@@ -872,7 +896,7 @@ final class BlackOnlyTests: XCTestCase {
         let seq = makeSequencer()
         seq.setBlackOnlySession(true)
         seq.blackCatalogLoaded = { false }          // catalog empty: blind (credits are loaded, so play isn't deferred)
-        seq.play([item("sng_b1"), item("sng_b2")])
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000b2")])
         await settle()
         XCTAssertTrue(seq.blindHeld)
         XCTAssertTrue(seq.blindPlayRequested, "an explicit play is the listener's request")
@@ -889,7 +913,7 @@ final class BlackOnlyTests: XCTestCase {
         var flagged = true
         seq.blackOnlyOrigin = { _ in flagged }
         seq.blackCatalogLoaded = { false }
-        seq.play([item("sng_b1")], sourceSetlistId: "pls_flag")
+        seq.play([item("sng_0000000000b1")], sourceSetlistId: "pls_flag")
         await settle()
         XCTAssertTrue(seq.blindHeld)
         flagged = false
@@ -904,8 +928,8 @@ final class BlackOnlyTests: XCTestCase {
         mix.blackSessionOn = { true }
         mix.blackCrateFlagged = { _ in false }
         mix.blackBlind = { blind }
-        mix.blackGate = { id, _ in id != "sng_w1" }
-        mix.startAutoMix([mixItem("sng_w1")], shuffled: false, lead: 15, fade: 3)
+        mix.blackGate = { id, _ in id != "sng_0000000000f1" }
+        mix.startAutoMix([mixItem("sng_0000000000f1")], shuffled: false, lead: 15, fade: 3)
         XCTAssertFalse(mix.autoMixing, "blind: the start is held")
         XCTAssertEqual(mix.autoQueueCountForTesting, 0, "blind: nothing is queued or ejected yet")
         blind = false
@@ -920,8 +944,8 @@ final class BlackOnlyTests: XCTestCase {
         mix.blackSessionOn = { true }
         mix.blackCrateFlagged = { _ in false }
         mix.blackBlind = { false }
-        mix.blackGate = { id, _ in id == "sng_b1" }
-        mix.startAutoMix([mixItem("sng_w1"), mixItem("sng_w2")], shuffled: false, lead: 15, fade: 3)
+        mix.blackGate = { id, _ in id == "sng_0000000000b1" }
+        mix.startAutoMix([mixItem("sng_0000000000f1"), mixItem("sng_0000000000f2")], shuffled: false, lead: 15, fade: 3)
         XCTAssertFalse(mix.autoMixing)
         XCTAssertEqual(mix.autoQueueCountForTesting, 0)
     }
@@ -929,7 +953,7 @@ final class BlackOnlyTests: XCTestCase {
     /// A lock-screen ⏸ suspends a running Auto-DJ. A credits landing must NOT restart it: only a lock-screen ▶
     /// that the blind gate actually held back is owed a resume, and this ⏸ never was.
     func testLockScreenPauseStaysPausedAcrossCreditsLanding() throws {
-        let mix = MixEngine(burns: try MixBurnFixture.burnStore(ids: ["sng_w1", "sng_w2"]))
+        let mix = MixEngine(burns: try MixBurnFixture.burnStore(ids: ["sng_0000000000f1", "sng_0000000000f2"]))
         mix.ensureEngine()
         try XCTSkipUnless(mix.isReady, "no audio device on this test host")
         var blind = false
@@ -937,7 +961,7 @@ final class BlackOnlyTests: XCTestCase {
         mix.blackCrateFlagged = { _ in false }
         mix.blackBlind = { blind }
         mix.blackGate = { _, _ in true }
-        mix.startAutoMix([mixItem("sng_w1"), mixItem("sng_w2")], shuffled: false, lead: 15, fade: 3)
+        mix.startAutoMix([mixItem("sng_0000000000f1"), mixItem("sng_0000000000f2")], shuffled: false, lead: 15, fade: 3)
         XCTAssertTrue(mix.autoMixing)
         mix.remotePause()                                  // lock-screen ⏸
         XCTAssertTrue(mix.autoPaused)
@@ -953,19 +977,19 @@ final class BlackOnlyTests: XCTestCase {
     /// A start held while blind is superseded by a later start: when the hold would land after crate B is
     /// playing, crate A must never replace it.
     func testLaterStartSupersedesHeldStart() throws {
-        let mix = MixEngine(burns: try MixBurnFixture.burnStore(ids: ["sng_w1", "sng_w2"]))
+        let mix = MixEngine(burns: try MixBurnFixture.burnStore(ids: ["sng_0000000000f1", "sng_0000000000f2"]))
         var blind = true
         mix.blackSessionOn = { true }
         mix.blackCrateFlagged = { _ in false }
         mix.blackBlind = { blind }
         mix.blackGate = { _, _ in true }
-        mix.startAutoMix([mixItem("sng_w1")], shuffled: false, lead: 15, fade: 3)     // crate A: held
+        mix.startAutoMix([mixItem("sng_0000000000f1")], shuffled: false, lead: 15, fade: 3)     // crate A: held
         XCTAssertEqual(mix.autoQueueCountForTesting, 0, "A is held, not queued")
         blind = false
-        mix.startAutoMix([mixItem("sng_w2")], shuffled: false, lead: 15, fade: 3)     // crate B starts
-        XCTAssertEqual(mix.autoQueueIdsForTesting, ["sng_w2"])
+        mix.startAutoMix([mixItem("sng_0000000000f2")], shuffled: false, lead: 15, fade: 3)     // crate B starts
+        XCTAssertEqual(mix.autoQueueIdsForTesting, ["sng_0000000000f2"])
         mix.reapplyBlackGateToUpcoming()                   // the landing must not replay A
-        XCTAssertEqual(mix.autoQueueIdsForTesting, ["sng_w2"], "a held start A never replaces B")
+        XCTAssertEqual(mix.autoQueueIdsForTesting, ["sng_0000000000f2"], "a held start A never replaces B")
     }
 
     /// Settle queued main-actor work (the play/start Tasks) before asserting.
@@ -978,15 +1002,15 @@ final class BlackOnlyTests: XCTestCase {
         seq.setBlackOnlySession(true)
         let snap = PlaybackSessionStore.Snapshot(
             sessionId: "pses_r", source: .init(kind: "playlist", id: "pls_r", name: "R"),
-            queue: [.init(songId: "sng_w2", title: "Loud", artist: "Cobalt", lengthMs: 240_000, repeatCount: nil),
-                    .init(songId: "sng_b1", title: "Golden", artist: "Jill Scott", lengthMs: 200_000, repeatCount: nil),
-                    .init(songId: "sng_w1", title: "Solo", artist: "Kendrick Lamar", lengthMs: 230_000, repeatCount: nil),
-                    .init(songId: "sng_b2", title: "Collab", artist: "Kendrick Lamar & SZA", lengthMs: 210_000, repeatCount: nil)],
+            queue: [.init(songId: "sng_0000000000f2", title: "Loud", artist: "Cobalt", lengthMs: 240_000, repeatCount: nil),
+                    .init(songId: "sng_0000000000b1", title: "Golden", artist: "Jill Scott", lengthMs: 200_000, repeatCount: nil),
+                    .init(songId: "sng_0000000000f1", title: "Solo", artist: "Kendrick Lamar", lengthMs: 230_000, repeatCount: nil),
+                    .init(songId: "sng_0000000000b2", title: "Collab", artist: "Kendrick Lamar & SZA", lengthMs: 210_000, repeatCount: nil)],
             index: 0, positionMs: 0, isPlaying: false, updatedAt: 0)
         let restored = makeSequencer()
         restored.setBlackOnlySession(true)
         restored.restore(from: snap)
-        XCTAssertEqual(restored.queue.map(\.id), ["sng_b1", "sng_b2"])
+        XCTAssertEqual(restored.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b2"])
         XCTAssertEqual(restored.index, 0)
     }
 

@@ -21,9 +21,10 @@ import Foundation
 //                      CSV via CollectionsStore.songIds) strip studio ids AFTER
 //                      this resolution; this type stays policy-free.
 //
-// Runtime = Σ song.length (ms); a song with missing/zero length counts as 0 ms
-// (so the figure is a floor — it never invents the engine's 210s fallback here,
-// which is reserved for the realize budget, not a "library duration" readout).
+// Runtime = Σ per-song length (ms): a song's own `length`, else its `pointer`, else a vinyl song's
+// segment on its side (see `knownLengthMs(of:album:)`); a song with none of those counts the same
+// 210 s that a set's total and row use (`RealizeEngine.defaultTrackMs`), so a playlist total and the
+// set built from it always agree.
 struct CollectionCatalog {
     var songsById: [String: IndexSong]
     var albumsById: [String: IndexAlbum]
@@ -47,7 +48,14 @@ struct CollectionCatalog {
     }
 
     private func runtime(of songs: [IndexSong]) -> Int {
-        songs.reduce(0) { $0 + (($1.length.map { $0 > 0 ? $0 : 0 }) ?? 0) }
+        songs.reduce(0) { $0 + knownLengthMs(of: $1) }
+    }
+
+    /// A song's length for totals and rows: the known length (see `Self.knownLengthMs(of:album:)`),
+    /// else the 210 s default a set uses for playback, so the playlist and its set count it the same.
+    func knownLengthMs(of song: IndexSong) -> Int {
+        Self.knownLengthMs(of: song, album: song.albumId.flatMap { albumsById[$0] })
+            ?? RealizeEngine.defaultTrackMs
     }
 
     private func stats(of songs: [IndexSong]) -> Stats {
@@ -56,9 +64,26 @@ struct CollectionCatalog {
 
     /// One song's contribution to a `Stats` fold — the same arithmetic `runtime(of:)` does,
     /// applied without materializing an array.
-    private static func fold(_ song: IndexSong, into stats: inout Stats) {
+    private func fold(_ song: IndexSong, into stats: inout Stats) {
         stats.count += 1
-        stats.runtimeMs += (song.length.map { $0 > 0 ? $0 : 0 }) ?? 0
+        stats.runtimeMs += knownLengthMs(of: song)
+    }
+
+    /// The length a song is KNOWN to have, for TOTALS ONLY, in this order: its own `length` when > 0;
+    /// else its `pointer` (startMs/endMs) when end > start; else its vinyl segment when the album's
+    /// layout gives both ends with end > start (paired by track position, only when the counts agree);
+    /// else nil. A vinyl song has no `length`; its real length is the slice of its shared side it
+    /// occupies. Never feeds playback: `SetlistTrack.lengthMs` keeps its own rule, and `pointer` is
+    /// read here and nowhere else.
+    static func knownLengthMs(of song: IndexSong, album: IndexAlbum?) -> Int? {
+        if let length = song.length, length > 0 { return length }
+        if let pointed = song.pointer?.lengthMs { return pointed }
+        guard let album, let segs = album.audioTracks, !segs.isEmpty,
+              segs.count == album.trackList.count,
+              let i = album.trackList.firstIndex(of: song.id),
+              let start = segs[i].startMs, let end = segs[i].endMs, end > start
+        else { return nil }
+        return end - start
     }
 
     // MARK: Resolution
@@ -174,18 +199,18 @@ struct CollectionCatalog {
 
     func stats(forPlaylist playlist: Playlist) -> Stats {
         var s = Stats()
-        emit(inPlaylist: playlist) { Self.fold($0, into: &s) }
+        emit(inPlaylist: playlist) { fold($0, into: &s) }
         return s
     }
     func stats(forChapter chapter: PlaylistNode) -> Stats {
         var s = Stats()
-        emit(inChapter: chapter) { Self.fold($0, into: &s) }
+        emit(inChapter: chapter) { fold($0, into: &s) }
         return s
     }
     func stats(forPocket pocketId: String) -> Stats {
         var seen = Set<String>()
         var s = Stats()
-        emitPocket(pocketId, seen: &seen) { Self.fold($0, into: &s) }
+        emitPocket(pocketId, seen: &seen) { fold($0, into: &s) }
         return s
     }
 }

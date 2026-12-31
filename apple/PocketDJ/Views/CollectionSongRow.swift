@@ -37,7 +37,13 @@ struct SongRowView: View {
     @Environment(RipsStore.self) private var rips
     @Environment(SettingsStore.self) private var settings: SettingsStore?
     @State private var rowWidth: CGFloat = 0
+    @Environment(PlaybackCoordinator.self) private var coordinator: PlaybackCoordinator?
     let data: SongRowData
+
+    /// This row is the song playing right now (rip or Apple Music streaming): its title scrolls.
+    private var isLiveRow: Bool {
+        rips.nowPlaying?.songId == data.songId || coordinator?.isAppleMusicNowPlaying(data.songId) == true
+    }
     /// Optional trailing accessory (e.g. a setlist source/sequence badge column) shown
     /// to the left of the play/download buttons.
     var trailing: AnyView?
@@ -117,8 +123,15 @@ struct SongRowView: View {
             // the transport into a fight for width on iPhone and truncated the title first.
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Text(data.title).font(.callout).foregroundStyle(Theme.fg).lineLimit(1)
-                        .frame(minWidth: isWide ? titleMinWidth : nil, alignment: .leading)
+                    // The live row scrolls a long title; every other row stays still.
+                    Group {
+                        if isLiveRow {
+                            MarqueeText(text: data.title, font: .callout, color: Theme.fg, alignment: .leading)
+                        } else {
+                            Text(data.title).font(.callout).foregroundStyle(Theme.fg).lineLimit(1)
+                        }
+                    }
+                    .frame(minWidth: isWide ? titleMinWidth : nil, alignment: .leading)
                     if data.explicit {
                         Text("E").font(.system(size: 9, weight: .bold))
                             .padding(.horizontal, 3).padding(.vertical, 1)
@@ -368,7 +381,10 @@ struct SongRowData {
         self.bpm = song.bpm
         self.key = song.key
         self.camelot = song.camelot
-        self.lengthMs = song.length
+        // DISPLAY ONLY: the song's own length, else its pointer or vinyl segment. A song with none of those shows no length
+        // here: the totals count it as 210 s, but a row must not show that estimate as if it were real. Playback never reads
+        // this field (the play items are built from `song.length` or the set's `perPlayMs`).
+        self.lengthMs = CollectionCatalog.knownLengthMs(of: song, album: album)
         self.explicit = song.explicit == true
         self.startMs = nil   // analog offset resolves from the rips manifest entry
         self.album = album
@@ -622,7 +638,8 @@ struct RowTransport: View {
     /// path (keyed off `RipsStore.nowPlaying`, unchanged) OR Apple Music streaming (keyed
     /// off the coordinator). The ▶ then becomes a pause/resume toggle instead of replaying.
     private var isNowPlaying: Bool {
-        rips.nowPlaying?.songId == song.id || coordinator.isAppleMusicNowPlaying(song.id)
+        SingleRules.rowIsOn(rowId: song.id, nowPlayingId: rips.nowPlaying?.songId, cleanOnly: cleanOnlyCollection)
+            || coordinator.isAppleMusicNowPlaying(song.id)
     }
     /// Is the Apple Music streaming backend the active one for this row? (Selects the
     /// glyph/toggle source — `coordinator` vs. the rip `PlayerEngine`.)
@@ -732,6 +749,10 @@ struct RowTransport: View {
         .alert("Couldn’t play", isPresented: Binding(get: { alertMessage != nil }, set: { if !$0 { alertMessage = nil } })) {
             Button("OK", role: .cancel) { alertMessage = nil }
         } message: { Text(alertMessage ?? "") }
+        // The single this row started failed before sound: the row shows why (one-shot; the next start clears it).
+        .onChange(of: sequencer.singleFailure) { _, failure in
+            if let failure, failure.songId == song.id { alertMessage = failure.reason }
+        }
     }
 
     /// Pure phase → label mapping (mirrors the PWA's `RipButtons` switch).
@@ -761,7 +782,7 @@ struct RowTransport: View {
     /// now-playing one → pause/play mirroring the ACTIVE backend (Apple Music streaming via
     /// the coordinator, else the rip `PlayerEngine`); otherwise the plain ▶.
     private var rowPlayIcon: String {
-        if busy == .play { return "ellipsis" }
+        if busy == .play || sequencer.singleLoadingSongId == song.id { return "ellipsis" }
         if isNowPlaying {
             let playing = isAppleMusic ? coordinator.isPlaying : player.isPlaying
             return playing ? "pause.fill" : "play.fill"
@@ -809,25 +830,14 @@ struct RowTransport: View {
         // cloud for this single tap.
         if let res = burns.localURLForPlayback(forSong: song.id, decision: decision) {
             if !res.isWanted { lazyRipWantedEdition(decision) }
-            playLocalFile(res.url, songId: song.id, title: song.title, artist: song.artist,
-                          startMs: burns.startMs(forSong: res.id), rips: rips, player: player,
-                          release: res.release)
-            return
+            res.release?()   // this lookup only decides the rip; the single's own lookup takes its own access
         }
-        busy = .play
-        Task {
-            // Hand the song to the matching engine: it tries Apple Music streaming FIRST for
-            // an Apple Music (Local) song (when ready), else falls back to the rip server —
-            // which rips/streams on demand and loads the SAME `PlayerEngine` the inline
-            // waveform/scrubber binds to, EXACTLY as before. `variant` carries the edition
-            // decision, so the stream resolves that edition's catalog id and any rip is keyed
-            // under the variant id. A surfaced failure (no rip server / rip error) comes back
-            // on `coordinator.lastErrorMessage`.
-            await coordinator.play(id: song.id, title: song.title, artist: song.artist,
-                                   variant: decision.edition)
-            if let msg = coordinator.lastErrorMessage { alertMessage = msg }
-            busy = nil
-        }
+        // The tap is a single (its own play in the ledger). The single loader picks the burned file, else the cloud
+        // chain, and carries the edition decision on the row (variant, lock, catalog id).
+        sequencer.startFromCaller(SetlistPlayer.Item(
+            id: song.id, title: song.title, artist: song.artist,
+            variant: decision.edition, editionLocked: cleanOnlyCollection,
+            editionCatalogId: decision.catalogId), feedback: .row, decided: true)
     }
 
     /// SAVE, don't prompt. This used to resolve the bytes and then present `.fileExporter`, so

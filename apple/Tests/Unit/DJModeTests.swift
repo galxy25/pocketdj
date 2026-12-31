@@ -118,7 +118,7 @@ final class DJModeTests: XCTestCase {
         let a = try wav(aSeconds), b = try wav(8, hz: 660)
         let d = NowPlayingDSP(burns: makeBurns())
         addTeardownBlock { @MainActor in d.disengage() }
-        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: at, songId: "A", play: true)
+        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: at, songId: "A", play: true, stemKey: "A")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         return (d, a, b)
     }
@@ -131,7 +131,7 @@ final class DJModeTests: XCTestCase {
         return NowPlayingDSP.DJTransition(
             plan: plan, outRate: outRate, outPitch: 0.5, inRate: inRate, inPitch: -0.5,
             texture: texture ? (.filter, 0.6) : nil,
-            outgoingBeat: .init(bpm: 120), incoming: .init(songId: "B", url: b, startMs: nil, lengthMs: nil,
+            outgoingBeat: .init(bpm: 120), incoming: .init(songId: "B", stemKey: "B", url: b, startMs: nil, lengthMs: nil,
                                                            release: release, beat: .init(bpm: 120), levelDb: -3))
     }
 
@@ -528,7 +528,7 @@ final class DJModeTests: XCTestCase {
         let d = NowPlayingDSP(burns: makeBurns())
         d.profileStemResolve = { $0 == song ? stems : nil }
         addTeardownBlock { @MainActor in d.disengage() }
-        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: 4, songId: song, play: true)
+        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: 4, songId: song, play: true, stemKey: song ?? "")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         XCTAssertTrue(d.setStemMode(true))
         await waitUntil("stems on air") { d.stemsOnAir && d.stemHandover == nil }

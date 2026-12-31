@@ -122,6 +122,77 @@ final class HistoryRewindSliceTests: XCTestCase {
         XCTAssertTrue(HistoryView.rewindSlice(from: UUID(), in: [a]).isEmpty)
     }
 
+    // MARK: - Rewind across runs that share a context (set_now_playing)
+
+    /// An event with a collection origin, as `historyPlayContext` stamps a Now Playing run.
+    private func evo(_ song: String, at ms: Double, context: String?, origin: String?) -> PlayHistoryStore.PlayEvent {
+        var e = ev(song, at: ms, context: context)
+        e.originCollectionId = origin
+        return e
+    }
+
+    /// Two adjacent runs both in `set_now_playing` but started from different collections: the
+    /// rewind must stop at the boundary, or the tapped run's origin would govern the other run's songs.
+    func testSliceStopsWhereAnotherRunWithADifferentOriginBegins() {
+        let a = evo("s1", at: 1_000, context: "set_now_playing", origin: "pl_black")
+        let b = evo("s2", at: 2_000, context: "set_now_playing", origin: "pl_black")
+        let c = evo("s3", at: 3_000, context: "set_now_playing", origin: "pl_other")
+        let d = evo("s4", at: 4_000, context: "set_now_playing", origin: "pl_other")
+        XCTAssertEqual(HistoryView.rewindSlice(from: a.id, in: [a, b, c, d]).map(\.songId), ["s1", "s2"],
+                       "the second run keeps its own origin and is not part of this rewind")
+        XCTAssertEqual(HistoryView.rewindSlice(from: c.id, in: [a, b, c, d]).map(\.songId), ["s3", "s4"])
+    }
+
+    /// A run with no origin next to a run with one is a different run, even under the same context.
+    func testSliceStopsAtNilOriginNextToAnOrigin() {
+        let a = evo("s1", at: 1_000, context: "set_now_playing", origin: nil)
+        let b = evo("s2", at: 2_000, context: "set_now_playing", origin: nil)
+        let c = evo("s3", at: 3_000, context: "set_now_playing", origin: "pl_black")
+        XCTAssertEqual(HistoryView.rewindSlice(from: a.id, in: [a, b, c]).map(\.songId), ["s1", "s2"])
+        XCTAssertEqual(HistoryView.rewindSlice(from: c.id, in: [a, b, c]).map(\.songId), ["s3"])
+    }
+
+    /// One run, one origin: the whole run stays in the slice, unchanged by the origin rule.
+    func testSingleRunWithOneOriginStaysWhole() {
+        let a = evo("s1", at: 1_000, context: "set_now_playing", origin: "pl_black")
+        let b = evo("s2", at: 2_000, context: "set_now_playing", origin: "pl_black")
+        let c = evo("s3", at: 3_000, context: "set_now_playing", origin: "pl_black")
+        XCTAssertEqual(HistoryView.rewindSlice(from: a.id, in: [a, b, c]).map(\.songId), ["s1", "s2", "s3"])
+    }
+
+    /// A Mix session: one context, each crate its own origin. The rewind keeps the whole session.
+    func testMixSessionWithThreeOriginsRewindsWholeWithNoOrigin() {
+        let a = evo("s1", at: 1_000, context: "mix_session_1", origin: "pl_black")
+        let b = evo("s2", at: 2_000, context: "mix_session_1", origin: "pk_other")
+        let c = evo("s3", at: 3_000, context: "mix_session_1", origin: nil)
+        let slice = HistoryView.rewindSlice(from: a.id, in: [a, b, c])
+        XCTAssertEqual(slice.map(\.songId), ["s1", "s2", "s3"], "a Mix does not split at its crates")
+        XCTAssertNil(HistoryView.rewindOrigin(for: slice, collectionExists: { _ in true }),
+                     "a mixed slice replays with no origin, so one crate's rule cannot drop the others")
+    }
+
+    /// A Mix from one collection: the whole session keeps its origin.
+    func testMixFromOneCollectionKeepsItsOrigin() {
+        let a = evo("s1", at: 1_000, context: "mix_session_2", origin: "pl_black")
+        let b = evo("s2", at: 2_000, context: "mix_session_2", origin: "pl_black")
+        let slice = HistoryView.rewindSlice(from: a.id, in: [a, b])
+        XCTAssertEqual(HistoryView.rewindOrigin(for: slice, collectionExists: { $0 == "pl_black" }), "pl_black")
+    }
+
+    /// The origin a rewind replays under: the slice's shared origin, only while its collection exists.
+    func testRewindOriginKeepsAnExistingCollectionAndDropsADeletedOne() {
+        let live = evo("s1", at: 1_000, context: "set_now_playing", origin: "pl_black")
+        XCTAssertEqual(HistoryView.rewindOrigin(for: [live], collectionExists: { $0 == "pl_black" }), "pl_black")
+        XCTAssertNil(HistoryView.rewindOrigin(for: [live], collectionExists: { _ in false }),
+                     "a deleted collection drops the origin; the rewind plays as before")
+    }
+
+    func testRewindOriginIsNilWithoutAnOrigin() {
+        let none = evo("s1", at: 1_000, context: nil, origin: nil)
+        XCTAssertNil(HistoryView.rewindOrigin(for: [none], collectionExists: { _ in true }))
+        XCTAssertNil(HistoryView.rewindOrigin(for: [], collectionExists: { _ in true }))
+    }
+
     // MARK: - Multi-select universe (one entry per SONG, not per play)
 
     /// History renders one row per PLAY, so the same song appears many times. The multi-select

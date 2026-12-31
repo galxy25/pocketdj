@@ -887,11 +887,12 @@ final class RipsStore {
     /// cue via `live == true` (the coordinator's rip provider records `lastCueDropped`).
     @discardableResult
     func play(_ song: (id: String, title: String, artist: String), startMs: Int? = nil,
-              atMs: Int? = nil, playback: Bool = false, leadIn: Bool = false) async throws -> NowPlaying {
+              atMs: Int? = nil, playback: Bool = false, leadIn: Bool = false,
+              maxWaitSeconds: Int? = nil) async throws -> NowPlaying {
         // BOUNDED: this is the interactive ▶ path. A queued rip must fail fast so the caller
         // can stream instead / advance honestly, never park mid-await (see the constant).
         let url = try await ensureURL(song.id, allowLive: true,
-                                      maxWaitSeconds: Self.interactivePlayWaitSeconds,
+                                      maxWaitSeconds: maxWaitSeconds ?? Self.interactivePlayWaitSeconds,
                                       playback: playback)
         // A CANCELLED play (a superseding skip / the set's stall hop) must not stamp
         // `nowPlaying`: the set ADOPTS a nowPlaying change as a jump onto that row, so a late

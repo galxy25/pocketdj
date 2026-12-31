@@ -795,10 +795,13 @@ final class CollectionMixDownloader {
         // cross-source dedup keeps the flatMap's first-source-wins order.
         var seen = Set<String>()
         var fresh: [(loadable: MixLoadable, label: String?, origin: String)] = []
+        // Dedupe on the BASE song: one song as its explicit base in a crate and as `<base>_clean` in another is one song.
+        let initialBase = Set(initialAutoIds.map(SongVariant.baseId))
+        let appendedBase = Set(appendedIds.map(SongVariant.baseId))
         for source in sources {
             let label = resolveSourceName?(source)
-            for l in resolve(source) where seen.insert(l.songId).inserted
-                && !initialAutoIds.contains(l.songId) && !appendedIds.contains(l.songId) {
+            for l in resolve(source) where seen.insert(SongVariant.baseId(l.songId)).inserted
+                && !initialBase.contains(SongVariant.baseId(l.songId)) && !appendedBase.contains(SongVariant.baseId(l.songId)) {
                 fresh.append((l, label, source.collectionId))
             }
         }

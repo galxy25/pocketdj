@@ -113,7 +113,7 @@ final class GaplessHandoffTests: XCTestCase {
         let c = makeCoordinator()
         c.appleMusicReadyOverrideForTests = true
         c.sourceOfSong = { _ in Config.appleMusicSourceName }
-        c.prefetchAppleMusic([("sng_am", "T", "A", nil)])
+        c.prefetchAppleMusic([(id: "sng_am", title: "T", artist: "A", variant: nil, editionLocked: false)])
         XCTAssertTrue(c.appleMusic.prefetchInFlight.isEmpty)
     }
 }

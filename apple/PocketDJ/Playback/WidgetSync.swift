@@ -44,6 +44,15 @@ final class WidgetSync {
     private let recGenre: ((String) -> String?)?
 
     private var lastPublished: NowPlayingSnapshot?
+    /// When the last snapshot was published (display telemetry: how old the widget is).
+    private(set) var lastPublishedAt: Date?
+    /// What the widget last published, for the display watch (display-telemetry §1). No cover album:
+    /// the widget shows a cover version, not an album id, so artwork is not compared here.
+    var displayLayer: DisplayLayer? {
+        guard let snap = lastPublished, snap.hasContent else { return nil }
+        return DisplayLayer(songId: snap.songId, title: snap.title, coverAlbumId: nil,
+                            at: lastPublishedAt ?? .distantPast)
+    }
     /// Cover identity = songId + its (late-arriving) AM artwork URL — see `publish()`.
     private var lastCoverKey: String?
     private var coverVersion = 0
@@ -191,6 +200,7 @@ final class WidgetSync {
         withObservationTracking {
             _ = setlist.isRunning
             _ = setlist.currentSongId
+            _ = setlist.nowShowingSongId   // a single starting or ending changes what the widget shows
             _ = setlist.index
             _ = setlist.queue.count
             // Repeat/shuffle mode changes (from the deck, the widget, or a lock-screen command)
@@ -246,7 +256,8 @@ final class WidgetSync {
         // showing (and offering 👍/👎 on) whatever recommendation was running before a Mix
         // session took over — a song that stopped sounding the moment it did.
         if setlist.isRunning, setlist.isNowPlayingOwner, setlist.index < setlist.queue.count {
-            let it = setlist.queue[setlist.index]
+            // What sounds: a caller's single over the set shows its own title; the set's row is behind it.
+            let it = setlist.interruptingSingle ?? setlist.queue[setlist.index]
             let up = setlist.upcoming.prefix(6).map {
                 NowPlayingSnapshot.Track(id: $0.uid.uuidString, songId: $0.id, title: $0.title, artist: $0.artist)
             }
@@ -313,6 +324,7 @@ final class WidgetSync {
                                       recVerdict: recVerdict, recScope: recScope)
         guard snap != lastPublished else { return }
         lastPublished = snap
+        lastPublishedAt = Date()
         NPLog.trace("widgetSync publish title=\(snap.title) playing=\(snap.isPlaying) hasContent=\(snap.hasContent) upNext=\(snap.upNext.count) coverV=\(snap.coverVersion) groupOK=\(NowPlayingShared.defaults != nil)")
         NowPlayingShared.write(snap)
         // WidgetKit reached visionOS only in visionOS 26; the app itself targets visionOS 2.0,

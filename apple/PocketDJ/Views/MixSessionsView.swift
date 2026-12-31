@@ -432,7 +432,8 @@ struct MixSessionDetailView: View {
     /// Tap a timeline card: a LOAD action pops up the song's metadata; any other action jumps the
     /// replay playhead to that moment. A load whose song is no longer in the catalog falls back to a jump.
     private func handleTap(_ e: MixSessionEvent) {
-        if e.kind == .load, let id = e.songId, let song = app.songsById[id] {
+        // A clean-variant play (`<base>_clean`) opens its base song's metadata, same as the base.
+        if e.kind == .load, let id = e.songId, let song = app.songsById[SongVariant.baseId(id)] {
             metadataItem = SongMetadataItem(song: song)
         } else {
             replayMs = Double(e.tMs)
