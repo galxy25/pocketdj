@@ -101,11 +101,17 @@ final class CertainCatalogMatchTests: XCTestCase {
     }
 
     @MainActor
-    func testOwnCatalogIdIsCertainRegardlessOfAlbum() {
-        // The song's own catalog id: certain even when the album title is missing or different.
-        let c = certainty(ownID: "111", playedID: "111", playedAlbum: nil)
-        XCTAssertEqual(c, .ownCatalogId)
-        XCTAssertTrue(c.mayStoreAlbumCover(ourAlbumTitle: "Abbey Road"))
+    func testOwnCatalogIdStillNeedsTheSameAlbum() {
+        // The own id proves the SONG, not the album: the album title must match ours.
+        let same = certainty(ownID: "111", playedID: "111", playedAlbum: "Abbey Road")
+        XCTAssertEqual(same, .ownCatalogId(catalogAlbumTitle: "Abbey Road"))
+        XCTAssertTrue(same.mayStoreAlbumCover(ourAlbumTitle: "Abbey Road"))
+        // The same song on a compilation, with its own id: not saved for our album.
+        XCTAssertFalse(certainty(ownID: "111", playedID: "111", playedAlbum: "Greatest Hits")
+            .mayStoreAlbumCover(ourAlbumTitle: "Abbey Road"))
+        // Own id but no album title: not saved.
+        XCTAssertFalse(certainty(ownID: "111", playedID: "111", playedAlbum: nil)
+            .mayStoreAlbumCover(ourAlbumTitle: "Abbey Road"))
     }
 
     @MainActor
@@ -142,5 +148,62 @@ final class CertainCatalogMatchTests: XCTestCase {
         // "(Blue Album)" must not be saved as "(Green Album)".
         let c = certainty(playedAlbum: "Weezer (Green Album)")
         XCTAssertFalse(c.mayStoreAlbumCover(ourAlbumTitle: "Weezer (Blue Album)"))
+    }
+}
+
+/// Album naming: near-misses of ONE album agree; different releases of the same songs do not.
+final class AlbumKeyMatchTests: XCTestCase {
+
+    func testNamingNearMissesOfTheSameAlbumMatch() {
+        XCTAssertTrue(TightCoverMatch.isSameAlbum(ourAlbumTitle: "X", catalogAlbumTitle: "X - EP"))
+        XCTAssertTrue(TightCoverMatch.isSameAlbum(ourAlbumTitle: "X", catalogAlbumTitle: "X (Deluxe Version)"))
+        XCTAssertTrue(TightCoverMatch.isSameAlbum(ourAlbumTitle: "X (Super Deluxe Edition)",
+                                                  catalogAlbumTitle: "X (Super Deluxe)"))
+        XCTAssertTrue(TightCoverMatch.isSameAlbum(ourAlbumTitle: "B'Day (Deluxe Edition)",
+                                                  catalogAlbumTitle: "B'Day Deluxe Edition"))
+    }
+
+    func testSingleOfTheSameNameIsNotTheAlbum() {
+        XCTAssertFalse(TightCoverMatch.isSameAlbum(ourAlbumTitle: "X", catalogAlbumTitle: "X - Single"))
+    }
+
+    func testKaraokeEditionIsNotTheAlbum() {
+        XCTAssertFalse(TightCoverMatch.isSameAlbum(ourAlbumTitle: "X", catalogAlbumTitle: "X (Karaoke Edition)"))
+    }
+
+    func testInstrumentalsIsNotTheAlbum() {
+        XCTAssertFalse(TightCoverMatch.isSameAlbum(ourAlbumTitle: "X", catalogAlbumTitle: "X (Instrumentals)"))
+    }
+
+    func testCommentaryAlbumIsNotTheAlbum() {
+        XCTAssertFalse(TightCoverMatch.isSameAlbum(
+            ourAlbumTitle: "Kind of Blue",
+            catalogAlbumTitle: "Track by Track Commentary: Blue Train on Kind of Blue"))
+    }
+
+    func testDJMixIsNotTheAlbum() {
+        XCTAssertFalse(TightCoverMatch.isSameAlbum(ourAlbumTitle: "X", catalogAlbumTitle: "X (DJ Mix)"))
+    }
+
+    func testLiveIsNotTheAlbum() {
+        XCTAssertFalse(TightCoverMatch.isSameAlbum(ourAlbumTitle: "X", catalogAlbumTitle: "X (Live)"))
+    }
+
+    func testDifferentParentheticalAlbumsAreNotTheSame() {
+        XCTAssertFalse(TightCoverMatch.isSameAlbum(ourAlbumTitle: "Weezer (Blue Album)",
+                                                   catalogAlbumTitle: "Weezer (Green Album)"))
+    }
+
+    func testMissingOrEmptyAlbumTitleIsNeverTheSameAlbum() {
+        XCTAssertFalse(TightCoverMatch.isSameAlbum(ourAlbumTitle: "X", catalogAlbumTitle: nil))
+        XCTAssertFalse(TightCoverMatch.isSameAlbum(ourAlbumTitle: "X", catalogAlbumTitle: ""))
+        XCTAssertFalse(TightCoverMatch.isSameAlbum(ourAlbumTitle: "", catalogAlbumTitle: ""))
+    }
+
+    func testAlbumLookupMatchesNamingVariantsButNotOtherReleases() {
+        XCTAssertTrue(TightCoverMatch.matchesAlbum(title: "B'Day (Deluxe Edition)", artist: "Beyoncé",
+                                                   candidateTitle: "B'Day", candidateArtist: "Beyonce"))
+        XCTAssertFalse(TightCoverMatch.matchesAlbum(title: "X", artist: "A",
+                                                    candidateTitle: "X - Single", candidateArtist: "A"))
     }
 }

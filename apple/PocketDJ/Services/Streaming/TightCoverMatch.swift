@@ -1,15 +1,15 @@
 import Foundation
 
 /// Decides whether a catalog album is the SAME album as an on-device album, for cover art only.
-/// Rule: a wrong cover is worse than a blank one, so the match is tight. Titles must be equal
-/// after the cover-only cleanup (`key`), the artists must be equal after the same cleanup, and
-/// the version markers (live, remix, instrumental, clean, remaster, and so on) must agree on
-/// both sides.
+/// Rule: a wrong cover is worse than a blank one, so the match is tight.
 ///
-/// `key` is NOT `ShazamCatalogMatch.norm`: that one drops every parenthetical and every
-/// non-a-z0-9 character, so "Weezer (Blue Album)" and "Weezer (Green Album)" (or "Vol. 1" and
-/// "Vol. 2", or two non-Latin titles) would collapse to the same string. `key` keeps letters and
-/// numbers in every script, and removes only the explicit edition tails in `editionWords`.
+/// Two cover-only keys, both keeping letters and numbers in every script (never the old
+/// ShazamCatalogMatch.norm, which dropped every parenthetical, so "(Blue Album)" and
+/// "(Green Album)" collapsed to one string):
+///  • `key` (SONG titles and artists): drops only explicit edition tails (`editionWords`).
+///  • `albumKey` (ALBUM titles): also drops "- EP", "(Deluxe Version)", "(Super Deluxe)" and
+///    trailing "Deluxe Edition" words, so naming near-misses of one album still agree.
+///    Singles, DJ mixes, karaoke, instrumentals, live and commentary albums keep their words.
 enum TightCoverMatch {
     /// Words that name a version of a recording. Only words inside a "(…)", "[…]" or
     /// " - …" tail count as markers, so "Live and Let Die" is not a live version.
@@ -20,65 +20,56 @@ enum TightCoverMatch {
         "bonus", "single", "anniversary", "edition", "reissue", "rework", "dub", "acapella",
     ]
 
-    /// Edition words that do not change which album a song is on. A bracketed or dash tail made
-    /// only of these words (and numbers, such as a year) is dropped from the `key`. The version
-    /// markers still have to agree, so "(Live)" or "(Remix)" can never be dropped this way.
+    /// Song edition words. A bracketed or dash tail made only of these (and numbers) is dropped
+    /// from the song `key`. The version markers still have to agree, so "(Live)" or "(Remix)"
+    /// can never be dropped this way.
     static let editionWords: Set<String> = [
         "deluxe", "edition", "remaster", "remastered", "expanded", "original", "bonus", "anniversary",
     ]
+
+    /// Album edition words: a bracketed or dash tail made only of these is dropped from the
+    /// `albumKey`. "ep" is here so "X - EP" matches "X"; "single" is deliberately NOT here.
+    static let albumEditionWords: Set<String> = [
+        "deluxe", "super", "version", "edition", "expanded", "remaster", "remastered", "bonus",
+        "anniversary", "ep",
+    ]
+
+    /// Plain trailing words dropped from an album title ("B'Day Deluxe Edition" → "B'Day").
+    static let albumTrailingEditionWords: Set<String> = ["deluxe", "super", "version", "edition", "expanded"]
 
     /// Synonyms folded to one spelling so "Remastered" and "Remaster" agree.
     private static let synonyms: [String: String] = [
         "remastered": "remaster", "remixed": "remix", "reissued": "reissue", "live": "live",
     ]
 
-    /// Cover-only comparison key: case and diacritics folded, explicit edition tails removed,
-    /// then only letters and numbers (any script) kept. Brackets, volume numbers and non-Latin
-    /// letters all survive. May be empty when the input has no letters or numbers.
+    /// Cover-only SONG key: case and diacritics folded, explicit song edition tails removed, then
+    /// only letters and numbers (any script) kept. Brackets, volume numbers and non-Latin letters
+    /// survive. May be empty when the input has no letters or numbers.
     static func key(_ raw: String) -> String {
-        let folded = raw.folding(options: [.diacriticInsensitive, .caseInsensitive],
-                                 locale: Locale(identifier: "en_US"))
-        let kept = stripEditionTails(folded).unicodeScalars.filter {
-            CharacterSet.alphanumerics.contains($0)
-        }
-        return String(String.UnicodeScalarView(kept))
+        let folded = fold(raw)
+        return alnum(stripTails(folded, words: editionWords))
     }
 
-    /// Removes "(…)", "[…]" and " - …" tails whose words are all edition words (numbers ignored).
-    private static func stripEditionTails(_ folded: String) -> String {
-        var text = folded
-        // Trailing " - …" tail.
-        if let dash = text.range(of: " - ", options: .backwards),
-           isEditionTail(String(text[dash.upperBound...])) {
-            text = String(text[..<dash.lowerBound])
-        }
-        // Bracketed groups, innermost-first is unnecessary: they never nest in catalog titles.
-        guard let regex = try? NSRegularExpression(pattern: "\\([^()]*\\)|\\[[^\\[\\]]*\\]") else {
-            return text
-        }
-        let ns = text as NSString
-        var result = text
-        for match in regex.matches(in: text, range: NSRange(location: 0, length: ns.length)).reversed() {
-            let whole = ns.substring(with: match.range)
-            let inner = String(whole.dropFirst().dropLast())
-            if isEditionTail(inner), let r = Range(match.range, in: result) {
-                result.removeSubrange(r)
+    /// Cover-only ALBUM key: the song key's rules plus the album naming variants (see the header).
+    /// Falls back to the plain key when the cleanup would leave nothing.
+    static func albumKey(_ raw: String) -> String {
+        let folded = fold(raw)
+        var text = stripTails(folded, words: albumEditionWords)
+        var words = text.split(separator: " ").map(String.init)
+        // Only a title that ends in a plain word (not ")" or "]") loses its trailing edition words.
+        if let last = words.last, last.last?.isLetter == true {
+            while words.count > 1, let w = words.last, albumTrailingEditionWords.contains(w) {
+                words.removeLast()
             }
         }
-        return result
-    }
-
-    /// True when every word of `tail` is an edition word (or a number), and at least one is.
-    private static func isEditionTail(_ tail: String) -> Bool {
-        let words = tail.components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
-        let letterWords = words.filter { !$0.allSatisfy(\.isNumber) }
-        return !letterWords.isEmpty && letterWords.allSatisfy { editionWords.contains($0) }
+        text = words.joined(separator: " ")
+        let cleaned = alnum(text)
+        return cleaned.isEmpty ? key(raw) : cleaned
     }
 
     /// The version markers named by the tails of `raw`, folded and sorted for comparison.
     static func versionMarkers(_ raw: String) -> Set<String> {
-        let folded = raw.folding(options: [.diacriticInsensitive, .caseInsensitive],
-                                 locale: Locale(identifier: "en_US"))
+        let folded = fold(raw)
         var tails: [String] = []
         for open in ["(", "["] {
             let close = open == "(" ? ")" : "]"
@@ -106,8 +97,8 @@ enum TightCoverMatch {
         return markers
     }
 
-    /// Same recording: same cover key for the title, same cover key for the artist, same version
-    /// markers. An empty key never matches, so two titles with no letters or digits never match.
+    /// Same SONG recording: same song key for the title, same song key for the artist, same version
+    /// markers. An empty key never matches.
     static func matches(title: String, artist: String,
                         candidateTitle: String, candidateArtist: String) -> Bool {
         let t = key(title)
@@ -116,25 +107,73 @@ enum TightCoverMatch {
         guard t == key(candidateTitle), a == key(candidateArtist) else { return false }
         return versionMarkers(title) == versionMarkers(candidateTitle)
     }
-}
 
-extension TightCoverMatch {
-    /// True when our album and a catalog album are the same album, by the cover-only key (so a
-    /// "(Deluxe Edition)" on either side still matches, but "(Live)" or "Greatest Hits" does not).
-    /// A missing or empty catalog album title is never the same album.
+    /// Same ALBUM: same album key for the title and the same song key for the artist. An empty
+    /// key never matches.
+    static func matchesAlbum(title: String, artist: String,
+                             candidateTitle: String, candidateArtist: String) -> Bool {
+        let t = albumKey(title)
+        let a = key(artist)
+        guard !t.isEmpty, !a.isEmpty else { return false }
+        return t == albumKey(candidateTitle) && a == key(candidateArtist)
+    }
+
+    /// True when our album and a catalog album title are the same album. A missing or empty
+    /// catalog album title is never the same album.
     static func isSameAlbum(ourAlbumTitle: String, catalogAlbumTitle: String?) -> Bool {
         guard let catalogAlbumTitle else { return false }
-        let ours = key(ourAlbumTitle)
-        return !ours.isEmpty && ours == key(catalogAlbumTitle)
+        let ours = albumKey(ourAlbumTitle)
+        return !ours.isEmpty && ours == albumKey(catalogAlbumTitle)
+    }
+
+    // MARK: helpers
+
+    private static func fold(_ raw: String) -> String {
+        raw.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US"))
+    }
+
+    private static func alnum(_ text: String) -> String {
+        let kept = text.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }
+        return String(String.UnicodeScalarView(kept))
+    }
+
+    /// Removes a trailing " - …" tail and every "(…)" / "[…]" group whose words are all in `words`
+    /// (numbers ignored).
+    private static func stripTails(_ folded: String, words: Set<String>) -> String {
+        var text = folded
+        if let dash = text.range(of: " - ", options: .backwards),
+           isTail(String(text[dash.upperBound...]), words: words) {
+            text = String(text[..<dash.lowerBound])
+        }
+        guard let regex = try? NSRegularExpression(pattern: "\\([^()]*\\)|\\[[^\\[\\]]*\\]") else {
+            return text
+        }
+        let ns = text as NSString
+        var result = text
+        for match in regex.matches(in: text, range: NSRange(location: 0, length: ns.length)).reversed() {
+            let whole = ns.substring(with: match.range)
+            let inner = String(whole.dropFirst().dropLast())
+            if isTail(inner, words: words), let r = Range(match.range, in: result) {
+                result.removeSubrange(r)
+            }
+        }
+        return result
+    }
+
+    /// True when every word of `tail` is in `words` (or a number), and at least one is a word.
+    private static func isTail(_ tail: String, words: Set<String>) -> Bool {
+        let all = tail.components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
+        let letterWords = all.filter { !$0.allSatisfy(\.isNumber) }
+        return !letterWords.isEmpty && letterWords.allSatisfy { words.contains($0) }
     }
 }
 
 /// How sure a played catalog track is the on-device song, and so may speak for its ALBUM's cover.
 enum ArtworkCertainty: Equatable {
-    /// The played track is the song's own catalog id, so its album is the one we index.
-    case ownCatalogId
-    /// Title and artist match strictly. The played track's album title must also match ours
-    /// before its cover is saved (a single, a compilation or a soundtrack can share the title).
+    /// The played track carries the song's own catalog id. That proves the SONG, not the album,
+    /// so the album title must still match (`catalogAlbumTitle`).
+    case ownCatalogId(catalogAlbumTitle: String?)
+    /// Title and artist match strictly; the catalog album title must also match ours.
     case strictSongMatch(catalogAlbumTitle: String?)
     /// A loose first-search hit: it may be shown for that play, never saved.
     case loose
@@ -142,9 +181,7 @@ enum ArtworkCertainty: Equatable {
     /// May this play's cover be saved as the cover of our album `ourAlbumTitle`?
     func mayStoreAlbumCover(ourAlbumTitle: String) -> Bool {
         switch self {
-        case .ownCatalogId:
-            return true
-        case .strictSongMatch(let catalogAlbumTitle):
+        case .ownCatalogId(let catalogAlbumTitle), .strictSongMatch(let catalogAlbumTitle):
             return TightCoverMatch.isSameAlbum(ourAlbumTitle: ourAlbumTitle,
                                                catalogAlbumTitle: catalogAlbumTitle)
         case .loose:

@@ -838,7 +838,7 @@ extension AppleMusicPlaybackProvider {
                                  songTitle: String, songArtist: String,
                                  playedTitle: String, playedArtist: String,
                                  playedAlbumTitle: String?) -> ArtworkCertainty {
-        if let ownStoreID, !ownStoreID.isEmpty, ownStoreID == playedStoreID { return .ownCatalogId }
+        if let ownStoreID, !ownStoreID.isEmpty, ownStoreID == playedStoreID { return .ownCatalogId(catalogAlbumTitle: playedAlbumTitle) }
         guard TightCoverMatch.matches(title: songTitle, artist: songArtist,
                                       candidateTitle: playedTitle, candidateArtist: playedArtist) else {
             return .loose

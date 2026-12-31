@@ -9,15 +9,23 @@ import Observation
 /// Not ready, or a network error, is never a miss: those retry on the next request.
 /// A cover saved from a play (`remember(albumId:url:)`) is kept on the device and wins over
 /// any lookup, so History and song details can show a cover offline.
+/// A catalog track's artwork and the title of ITS album. The album title is what proves the art
+/// belongs to our album: a track is often on a single, a compilation or a soundtrack instead.
+struct ArtworkHit: Sendable, Equatable {
+    let url: URL
+    let albumTitle: String?
+}
+
 @MainActor
 @Observable
 final class AlbumArtworkStore {
     /// Resolve one catalog song to its artwork URL. nil = the song has no artwork. Throws on a
     /// transient failure (network, authorization), which is never remembered as a miss.
-    typealias Resolver = @MainActor (IndexSong) async throws -> URL?
+    typealias Resolver = @MainActor (IndexSong) async throws -> ArtworkHit?
     /// Look up an album by its title and artist in the catalog, accepting only a tight match
     /// (`TightCoverMatch`). Same throwing contract as `Resolver`.
     typealias AlbumSearch = @MainActor (_ title: String, _ artist: String) async throws -> URL?
+
 
     private let ready: @MainActor () -> Bool
     private let resolve: Resolver
@@ -40,6 +48,8 @@ final class AlbumArtworkStore {
     /// Resolves run at most `maxConcurrentResolves` at a time. A `priority` request (the Now
     /// Playing card) jumps the wait queue. All @MainActor, so the counters need no locking.
     private static let maxConcurrentResolves = 3
+    /// At most this many catalog tracks are tried for one album before the album lookup.
+    private static let maxCandidateTracks = 3
     private var activeResolves = 0
     private var resolveWaiters: [(priority: Bool, albumId: String,
                                   cont: CheckedContinuation<Void, Never>)] = []
@@ -98,8 +108,8 @@ final class AlbumArtworkStore {
     }
 
     /// The artwork URL for `albumId`. Order: a remembered URL; else a memoized miss (inside its
-    /// TTL) answers nil; else resolve through the candidate songs (songs with a catalog id); and
-    /// only when there are NO candidates, the tight title+artist album lookup.
+    /// TTL) answers nil; else resolve through up to three candidate songs (songs with a catalog id), each accepted only
+    /// when its album is ours; then the tight title+artist album lookup. Transient errors never become a miss.
     func artworkURL(forAlbum albumId: String, candidates: [IndexSong],
                     tight: (title: String, artist: String)? = nil,
                     priority: Bool = false) async -> URL? {
@@ -108,8 +118,8 @@ final class AlbumArtworkStore {
             guard Date().timeIntervalSince(at) >= missTTL else { return nil }
             missedAt[albumId] = nil               // TTL expired — eligible to retry
         }
-        let canLookUp = !candidates.isEmpty || tight != nil
-        guard ready(), canLookUp else { return nil }   // not ready ⇒ retry later (no miss)
+        // Without our album title nothing can be checked, so no lookup runs (and nothing is a miss).
+        guard ready(), tight != nil else { return nil }   // not ready ⇒ retry later (no miss)
         if let task = inFlight[albumId] {
             if priority { promoteWaiter(albumId: albumId) }
             return await Self.url(of: await task.value)
@@ -117,21 +127,27 @@ final class AlbumArtworkStore {
 
         let resolve = self.resolve
         let albumSearch = self.albumSearch
-        let useTight = candidates.isEmpty ? tight : nil
         let task = Task { @MainActor [weak self] () -> Lookup in
             await self?.acquireResolveSlot(priority: priority, albumId: albumId)
             defer { self?.releaseResolveSlot() }
             var sawTransient = false
-            for song in candidates {
-                do {
-                    if let url = try await resolve(song) { return .hit(url) }
-                } catch {
-                    sawTransient = true
+            // 1) A few catalog tracks, each accepted only if its ALBUM is ours (`isSameAlbum`).
+            if let tight {
+                for song in candidates.prefix(Self.maxCandidateTracks) {
+                    do {
+                        guard let hit = try await resolve(song) else { continue }
+                        if TightCoverMatch.isSameAlbum(ourAlbumTitle: tight.title, catalogAlbumTitle: hit.albumTitle) {
+                            return .hit(hit.url)
+                        }
+                    } catch {
+                        sawTransient = true
+                    }
                 }
             }
-            if let useTight {
+            // 2) The tight title + artist album lookup (its own album check).
+            if let tight {
                 do {
-                    if let url = try await albumSearch(useTight.title, useTight.artist) { return .hit(url) }
+                    if let url = try await albumSearch(tight.title, tight.artist) { return .hit(url) }
                 } catch {
                     sawTransient = true
                 }

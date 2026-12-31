@@ -4,16 +4,23 @@ import XCTest
 /// The lazy streaming-cover-art cache: resolution, per-album memoization (hit + miss),
 /// in-flight de-dupe, and the not-ready (retry-later) gate. The MusicKit provider is
 /// stubbed by an injected resolver, so these run offline + deterministically.
+///
+/// A catalog track's art is accepted only when the track's ALBUM is ours (`ArtworkHit.albumTitle`).
 @MainActor
 final class AlbumArtworkStoreTests: XCTestCase {
     private func song(_ id: String) -> IndexSong { IndexSong.minimal(id: id, name: "X", artist: "Y") }
+    /// Our album, as the store is asked for it (its title is what each track's album must match).
+    private let ours = (title: "Album", artist: "Y")
+    private func hit(_ url: String, album: String? = "Album") -> ArtworkHit {
+        ArtworkHit(url: URL(string: url)!, albumTitle: album)
+    }
 
     func testResolvesViaCandidateAndMemoizesHit() async {
         var calls = 0
         let store = AlbumArtworkStore(ready: { true },
-                                      resolve: { _ in calls += 1; return URL(string: "https://art/\(calls).jpg") })
-        let u1 = await store.artworkURL(forAlbum: "alb_1", candidates: [song("am:1")])
-        let u2 = await store.artworkURL(forAlbum: "alb_1", candidates: [song("am:1")])
+                                      resolve: { _ in calls += 1; return self.hit("https://art/\(calls).jpg") })
+        let u1 = await store.artworkURL(forAlbum: "alb_1", candidates: [song("am:1")], tight: ours)
+        let u2 = await store.artworkURL(forAlbum: "alb_1", candidates: [song("am:1")], tight: ours)
         XCTAssertEqual(u1, URL(string: "https://art/1.jpg"))
         XCTAssertEqual(u1, u2)            // memoized → same URL both times
         XCTAssertEqual(calls, 1)          // resolved exactly once
@@ -21,16 +28,16 @@ final class AlbumArtworkStoreTests: XCTestCase {
 
     func testTriesCandidatesInOrderUntilOneResolves() async {
         let store = AlbumArtworkStore(ready: { true },
-                                      resolve: { s in s.id == "am:2" ? URL(string: "https://art.jpg") : nil })
-        let url = await store.artworkURL(forAlbum: "a", candidates: [song("am:1"), song("am:2")])
+                                      resolve: { s in s.id == "am:2" ? self.hit("https://art.jpg") : nil })
+        let url = await store.artworkURL(forAlbum: "a", candidates: [song("am:1"), song("am:2")], tight: ours)
         XCTAssertEqual(url, URL(string: "https://art.jpg"))   // first candidate missed, second won
     }
 
     func testMissIsMemoizedNoRefetch() async {
         var calls = 0
         let store = AlbumArtworkStore(ready: { true }, resolve: { _ in calls += 1; return nil })
-        _ = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")])
-        _ = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")])
+        _ = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")], tight: ours)
+        _ = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")], tight: ours)
         XCTAssertEqual(calls, 1)          // a miss is cached → not retried inside the TTL
     }
 
@@ -42,12 +49,12 @@ final class AlbumArtworkStoreTests: XCTestCase {
         let store = AlbumArtworkStore(ready: { true },
                                       resolve: { _ in
                                           calls += 1
-                                          return calls >= 2 ? URL(string: "https://late.jpg") : nil
+                                          return calls >= 2 ? self.hit("https://late.jpg") : nil
                                       })
         store.missTTL = 0                 // expire immediately — the seam exists for this test
-        let first = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")])
+        let first = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")], tight: ours)
         XCTAssertNil(first)
-        let second = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")])
+        let second = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")], tight: ours)
         XCTAssertEqual(second, URL(string: "https://late.jpg"), "the transient miss healed")
         XCTAssertEqual(calls, 2)
     }
@@ -66,11 +73,11 @@ final class AlbumArtworkStoreTests: XCTestCase {
                                           startOrder.append(s.id)
                                           try? await Task.sleep(nanoseconds: 100_000_000)
                                           concurrent -= 1
-                                          return URL(string: "https://\(s.id).jpg")
+                                          return self.hit("https://\(s.id).jpg")
                                       })
         // Six ordinary resolves: three take slots, three queue.
         let lows = (1...6).map { i in
-            Task { await store.artworkURL(forAlbum: "low\(i)", candidates: [self.song("am:low\(i)")]) }
+            Task { await store.artworkURL(forAlbum: "low\(i)", candidates: [self.song("am:low\(i)")], tight: self.ours) }
         }
         // Wait until the first three actually hold slots, so the priority call genuinely
         // queues. Bounded so a broken gate FAILS loudly instead of hanging the suite.
@@ -78,7 +85,7 @@ final class AlbumArtworkStoreTests: XCTestCase {
         while startOrder.count < 3, spins < 500_000 { await Task.yield(); spins += 1 }
         guard startOrder.count >= 3 else { return XCTFail("gate never admitted 3 resolves") }
         let pri = Task { await store.artworkURL(forAlbum: "pri", candidates: [self.song("am:pri")],
-                                                priority: true) }
+                                                tight: self.ours, priority: true) }
         for t in lows { _ = await t.value }
         _ = await pri.value
         XCTAssertLessThanOrEqual(maxConcurrent, 3, "the gate held the stampede to 3")
@@ -93,18 +100,18 @@ final class AlbumArtworkStoreTests: XCTestCase {
         var ready = false
         var calls = 0
         let store = AlbumArtworkStore(ready: { ready },
-                                      resolve: { _ in calls += 1; return URL(string: "https://a.jpg") })
-        let first = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")])
+                                      resolve: { _ in calls += 1; return self.hit("https://a.jpg") })
+        let first = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")], tight: ours)
         XCTAssertNil(first)               // provider not ready → no attempt, NOT a permanent miss
         XCTAssertEqual(calls, 0)
         ready = true
-        let second = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")])
+        let second = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")], tight: ours)
         XCTAssertEqual(second, URL(string: "https://a.jpg"))   // retried once ready
         XCTAssertEqual(calls, 1)
     }
 
-    func testNoCandidatesReturnsNil() async {
-        let store = AlbumArtworkStore(ready: { true }, resolve: { _ in URL(string: "https://a.jpg") })
+    func testNoCandidatesAndNoAlbumTitleReturnsNil() async {
+        let store = AlbumArtworkStore(ready: { true }, resolve: { _ in self.hit("https://a.jpg") })
         let url = await store.artworkURL(forAlbum: "a", candidates: [])
         XCTAssertNil(url)
     }
@@ -121,11 +128,11 @@ final class AlbumArtworkStoreTests: XCTestCase {
                                       resolve: { _ in
                                           calls += 1
                                           if calls == 1 { throw URLError(.notConnectedToInternet) }
-                                          return URL(string: "https://late.jpg")
+                                          return self.hit("https://late.jpg")
                                       })
-        let first = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")])
+        let first = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")], tight: ours)
         XCTAssertNil(first)
-        let second = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")])
+        let second = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")], tight: ours)
         XCTAssertEqual(second, URL(string: "https://late.jpg"), "a blip must not become a 10-minute miss")
         XCTAssertEqual(calls, 2)
     }
@@ -141,17 +148,17 @@ final class AlbumArtworkStoreTests: XCTestCase {
                                       albumSearch: { _, _ in lookups += 1; return nil },
                                       defaults: defaults)
         store.remember(albumId: "alb_9", url: URL(string: "https://play.jpg")!)
-        let got = await store.artworkURL(forAlbum: "alb_9", candidates: [])
+        let got = await store.artworkURL(forAlbum: "alb_9", candidates: [], tight: ours)
         XCTAssertEqual(got, URL(string: "https://play.jpg"), "History uses the cover saved at play time")
         XCTAssertEqual(lookups, 0, "no catalog lookup when a play already gave us the cover")
 
         let relaunched = AlbumArtworkStore(ready: { false }, defaults: defaults)
-        let after = await relaunched.artworkURL(forAlbum: "alb_9", candidates: [])
+        let after = await relaunched.artworkURL(forAlbum: "alb_9", candidates: [], tight: ours)
         XCTAssertEqual(after, URL(string: "https://play.jpg"), "the saved cover survives a relaunch")
     }
 
-    /// With no track carrying a catalog id, the album is looked up by title and artist, and only then.
-    func testAlbumLookupByTitleAndArtistOnlyWhenNoCatalogTrack() async {
+    /// With no catalog track on the album, the album is looked up by title and artist.
+    func testAlbumLookupByTitleAndArtistWhenNoCatalogTrack() async {
         var asked: [String] = []
         let store = AlbumArtworkStore(ready: { true },
                                       resolve: { _ in nil },
@@ -163,11 +170,67 @@ final class AlbumArtworkStoreTests: XCTestCase {
                                          tight: (title: "Blue Train", artist: "John Coltrane"))
         XCTAssertEqual(url, URL(string: "https://album.jpg"))
         XCTAssertEqual(asked, ["Blue Train|John Coltrane"])
+    }
 
-        let other = await store.artworkURL(forAlbum: "alb_2", candidates: [song("am:1")],
-                                           tight: (title: "Blue Train", artist: "John Coltrane"))
-        XCTAssertNil(other)
-        XCTAssertEqual(asked.count, 1, "a album with a catalog track never takes the title lookup")
+    /// Per-track art is accepted only when the track's album is ours. A track on a single,
+    /// compilation or soundtrack is skipped, and the next track on our album wins.
+    func testFirstTrackOnAnotherReleaseSecondOnOursWins() async {
+        var albumLookups = 0
+        let store = AlbumArtworkStore(
+            ready: { true },
+            resolve: { s in
+                s.id == "am:1" ? self.hit("https://single.jpg", album: "Greatest Hits")
+                               : self.hit("https://ours.jpg", album: "Album (Deluxe Edition)")
+            },
+            albumSearch: { _, _ in albumLookups += 1; return nil })
+        let url = await store.artworkURL(forAlbum: "a", candidates: [song("am:1"), song("am:2")], tight: ours)
+        XCTAssertEqual(url, URL(string: "https://ours.jpg"))
+        XCTAssertEqual(albumLookups, 0, "the second track answered, so no album lookup")
+    }
+
+    /// All three tried tracks are elsewhere: the tight album lookup decides, and a fourth track
+    /// is never asked.
+    func testAllThreeTracksElsewhereFallsThroughToAlbumLookup() async {
+        var resolved: [String] = []
+        var albumLookups = 0
+        let store = AlbumArtworkStore(
+            ready: { true },
+            resolve: { s in
+                resolved.append(s.id)
+                return self.hit("https://other.jpg", album: "Some Other Release")
+            },
+            albumSearch: { _, _ in albumLookups += 1; return URL(string: "https://album.jpg") })
+        let url = await store.artworkURL(forAlbum: "a",
+                                         candidates: [song("am:1"), song("am:2"), song("am:3"), song("am:4")],
+                                         tight: ours)
+        XCTAssertEqual(url, URL(string: "https://album.jpg"))
+        XCTAssertEqual(resolved, ["am:1", "am:2", "am:3"], "at most three tracks are tried")
+        XCTAssertEqual(albumLookups, 1)
+    }
+
+    /// Every track elsewhere and no album match: a real miss, memoized.
+    func testAllFailIsAMissAndIsMemoized() async {
+        var resolveCalls = 0
+        var albumLookups = 0
+        let store = AlbumArtworkStore(
+            ready: { true },
+            resolve: { _ in resolveCalls += 1; return self.hit("https://x.jpg", album: "Elsewhere") },
+            albumSearch: { _, _ in albumLookups += 1; return nil })
+        let first = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")], tight: ours)
+        XCTAssertNil(first)
+        let second = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")], tight: ours)
+        XCTAssertNil(second)
+        XCTAssertEqual(resolveCalls, 1, "the miss is memoized: no second track pass")
+        XCTAssertEqual(albumLookups, 1)
+    }
+
+    /// A track whose album title is missing cannot be checked, so it is not accepted.
+    func testTrackWithoutAlbumTitleIsNotAccepted() async {
+        let store = AlbumArtworkStore(ready: { true },
+                                      resolve: { _ in self.hit("https://noalbum.jpg", album: nil) },
+                                      albumSearch: { _, _ in nil })
+        let url = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")], tight: ours)
+        XCTAssertNil(url)
     }
 
     /// A transient failure of the title lookup is not remembered as "no artwork".

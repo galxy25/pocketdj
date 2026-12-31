@@ -332,12 +332,13 @@ final class AppleMusicProvider: StreamingProvider, StreamingSearch, SongRecogniz
     /// id). nil = the catalog has no artwork for it. THROWS on a network or authorization
     /// failure, so the caller never remembers a blip as "no artwork". Deliberately NOT
     /// `resolve`: that falls back to an unconstrained top-1 search, which is wrong for covers.
-    func artworkURL(for song: IndexSong) async throws -> URL? {
+    func artworkURL(for song: IndexSong) async throws -> ArtworkHit? {
         guard canResolve else { return nil }
         let storeID = song.appleMusicId.flatMap { $0.isEmpty ? nil : $0 }
             ?? AppleMusicCatalog.storeID(fromSongID: song.id)
         guard let storeID, !storeID.isEmpty else { return nil }
-        return try await Self.fetchRow(storeID: storeID)?.artworkURL
+        guard let row = try await Self.fetchRow(storeID: storeID), let url = row.artworkURL else { return nil }
+        return ArtworkHit(url: url, albumTitle: row.albumTitle)
     }
 
     /// Cover art for an album found by title and artist. Only a TIGHT match counts
@@ -348,7 +349,7 @@ final class AppleMusicProvider: StreamingProvider, StreamingSearch, SongRecogniz
         guard canResolve else { return nil }
         let refs = try await searchAlbums("\(title) \(artist)", limit: 10)
         let hit = refs.first { ref in
-            TightCoverMatch.matches(title: title, artist: artist,
+            TightCoverMatch.matchesAlbum(title: title, artist: artist,
                                     candidateTitle: ref.title, candidateArtist: ref.artist)
         }
         return hit?.artworkURL
@@ -651,7 +652,7 @@ final class AppleMusicProvider: StreamingProvider, StreamingSearch, SongRecogniz
 
     static func searchRows(term: String, limit: Int) async throws -> [AppleMusicSongRow] { [] }
     func catalogRow(forStoreID id: String) async -> AppleMusicSongRow? { nil }
-    func artworkURL(for song: IndexSong) async throws -> URL? { nil }
+    func artworkURL(for song: IndexSong) async throws -> ArtworkHit? { nil }
     func albumArtwork(title: String, artist: String) async throws -> URL? { nil }
 
     func login() {}
