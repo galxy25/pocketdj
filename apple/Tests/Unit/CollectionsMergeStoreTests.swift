@@ -268,9 +268,10 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertEqual(CollectionsSyncMerge.memberKeys(kind: "playlists", playlist ?? .null).count, 2)
     }
 
-    /// Restoring a 160 x 200 library after 200 past removals adds well under 50 KB: one present record per item, and one per
-    /// restored member that already has a removal record. Nothing for the others.
-    func testRestoreOfALargeLibraryAddsLessThan50KB() throws {
+    /// Restoring a 160 x 200 library after 200 past removals writes one kind record per playlist (160) and keeps one record per
+    /// removal it undoes (200): 360 records. Budget: 160 bytes per record written, so at most 160 x 360 = 57,600 bytes. The record
+    /// count is asserted too, so a per-member regression (32,000 member records) fails on count before it fails on bytes.
+    func testRestoreOfALargeLibraryWritesAtMost160BytesPerRecord() throws {
         let store = makeStore()
         var ids: [String] = []
         for i in 0..<160 {
@@ -280,7 +281,9 @@ final class CollectionsMergeStoreTests: XCTestCase {
         // The exact encoded size of the library before any delete or removal: the baseline the restore is measured against.
         let backup = try Data(contentsOf: store.syncFileURL)
         // Outgoing bytes: the applied set is per device and is not sent, so it is not counted.
-        let baseline = try CollectionsSyncMerge.outgoing(SyncJSON.parse(backup)).canonicalData.count
+        let baselineDoc = try SyncJSON.parse(backup)
+        let baseline = try CollectionsSyncMerge.outgoing(baselineDoc).canonicalData.count
+        let baselineRecords = recordCount(baselineDoc)
         var cloud = try SyncJSON.parse(backup)
         for i in 0..<200 { store.removeSong("s\(i % 160)-\(i / 160)", fromPlaylist: ids[i % 160]) }
         cloud = try syncPass(store, cloud: cloud, base: cloud)
@@ -289,12 +292,15 @@ final class CollectionsMergeStoreTests: XCTestCase {
         store.flushDocumentNow()
         try store.importCollection(data: backup)
         store.flushDocumentNow()
-        let after = try CollectionsSyncMerge.outgoing(SyncJSON.parse(Data(contentsOf: store.syncFileURL))).canonicalData.count
+        let afterDoc = try SyncJSON.parse(Data(contentsOf: store.syncFileURL))
+        let after = try CollectionsSyncMerge.outgoing(afterDoc).canonicalData.count
+        let written = recordCount(afterDoc) - baselineRecords
         // Measured against the pre-delete baseline, not against the post-delete file (whose delete records hold every member
-        // key, so it is larger and would hide growth). The restore writes one kind record per playlist and one present record
-        // per removal it undoes, about 30 KB here. Per-member records for all 32,000 members would be about 2 MB and fail this.
+        // key, so it is larger and would hide growth). Outgoing bytes: the applied set is per device and is not sent.
         let growth = after - baseline
-        XCTAssertLessThan(growth, 50_000, "the restore adds \(growth) bytes over the pre-delete baseline of \(baseline)")
+        XCTAssertEqual(written, 360, "one record per playlist (160) and one per undone removal (200)")
+        XCTAssertLessThanOrEqual(growth, 160 * 360,
+                                 "the restore adds \(growth) bytes for \(written) records: at most 160 bytes per record")
     }
 
     /// The marker is read from the document decode as a top-level key only: a playlist named syncFormat is not the marker.
@@ -667,9 +673,19 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertTrue(removedSlots(merged).contains { $0.key == "nodeId:note1#0" }, "the removed note is recoverable")
     }
 
-    /// 200 removals pulled into a device that restored the whole 160 x 200 library add under 64 KB of document bytes.
-    func testTwoHundredRemovalsOfARestoredLibraryAddLessThan64KB() throws {
-        let store = makeStore()
+    /// The number of member and kind records in a document's memberRecords (each is an object with a rev and a present flag).
+    private func recordCount(_ doc: SyncJSON) -> Int {
+        func count(_ value: SyncJSON) -> Int {
+            guard let object = value.objectValue else { return 0 }
+            if object["rev"] != nil && object["present"] != nil { return 1 }
+            return object.values.reduce(0) { $0 + count($1) }
+        }
+        return count(doc.objectValue?["memberRecords"] ?? .null)
+    }
+
+    /// Bytes added by pulling `removals` removals into a device that restored the whole 160 x 200 library.
+    private func removalGrowth(removals: Int) throws -> Int {
+        let store = makeStore(named: "removals-\(removals).json")
         var ids: [String] = []
         for i in 0..<160 {
             ids.append(store.createPlaylist("P\(i)", songIds: (0..<200).map { "s\(i)-\($0)" }).id)
@@ -684,10 +700,10 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let cloud2 = try syncPass(store, cloud: cloud1, base: cloud1)
         store.applyCloudDocument(cloud2.canonicalData)
 
-        // Another device removes one song from each playlist and syncs.
-        let other = makeStore(named: "other.json")
+        // Another device removes `removals` songs (one per list, round the playlists) and syncs.
+        let other = makeStore(named: "other-\(removals).json")
         other.applyCloudDocument(cloud2.canonicalData)
-        for i in 0..<200 { other.removeSong("s\(i % 160)-\(i / 160)", fromPlaylist: ids[i % 160]) }
+        for i in 0..<removals { other.removeSong("s\(i % 160)-\(i / 160)", fromPlaylist: ids[i % 160]) }
         let cloudOther = try syncPass(other, cloud: cloud2, base: cloud2)
         other.applyCloudDocument(cloudOther.canonicalData)
 
@@ -698,7 +714,19 @@ final class CollectionsMergeStoreTests: XCTestCase {
         store.applyCloudDocument(pulled.canonicalData)
         store.flushDocumentNow()
         let after = try Data(contentsOf: store.syncFileURL).count
-        XCTAssertLessThan(after - before, 64_000, "the removal conflicts add \(after - before) bytes")
+        return after - before
+    }
+
+    /// Removals pulled into a restored library cost at most 400 bytes each (200 removals: 80,000 bytes). The cost follows the
+    /// removals, not the library: 400 removals must cost the same per removal, within 5%.
+    func testRemovalsWriteAtMost400BytesEachAndCostTheSamePerRemoval() throws {
+        let two = try removalGrowth(removals: 200)
+        let four = try removalGrowth(removals: 400)
+        XCTAssertLessThanOrEqual(two, 200 * 400, "200 removals add \(two) bytes: at most 400 per removal")
+        XCTAssertLessThanOrEqual(four, 400 * 400, "400 removals add \(four) bytes: at most 400 per removal")
+        let perTwo = Double(two) / 200, perFour = Double(four) / 400
+        XCTAssertLessThanOrEqual(abs(perFour - perTwo) / perTwo, 0.05,
+                                 "per-removal cost is \(perTwo) at 200 and \(perFour) at 400")
     }
 
     // MARK: Joined ties, moved members, and the applied set (failing first; not type-checked, not run)

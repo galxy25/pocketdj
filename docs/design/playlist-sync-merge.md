@@ -173,7 +173,9 @@ which covers the common case.
   re-saves without the records and without the applied set; a new build derives nothing until its next merge.
   Identity is song/album/pocket id first, then `nodeId`, so an Apple Music nodeId regenerated on another
   device is still the same member. Two copies of one song are told apart by occurrence.
-  Cost at 160 playlists × 200 songs with 2,000 removals: about 136 KB added to a 1.6 MB document (about 8.5%).
+  Cost is per removal, not per member: at most 400 bytes per removal (`testRemovalsWriteAtMost400BytesEachAndCostTheSamePerRemoval`,
+  200 removals = 80,000 bytes; 400 removals must cost the same per removal within 5%). An earlier estimate of 136 KB for 2,000
+  removals is not measured and disagrees with this budget; do not quote it.
 - **Typed round trip (item 6).** The store applies a merged document through the typed model, which drops
   what this build does not know. `CollectionsSyncMerge.typedRoundTripLoses` checks that every key and value
   survives that round trip. If one does not, the engine defers the pass: nothing is applied locally and
@@ -301,9 +303,9 @@ pushes. Tests in `CollectionsMergeStoreTests`: `testRemovalConflictIsOnlyTheLost
 `testReAddedMemberDropsItsConflict`, `testRemovedNoteIsAConflict`,
 `testTwoDevicesPullingDifferentHalvesMergeToIdenticalBytes`, `testChapterDeleteAgainstARestoreKeepsRecoveryEntries`,
 `testEntryAtTheEdgeTriggersNoUploadOnEitherDevice`, `testFiveRemovalsCostTheSameInA20SongAndA200SongPlaylist`,
-`testTieJoinIsCommutativeAssociativeAndIdempotent`, `testTwoHundredRemovalsOfARestoredLibraryAddLessThan64KB`.
+`testTieJoinIsCommutativeAssociativeAndIdempotent`, `testRemovalsWriteAtMost400BytesEachAndCostTheSamePerRemoval`.
 Not type-checked and not run yet.
-A 160 × 200 restore after 200 past removals adds under 50 KB (`testRestoreOfALargeLibraryAddsLessThan50KB`). Without this the next merge applied the old delete record again and
+A 160 × 200 restore after 200 past removals writes 360 records (160 kind, 200 present) and at most 160 bytes per record, so at most 57,600 bytes (`testRestoreOfALargeLibraryWritesAtMost160BytesPerRecord`, which also asserts the record count). Without this the next merge applied the old delete record again and
 deleted the restored item (`CollectionsMergeStoreTests.testRestoredPlaylistSurvivesTheNextSyncAfterItsDelete`,
 `testRestoredPlaylistFromBackupSurvivesTheNextSync`). Those tests drive the real store; they are NOT RUN yet.
 
@@ -404,7 +406,7 @@ Known limits, stated plainly:
   edits stop. The simulation must assert both before this is accepted.
 - A removal made just before an update, and not pushed, is followed only while the set's build is the same or older. A
   downgrade or a format change derives nothing, so the member may return once from the cloud.
-- Not measured: CPU per pass, the 64 KB bound, launch decode time. Needs a compiler run.
+- Not measured: CPU per pass, the per-record and per-removal byte budgets, launch decode time. Needs a compiler run.
 
 Still open, in order: the simulation strength items (mutation checks that must go red, expected state tracked per playlist
 and member, missing playlists, restore reusing ids, pockets/setlists/chapters/failed pushes/kills/old-build interlude), the
