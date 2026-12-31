@@ -91,4 +91,41 @@ final class SingleStateTests: XCTestCase {
         XCTAssertTrue(rig.seq.isRunning, "clearing a single never ends the set")
         XCTAssertEqual(rig.seq.index, 0, "clearing a single does not move the set")
     }
+
+    func testAutomaticAdvanceAndEndAreIgnoredWhileASingleIsSet() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2")]
+        rig.seq.seedRunningSetForTests(items, index: 0)
+        rig.seq.setSingleForTests(item("single"), capture: rig.seq.captureForSingleForTests())
+
+        rig.seq.handleEndedForSingleTests()
+        rig.seq.advanceForSingleTests()
+
+        XCTAssertEqual(rig.seq.index, 0, "neither the end nor an automatic advance moves the set")
+        XCTAssertTrue(rig.seq.isRunning)
+        XCTAssertTrue(rig.seq.isSingleActive)
+    }
+
+    func testStartCurrentIsRefusedWhileASingleIsSet() {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 0)
+        rig.seq.setSingleForTests(item("single"), capture: rig.seq.captureForSingleForTests())
+
+        XCTAssertFalse(rig.seq.startCurrent(by: "test"), "▶ and idle play do not start the set row over a single")
+        XCTAssertTrue(rig.seq.isSingleActive)
+    }
+
+    func testStrayMusicKitReclaimDoesNothingWhileASingleIsSet() {
+        let rig = makeRig()
+        rig.youtube.setSongForTests(id: "yt_single")
+        rig.coord.setActiveBackendForTests(.youtube)
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 0)
+        rig.seq.setSingleForTests(item("single"), capture: rig.seq.captureForSingleForTests())
+
+        rig.seq.reclaimFromStrayMusicKit()
+
+        XCTAssertTrue(rig.youtube.isActive, "the reclaim does not silence the single's lane")
+        XCTAssertEqual(rig.seq.index, 0)
+        XCTAssertTrue(rig.seq.isSingleActive)
+    }
 }

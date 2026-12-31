@@ -562,6 +562,8 @@ final class SetlistPlayer {
     /// MusicKit started playing while the set's current row is NOT an Apple Music stream, and
     /// the provider silenced it (`AppleMusicPlaybackProvider.checkForStrayPlay`).
     func reclaimFromStrayMusicKit() {
+        if isSingleActive { return }   // Now Playing single: the set does not move while a single plays (1c-i)
+
         let action = Self.strayReclaimAction(isRunning: isRunning, isHeld: isHeldForResume,
                                              appleMusicActive: coordinator.activeBackend == .appleMusic,
                                              engineHasLocalItem: player.hasLocalItem,
@@ -5345,6 +5347,8 @@ final class SetlistPlayer {
     /// keeps its natural end. (Duplicate occurrences: disambiguated by `nearestOccurrence`; an
     /// exact-tie jump to another occurrence of the CURRENT song stays put — see the guard.)
     private func adoptNowPlayingIfJumped() {
+        if isSingleActive { return }   // Now Playing single: the set does not move while a single plays (1c-i)
+
         observeNowPlaying()   // re-arm for the next change (always, even on the no-op paths)
         guard isRunning, index < queue.count else { return }
         // OUR OWN in-place re-stamp (a Mix Mode hand-off / media-reset hand-back moved the SAME
@@ -5531,6 +5535,12 @@ final class SetlistPlayer {
     /// Test seam: capture the set now, as a single would.
     func captureForSingleForTests() -> SingleCapture? { captureForSingle() }
 
+    /// Test seam: the natural end of the current row, as the engine reports it.
+    func handleEndedForSingleTests() { handleEnded() }
+
+    /// Test seam: an automatic advance, as a stall or a dead source makes it.
+    func advanceForSingleTests() { advanceToNext() }
+
     /// Test seam: clear a single as the single's exit does.
     func endSingleForTests() { endSingle() }
     #endif
@@ -5540,6 +5550,8 @@ final class SetlistPlayer {
     /// auto-advances. A manual play of an IN-SET track is first adopted by
     /// `adoptNowPlayingIfJumped` (index moves onto it), so this guard then passes for it.
     private func handleEnded() {
+        if isSingleActive { return }   // Now Playing single: the set does not move while a single plays (1c-i)
+
         guard isRunning, index < queue.count,
               let npId = rips.nowPlaying?.songId, queue[index].matches(npId) else {
             // Display telemetry: an end the owner ignored. Without this line a silent set looks the same
@@ -5580,6 +5592,8 @@ final class SetlistPlayer {
     /// The current item FAILED mid-song (network error on a streamed mp3): a dead source —
     /// advance (no repeat), same ownership guard as `handleEnded`.
     private func handleFailed() {
+        if isSingleActive { return }   // Now Playing single: the set does not move while a single plays (1c-i)
+
         guard isRunning, index < queue.count,
               let npId = rips.nowPlaying?.songId, queue[index].matches(npId) else { return }
         if revertFailedHandOff() { return }
@@ -5598,6 +5612,8 @@ final class SetlistPlayer {
     /// advance exactly like the in-app ⏭. Without the discriminator, repeat-one replayed the
     /// same track on every car ⏭ — the set could never advance from the wheel.
     private func handleAppleMusicEnded(reason: AppleMusicPlaybackProvider.EndReason) {
+        if isSingleActive { return }   // Now Playing single: the set does not move while a single plays (1c-i)
+
         guard isRunning, index < queue.count,
               coordinator.activeBackend == .appleMusic,
               let npId = coordinator.appleMusic.nowPlaying?.songId,
@@ -5634,6 +5650,8 @@ final class SetlistPlayer {
 
     /// A YouTube row ended (or the video refused to play): the same advance rules as an Apple Music stream.
     private func handleYouTubeEnded(reason: YouTubePlaybackProvider.EndReason) {
+        if isSingleActive { return }   // Now Playing single: the set does not move while a single plays (1c-i)
+
         guard isRunning, index < queue.count,
               coordinator.activeBackend == .youtube,
               let npId = coordinator.youtube?.songId,
@@ -5662,6 +5680,8 @@ final class SetlistPlayer {
     /// rewind — see `AppleMusicPlaybackProvider.trackRestarted`). Same ownership guard as
     /// `handleAppleMusicEnded`, then the in-app ⏮ semantics: step the set back one track.
     private func handleAppleMusicRestarted() {
+        if isSingleActive { return }   // Now Playing single: the set does not move while a single plays (1c-i)
+
         guard isRunning, index < queue.count,
               coordinator.activeBackend == .appleMusic,
               let npId = coordinator.appleMusic.nowPlaying?.songId,
@@ -5686,6 +5706,7 @@ final class SetlistPlayer {
         let natural = naturalEndAdvance
         naturalEndAdvance = false
         guard isRunning else { return }
+        if isSingleActive { return }   // Now Playing single: no advance while a single plays (1c-i)
         // Dead-air clock: an auto-advance is the between-tracks gap; a skip is listener-driven.
         DeadAirMeter.shared.transitionBegan(cause: cause == .user ? "skip" : "advance")
         switch cause {
@@ -6037,6 +6058,8 @@ final class SetlistPlayer {
     /// THE way to invoke `playCurrent` — every call site funnels through here so the
     /// cancel-the-previous rule can't be forgotten at one of them.
     private func startPlayCurrent(fresh: Bool = true, resumeAtMs: Int? = nil) {
+        if isSingleActive { return }   // Now Playing single: the set does not move while a single plays (1c-i)
+
         djSkipPending = nil                 // a (re)start supersedes any pending skip mix
         var resumeAtMs = resumeAtMs
         if resumeAtMs == nil, fresh, let cue = pendingStartCue {
@@ -6064,6 +6087,7 @@ final class SetlistPlayer {
     /// branch's existing cue seam (`playLocalFile(atMs:)` / `coordinator.play(atMs:)`), so
     /// boundaries and history behave exactly like a normal start.
     private func playCurrent(fresh: Bool = true, resumeAtMs: Int? = nil) async {
+        if isSingleActive { startQueued = false; return }   // a single started while this load was queued: the load ends (1c-i)
         if !Task.isCancelled { startQueued = false }
         guard isRunning, index < queue.count else { return }
         // BLIND GUARD (Black artists only): while the switch is in force, nothing sounds unless the list
@@ -6559,6 +6583,8 @@ final class SetlistPlayer {
     /// Apple Music re-plays + seeks via the coordinator's cue seam). The playback surfaces
     /// (NowPlayingPanel / WidgetSync) route their play-toggle here while `isHeldForResume`.
     func resumeFromHold() {
+        if isSingleActive { return }   // Now Playing single: the set does not move while a single plays (1c-i)
+
         guard isRunning, isHeldForResume else { return }
         blindPlayRequested = true   // the listener pressed ▶: a blind landing may resume this hold
         if redirectedToRemote(.setPlaying(true)) { return }
@@ -6589,6 +6615,7 @@ final class SetlistPlayer {
     /// start (no run, or a held deck, which routes to `resumeFromHold` instead).
     @discardableResult
     func startCurrent(by caller: String = "?") -> Bool {
+        if isSingleActive { return false }   // Now Playing single: ▶ and idle play do not start the set row (1c-i)
         guard isRunning, index < queue.count, !isHeldForResume else { return false }
         // A Backseat controller never (re)starts audio here — refused, nothing forwarded.
         if redirectedToRemote(.localStart) { return true }
