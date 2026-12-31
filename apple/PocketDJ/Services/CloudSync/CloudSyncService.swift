@@ -316,7 +316,7 @@ final class CloudSyncService {
             lastSummary = "iCloud account unavailable"
             return
         }
-        var pulled: [String] = [], pushed: [String] = []
+        var pulled: [String] = [], pushed: [String] = [], deferred: [String] = []
         do {
             let meta = try await database.fetchMeta(keys: entries.map(\.key))
             for entry in entries {
@@ -326,6 +326,7 @@ final class CloudSyncService {
                                                         mayPush: pushAllowed?() ?? true)
                     if step == .pulled { pulled.append(entry.key) }
                     if step == .pushed { pushed.append(entry.key) }
+                    if step == .deferred { deferred.append(entry.key) }
                     continue
                 }
                 let localMs = fileMtimeMs(entry.fileURL)
@@ -344,7 +345,7 @@ final class CloudSyncService {
                 }
             }
             lastSyncAt = Date()
-            lastSummary = Self.summary(pulled: pulled, pushed: pushed)
+            lastSummary = Self.summary(pulled: pulled, pushed: pushed, deferred: deferred)
             saveState()
             DiagLog.shared.log("sync", "pass ok manual=\(manual) pulled=[\(pulled.joined(separator: ","))] pushed=[\(pushed.joined(separator: ","))]")
         } catch {
@@ -610,11 +611,15 @@ final class CloudSyncService {
         #endif
     }
 
-    private static func summary(pulled: [String], pushed: [String]) -> String {
-        if pulled.isEmpty && pushed.isEmpty { return "Everything in sync" }
+    private static func summary(pulled: [String], pushed: [String], deferred: [String] = []) -> String {
         var parts: [String] = []
         if !pulled.isEmpty { parts.append("pulled \(pulled.joined(separator: ", "))") }
         if !pushed.isEmpty { parts.append("pushed \(pushed.joined(separator: ", "))") }
+        // A deferred pass changed nothing on either side. Say so: never "Everything in sync" over a copy this build cannot read.
+        if !deferred.isEmpty {
+            parts.append("not synced: \(deferred.joined(separator: ", ")) (PocketDJ cannot read a copy of it; it may hold data from a newer version, so update PocketDJ on every device). Nothing was changed.")
+        }
+        if parts.isEmpty { return "Everything in sync" }
         return parts.joined(separator: " · ").capitalizedFirst
     }
 }

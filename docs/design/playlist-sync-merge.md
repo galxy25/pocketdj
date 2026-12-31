@@ -41,6 +41,15 @@ path records one: `deletePocket`, `deletePlaylist` (and its cascaded setlists), 
 `deleteSetlist`. The hidden Now Playing entities are never recorded. Tombstones are unioned across
 both sides and pruned after 180 days.
 
+A playlist delete also writes a delete record: `memberRecords["playlists"][<playlist id>]` with `present: false`
+and a counter `rev`, plus `seenMembers`, the member keys the deleter had seen (its local copy and its base). The
+deleter publishes, in the same save, a removal record for every member it had removed but never synced. Without
+that, a song removed on one device and then deleted with the playlist could come back from another device's
+unseen add. A surviving playlist (one that another device edited with a member the deleter never saw) has every
+known removal record applied to its members. A folder delete never removes a playlist. Setlists of a surviving
+playlist survive the same delete. Pockets do not follow this rule yet: `deletePocket` writes only the millisecond
+tombstone (a gap, see Known limits).
+
 A missing id WITHOUT a tombstone is never a deletion. Old builds drop unknown fields and write
 whole documents, so an absent id may just be one they never knew about. Deleted on one side and
 edited on the other since the base: the edit is kept and the tombstone dropped.
@@ -138,7 +147,13 @@ which covers the common case.
 - **Typed round trip (item 6).** The store applies a merged document through the typed model, which drops
   what this build does not know. `CollectionsSyncMerge.typedRoundTripLoses` checks that every key and value
   survives that round trip. If one does not, the engine defers the pass: nothing is applied locally and
-  nothing is pushed. This check costs about 0.56 s on the 160 × 200 document, on top of the merge.
+  nothing is pushed. The check costs about 0.47 s on the 160 × 200 document (measured in a standalone harness,
+  1.77 MB): about 0.31 s of that is parsing the re-encoded bytes into `SyncJSON`, and `JSONDecoder` is no faster.
+  It runs on the main actor, inside the `@MainActor` merge pass (`CloudSyncService`). Moving it off the main
+  thread needs the pass restructured and is not done.
+- **Deferred pass is reported.** A deferred pass changes nothing on either side. `CloudSyncService` now lists it in
+  the sync summary as "not synced: … PocketDJ cannot read a copy of it; … update PocketDJ on every device.
+  Nothing was changed." Before, a deferred pass was not counted, so the summary said "Everything in sync".
 - **Stale copy.** A side that changed an entity but whose `updatedAt` is older than the base's cannot be
   the newer edit. Its scalar changes and removals are ignored and its additions kept. This does not
   depend on the marker and is symmetric in local and cloud.
@@ -164,10 +179,17 @@ which covers the common case.
   build's own removals are ignored (the song comes back); that is the accepted release note. Removals made
   on a new build stay removed, except when the removed playlist is deleted and the other side edits it
   (the tombstone rule keeps the playlist and its members).
-- **Known gaps in the randomized simulation.** The simulation asserts member survival and the
-  other direction for every seed (500 seeds, half with an old build). Thirteen seeds still fail. The
-  failures are in restores and deletions interacting with removal records, and in an unexplained case
-  with a playlist deleted and then edited. They are open, not accepted.
+- **Accepted limits (playlist delete).** No undo-delete today: a playlist delete cannot be undone on this
+  build. An old build's delete can still take a song it never saw until every device has updated. A deleted
+  playlist can come back when an old build strips the delete record from the shared file.
+- **Pockets are not covered by the delete rule.** `deletePocket` writes only the millisecond tombstone, so
+  a pocket delete can still lose a member that another device added unseen. This is a gap, not an accepted
+  limit: it needs the same delete record and seen members as playlists.
+- **Simulation.** The randomized simulation (`CollectionsSyncMergeTests.swift`) asserts member survival and
+  the other direction for every seed in 1…3000 with old builds mixed in. There is no exception for a
+  removal recorded before a delete. All seeds pass in both ranges (1…500 and 501…3000). A narrow exception
+  existed while the delete discarded unsynced removals (eight seeds in 1…500: 2, 96, 163, 189, 263, 320, 375,
+  395); it went away when the delete published those removals.
 - **Occurrence identity is positional.** Two copies of one song are matched by their position among the
   copies of that song in each list. A reorder on one device and a removal on the other can therefore pick
   a different copy than the one removed. The test with three copies, one removed and one reordered, leaves
@@ -199,11 +221,19 @@ Release note (pending the imported-songs revision work, decisions I1–I5): song
 update may come back on the first sync after it. Removal is now ordered by a per-song revision, and
 tombstones from older builds carry no revision, so they cannot remove a song by themselves.
 
+Release note (playlists): a playlist deleted on a device with this build stays deleted on every device that
+has this build, and songs removed from it before the delete stay removed. Devices on an older build can still
+overwrite the shared file: a delete made there may take a song that device had never seen, and a deleted
+playlist can come back until every device has updated. There is no undo for a playlist delete today.
+
 ## Tests
 
-- `Tests/Unit/CollectionsSyncMergeTests.swift`: 17 pure merge cases, including symmetry over 400
-  generated pairs and the fixed-point check. Run through a local assertion shim with `swiftc`
-  (no xcodebuild): all pass.
+- `Tests/Unit/CollectionsSyncMergeTests.swift`: the randomized simulation (seeds 1…500 in the unit file,
+  501…3000 run in a copy), plus the pure merge cases. Run through a local assertion shim with `swiftc` (no
+  xcodebuild): 77 harness tests and both seed ranges, 0 failures. Includes
+  `CollectionsTombstoneSeenTests.swift`: the delete rule, the removal publication, and a file rewritten by a
+  shipped build (no tombstones, memberRecords or conflicts keys) that loses no playlist.
+  NOT RUN: xcodebuild and the app's own test targets.
 - `Tests/Unit/ImportedSongsSyncMergeTests.swift`: 11 pure cases for the imported-songs union and
   tombstones (removal vs stale copy, old-build re-save, re-import, pruning, symmetry).
 - `Tests/Unit/CollectionsOldBuildResaveTests.swift`: 7 pure cases. An old build's re-save that drops

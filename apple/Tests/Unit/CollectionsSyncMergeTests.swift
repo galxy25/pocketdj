@@ -659,9 +659,6 @@ final class CollectionsSyncMergeTests: XCTestCase {
         for key in removedByNewBuild where !reAdded.contains(key) && !deletedByNewBuild.contains(key) {
             let parts = key.split(separator: "|").map(String.init)
             guard let pl = finalPairs[parts[0]] else { continue }
-            // Narrow exemption: only a member that came back to a playlist a later new-build delete kept alive.
-            if let dAt = deletedPlaylistAt[parts[0]], let rAt = removedAt[key], rAt < dAt,
-               pl.members.contains(where: { $0.song == parts[1] }) { continue }
             XCTAssertFalse(pl.members.contains { $0.song == parts[1] }, "seed \(seed): \(parts[1]) came back to \(parts[0]) after a new-build removal")
         }
     }
