@@ -101,12 +101,6 @@ enum CollectionsSyncMerge {
     /// Top-level writer marker. Written by this merge; an older build drops it when it re-saves the document.
     static let writerMarkerKey = "syncFormat"
     static let writerFormat = 2
-    /// True when the document has the writer marker as a TOP-LEVEL KEY. A value that merely spells the key text (a playlist
-    /// or note named syncFormat) is not a key, so it does not count. Parses the document, so the answer is exact.
-    static func hasWriterMarker(_ data: Data) -> Bool {
-        guard let json = try? SyncJSON.parse(data) else { return false }
-        return json.objectValue?[writerMarkerKey] != nil
-    }
 
     /// How long a tombstone is kept before it is pruned. A device offline for longer than this
     /// could in principle see a deleted playlist come back; the design accepts that trade-off.

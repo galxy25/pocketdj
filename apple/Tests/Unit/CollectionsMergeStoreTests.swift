@@ -287,22 +287,20 @@ final class CollectionsMergeStoreTests: XCTestCase {
         // key, so it is larger and would hide growth). The restore writes one kind record per playlist and one present record
         // per removal it undoes, about 30 KB here. Per-member records for all 32,000 members would be about 2 MB and fail this.
         let growth = after - baseline
-        XCTAssertLessThan(growth, 64_000, "the restore adds \(growth) bytes over the pre-delete baseline of \(baseline)")
+        XCTAssertLessThan(growth, 50_000, "the restore adds \(growth) bytes over the pre-delete baseline of \(baseline)")
     }
 
-    /// The marker is a top-level key only: a playlist or note named syncFormat does not make an older build's copy look current.
+    /// The marker is read from the document decode as a top-level key only: a playlist named syncFormat is not the marker.
     func testWriterMarkerIsOnlyATopLevelKey() throws {
-        let unmarkedWithName = SyncJSON.object([
-            "playlists": .array([.object(["id": .string("x"), "name": .string("syncFormat")])]),
-            "notes": .array([.string("a syncFormat\"")]),
-        ])
-        XCTAssertFalse(CollectionsSyncMerge.hasWriterMarker(unmarkedWithName.canonicalData),
-                       "a value spelling the key is not the key")
-        let marked = SyncJSON.object([
-            "syncFormat": .number(2),
-            "playlists": .array([.object(["id": .string("x"), "name": .string("syncFormat")])]),
-        ])
-        XCTAssertTrue(CollectionsSyncMerge.hasWriterMarker(marked.canonicalData), "the real marker counts")
+        let store = makeStore()
+        _ = store.createPlaylist("syncFormat")
+        store.flushDocumentNow()
+        let marked = try Data(contentsOf: store.syncFileURL)
+        XCTAssertEqual(try CollectionsCodec.decode(marked).syncFormat, CollectionsSyncMerge.writerFormat, "the real marker counts")
+        guard case .object(var o) = try SyncJSON.parse(marked) else { return XCTFail("shape") }
+        o["syncFormat"] = nil
+        let unmarked = try SyncJSON.object(o).canonicalData
+        XCTAssertNil(try CollectionsCodec.decode(unmarked).syncFormat, "a playlist named syncFormat is not the marker")
     }
 
     /// A corrupt local file drops the base at load, so an older backup restored over it cannot turn a newer song into a removal.
@@ -321,8 +319,10 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let s2 = makeStore()
         XCTAssertFalse(FileManager.default.fileExists(atPath: s2.syncBaseURL.path),
                        "an unreadable local file drops the base at load")
+        // The base the store would really use: whatever the file holds now (nil once dropped).
+        let baseNow = try? SyncJSON.parse(Data(contentsOf: s2.syncBaseURL))
         try s2.importCollection(data: older)
-        let merged = try syncPass(s2, cloud: cloud, base: nil)
+        let merged = try syncPass(s2, cloud: cloud, base: baseNow)
         XCTAssertTrue(songIdsIn(merged).contains("b"), "the newer song survives the older restore")
     }
 
