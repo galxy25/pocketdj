@@ -45,6 +45,27 @@ enum CleanOnly {
         return Resolved(ids: out, variants: variants)
     }
 
+    /// A saved take's clean-only ride. Under clean-only each PLAIN catalog track maps through `resolve`
+    /// (explicit → `<base>_clean`; explicit with no clean copy → dropped); a track that already carries
+    /// its variant keeps it; studio, profile and text rows are never touched.
+    struct TakeRide: Equatable {
+        /// Base song id → the clean variant it plays.
+        var variants: [String: SongVariant]
+        /// Base song ids of plain tracks that drop out (explicit, no clean copy).
+        var dropped: Set<String>
+    }
+
+    /// The take ride for `tracks` when `clean` (a take is clean-only per `CollectionsStore.isTakeCleanOnly`).
+    static func takeRide(_ tracks: [SetlistTrack], clean: Bool, songsById: [String: IndexSong]) -> TakeRide {
+        guard clean else { return TakeRide(variants: [:], dropped: []) }
+        let plain = Array(Set(tracks.filter {
+            $0.songVariant == nil && $0.isText != true && !$0.songId.isEmpty
+                && !StudioFactory.isStudioId($0.songId) && !ProfileSourceStore.isProfileSongId($0.songId)
+        }.map(\.songId)))
+        let r = resolve(ids: plain, songsById: songsById)
+        return TakeRide(variants: r.variants, dropped: Set(plain).subtracting(r.ids))
+    }
+
     /// Rip/burn/stem id list: same rule, but substituted songs become the VARIANT id
     /// ("<baseId>_clean") so the pipeline captures/keys the clean edition distinctly.
     static func ripIds(ids: [String], songsById: [String: IndexSong]) -> [String] {

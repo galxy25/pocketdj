@@ -83,6 +83,73 @@ final class MixCleanOnlyTests: XCTestCase {
                        "a take's frozen clean track loads its clean file, not the explicit base")
     }
 
+    /// A take saved BEFORE its playlist was set clean-only has no variants. Once the flag is on it still loads
+    /// its clean file (Mix), and Now Playing gates it clean-only through the same rule (`isCleanOnly`).
+    func testPreFlagTakeLoadsItsCleanFileOnceTheParentIsCleanOnly() async throws {
+        let (resolver, collections) = try await setUpResolver(burning: ["sng_1", "sng_2", "sng_2_clean"])
+        let pl = collections.createPlaylist("Old Take")
+        for id in ["sng_1", "sng_2", "sng_6"] { collections.addSong(id, toPlaylist: pl.id) }
+        let take = try XCTUnwrap(collections.realize(playlistId: pl.id, seed: "pre-flag"))
+        XCTAssertFalse(collections.isCleanOnly(sourceSetlistId: take.id), "the flag is off: an open take")
+
+        collections.setCleanOnly(true, forPlaylist: pl.id)
+        XCTAssertTrue(collections.isCleanOnly(sourceSetlistId: take.id), "Now Playing gates the take clean-only")
+        XCTAssertEqual(resolver.loadables(for: .setlist(take.id)).map(\.songId), ["sng_1", "sng_2_clean"],
+                       "the explicit base sng_2 (burned) never loads; sng_6 has no clean cut and drops out")
+    }
+
+    /// A take that already carries a clean variant is clean-only even if its parent flag is off.
+    func testTakeWithSavedCleanVariantIsCleanOnlyWithoutTheParentFlag() async throws {
+        let (resolver, collections) = try await setUpResolver(burning: [])
+        _ = resolver   // keeps the AppModel alive for realize
+        let pl = collections.createPlaylist("Was Clean")
+        collections.addSong("sng_2", toPlaylist: pl.id)
+        let take = try XCTUnwrap(collections.realize(playlistId: pl.id, seed: "saved-variant"))
+        XCTAssertFalse(collections.isTakeCleanOnly(take))
+        var stamped = take
+        stamped.tracks = stamped.tracks.map { var t = $0; t.variant = "clean"; return t }
+        XCTAssertTrue(collections.isTakeCleanOnly(stamped))
+    }
+
+    /// The pure take rule: plain explicit tracks map to clean or drop, a frozen variant stays, and studio,
+    /// profile and text rows are never touched.
+    func testTakeRideMapsPlainTracksAndKeepsStudioProfileAndText() async throws {
+        let app = AppModel(loader: MixCleanLoader())
+        await app.loadIfNeeded()
+        func track(_ id: String, variant: String? = nil, text: Bool = false) -> SetlistTrack {
+            var t = SetlistTrack(songId: id, artist: "A", name: id, bpm: nil, camelot: nil, lengthMs: nil)
+            t.variant = variant
+            t.isText = text ? true : nil
+            return t
+        }
+        let tracks = [track("sng_1"), track("sng_2"), track("sng_6"), track("pdj_p1"), track("lp_s1"),
+                      track("sng_6", variant: "clean"), track("note", text: true)]
+        let ride = CleanOnly.takeRide(tracks, clean: true, songsById: app.songsById)
+        XCTAssertEqual(ride.variants, ["sng_2": .clean], "only the explicit song with a clean cut maps")
+        XCTAssertEqual(ride.dropped, ["sng_6"], "the plain explicit song with no clean cut drops; a frozen one stays")
+        XCTAssertEqual(CleanOnly.takeRide(tracks, clean: false, songsById: app.songsById),
+                       CleanOnly.TakeRide(variants: [:], dropped: []), "an open take is untouched")
+    }
+
+    /// The hand-off's take arm (IntentServices): a clean-only take's ids carry its clean variants and drop the
+    /// explicit songs with no clean copy. A take with no clean-only rule keeps its base ids, as before.
+    func testTakeCrateHandOffCarriesCleanVariantsAndDrops() async throws {
+        // Hold the resolver: it keeps the AppModel alive (the store's `app` is weak).
+        let (resolver, collections) = try await setUpResolver(burning: [])
+        let app = resolver.app
+        let pl = collections.createPlaylist("Hand Off")
+        for id in ["sng_1", "sng_2", "sng_6"] { collections.addSong(id, toPlaylist: pl.id) }
+        let take = try XCTUnwrap(collections.realize(playlistId: pl.id, seed: "hand-off"))
+        let open = IntentServices.takeRideIds(take.id, collections: collections, app: app)
+        XCTAssertEqual(open.0, ["sng_1", "sng_2", "sng_6"])
+        XCTAssertEqual(open.1, [:])
+
+        collections.setCleanOnly(true, forPlaylist: pl.id)
+        let clean = IntentServices.takeRideIds(take.id, collections: collections, app: app)
+        XCTAssertEqual(clean.0, ["sng_1", "sng_2"], "sng_6 has no clean cut and drops")
+        XCTAssertEqual(clean.1, ["sng_2": .clean])
+    }
+
     private static let ariaCreditsDoc = Data("""
     { "schema": 1, "generatedAt": "2026-12-12T00:00:00Z", "credits": ["Aria"] }
     """.utf8)

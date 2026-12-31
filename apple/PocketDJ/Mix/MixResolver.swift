@@ -121,9 +121,15 @@ struct MixResolver {
     private func setlistLoadables(_ setlistId: String) -> [MixLoadable] {
         guard let setlist = collections.setlist(setlistId) else { return [] }
         var seen = Set<String>()
+        // A clean-only take (parent flag, or a variant already saved): plain catalog tracks map through the
+        // CleanOnly rules, so a take saved before the flag loads its clean file too.
+        let ride = CleanOnly.takeRide(setlist.tracks, clean: collections.isTakeCleanOnly(setlist),
+                                      songsById: app.songsById)
         return setlist.tracks.compactMap { t -> MixLoadable? in
-            // A frozen variant track (a clean-only take) loads its `<base>_clean` file, as ripIds does.
-            let playId = t.songVariant.map { SongVariant.variantId(t.songId, $0) } ?? t.songId
+            if t.songVariant == nil, ride.dropped.contains(t.songId) { return nil }
+            // A variant track (frozen, or mapped by the ride) loads its `<base>_clean` file, as ripIds does.
+            let variant = t.songVariant ?? ride.variants[t.songId]
+            let playId = variant.map { SongVariant.variantId(t.songId, $0) } ?? t.songId
             guard t.isText != true, !t.songId.isEmpty, seen.insert(playId).inserted else { return nil }
             if StudioFactory.isStudioId(t.songId) {
                 // Frozen studio track: prefer its live studio resolution; fall back to the snapshot

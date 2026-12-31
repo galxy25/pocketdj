@@ -2742,6 +2742,13 @@ final class CollectionsStore {
         onBlackOnlyChanged?()
     }
 
+    /// Is this saved take clean-only? Its parent playlist is now, or a clean variant is already saved on one
+    /// of its tracks (a take saved before the flag went on has no variants and follows the playlist flag only
+    /// once it is set; one saved after carries them). Same rule for Mix and Now Playing.
+    func isTakeCleanOnly(_ take: Setlist) -> Bool {
+        playlist(take.playlistId)?.cleanOnly == true || take.tracks.contains { $0.songVariant == .clean }
+    }
+
     func isCleanOnly(sourceSetlistId id: String?) -> Bool {
         guard let origin = originCollection(forSourceSetlistId: id) else { return false }
         switch origin.kind {
@@ -2751,7 +2758,7 @@ final class CollectionsStore {
             // A saved take carries its parent playlist id (no format change): it is clean-only when its
             // playlist is, the same way `isCollectionBlack` resolves a take.
             guard let take = setlist(origin.id) else { return false }
-            return playlist(take.playlistId)?.cleanOnly == true
+            return isTakeCleanOnly(take)
         default:        return false
         }
     }

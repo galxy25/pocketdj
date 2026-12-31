@@ -357,7 +357,7 @@ final class IntentServices {
                                                         on: collections.playlist(id)?.blackOnly == true)
                 (part, partVariants) = Self.cleanOnlyRide(raw, cleanOnly: collections.playlist(id)?.cleanOnly == true, app: app)
             case .setlist(let id):
-                (part, partVariants) = (collections.playableIds(forSetlist: id), [:])
+                (part, partVariants) = Self.takeRideIds(id, collections: collections, app: app)
             }
             for id in part where seen.insert(SongVariant.baseId(id)).inserted {
                 ids.append(id)
@@ -388,6 +388,21 @@ final class IntentServices {
         DiagLog.shared.log("mixdl", "fallback → Now Playing: \(set.tracks.count) tracks from \(sources.count) crate(s)")
         startNowPlaying(set)
         return set.tracks.count
+    }
+
+    /// A take used as a crate: its playable base ids (black-only applied) with each row's edition. Frozen
+    /// variants stay; a clean-only take maps its plain tracks through the CleanOnly rules, dropping the rest.
+    static func takeRideIds(_ id: String, collections: CollectionsStore, app: AppModel) -> ([String], [String: SongVariant]) {
+        guard let take = collections.setlist(id) else { return ([], []) }
+        let ride = CleanOnly.takeRide(take.tracks, clean: collections.isTakeCleanOnly(take), songsById: app.songsById)
+        var ids: [String] = []
+        var variants: [String: SongVariant] = [:]
+        for t in take.tracks where t.isText != true && !t.songId.isEmpty {
+            if t.songVariant == nil, ride.dropped.contains(t.songId) { continue }
+            ids.append(t.songId)
+            if let v = t.songVariant ?? ride.variants[t.songId] { variants[t.songId] = v }
+        }
+        return (collections.blackOnlyFiltered(ids, on: collections.isCollectionBlack(id)), variants)
     }
 
     /// The clean-only ride for one crate's ids: base ids that survive, each with its clean variant.
