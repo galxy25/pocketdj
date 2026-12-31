@@ -4,12 +4,15 @@
 //     — the AUDIO ground truth, shown in the solar-system "sun" popup. May differ in count
 //     from the metadata tracklist (the audio segmentation is independent), by design.
 //   - per-song bpm / key / camelot / pointer.startMs/endMs — best-effort by ORDER
-//     (segment i -> trackList[i]) so songs are sortable by bpm/key.
+//     (segment i -> trackList[i]) so songs are sortable by bpm/key. When the detector merged or
+//     split songs, that order shifts every later title onto the wrong audio: where the song
+//     lengths prove one other pairing, audioTracks is rewritten one-per-song (align-segments.mjs).
 //
 //   node apply-audio.mjs [--index index-out/current/index.json]
 //     [--audio index-out/shards-pw/audio.jsonl] [--out <same as index>]
 // Idempotent: re-applying overwrites with the latest audio.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { songSegments } from './align-segments.mjs';
 
 function arg(f, d) {
   const i = process.argv.indexOf(f);
@@ -37,11 +40,15 @@ if (existsSync(audioPath)) {
 const songById = new Map(idx.songs.map((s) => [s.id, s]));
 let albumsUpdated = 0;
 let songsUpdated = 0;
+let realigned = 0;
 for (const a of idx.albums) {
   const au = audio.get(a.id);
   if (!au) continue;
-  a.audioTracks = au.segments.map((s) => ({
-    trackNumber: s.i + 1,
+  const fixed = songSegments((a.trackList || []).map((id) => songById.get(id)?.length), au.segments);
+  if (fixed) realigned++;
+  const segments = fixed || au.segments;
+  a.audioTracks = segments.map((s, i) => ({
+    trackNumber: fixed ? i + 1 : s.i + 1,
     startMs: s.startMs,
     endMs: s.endMs,
     durationMs: s.durationMs,
@@ -55,11 +62,11 @@ for (const a of idx.albums) {
   // Best-effort per-song bpm/key by order (for sorting). Audio segment count may not
   // match the tracklist; align up to the shorter of the two.
   const tl = a.trackList || [];
-  const n = Math.min(tl.length, au.segments.length);
+  const n = Math.min(tl.length, segments.length);
   for (let i = 0; i < n; i++) {
     const s = songById.get(tl[i]);
     if (!s) continue;
-    const seg = au.segments[i];
+    const seg = segments[i];
     s.bpm = Math.round(seg.bpm);
     s.key = seg.key;
     s.camelot = seg.camelot;
@@ -72,5 +79,5 @@ for (const a of idx.albums) {
 
 writeFileSync(outPath, JSON.stringify(idx));
 process.stderr.write(
-  `applied audio: ${albumsUpdated} albums (audioTracks), ${songsUpdated} songs (bpm/key) -> ${outPath}\n`,
+  `applied audio: ${albumsUpdated} albums (audioTracks), ${songsUpdated} songs (bpm/key), ${realigned} re-paired by length -> ${outPath}\n`,
 );

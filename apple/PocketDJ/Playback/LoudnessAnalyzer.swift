@@ -64,10 +64,20 @@ enum LoudnessAnalyzer {
     /// Decodes `url` (or just `segment` of it) in chunks and measures it, off the main actor
     /// at utility priority. Cancelling the awaiting task stops the decode at its next chunk.
     static func analyze(url: URL, segment: Segment? = nil, monoSum: Bool = true) async throws -> Double? {
+        try await measure(url: url, segment: segment, monoSum: monoSum).lufs
+    }
+
+    /// One decode, both answers DJ Mode needs: the loudness and the audible span.
+    struct Measurement: Equatable, Sendable {
+        var lufs: Double?
+        var span: SongAudibleSpan?
+    }
+
+    static func measure(url: URL, segment: Segment? = nil, monoSum: Bool = true) async throws -> Measurement {
         let flag = CancelFlag()
         return try await withTaskCancellationHandler {
             try await Task.detached(priority: .utility) {
-                try analyzeSync(url: url, segment: segment, monoSum: monoSum, cancel: flag)
+                try measureSync(url: url, segment: segment, monoSum: monoSum, cancel: flag)
             }.value
         } onCancel: {
             flag.cancel()
@@ -87,12 +97,19 @@ enum LoudnessAnalyzer {
     static func analyzeSync(url: URL, segment: Segment? = nil, monoSum: Bool = true,
                             cancel: CancelFlag? = nil,
                             chunkFrames: AVAudioFrameCount = 65_536) throws -> Double? {
+        try measureSync(url: url, segment: segment, monoSum: monoSum, cancel: cancel, chunkFrames: chunkFrames).lufs
+    }
+
+    /// `analyzeSync` plus the audible span, from the same pass over the file.
+    static func measureSync(url: URL, segment: Segment? = nil, monoSum: Bool = true,
+                            cancel: CancelFlag? = nil,
+                            chunkFrames: AVAudioFrameCount = 65_536) throws -> Measurement {
         let file = try AVAudioFile(forReading: url)
         let format = file.processingFormat   // deinterleaved Float32
         let channels = Int(format.channelCount)
         guard channels > 0, format.sampleRate > 0,
               let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: chunkFrames)
-        else { return nil }
+        else { return Measurement() }
         let sr = format.sampleRate
         var endFrame = file.length
         if let segment {
@@ -110,11 +127,14 @@ enum LoudnessAnalyzer {
             try file.read(into: buffer, frameCount: want)
             let frames = Int(buffer.frameLength)
             if frames == 0 { break }
-            guard let data = buffer.floatChannelData else { return nil }
+            guard let data = buffer.floatChannelData else { return Measurement() }
             if monoSum { meter.processPlanarMonoSum(data, channels: channels, frames: frames, energyScale: scale) }
             else { meter.processPlanar(data, frames: frames) }
         }
-        return meter.integratedLoudness()
+        let lufs = meter.integratedLoudness()
+        return Measurement(lufs: lufs, span: SongAudibleSpan.detect(meanSquares: meter.subBlocks,
+                                                                    hop: Double(meter.hop) / sr, songLufs: lufs,
+                                                                    onAlbumSide: segment != nil))
     }
 
     // MARK: - K-weighting
@@ -279,6 +299,11 @@ final class LoudnessCache {
         var segment: LoudnessAnalyzer.Segment?
         /// nil = analyzed, but nothing measurable (silence / too short) — never re-analyzed.
         var lufs: Double?
+        /// Where the song's sound starts and ends (nil = measured, but it couldn't tell).
+        var span: SongAudibleSpan?
+        /// The span was looked for. Absent in entries written before it existed: those keep
+        /// their loudness and are measured once more.
+        var spanKnown: Bool?
     }
 
     private struct FileBody: Codable {
@@ -309,7 +334,13 @@ final class LoudnessCache {
 
     let fileURL: URL
     private var table: [Key: Double?] = [:]
+    private var spans: [Key: SongAudibleSpan?] = [:]
     private var inFlight: [Key: Task<Outcome, Never>] = [:]
+    /// The newest analysis asked for: the next one waits for it.
+    private var lastAnalysis: Task<Outcome, Never>?
+    private var decoding = 0
+    /// The most decodes ever running together (for tests).
+    private(set) var peakDecoding = 0
     private var failed: Set<Key> = []
 
     init(fileURL: URL) {
@@ -318,6 +349,9 @@ final class LoudnessCache {
            let body = try? JSONDecoder().decode(FileBody.self, from: data) {
             for e in body.entries {
                 table[Key(songId: e.songId, byteSize: e.byteSize, segment: e.segment)] = .some(e.lufs)
+                if e.spanKnown == true {
+                    spans[Key(songId: e.songId, byteSize: e.byteSize, segment: e.segment)] = .some(e.span)
+                }
             }
         }
     }
@@ -331,8 +365,14 @@ final class LoudnessCache {
                    segment: startMs.map { LoudnessAnalyzer.Segment(startMs: $0, lengthMs: lengthMs) })
     }
 
-    /// Whether `key` has been analyzed (even if it measured nothing).
+    /// Whether `key`'s loudness has been analyzed (even if it measured nothing).
     func contains(_ key: Key) -> Bool { table[key] != nil }
+
+    /// Loudness AND audible span are known: nothing left to measure.
+    private func isComplete(_ key: Key) -> Bool { contains(key) && spans[key] != nil }
+
+    /// Where the song's sound starts and ends; nil when not measured (yet) or unclear.
+    func span(for key: Key) -> SongAudibleSpan? { spans[key] ?? nil }
 
     /// An analysis of `key` is running now.
     func isAnalyzing(_ key: Key) -> Bool { inFlight[key] != nil }
@@ -341,7 +381,7 @@ final class LoudnessCache {
     func hasFailed(_ key: Key) -> Bool { failed.contains(key) }
 
     /// Nothing to start for `key`: known, failed, or already running.
-    func isSettledOrRunning(_ key: Key) -> Bool { contains(key) || hasFailed(key) || isAnalyzing(key) }
+    func isSettledOrRunning(_ key: Key) -> Bool { isComplete(key) || hasFailed(key) || isAnalyzing(key) }
 
     /// The measured loudness, nil when unknown or unmeasurable.
     func lufs(for key: Key) -> Double? { table[key] ?? nil }
@@ -350,8 +390,9 @@ final class LoudnessCache {
     func gainDb(for key: Key) -> Double? { LoudnessLeveling.gainDb(lufs: lufs(for: key)) }
 
     /// Records a measurement and persists the table.
-    func store(_ lufs: Double?, for key: Key) {
+    func store(_ lufs: Double?, span: SongAudibleSpan? = nil, for key: Key) {
         table[key] = .some(lufs)
+        spans[key] = .some(span)
         failed.remove(key)
         save()
     }
@@ -361,7 +402,7 @@ final class LoudnessCache {
     /// itself). Cancelling one awaiting caller doesn't stop a shared analysis; `cancelAll` does.
     @discardableResult
     func analyze(_ key: Key, url: URL) async -> Outcome {
-        if contains(key) { return .cached(lufs(for: key)) }
+        if isComplete(key) { return .cached(lufs(for: key)) }
         if failed.contains(key) { return .failed }
         if let running = inFlight[key] {
             let r = await running.value
@@ -369,13 +410,24 @@ final class LoudnessCache {
             return r
         }
         let seg = key.segment.map { " seg=\($0.startMs)+\($0.lengthMs.map(String.init) ?? "end")" } ?? ""
+        // ONE decode at a time, in the order asked (the current song first, then the next rows):
+        // entries from before the silence measurement are all measured once more, and three whole
+        // songs decoding together would compete with playback.
+        let before = lastAnalysis
         let task = Task { @MainActor [weak self] () -> Outcome in
+            _ = await before?.value
             do {
-                let measured = try await LoudnessAnalyzer.analyze(url: url, segment: key.segment)
+                try Task.checkCancellation()
+                self?.decoding += 1
+                self.map { $0.peakDecoding = max($0.peakDecoding, $0.decoding) }
+                defer { self?.decoding -= 1 }
+                let m = try await LoudnessAnalyzer.measure(url: url, segment: key.segment)
+                let measured = m.lufs
                 guard let self else { return .cancelled }
                 self.inFlight[key] = nil
-                self.store(measured, for: key)
-                DJMode.log("level song=\(key.songId)\(seg) lufs=\(measured.map { String(format: "%.1f", $0) } ?? "nil")")
+                self.store(measured, span: m.span, for: key)
+                DJMode.log("level song=\(key.songId)\(seg) lufs=\(measured.map { String(format: "%.1f", $0) } ?? "nil")"
+                           + (m.span.map { String(format: " sound=%.1f–%.1f/%.1fs", $0.startSeconds, $0.endSeconds, $0.measuredSeconds) } ?? ""))
                 return .measured(measured)
             } catch is CancellationError {
                 self?.inFlight[key] = nil
@@ -389,6 +441,7 @@ final class LoudnessCache {
             }
         }
         inFlight[key] = task
+        lastAnalysis = task
         return await task.value
     }
 
@@ -410,7 +463,8 @@ final class LoudnessCache {
     }
 
     private func save() {
-        let entries = table.map { Entry(songId: $0.key.songId, byteSize: $0.key.byteSize, segment: $0.key.segment, lufs: $0.value) }
+        let entries = table.map { Entry(songId: $0.key.songId, byteSize: $0.key.byteSize, segment: $0.key.segment, lufs: $0.value,
+                                         span: spans[$0.key] ?? nil, spanKnown: spans[$0.key] != nil) }
             .sorted { ($0.songId, $0.byteSize, $0.segment?.startMs ?? -1) < ($1.songId, $1.byteSize, $1.segment?.startMs ?? -1) }
         guard let data = try? JSONEncoder().encode(FileBody(entries: entries)) else { return }
         try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(),
