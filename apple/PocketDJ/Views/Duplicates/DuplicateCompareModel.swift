@@ -310,6 +310,7 @@ final class DuplicateCompareModel {
     /// Puts another version on screen. The marks keep comparing with the other one.
     func select(_ index: Int) {
         guard group.versions.indices.contains(index), index != selected else { return }
+        pendingRemoval = nil   // the question was about what was on screen
         selected = index
         if compared == index { compared = group.versions.indices.first { $0 != index } ?? index }
         refresh()
@@ -323,6 +324,7 @@ final class DuplicateCompareModel {
     }
 
     func showTab(_ tab: Tab) {
+        pendingRemoval = nil   // the question was about what was on screen
         self.tab = tab
         if tab == .merged { preview = nil }
         refresh()
@@ -334,6 +336,7 @@ final class DuplicateCompareModel {
     }
 
     func setPutBackRemoved(_ on: Bool) {
+        pendingRemoval = nil   // the question was about what was on screen
         putBackRemoved = on
         preview = nil
         refresh()
@@ -341,6 +344,7 @@ final class DuplicateCompareModel {
 
     func setMergeBase(_ index: Int) {
         guard group.versions.indices.contains(index) else { return }
+        pendingRemoval = nil   // the question was about what was on screen
         mergeBaseIndex = index
         preview = nil
         refresh()

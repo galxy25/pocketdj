@@ -343,13 +343,15 @@ extension CollectionsStore {
         let setlistIds = entry.objectValue?["setlists"]?.arrayValue?.compactMap { $0.stringValue } ?? []
         guard restoreFoldedCopyRecords(kind: stored.kind, content: stored.content, setlistIds: setlistIds) else { return nil }
         let now = Date().timeIntervalSince1970 * 1000
-        // The pre-fold entry is the survivor's own version carrying this fold's copy id as `foldPair`. Matched by that
-        // marker and the collection, never by the stamp: two entries can share one `at`, and a sync can reorder them.
+        // Every entry this fold stored (the survivor before the merge, and each playlist or pocket it re-pointed) carries the
+        // copy's id as `foldPair` and the fold's stamp. Both must match: the stamp alone also matches an unrelated version,
+        // and the marker alone also matches an earlier fold of the same copy. There is one entry per collection, so the
+        // order of the list (a sync sorts it) does not matter.
         let folded = entry.objectValue?["from"]?.stringValue
         for sibling in syncConflicts {
             guard let object = sibling.objectValue, object["reason"]?.stringValue == "version", object["from"] == nil,
-                  let folded, object["foldPair"]?.stringValue == folded, let s = storedContent(sibling),
-                  s.kind == stored.kind, s.id == stored.id,
+                  let folded, object["foldPair"]?.stringValue == folded,
+                  object["at"]?.numberValue == stored.at, let s = storedContent(sibling),
                   let live = libraryVersion(kind: s.kind, id: s.id), live.content.contentKey != s.content.contentKey
             else { continue }
             storeVersion(kind: s.kind, id: s.id, content: live.content, resolution: "replaced", at: now)

@@ -833,6 +833,34 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
         XCTAssertEqual(store.pocket(parent.id)?.childPocketIds, [dB.id])
     }
 
+    /// The merge changes the survivor AND the survivor lists the folded copy as a child: one version of the survivor is
+    /// stored, the one from before the merge, and undo restores exactly that. Fails when the fold also stores the merged
+    /// content (the two then compete, and the list order decides which one undo leaves).
+    func testAPocketFoldThatChangesTheSurvivorStoresItOnceAndUndoRestoresItsOldSongs() async {
+        let store = CollectionsStore(fileURL: tempURL("fold-once"))
+        let a = store.createPocket("Dance", songIds: [songId(1)])
+        let b = store.createPocket("Dance", songIds: [songId(2)])
+        var survivor = store.pocket(a.id)!
+        survivor.childPocketIds = [b.id]
+        _ = store.replaceContents(kind: .pocket, id: a.id, with: VersionContent(pocket: survivor), at: now)
+        let group = DuplicateGroup(id: "pk", kind: .pocket, reason: .sameName, survivorId: a.id,
+                                   versions: [store.libraryVersion(kind: .pocket, id: a.id)!,
+                                              store.libraryCopyVersion(kind: .pocket, id: b.id)!],
+                                   importedFile: nil)
+        let outcome = await store.resolve(group, .merge(baseVersion: "library", putBackRemoved: false))
+        guard case .done(_, _, _, _, _, _, let undo) = outcome, let undoKey = undo else {
+            return XCTFail("expected done with an undo, got \(outcome)")
+        }
+        XCTAssertEqual(Set(store.pocket(a.id)?.songIds ?? []), [songId(1), songId(2)])
+        let marked = store.syncConflicts.filter { $0.objectValue?["foldPair"]?.stringValue == b.id }
+        XCTAssertEqual(marked.count, 1, "the survivor is stored once, as it was before the merge")
+
+        XCTAssertEqual(store.undoVersion(undoKey), [])
+        XCTAssertEqual(store.pocket(a.id)?.songIds, [songId(1)])
+        XCTAssertEqual(store.pocket(a.id)?.childPocketIds, [b.id])
+        XCTAssertEqual(store.pocket(b.id)?.songIds, [songId(2)])
+    }
+
     /// Item A: the undo key the CLI prints is a 12-hex handle of the stored version's conflict key. It names that version,
     /// and an unknown handle names none. Fails if the handle is not derived from the key or is not looked up.
     func testAnUndoHandleNamesItsVersionAndAnUnknownOneNamesNone() throws {

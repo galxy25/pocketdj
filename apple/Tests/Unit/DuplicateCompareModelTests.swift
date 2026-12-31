@@ -294,6 +294,24 @@ final class DuplicateCompareModelTests: XCTestCase {
         XCTAssertEqual(model.message, "Kept this version. Removed the copy \"Mix\" (1 song). Undo brings it back.")
     }
 
+    /// Fails when a change of what is on screen leaves the old question open: confirming would then run the earlier choice.
+    func testTheRemovalQuestionIsDroppedWhenTheScreenChanges() async {
+        let changes: [(DuplicateCompareModel) -> Void] = [
+            { $0.select(1) }, { $0.showTab(.merged) }, { $0.setPutBackRemoved(true) }, { $0.setMergeBase(1) },
+        ]
+        for (i, change) in changes.enumerated() {
+            let store = FakeDuplicateStore()
+            store.outcome = doneOutcome()
+            let model = model(sameNameGroup(), store: store)
+            await model.keepSelected()
+            XCTAssertNotNil(model.pendingRemoval, "change \(i): the question is open")
+            change(model)
+            XCTAssertNil(model.pendingRemoval, "change \(i): the question is dropped")
+            await model.confirmRemoval()
+            XCTAssertTrue(store.actions.isEmpty, "change \(i): nothing runs")
+        }
+    }
+
     func testMergeUniqueInASameNameGroupSaysWhatIsRemovedAfterTheTap() async {
         let store = FakeDuplicateStore()
         store.outcome = doneOutcome(added: 0, undo: "k1")
