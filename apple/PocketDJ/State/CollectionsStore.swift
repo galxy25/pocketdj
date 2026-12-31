@@ -50,10 +50,10 @@ final class CollectionsStore {
     /// deletedAt (epoch ms). Every delete path records here; the cloud merge reads it (see
     /// `CollectionsDocument.tombstones`). Cleared by `clear()` ("Erase everything").
     private(set) var syncTombstones: [String: [String: Double]] = [:]
-    /// Member removal/re-add records and playlist tombstone seen-sets, kept from the last loaded or merged document so
-    /// this device's own saves never drop them (the next merge needs them when an older build strips the shared copy).
+    /// Member removal/re-add records, kept from the last loaded or merged document so this device's own saves never
+    /// drop them (the next merge needs them when an older build strips the shared copy). Scope "playlists" holds the
+    /// playlist delete records, each with the member keys its deleter held (`MemberRecord.seenMembers`).
     private(set) var syncMemberRecords: [String: [String: MemberRecord]] = [:]
-    private(set) var syncTombstoneSeen: [String: [String: SeenTombstoneRecord]] = [:]
     /// The losing versions of cloud merge conflicts (see `CollectionsDocument.conflicts`).
     private(set) var syncConflicts: [SyncJSON] = []
     /// The off-main encode+write pipeline behind `save()` — see `CollectionsDocumentWriter`.
@@ -199,7 +199,6 @@ final class CollectionsStore {
             recentAddTargets = doc.recentAddTargets ?? []
             syncTombstones = doc.tombstones ?? [:]
             syncMemberRecords = doc.memberRecords ?? [:]
-            syncTombstoneSeen = doc.tombstoneSeen ?? [:]
             syncConflicts = doc.conflicts ?? []
         }
         // LIFECYCLE: drop any stale reserved "Now Playing" setlist persisted last session
@@ -461,13 +460,14 @@ final class CollectionsStore {
     }
     func renamePlaylist(_ id: String, _ name: String) { mutatePlaylist(id) { $0.name = name } }
     func deletePlaylist(_ id: String) {
-        // What this device holds: a shared copy's member this device never saw survives the delete (see
-        // CollectionsSyncMerge.memberKeys and the tombstone rule). Revision = the delete time, which only grows.
+        // The delete is a ledger record at the highest known revision + 1, carrying the member keys this device holds.
+        // A shared copy's member this device never saw survives the delete (see CollectionsSyncMerge.memberKeys).
         if let pl = playlists.first(where: { $0.id == id }),
            let data = try? JSONEncoder().encode(pl), let json = try? SyncJSON.parse(data) {
-            let now = Date().timeIntervalSince1970 * 1000
-            syncTombstoneSeen["playlists", default: [:]][id] = SeenTombstoneRecord(
-                rev: now, members: CollectionsSyncMerge.memberKeys(ofPlaylist: json).sorted())
+            let rev = (syncMemberRecords["playlists"]?[id]?.rev ?? 0) + 1
+            syncMemberRecords["playlists", default: [:]][id] = MemberRecord(
+                rev: rev, present: false, at: Date().timeIntervalSince1970 * 1000,
+                seenMembers: CollectionsSyncMerge.memberKeys(ofPlaylist: json).sorted())
         }
         recordTombstones("playlists", [id])
         recordTombstones("setlists", setlists.filter { $0.playlistId == id }.map(\.id))
@@ -3403,7 +3403,6 @@ final class CollectionsStore {
                                       recentAddTargets: recentAddTargets.isEmpty ? nil : recentAddTargets,
                                       tombstones: syncTombstones.isEmpty ? nil : syncTombstones,
                                       memberRecords: syncMemberRecords.isEmpty ? nil : syncMemberRecords,
-                                      tombstoneSeen: syncTombstoneSeen.isEmpty ? nil : syncTombstoneSeen,
                                       conflicts: syncConflicts.isEmpty ? nil : syncConflicts)
         saveVersion &+= 1
         let v = saveVersion, url = fileURL, w = writer
@@ -3476,7 +3475,6 @@ final class CollectionsStore {
         recentAddTargets = doc.recentAddTargets ?? []
         syncTombstones = doc.tombstones ?? [:]
         syncMemberRecords = doc.memberRecords ?? [:]
-        syncTombstoneSeen = doc.tombstoneSeen ?? [:]
         syncConflicts = doc.conflicts ?? []
         membershipRevision &+= 1
         flushDocumentNow()
@@ -3500,7 +3498,6 @@ final class CollectionsStore {
                                       recentAddTargets: recentAddTargets.isEmpty ? nil : recentAddTargets,
                                       tombstones: syncTombstones.isEmpty ? nil : syncTombstones,
                                       memberRecords: syncMemberRecords.isEmpty ? nil : syncMemberRecords,
-                                      tombstoneSeen: syncTombstoneSeen.isEmpty ? nil : syncTombstoneSeen,
                                       conflicts: syncConflicts.isEmpty ? nil : syncConflicts)
         saveVersion &+= 1
         let v = saveVersion, url = fileURL, w = writer
@@ -3530,7 +3527,6 @@ final class CollectionsStore {
         recentAddTargets = doc.recentAddTargets ?? []
         syncTombstones = doc.tombstones ?? [:]
         syncMemberRecords = doc.memberRecords ?? [:]
-        syncTombstoneSeen = doc.tombstoneSeen ?? [:]
         syncConflicts = doc.conflicts ?? []
         setlists.removeAll { $0.id == nowPlayingSetlistId || $0.playlistId == nowPlayingPlaylistId }
         membershipRevision &+= 1
@@ -3560,7 +3556,6 @@ final class CollectionsStore {
         // is never a deletion), which is what "Erase everything" has always meant here.
         syncTombstones = [:]
         syncMemberRecords = [:]
-        syncTombstoneSeen = [:]
         syncConflicts = []
         membershipRevision &+= 1
         // Version-ordered like save(): a queued async write of the PRE-wipe document must not

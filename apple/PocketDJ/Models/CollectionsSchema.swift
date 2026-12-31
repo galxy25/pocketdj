@@ -705,15 +705,13 @@ struct CollectionsDocument: Codable, Sendable {
     /// Additive-optional: for each playlist tombstone, the members its deleter held (see
     /// CollectionsSyncMerge.memberKeys) and the tombstone's revision. Written only by the store (on delete) and the merge.
     /// An older build drops it on re-save; the tombstone then deletes as it did before.
-    var tombstoneSeen: [String: [String: SeenTombstoneRecord]]?
 
     init(schemaVersion: Int = collectionsSchemaVersion,
          pockets: [Pocket] = [], playlists: [Playlist] = [], setlists: [Setlist] = [],
          folders: [PlaylistFolder] = [], lastAddTarget: AddTarget? = nil,
          recentAddTargets: [AddTarget]? = nil,
          tombstones: [String: [String: Double]]? = nil, conflicts: [SyncJSON]? = nil,
-         memberRecords: [String: [String: MemberRecord]]? = nil,
-         tombstoneSeen: [String: [String: SeenTombstoneRecord]]? = nil) {
+         memberRecords: [String: [String: MemberRecord]]? = nil) {
         self.schemaVersion = schemaVersion
         self.pockets = pockets
         self.playlists = playlists
@@ -724,12 +722,11 @@ struct CollectionsDocument: Codable, Sendable {
         self.tombstones = tombstones
         self.conflicts = conflicts
         self.memberRecords = memberRecords
-        self.tombstoneSeen = tombstoneSeen
     }
 
     enum CodingKeys: String, CodingKey {
         case schemaVersion, pockets, playlists, setlists, folders, lastAddTarget, recentAddTargets
-        case tombstones, conflicts, syncFormat, memberRecords, tombstoneSeen
+        case tombstones, conflicts, syncFormat, memberRecords
     }
 
     init(from decoder: Decoder) throws {
@@ -751,7 +748,6 @@ struct CollectionsDocument: Codable, Sendable {
         conflicts = try? c.decode([SyncJSON].self, forKey: .conflicts)
         syncFormat = try? c.decode(Int.self, forKey: .syncFormat)
         memberRecords = try? c.decode([String: [String: MemberRecord]].self, forKey: .memberRecords)
-        tombstoneSeen = try? c.decode([String: [String: SeenTombstoneRecord]].self, forKey: .tombstoneSeen)
     }
 }
 
@@ -761,13 +757,8 @@ struct MemberRecord: Codable, Equatable, Sendable {
     var rev: Int
     var present: Bool
     var at: Double
-}
-
-/// A playlist tombstone's seen set (see CollectionsDocument.tombstoneSeen): the tombstone's revision (its delete time,
-/// in ms, which only grows per playlist) and the member keys the deleter held.
-struct SeenTombstoneRecord: Codable, Equatable, Sendable {
-    var rev: Double
-    var members: [String]
+    /// Playlist delete records only (scope "playlists"): the member keys the deleter held when it deleted.
+    var seenMembers: [String]?
 }
 
 enum CollectionsCodec {
