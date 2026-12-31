@@ -524,4 +524,20 @@ final class SingleStateTests: XCTestCase {
         XCTAssertEqual(rig.seq.lastSingleLoadStartMsForTests, 42_000, "the restart begins at the single's own position, not 0:00")
         rig.seq.endSingleForTests()
     }
+
+    /// The single's own end must reach `singleLaneEnded` through `handleEnded`. Without that routing the single would
+    /// stay active, because `advanceToNext` is guarded and does nothing while a single is set.
+    func testTheSinglesOwnNaturalEndEndsTheSingleAndReturnsToTheRowHeld() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2"), item("s3")]
+        rig.seq.seedRunningSetForTests(items, index: 0)
+        rig.seq.setSingleForTests(item("single"), capture: rig.seq.captureForSingleForTests())
+        rig.rips.setNowPlaying(Self.nowPlaying("single"), announce: false)   // the single's own song is the one that ended
+
+        rig.seq.handleEndedForSingleTests()
+
+        XCTAssertFalse(rig.seq.isSingleActive, "the single's own natural end ends the single")
+        XCTAssertEqual(rig.seq.index, 0, "a natural end over a paused set returns to the interrupted row")
+        XCTAssertTrue(rig.seq.isHeldForResume, "and it comes back paused, not started")
+    }
 }
