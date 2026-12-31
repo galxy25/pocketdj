@@ -1084,6 +1084,19 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertFalse(dev.svc.restoreFoundNothingReadable, "the readable playlist came in, so the card says restored, not update")
     }
 
+    /// An erase clears the partly-readable state too: a partial restore sets needsNewerVersion, and clearLocalSyncState
+    /// (the erase's local step) drops it, so the banner does not stay on until relaunch. Removing the `partialKeys.removeAll()`
+    /// line from clearLocalSyncState leaves needsNewerVersion true here, and this assert fails.
+    func testEraseClearsThePartlyReadableStateAndNeedsNewerVersion() async throws {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData, modifiedAtMs: clock, device: "newer")
+        let dev = device("partialErase", cloud: cloud, checksLoss: true)
+        _ = await dev.svc.restoreForOnboarding()
+        XCTAssertTrue(dev.svc.needsNewerVersion, "the partial restore leaves items this build cannot read")
+        dev.svc.clearLocalSyncState()
+        XCTAssertFalse(dev.svc.needsNewerVersion, "the erase clears the partly-readable state")
+    }
+
     /// After the update, the next pass brings in the items that were unread and keeps the edit made meanwhile.
     func testPostUpdatePassBringsInTheUnreadItemsAndKeepsEdits() async throws {
         let cloud = SharedCloud()

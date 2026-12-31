@@ -865,6 +865,7 @@ final class CloudSyncService {
         pushedMtimeMs = [:]
         knownCloudMs = [:]
         knownTags = [:]
+        partialKeys = []                 // the partly-readable state is local sync state too: an erase clears it
         try? fm.removeItem(at: stateURL)
         for entry in entries {
             let backup = entry.fileURL.appendingPathExtension("pre-cloud")
