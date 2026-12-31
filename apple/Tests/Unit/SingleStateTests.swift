@@ -1576,4 +1576,14 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
         XCTAssertTrue(copy.editionLocked)
         XCTAssertEqual(copy.editionCatalogId, "C")
     }
+
+    func testARowKnowsItsOwnStreamedEditionIsOn() {
+        let id = "sng_0123456789ab"
+        XCTAssertTrue(SingleRules.rowIsOn(rowId: id, nowPlayingId: id, cleanOnly: true))
+        XCTAssertTrue(SingleRules.rowIsOn(rowId: id, nowPlayingId: "\(id)_clean", cleanOnly: true))
+        XCTAssertTrue(SingleRules.rowIsOn(rowId: id, nowPlayingId: "\(id)_explicit", cleanOnly: false))
+        XCTAssertFalse(SingleRules.rowIsOn(rowId: id, nowPlayingId: "\(id)_explicit", cleanOnly: true))
+        XCTAssertFalse(SingleRules.rowIsOn(rowId: id, nowPlayingId: "sng_ba9876543210", cleanOnly: false))
+        XCTAssertFalse(SingleRules.rowIsOn(rowId: id, nowPlayingId: nil, cleanOnly: false))
+    }
 }

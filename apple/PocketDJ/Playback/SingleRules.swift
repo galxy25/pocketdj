@@ -62,6 +62,13 @@ struct SingleOutcome: Equatable {
 }
 
 enum SingleRules {
+    /// Whether a collection row's song is the one on. A stream can report the edition's id (`<base>_clean`), so ids are
+    /// compared by song. A clean-only row never claims a playing explicit cut: its tap must start the clean one.
+    static func rowIsOn(rowId: String, nowPlayingId: String?, cleanOnly: Bool) -> Bool {
+        guard let nowPlayingId, SongVariant.baseId(nowPlayingId) == SongVariant.baseId(rowId) else { return false }
+        return !(cleanOnly && nowPlayingId == SongVariant.variantId(SongVariant.baseId(rowId), .explicit))
+    }
+
     /// Finds the captured row by uid, and the row the set continues from. Repeated songs are told apart by uid.
     static func locate(_ captured: SingleCapture, in uids: [UUID]) -> SingleLocation {
         if let i = uids.firstIndex(of: captured.rowUid) {

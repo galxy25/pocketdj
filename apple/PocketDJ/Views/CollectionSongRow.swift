@@ -638,7 +638,8 @@ struct RowTransport: View {
     /// path (keyed off `RipsStore.nowPlaying`, unchanged) OR Apple Music streaming (keyed
     /// off the coordinator). The ▶ then becomes a pause/resume toggle instead of replaying.
     private var isNowPlaying: Bool {
-        rips.nowPlaying?.songId == song.id || coordinator.isAppleMusicNowPlaying(song.id)
+        SingleRules.rowIsOn(rowId: song.id, nowPlayingId: rips.nowPlaying?.songId, cleanOnly: cleanOnlyCollection)
+            || coordinator.isAppleMusicNowPlaying(song.id)
     }
     /// Is the Apple Music streaming backend the active one for this row? (Selects the
     /// glyph/toggle source — `coordinator` vs. the rip `PlayerEngine`.)

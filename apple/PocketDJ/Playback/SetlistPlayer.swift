@@ -1713,7 +1713,8 @@ final class SetlistPlayer {
     /// The small chip note while a substituted row plays with its vocals AUDIBLE (un-muted
     /// mid-track): which edition is actually playing. nil otherwise.
     var editionSubstituteNote: String? {
-        guard isRunning, index < queue.count, let s = editionSubstitution, s.uid == queue[index].uid,
+        // The note is about the row; a single over it is a different song.
+        guard isRunning, !isSingleActive, index < queue.count, let s = editionSubstitution, s.uid == queue[index].uid,
               !stemLockMutesVocals else { return nil }
         return s.requested == .explicit ? "Clean edition" : "Explicit edition"
     }
@@ -2423,7 +2424,7 @@ final class SetlistPlayer {
     /// loaded), so a stream never offers mix even when a burned copy also exists. The Mix-tab exclusion
     /// (one DSP surface at a time) is applied by the caller via `mixAvailable(mixActive:)`.
     var currentTrackMixable: Bool {
-        guard isRunning, index < queue.count, !isHeldForResume else { return false }
+        guard isRunning, !isSingleActive, index < queue.count, !isHeldForResume else { return false }
         // Phase 4: an APPLE MUSIC row is mixable once its local copy exists (Mix Mode on) — the
         // first touch cuts over at MusicKit's position (`handOffFromAppleMusic`, Q1).
         if coordinator.activeBackend == .appleMusic { return appleMusicHandOffReady }
@@ -2672,7 +2673,8 @@ final class SetlistPlayer {
     /// What the Now Playing surfaces show for the lock on the current track.
     var stemLockIndicator: StemLock.Indicator {
         guard stemLock.enabled else { return .off }
-        guard stemLock.stemsOn, let id = currentSongId, !isHeldForResume else { return .idle }
+        // A single plays outside the mix engine, so the lock is idle until the set's row is back.
+        guard stemLock.stemsOn, !isSingleActive, let id = currentSongId, !isHeldForResume else { return .idle }
         if stemLockUnavailableSongId == id { return .unavailable }
         guard mixEngaged, let dsp else { return .loading }        // the track is still starting
         if dsp.stemsOnAir { return .active }
@@ -5928,7 +5930,7 @@ final class SetlistPlayer {
         }
         #endif
         guard singleToken.accepts(token) else { return .cancelled }
-        coordinator.ripProvider.singleWaitSongId = it.id
+        coordinator.ripProvider.singleWaitSongId = it.resolveId   // the provider compares the edition's own id
         await coordinator.play(id: it.id, title: it.title, artist: it.artist, atMs: startMs,
                                variant: it.variant, editionLocked: cleanOnlyLocked(it))
         coordinator.ripProvider.singleWaitSongId = nil
