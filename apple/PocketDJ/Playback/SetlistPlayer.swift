@@ -208,6 +208,10 @@ final class SetlistPlayer {
     @ObservationIgnored var singleCloudLoadStubForTests: (@MainActor (Item) async -> Bool)?
     /// Test seam: the start offset the single's last load began at.
     @ObservationIgnored private(set) var lastSingleLoadStartMsForTests: Int?
+    /// Test seam: the position the held row was last asked to resume at (a seek while held, or a resume).
+    @ObservationIgnored private(set) var lastHeldResumeMsForTests: Int?
+    /// Test seam: the resume point the held row carries right now (nil when none).
+    var pendingResumeMsForTests: Int? { pendingResumeMs }
     #endif
     /// True while THIS player's engine actually owns the system Now Playing card
     /// (`NowPlayingArbiter`) — the "is `queue`/`index` really what's audible" check.
@@ -7205,6 +7209,7 @@ final class SetlistPlayer {
         armEngineHooks()
         startPositionTicker()
         let at = pendingResumeMs
+        lastHeldResumeMsForTests = at
         pendingResumeMs = nil
         // NOW the session is live on this device, so adopt it into the store — this is the write
         // `restore(from:)` deliberately no longer makes. It must happen here and not be left to
@@ -7742,6 +7747,7 @@ extension SetlistPlayer {
     /// While HELD, move the resume point (a Remote session seeking a paused/held speaker).
     func setHeldResumePosition(ms: Int) {
         guard isHeldForResume else { return }
+        lastHeldResumeMsForTests = ms
         pendingResumeMs = ms > 0 ? ms : nil
     }
 

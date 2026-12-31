@@ -1391,9 +1391,12 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
         XCTAssertFalse(g.seq.isSingleActive)
         XCTAssertTrue(g.seq.isHeldForResume, "the landing holds, before any tick")
         XCTAssertEqual(g.seq.index, 0, "the interrupted row is held in place")
+        XCTAssertEqual(g.seq.pendingResumeMsForTests, 40_000, "the landing holds at the captured 40 s, not 0")
         await RemoteTestSupport.waitUntil { !g.seq.isStartInFlight }
         g.controller.tick(); g.controller.tick(); g.controller.tick()
         XCTAssertFalse(g.seq.isHeldForResume, "the rejoin releases the hold")
+        let asked = g.seq.lastHeldResumeMsForTests ?? -1
+        XCTAssertLessThanOrEqual(abs(asked - 90_000), 1_000, "the rejoin asks for the session's 90 s, not the held 40 s or 0 (got \(asked))")
         XCTAssertEqual(commandsSent(g.link), 0)
     }
 
