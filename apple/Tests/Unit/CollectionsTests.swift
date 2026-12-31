@@ -1572,8 +1572,8 @@ final class WriteBackSourceSyncTests: XCTestCase {
     func testConvertSeedsSourceIdsSeenSoAFirstSyncRemovesOnlyTheMissingOne() async {
         let (s, _) = await wired()
         let six = ["sng_1", "sng_2", "sng_3", "sng_4", "sng_5", "sng_6"]
-        let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", six))
-        XCTAssertEqual(s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", Array(six.dropLast()))]), 1)
+        let p = s.convertToPocket(source: amSource("pl_1", "AM Mix", six))
+        XCTAssertEqual(s.syncConvertedCollections(with: [amSource("pl_1", "AM Mix", Array(six.dropLast()))]), 1)
         XCTAssertEqual(s.pocket(p.id)?.sourceSongIds, Array(six.dropLast()))
         XCTAssertEqual(Set(s.pocket(p.id)?.songIds ?? []), Set(six.dropLast()))
     }
@@ -1583,8 +1583,8 @@ final class WriteBackSourceSyncTests: XCTestCase {
     func testDuplicateSeedsSourceIdsSeenSoAFirstSyncRemovesOnlyTheMissingOne() async {
         let (s, _) = await wired()
         let six = ["sng_1", "sng_2", "sng_3", "sng_4", "sng_5", "sng_6"]
-        let pl = s.duplicateForSource(sourcePL("pl_1", "AM Mix", six))
-        XCTAssertEqual(s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", Array(six.dropLast()))]), 1)
+        let pl = s.duplicateForSource(amSource("pl_1", "AM Mix", six))
+        XCTAssertEqual(s.syncConvertedCollections(with: [amSource("pl_1", "AM Mix", Array(six.dropLast()))]), 1)
         XCTAssertEqual(s.playlist(pl.id)?.sourceSongIds, Array(six.dropLast()))
     }
 
@@ -1594,9 +1594,9 @@ final class WriteBackSourceSyncTests: XCTestCase {
     func testImportedCollectionIsNotSeededAndKeepsAnUnseenMissingSong() async throws {
         let (other, _) = await wired()
         let (s, _) = await wired()
-        let p = other.convertToPocket(source: sourcePL("pl_1", "AM Mix", ["sng_1", "sng_2"]))
+        let p = other.convertToPocket(source: amSource("pl_1", "AM Mix", ["sng_1", "sng_2"]))
         try s.importCollection(data: try XCTUnwrap(other.exportPocket(p.id)))
-        XCTAssertEqual(s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", ["sng_1"])]), 0)
+        XCTAssertEqual(s.syncConvertedCollections(with: [amSource("pl_1", "AM Mix", ["sng_1"])]), 0)
         XCTAssertTrue(s.pockets.first { $0.sourcePlaylistId == "pl_1" }?.songIds.contains("sng_2") ?? false)
     }
 
@@ -1605,8 +1605,8 @@ final class WriteBackSourceSyncTests: XCTestCase {
     func testEmptyReadRightAfterConvertHoldsEverySong() async {
         let (s, _) = await wired()
         let six = ["sng_1", "sng_2", "sng_3", "sng_4", "sng_5", "sng_6"]
-        let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", six))
-        XCTAssertEqual(s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", [])]), 0)   // held
+        let p = s.convertToPocket(source: amSource("pl_1", "AM Mix", six))
+        XCTAssertEqual(s.syncConvertedCollections(with: [amSource("pl_1", "AM Mix", [])]), 0)   // held
         XCTAssertEqual(Set(s.pocket(p.id)?.songIds ?? []), Set(six))
     }
 
@@ -1616,9 +1616,9 @@ final class WriteBackSourceSyncTests: XCTestCase {
     func testConvertOfSeenPlaylistKeepsFollowingASourceRemoval() async {
         let (s, _) = await wired()
         let six = ["sng_1", "sng_2", "sng_3", "sng_4", "sng_5", "sng_6"]
-        let pl = s.duplicateForSource(sourcePL("pl_1", "AM Mix", six))
+        let pl = s.duplicateForSource(amSource("pl_1", "AM Mix", six))
         let p = s.convertToPocket(playlistId: pl.id)!
-        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", Array(six.dropLast()))])
+        _ = s.syncConvertedCollections(with: [amSource("pl_1", "AM Mix", Array(six.dropLast()))])
         XCTAssertEqual(Set(s.pocket(p.id)?.songIds ?? []), Set(six.dropLast()))
     }
 
@@ -1629,10 +1629,10 @@ final class WriteBackSourceSyncTests: XCTestCase {
         let (other, _) = await wired()
         let (s, _) = await wired()
         let six = ["sng_1", "sng_2", "sng_3", "sng_4", "sng_5", "sng_6"]
-        let src = other.duplicateForSource(sourcePL("pl_1", "AM Mix", six))
+        let src = other.duplicateForSource(amSource("pl_1", "AM Mix", six))
         try s.importCollection(data: try XCTUnwrap(other.exportPlaylist(src.id)))
         let p = s.convertToPocket(playlistId: src.id)!
-        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", Array(six.dropLast()))])
+        _ = s.syncConvertedCollections(with: [amSource("pl_1", "AM Mix", Array(six.dropLast()))])
         XCTAssertTrue(s.pocket(p.id)?.songIds.contains("sng_6") ?? false)
     }
 
