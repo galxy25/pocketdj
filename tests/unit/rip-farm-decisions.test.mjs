@@ -92,3 +92,43 @@ describe('clearing a library miss after a host sync', () => {
     expect(clearMissOn(job, 'air')).toBe(false);
   });
 });
+
+// A2: a host that flaps (usable for a moment, then gone, again and again) must not stretch the library-miss wait.
+// The clock is fake: every call is given an explicit `now`, one tick per second, nothing sleeps.
+describe('library-miss wait bound on a flapping host (fake clock)', () => {
+  const BOUND = 45 * MIN;
+  // Run the clock forward from 0 with `usableAt(t)` telling whether the open host is usable at second t.
+  // Returns when the accumulated blocked time reaches the bound, and the total seen at each step.
+  function runFlap(usableAt, maxSeconds) {
+    const st = {};
+    let total = 0, monotonic = true, reachedAt = null;
+    for (let s = 0; s <= maxSeconds; s++) {
+      const t = s * 1000;
+      const next = advanceMissClock(st, t, usableAt(s));
+      if (next < total) monotonic = false;
+      total = next;
+      if (total >= BOUND) { reachedAt = t; break; }
+    }
+    return { total, monotonic, reachedAt };
+  }
+  it('a host usable 1 s in every 60 s still ends the wait at the bound (about 45 min of blocked time)', () => {
+    const r = runFlap((s) => s % 60 === 0, 4 * 60 * 60);
+    expect(r.monotonic).toBe(true);
+    expect(r.reachedAt).not.toBeNull();
+    // blocked for ~59 of every 60 s, so the bound is reached about 46 min of wall clock in, never later than that
+    expect(r.reachedAt).toBeLessThanOrEqual(47 * MIN);
+    expect(r.total).toBeGreaterThanOrEqual(BOUND);
+  });
+  it('a host usable half the time reaches the bound in about twice the wall clock, and no sooner', () => {
+    const r = runFlap((s) => Math.floor(s / 30) % 2 === 0, 6 * 60 * 60);   // 30 s up, 30 s down
+    expect(r.monotonic).toBe(true);
+    expect(r.reachedAt).not.toBeNull();
+    expect(r.reachedAt).toBeGreaterThanOrEqual(85 * MIN);   // 45 min blocked at half duty
+    expect(r.reachedAt).toBeLessThanOrEqual(92 * MIN);
+  });
+  it('a host that never goes away never runs the clock, however long the flapping is watched', () => {
+    const r = runFlap(() => true, 4 * 60 * 60);
+    expect(r.reachedAt).toBeNull();
+    expect(r.total).toBe(0);
+  });
+});
