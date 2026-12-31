@@ -169,6 +169,13 @@ final class SetlistPlayer {
     @ObservationIgnored var singleCloudLoadStubForTests: (@MainActor (Item) async -> Bool)?
     /// Test seam: the start offset the single's last load began at.
     @ObservationIgnored private(set) var lastSingleLoadStartMsForTests: Int?
+    /// Ordered lane calls for tests: "stop:<lane>" from silenceAllLanes, "start:single" from attemptSingleLoad.
+    @ObservationIgnored private(set) var laneCallLogForTests: [String] = []
+    private func logLane(_ call: String) {
+        #if DEBUG
+        laneCallLogForTests.append(call)
+        #endif
+    }
     #endif
     /// True while THIS player's engine actually owns the system Now Playing card
     /// (`NowPlayingArbiter`) — the "is `queue`/`index` really what's audible" check.
@@ -5501,12 +5508,15 @@ final class SetlistPlayer {
     /// engine and Mix. `stopNonEngineLanes` never touches the engine, so a local hand-over does not use this.
     /// `player.stop()` does not touch the DSP engine, so `endMixEngagement()` is called too.
     func silenceAllLanes() {
+        logLane("stop:coordinator")
         coordinator.stopNonEngineLanes()          // clears activeBackend and stops a tracked AM or YouTube lane
         // A superseded Apple Music play (activeBackend already nil) can still sound: stop it too. `isPlaying` is a
         // mirror that can be stale, so a stamped now-playing song counts as sounding as well.
         if coordinator.appleMusic.isPlaying || coordinator.appleMusic.nowPlaying != nil {
+            logLane("stop:appleMusic")
             coordinator.appleMusic.stop()
         }
+        logLane("stop:burned")
         player.stop()
         endMixEngagement()
     }
@@ -5638,6 +5648,7 @@ final class SetlistPlayer {
         #if DEBUG
         lastSingleLoadStartMsForTests = startMs
         #endif
+        logLane("start:single")
         if let res = burns.localURLForPlayback(forSong: it.id, decision: it.editionDecision) {
             guard singleToken.accepts(token) else { return .cancelled }
             let start = burns.startMs(forSong: res.id)

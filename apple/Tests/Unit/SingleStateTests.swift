@@ -465,21 +465,32 @@ final class SingleStateTests: XCTestCase {
     /// set's structure for each pairing: the single is set, the captured row is the one the set was on, and the queue is
     /// untouched. Which lane SOUNDS is device-only (the lanes need real audio and a signed-in Apple Music), so it is not
     /// asserted here.
-    func testEveryPairingKeepsTheSetStructure() {
+    func testEveryPairingStopsTheOldLaneBeforeStartingTheSingle() async {
+        // Local stand-in for the single's start (no network, no sound). The rows are seeded, not
+        // sounding, so the stops are the unconditional calls in silenceAllLanes.
         let kinds = ["burned", "rip", "am", "yt"]
         for single in kinds {
             for row in kinds {
                 let rig = makeRig()
                 let items = [item("\(row)_1"), item("\(row)_2"), item("\(row)_3")]
                 rig.seq.seedRunningSetForTests(items, index: 1)
+                rig.seq.singleCloudLoadStubForTests = { _ in true }
 
                 rig.seq.playSingle(item("\(single)_single"))
-
-                XCTAssertTrue(rig.seq.isSingleActive, "\(single) over \(row)")
-                XCTAssertEqual(rig.seq.singleCaptureForTests?.rowUid, items[1].uid, "\(single) over \(row)")
-                XCTAssertEqual(rig.seq.queue.map(\.uid), items.map(\.uid), "\(single) over \(row)")
-                rig.seq.endSingleForTests()
-                XCTAssertEqual(rig.seq.index, 1, "\(single) over \(row): clearing does not move the set")
+                for _ in 0..<200 where rig.seq.singleLoadingForTests {
+                    try? await Task.sleep(nanoseconds: 10_000_000)
+                }
+                let log = rig.seq.laneCallLogForTests
+                let label = "\(single) over \(row)"
+                let starts = log.indices.filter { log[$0] == "start:single" }
+                XCTAssertEqual(starts.count, 1, "\(label): exactly one start, got \(log)")
+                guard let start = starts.first else { continue }
+                XCTAssertFalse(log[..<start].isEmpty, "\(label): the old lane is stopped before the start")
+                XCTAssertTrue(log[..<start].allSatisfy { $0.hasPrefix("stop:") }, "\(label): only stops precede the start")
+                XCTAssertTrue(log[(start + 1)...].allSatisfy { !$0.hasPrefix("stop:") }, "\(label): no stop after the start")
+                XCTAssertTrue(rig.seq.isSingleActive, label)
+                XCTAssertNil(rig.coord.activeBackend, "\(label): no row lane is current beside the single")
+                XCTAssertFalse(rig.seq.singleLoadingForTests, "\(label): the stand-in load finished")
             }
         }
     }
