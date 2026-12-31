@@ -17,9 +17,10 @@ enum BlackOnly {
     }
 
     /// The ids that survive the switch, in order. Unknown ids are dropped (see `isSkipped`).
+    /// A `<base>_clean` variant id is judged by its BASE song: the variant is not a catalog entry of its own.
     static func filter(ids: [String], songsById: [String: IndexSong],
                        credits: BlackArtistCredits.Snapshot) -> [String] {
-        ids.filter { !isSkipped(song: songsById[$0], credits: credits) }
+        ids.filter { !isSkipped(song: songsById[SongVariant.baseId($0)], credits: credits) }
     }
 
     /// The research count for a collection while the switch is on: how many of its catalog songs have
@@ -31,7 +32,7 @@ enum BlackOnly {
         var songs = 0
         var artists = Set<String>()
         for id in ids {
-            guard let s = songsById[id], !credits.names.contains(s.artist) else { continue }
+            guard let s = songsById[SongVariant.baseId(id)], !credits.names.contains(s.artist) else { continue }
             songs += 1
             artists.insert(s.artist)
         }

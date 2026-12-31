@@ -72,8 +72,15 @@ struct PlayedRowActions: ViewModifier {
     /// A fresh Item for re-queueing a played row. Never reuse the row itself: `uid` is
     /// per-instance identity, and a duplicate would confuse every uid-keyed queue op.
     static func replayCopy(_ item: SetlistPlayer.Item) -> SetlistPlayer.Item {
-        .init(id: item.id, title: item.title, artist: item.artist,
-              lengthMs: item.lengthMs, repeatCount: item.repeatCount)
+        var copy = SetlistPlayer.Item(id: item.id, title: item.title, artist: item.artist,
+                                      lengthMs: item.lengthMs, repeatCount: item.repeatCount)
+        // A clean-only lock (and the frozen clean edition it carries) survives the replay.
+        if item.editionLocked {
+            copy.variant = item.variant
+            copy.editionCatalogId = item.editionCatalogId
+            copy.editionLocked = true
+        }
+        return copy
     }
 }
 

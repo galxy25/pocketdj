@@ -589,9 +589,17 @@ struct SetlistTrack: Codable, Hashable, Sendable, Identifiable {
     /// `lengthMs`, which stays nil for a vinyl song so the player keeps its 210 s boundary). nil on
     /// older sets and for songs with neither a length nor a segment, which then count `perPlayMs`.
     var displayLengthMs: Int?
+    /// The row's edition is locked (a clean-only collection's row, carried into a Now Playing union so a replay keeps
+    /// it). nil = not locked; a row that carries a variant is locked by the variant alone.
+    var editionLocked: Bool? = nil
 
     /// The typed edition override (nil for a plain/unknown value).
     var songVariant: SongVariant? { variant.flatMap(SongVariant.init(rawValue:)) }
+
+    /// The ONE rule for whether a row's edition is fixed when it is played: a carried variant
+    /// locks it, and so does an explicit lock flag. Used by every path that turns track rows into
+    /// player items (the Now Playing hand-off, and the set view's ▶ Play).
+    var playsLocked: Bool { songVariant != nil || editionLocked == true }
 
     // Stable per-row id for SwiftUI (songId may repeat for cues / blanks).
     var id: String { "\(songId)#\(name)" }
@@ -617,7 +625,7 @@ struct SetlistTrack: Codable, Hashable, Sendable, Identifiable {
     var shownMs: Int { displayPerPlayMs * CollectionMembership.normalizedRepeat(repeatCount) }
 
     enum CodingKeys: String, CodingKey {
-        case songId, artist, name, bpm, camelot, lengthMs, source, sequenceName, note, isText, pocketId, mixSuggestions, repeatCount, variant, displayLengthMs
+        case songId, artist, name, bpm, camelot, lengthMs, source, sequenceName, note, isText, pocketId, mixSuggestions, repeatCount, variant, displayLengthMs, editionLocked
     }
     init(songId: String, artist: String, name: String, bpm: Double?, camelot: String?,
          lengthMs: Int? = nil, source: TrackSource = .explicit, sequenceName: String? = nil,
@@ -647,6 +655,8 @@ struct SetlistTrack: Codable, Hashable, Sendable, Identifiable {
         repeatCount = try? c.decode(Int.self, forKey: .repeatCount)
         variant = try? c.decode(String.self, forKey: .variant)
         displayLengthMs = try? c.decode(Int.self, forKey: .displayLengthMs)
+        // Optional and absent in data written before the lock existed: those rows decode as nil.
+        editionLocked = try? c.decode(Bool.self, forKey: .editionLocked)
     }
 }
 

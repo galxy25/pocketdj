@@ -118,7 +118,7 @@ final class CarPlayController {
 
         let playlists = listTemplate(title: "Playlists", tabImageName: "music.note.list",
                                      rows: model.playlists()) { [weak self] row in
-            self?.pushSongs(title: row.title, rows: model.songs(inPlaylist: row.id),
+            self?.pushSongs(title: row.title, collectionId: row.id, rows: model.songs(inPlaylist: row.id),
                             playAll: { await model.playPlaylist(id: row.id) },
                             shuffleAll: { await model.playPlaylist(id: row.id, shuffle: true) },
                             smartAll: { await model.playPlaylist(id: row.id, shuffle: .smart) })
@@ -132,7 +132,7 @@ final class CarPlayController {
         refreshResumeRow()
         let pockets = listTemplate(title: "Pockets", tabImageName: "square.stack.fill",
                                    rows: model.pockets()) { [weak self] row in
-            self?.pushSongs(title: row.title, rows: model.songs(inPocket: row.id),
+            self?.pushSongs(title: row.title, collectionId: row.id, rows: model.songs(inPocket: row.id),
                             playAll: { await model.playPocket(id: row.id) },
                             shuffleAll: { await model.playPocket(id: row.id, shuffle: true) },
                             smartAll: { await model.playPocket(id: row.id, shuffle: .smart) })
@@ -865,20 +865,20 @@ final class CarPlayController {
     /// What a tap that produced no audio says. A New expansion needs the network and can legitimately
     /// come back with nothing; saying so is the difference between "Apple Music didn't answer" and a
     /// button the driver thinks is broken.
-    static let couldNotPlay = "Couldn’t start that — check your connection and try again"
+    static let couldNotPlay = "Couldn’t start that. Try again in a moment."
 
     // MARK: - Drill-in list
 
     /// Drill into a collection's songs, with "Play all" + "Shuffle all" rows on top; a song opens
     /// the action sheet.
-    private func pushSongs(title: String, rows: [CarPlayModel.Row],
-                           playAll: @escaping () async -> Void, shuffleAll: @escaping () async -> Void,
-                           smartAll: (() async -> Void)? = nil) {
+    private func pushSongs(title: String, collectionId: String, rows: [CarPlayModel.Row],
+                           playAll: @escaping () async -> Bool, shuffleAll: @escaping () async -> Bool,
+                           smartAll: (() async -> Bool)? = nil) {
         // Telemetry: what the head unit is presenting (list + size); taps ride `listItem`.
         DiagLog.shared.telemetry("car", "present songs '\(title)' rows=\(rows.count)")
         pushRows(title: title, rows: rows, header: "Songs", emptyText: "No songs",
-                 playAll: { await playAll() }, shuffleAll: { await shuffleAll() }, smartAll: smartAll,
-                 onSelect: { [weak self] row in self?.presentSongActions(row) })
+                 playAll: playAll, shuffleAll: shuffleAll, smartAll: smartAll,
+                 onSelect: { [weak self] row in self?.presentSongActions(row, collectionId: collectionId) })
     }
 
     /// The one drill-in list: "▶ Play all" / "🔀 Shuffle all" on top, then the rows. Shared by
@@ -886,24 +886,24 @@ final class CarPlayController {
     /// push-then-show-Now-Playing sequence; only the header, the empty line and the row action
     /// differ.
     private func pushRows(title: String, rows: [CarPlayModel.Row], header: String, emptyText: String,
-                          playAll: @escaping () async -> Void, shuffleAll: @escaping () async -> Void,
-                          smartAll: (() async -> Void)? = nil,
+                          playAll: @escaping () async -> Bool, shuffleAll: @escaping () async -> Bool,
+                          smartAll: (() async -> Bool)? = nil,
                           onSelect: @escaping (CarPlayModel.Row) -> Void) {
         var sections: [CPListSection] = []
         if !rows.isEmpty {
             let playAllItem = CPListItem(text: "▶ Play all", detailText: nil)
             playAllItem.handler = { [weak self] _, completion in
-                Task { await playAll(); self?.showNowPlaying(); completion() }
+                Task { await self?.runListPlay(playAll); completion() }
             }
             let shuffleItem = CPListItem(text: "🔀 Shuffle all", detailText: nil)
             shuffleItem.handler = { [weak self] _, completion in
-                Task { await shuffleAll(); self?.showNowPlaying(); completion() }
+                Task { await self?.runListPlay(shuffleAll); completion() }
             }
             var top = [playAllItem, shuffleItem]
             if let smartAll {
                 let smartItem = CPListItem(text: "✨ Smart shuffle all", detailText: nil)
                 smartItem.handler = { [weak self] _, completion in
-                    Task { await smartAll(); self?.showNowPlaying(); completion() }
+                    Task { await self?.runListPlay(smartAll); completion() }
                 }
                 top.append(smartItem)
             }
@@ -920,11 +920,11 @@ final class CarPlayController {
     }
 
     /// A song tap → an action sheet: Play now, Add to…, Cancel (CarPlay has no row context menu).
-    private func presentSongActions(_ row: CarPlayModel.Row) {
+    private func presentSongActions(_ row: CarPlayModel.Row, collectionId: String) {
         guard let model else { return }
         let play = CPAlertAction(title: "Play now", style: .default) { [weak self] _ in
             self?.interfaceController.dismissTemplate(animated: true, completion: nil)
-            Task { await model.playSong(id: row.id); self?.showNowPlaying() }
+            Task { await self?.runListPlay { await model.playSong(id: row.id, inCollection: collectionId) } }
         }
         let add = CPAlertAction(title: "Add to pocket / playlist", style: .default) { [weak self] _ in
             self?.interfaceController.dismissTemplate(animated: true) { _, _ in
@@ -1168,6 +1168,11 @@ final class CarPlayController {
         let stale = CarPlayUpNextRefresh.shouldRefresh(
             onStack: upNextIsOnStack, built: upNextBuilt, current: model.upNextSnapshot())
         if stale { refreshUpNext(why: "observed") }
+    }
+
+    /// A drill-in list's play: Now Playing when the list started, else the couldNotPlay notice.
+    private func runListPlay(_ play: () async -> Bool) async {
+        if await play() { showNowPlaying() } else { toast(CarPlayController.couldNotPlay) }
     }
 
     private func toast(_ message: String) {

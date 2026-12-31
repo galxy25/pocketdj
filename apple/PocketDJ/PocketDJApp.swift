@@ -593,7 +593,8 @@ struct PocketDJApp: App {
         // (title/artist-only when nothing resolves). The fallback is what puts art on the card and
         // in CarPlay for the "Apple Music (Local)" catalog, whose albums ship NO artCandidates.
         let artworkURLsProvider: @MainActor (String) async -> [URL] = { [weak app, weak albumArt] songId in
-            guard let app, let album = app.album(forSongId: songId) else { return [] }
+            // A clean-only Mix deck plays `<base>_clean`: its art is the base song's album.
+            guard let app, let album = app.album(forSongId: SongVariant.baseId(songId)) else { return [] }
             guard let albumArt else { return album.artCandidates }
             // priority: the card shows what's PLAYING — it must never queue behind a
             // car-connect stampede of browse-row resolves.
@@ -1027,11 +1028,12 @@ struct PocketDJApp: App {
         mixDownloader.catalogSongCount = { [weak app] in app?.songsById.count ?? 0 }
         mixDownloader.catalogIsLoading = { [weak app] in app.map { $0.state != .loaded } ?? false }
         mixDownloader.otherAudioActive = { [weak setlistPlayer] in setlistPlayer?.isRunning == true }
+        // A clean-only crate's download ids are `<base>_clean`: the catalog knows the BASE song.
         mixDownloader.songLengthSeconds = { [weak app] id in
-            (app?.songsById[id]?.length).map { Double($0) / 1000 }   // catalog length is ms
+            (app?.songsById[SongVariant.baseId(id)]?.length).map { Double($0) / 1000 }   // catalog length is ms
         }
         mixDownloader.songTitleArtist = { [weak app] id in
-            let song = app?.songsById[id]
+            let song = app?.songsById[SongVariant.baseId(id)]
             return (title: song?.name ?? id, artist: song?.artist ?? "")
         }
         _mixDownloader = State(initialValue: mixDownloader)
@@ -1064,7 +1066,8 @@ struct PocketDJApp: App {
         mix.blackSessionOn = { [weak setlistPlayer] in setlistPlayer?.blackOnlySession ?? false }
         mix.blackCrateFlagged = { [weak collections] id in collections?.isCollectionBlack(id) ?? false }
         mix.blackGate = { [weak collections] id, origin in
-            !(collections?.blackOnlyFiltered([id], on: collections?.isCollectionBlack(origin) ?? false).isEmpty ?? true)
+            // Judged by the BASE song: a `<base>_clean` row is the same artist as its base.
+            !(collections?.blackOnlyFiltered([SongVariant.baseId(id)], on: collections?.isCollectionBlack(origin) ?? false).isEmpty ?? true)
         }
         mix.blackBlind = { [weak collections] in collections?.blackBlind ?? true }
         collections.performerName = settings.pocketDJName   // artist stamped on performance items
@@ -1107,16 +1110,20 @@ struct PocketDJApp: App {
         setlistPlayer.cleanOnlyOrigin = { [weak collections] in
             collections?.isCleanOnly(sourceSetlistId: $0) ?? false
         }
+        // Relaunch: the restored run's origin goes back into the collection store (see SetlistPlayer.restoreOrigin).
+        setlistPlayer.restoreOrigin = { [weak collections] kind, id in
+            _ = collections?.restoreNowPlayingOrigin(kind: kind, id: id)
+        }
         // "Black artists only": the origin collection's flag + the session flag (SetlistPlayer). The keep
         // test is the pure rule over the live catalog and the credit list; never fails open.
         setlistPlayer.blackOnlyOrigin = { [weak collections] in
             collections?.isBlackOnly(sourceSetlistId: $0) ?? false
         }
         setlistPlayer.blackOnlyKeep = { [weak app, weak blackCredits] id in
-            !BlackOnly.isSkipped(song: app?.songsById[id], credits: blackCredits?.snapshot ?? .notLoaded)
+            !BlackOnly.isSkipped(song: app?.songsById[SongVariant.baseId(id)], credits: blackCredits?.snapshot ?? .notLoaded)
         }
         // Clean-only with no clean cut: stays out of a clean-only run on OFF and on restore.
-        setlistPlayer.cleanOnlyDrop = { [weak app] id in CleanOnly.isSkipped(app?.songsById[id]) }
+        setlistPlayer.cleanOnlyDrop = { [weak app] id in CleanOnly.isSkipped(app?.songsById[SongVariant.baseId(id)]) }
         // Credits seams for the notice + bounded (3 s) wait on a play made before the list loads.
         setlistPlayer.blackCreditsLoaded = { [weak blackCredits] in blackCredits?.loaded ?? false }
         setlistPlayer.awaitBlackCredits = { [weak blackCredits] timeout in
@@ -1215,7 +1222,10 @@ struct PocketDJApp: App {
         // why its track ended (CarPlay ⏭ during an auto mix is `remoteSkip` → `.skip`).
         let mixOutcome = MixPlayOutcomeBridge(history: playHistory)
         mixOutcome.noteSkip = { [weak playCounts] id in playCounts?.noteSkipped(id) }
-        mix.onSongPlayed = { [weak playCounts, weak playHistory, weak mix, weak mixSessions, weak app] songId, deck in
+        mix.onSongPlayed = { [weak playCounts, weak playHistory, weak mix, weak mixSessions, weak app] playedId, deck in
+            // A clean-only crate's deck loads `<base>_clean`. Counts, history, the song's title/artist
+            // and the run tag are all keyed to the BASE song, so every surface agrees with the rip path.
+            let songId = SongVariant.baseId(playedId)
             // The Mix decks play LOCAL files only — never Apple Music.
             playCounts?.notePlayed(songId, backend: .ripServer)
             guard let playHistory else { return }
@@ -1232,7 +1242,8 @@ struct PocketDJApp: App {
             mixOutcome.notePlayed(deck: deck, songId: songId, event: event)
         }
         mix.onDeckTrackEnded = { songId, played, duration, reason, deck in
-            mixOutcome.noteTrackEnded(deck: deck, songId: songId, played: played, duration: duration, reason: reason)
+            mixOutcome.noteTrackEnded(deck: deck, songId: SongVariant.baseId(songId), played: played,
+                                      duration: duration, reason: reason)
         }
         // The prune must never delete a file an engine holds OPEN: both Mix decks, the
         // inline/now-playing track, and the sequencer's current queue item are off-limits.
@@ -1457,13 +1468,15 @@ struct PocketDJApp: App {
         // the ONLY favorites/catalog knowledge it gets — the current track's id comes from the
         // engine's own `nowPlayingSongId`, its catalog id from `songsById` (nil ⇒ still favorited
         // local-only). Same injection pattern as `artworkURLsProvider` above.
+        // The player may carry a clean variant id (`<base>_clean`): the favourite is the BASE song.
         player.toggleCurrentFavorite = { [weak player, weak favorites, weak app] in
-            guard let player, let favorites, let songId = player.nowPlayingSongId else { return }
+            guard let player, let favorites, let raw = player.nowPlayingSongId else { return }
+            let songId = SongVariant.baseId(raw)
             favorites.toggle(songId, appleMusicId: app?.songsById[songId]?.appleMusicId)
         }
         player.isCurrentFavorite = { [weak player, weak favorites] in
-            guard let player, let favorites, let songId = player.nowPlayingSongId else { return false }
-            return favorites.isFavorite(songId)
+            guard let player, let favorites, let raw = player.nowPlayingSongId else { return false }
+            return favorites.isFavorite(SongVariant.baseId(raw))
         }
         _favorites = State(initialValue: favorites)
         _favoritesSync = State(initialValue: favoritesSync)
@@ -1865,7 +1878,12 @@ struct PocketDJApp: App {
         let mixSync = MixSync(remote: remote, engine: mix,
                               resolve: MixSync.liveResolver(app: app, collections: collections, burns: burns,
                                                             studio: studio, engine: mix))
-        mixSync.appleMusicIdForSong = { [weak app] id in app?.songsById[id]?.appleMusicId }
+        // A variant deck (`<base>_clean`) is the clean cut: its Apple Music id is the clean id, not the primary.
+        mixSync.appleMusicIdForSong = { [weak app] id in
+            guard let song = app?.songsById[SongVariant.baseId(id)] else { return nil }
+            if let parsed = SongVariant.parse(fromSongId: id) { return song.appleMusicId(for: parsed.variant) }
+            return song.appleMusicId
+        }
         _mixSync = State(initialValue: mixSync)
 
         // ── Games tab: scoreboard + Collectors Puzzle + Music with Friends ─────
@@ -2222,12 +2240,19 @@ struct PocketDJApp: App {
                 DiagLog.shared.log("mix", "pocket run '\(label)' not through Mix: \(why)")
                 return 0
             }
+            // A row from a clean-only crate plays its clean variant (or drops), as its rip does.
+            let ids = rows.flatMap { row -> [String] in
+                let cleanOnly = row.collectionId.map { c in
+                    collections.playlist(c)?.cleanOnly == true || collections.pocket(c)?.cleanOnly == true
+                } ?? false
+                return cleanOnly ? CleanOnly.ripIds(ids: [row.songId], songsById: app.songsById) : [row.songId]
+            }
             let resolver = MixResolver(app: app, collections: collections, burns: burns, studio: studio, streamable: mix.canStream)
-            let loadables = resolver.loadables(forSongIds: rows.map(\.songId))
+            let loadables = resolver.loadables(forSongIds: ids)
             let byId = Dictionary(rows.map { ($0.songId, $0) }, uniquingKeysWith: { a, _ in a })
             let items = loadables.map {
                 MixEngine.AutoMixItem(loadable: $0, durationMs: $0.lengthMs ?? 180_000, sourceLabel: label,
-                                      originCollectionId: byId[$0.songId]?.collectionId)
+                                      originCollectionId: byId[SongVariant.baseId($0.songId)]?.collectionId)
             }
             guard items.count >= 10 else { return items.count }
             mix.startAutoMix(items, shuffled: false, lead: settings.autoMixLeadSeconds, fade: settings.autoMixFadeSeconds,

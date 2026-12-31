@@ -167,7 +167,9 @@ final class MixSessionStore: MixSessionRecorder {
         saveNow()   // discrete + high-value → persist immediately
     }
 
-    func notePlayed(songId: String) {
+    func notePlayed(songId rawId: String) {
+        // Base id: a clean-only `<base>_clean` play is the same song for the session's checkmarks.
+        let songId = SongVariant.baseId(rawId)
         guard !songId.isEmpty else { return }
         anchorOnFirstActivity()
         guard !recPlayed.contains(songId) else { return }
@@ -177,7 +179,7 @@ final class MixSessionStore: MixSessionRecorder {
     }
 
     /// Whether `songId` has been played in the CURRENT session (drives loader checkmark + auto-hide).
-    func hasPlayed(_ songId: String) -> Bool { recPlayed.contains(songId) }
+    func hasPlayed(_ songId: String) -> Bool { recPlayed.contains(SongVariant.baseId(songId)) }
 
     // MARK: - Recordings (captured mix audio)
 

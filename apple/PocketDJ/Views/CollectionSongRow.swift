@@ -835,7 +835,7 @@ struct RowTransport: View {
         // chain, and carries the edition decision on the row (variant, lock, catalog id).
         sequencer.startFromCaller(SetlistPlayer.Item(
             id: song.id, title: song.title, artist: song.artist,
-            variant: decision.edition, editionLocked: decision.reason == .collectionCleanOnly,
+            variant: decision.edition, editionLocked: cleanOnlyCollection,
             editionCatalogId: decision.catalogId), feedback: .row, decided: true)
     }
 

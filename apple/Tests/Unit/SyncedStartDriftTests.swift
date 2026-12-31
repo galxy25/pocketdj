@@ -101,7 +101,7 @@ final class SyncedStartDriftTests: XCTestCase {
         addTeardownBlock { @MainActor in dsp.disengage() }
         let main = try StemAudioProbe.tempMP3(try noiseMix, tag: "npd")
         addTeardownBlock { try? FileManager.default.removeItem(at: main) }
-        dsp.engage(url: main, startMs: nil, lengthMs: nil, atSeconds: 1, songId: "npd", play: false)
+        dsp.engage(url: main, startMs: nil, lengthMs: nil, atSeconds: 1, songId: "npd", play: false, stemKey: "npd")
         try XCTSkipUnless(dsp.isReady, "no audio device on this test host")
         XCTAssertTrue(dsp.setStemMode(true))
         XCTAssertTrue(dsp.stemsOnAir)

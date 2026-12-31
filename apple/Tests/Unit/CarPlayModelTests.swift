@@ -188,7 +188,7 @@ final class CarPlayModelTests: XCTestCase {
 
     func testPlaySongStartsSequencerAsBrowserSingle() async {
         let (model, services, collections) = await makeModel()
-        await model.playSong(id: "sng_1")
+        _ = await model.playSong(id: "sng_1", inCollection: nil)
         XCTAssertEqual(services.setlistPlayer.queue.map(\.id), ["sng_1"])
         XCTAssertEqual(collections.nowPlayingSource, .browser)
     }

@@ -2049,7 +2049,7 @@ final class MixEngine {
         var j = p + 1
         while j < autoQueue.count {
             let sid = autoQueue[j].loadable.songId
-            if sid != liveId, recorder?.hasPlayed(sid) != true, songOnDevice(sid) {
+            if !Self.sameSong(sid, liveId), recorder?.hasPlayed(sid) != true, songOnDevice(sid) {
                 if loadAuto(autoQueue[j], onto: deck) {
                     moveAutoItem(from: j, to: p)
                     autoNextToLoad = max(autoNextToLoad, p + 1)
@@ -4418,6 +4418,12 @@ final class MixEngine {
     /// READINESS (credits not loaded OR catalog empty). nil ⇒ ready.
     @ObservationIgnored var blackBlind: (() -> Bool)?
 
+    /// Same song for queue and deck identity: a `<base>_clean` variant is its base song.
+    static func sameSong(_ a: String?, _ b: String?) -> Bool {
+        guard let a, let b else { return false }
+        return SongVariant.baseId(a) == SongVariant.baseId(b)
+    }
+
     /// Is the gate in force for a row from `origin`? Session switch OR that crate's flag.
     func blackActive(origin: String?) -> Bool {
         (blackSessionOn?() ?? false) || (blackCrateFlagged?(origin) ?? false)
@@ -4468,7 +4474,7 @@ final class MixEngine {
         for k in stride(from: autoQueue.count - 1, through: 0, by: -1) {
             let item = autoQueue[k]
             let sid = item.loadable.songId
-            if sid == liveSong || recorder?.hasPlayed(sid) == true { continue }
+            if Self.sameSong(sid, liveSong) || recorder?.hasPlayed(sid) == true { continue }
             guard !blackAllowed(item) else { continue }
             refused.insert(sid)
             autoQueue.remove(at: k)
@@ -4504,7 +4510,7 @@ final class MixEngine {
         for (i, item) in autoQueue.enumerated() {
             let sid = item.loadable.songId
             if blackBlindNow(origin: item.originCollectionId) { return nil }   // blind: no next deck loads
-            if sid == skip || skipping.contains(sid) { continue }
+            if Self.sameSong(sid, skip) || skipping.contains(where: { Self.sameSong($0, sid) }) { continue }
             if !blackAllowed(item) { continue }                                  // refused rows never load
             if recorder?.hasPlayed(sid) == true { continue }
             return i
@@ -4593,7 +4599,9 @@ final class MixEngine {
         let start = min(max(0, autoLivePos), autoQueue.count - 1)
         for offset in 0..<autoQueue.count {
             for i in [start + offset, start - offset] where i >= 0 && i < autoQueue.count {
-                if autoQueue[i].loadable.songId == songId { return autoQueue[i].originCollectionId }
+                if SongVariant.baseId(autoQueue[i].loadable.songId) == SongVariant.baseId(songId) {
+                    return autoQueue[i].originCollectionId
+                }
             }
         }
         return nil

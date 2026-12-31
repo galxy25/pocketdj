@@ -275,7 +275,7 @@ final class GrowingHeaderlessDetectionTests: XCTestCase {
         }
         var ends = 0
         dsp.onReachedEnd = { ends += 1 }
-        XCTAssertTrue(dsp.engageStreaming(try feed(0.4), lengthMs: 30_000, atSeconds: 0, songId: "n1", play: true))
+        XCTAssertTrue(dsp.engageStreaming(try feed(0.4), lengthMs: 30_000, atSeconds: 0, songId: "n1", play: true, stemKey: "n1"))
         try XCTSkipUnless(dsp.isReady, "no audio device on this test host")
         XCTAssertTrue(dsp.isBuffering, "40 %: held")
         XCTAssertEqual(dsp.duration, 30, accuracy: 0.01, "provisional catalog length kept")
@@ -302,7 +302,7 @@ final class GrowingHeaderlessDetectionTests: XCTestCase {
         try data.prefix(n).write(to: file)
         let s = loader.injectStreamForTesting(songId: "n2", file: file, bytes: Int64(n), expected: Int64(data.count),
                                               adoptable: false, finished: false, origin: .buffer)
-        XCTAssertTrue(dsp.engageStreaming(s, lengthMs: 30_000, atSeconds: 0, songId: "n2", play: true))
+        XCTAssertTrue(dsp.engageStreaming(s, lengthMs: 30_000, atSeconds: 0, songId: "n2", play: true, stemKey: "n2"))
         try XCTSkipUnless(dsp.isReady, "no audio device on this test host")
         XCTAssertEqual(dsp.duration, 12, accuracy: 0.1, "the Xing frame's length")
         XCTAssertFalse(dsp.isBuffering, "4.8 s present ⇒ 3.3 s runway: it starts")

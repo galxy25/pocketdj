@@ -267,6 +267,10 @@ struct IndexSong: Decodable, Identifiable, Hashable {
     /// by `CollectionCatalog.knownLengthMs` for totals, never by playback (see `SongPointer`).
     /// Optional with a nil default, so decode-tolerant and every existing memberwise call still compiles.
     var pointer: SongPointer? = nil
+    /// Set ONLY on a play-time projection, never in index.json: the row is locked by a clean-only run
+    /// with no variant, so its edition was decided by the clean-only rule. The global "prefer
+    /// explicit" preference must not stream the explicit cut for it (`AppleMusicProvider.resolve`).
+    var editionLocked: Bool? = nil
 
     /// A minimal `IndexSong` carrying only the fields the playback engine needs (id +
     /// title + artist). `IndexSong` is Decodable-only (no memberwise init), so — like
