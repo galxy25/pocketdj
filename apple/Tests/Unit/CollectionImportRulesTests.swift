@@ -204,6 +204,34 @@ final class CollectionImportRulesTests: XCTestCase {
         XCTAssertFalse(c.orderDiffers)
     }
 
+    func testAddingOneSongReportsOnlySongs() throws {
+        let store = makeStore()
+        guard case .imported = try store.importCollectionFile(data: try playlistFile(playlist(songs: ["s1"]))) else {
+            return XCTFail()
+        }
+        guard case .conflict(let c) = try store.importCollectionFile(data: try playlistFile(playlist(songs: ["s1", "s2"]))) else {
+            return XCTFail("an added song is a changed file")
+        }
+        XCTAssertEqual(c.differences, ["songs"], "an added plain song is not a detail difference")
+    }
+
+    func testAddingASongWithANoteReportsDetailsToo() throws {
+        let store = makeStore()
+        guard case .imported = try store.importCollectionFile(data: try playlistFile(playlist(songs: ["s1"]))) else {
+            return XCTFail()
+        }
+        let noted = Playlist(id: "pls_src", name: "Set", sequences: [
+            PlaylistNode(nodeId: "seq-pls_src", kind: .sequence, name: "Main", children: [
+                PlaylistNode(nodeId: "s0-pls_src", kind: .song, songId: "s1"),
+                PlaylistNode(nodeId: "s1-pls_src", kind: .song, songId: "s2", note: "cue here"),
+            ]),
+        ], createdAt: 1, updatedAt: 1)
+        guard case .conflict(let c) = try store.importCollectionFile(data: try playlistFile(noted)) else {
+            return XCTFail("an added song with a note is a changed file")
+        }
+        XCTAssertEqual(c.differences, ["songs", "names, notes, repeats, targets or duplicates"])
+    }
+
     func testReorderedSongsAreOrderOnly() throws {
         let store = makeStore()
         guard case .imported = try store.importCollectionFile(data: try playlistFile(playlist(songs: ["s1", "s2"]))) else {

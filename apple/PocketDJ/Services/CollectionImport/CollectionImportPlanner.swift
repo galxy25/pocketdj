@@ -231,6 +231,7 @@ struct CollectionImportConflict: Equatable {
     var orderDiffers: Bool
     /// The non-membership content differs (names, notes, repeats, targets), or the same entries appear a
     /// different number of times. Computed on its own, so it is named even when the songs differ too.
+    var detailsDiffer: Bool
 
     /// What differs, in a fixed order, for the person to read. Empty only when nothing the planner can see
     /// differs (the fingerprints still disagree, which is reported as "contents").

@@ -152,7 +152,14 @@ enum CollectionFingerprint {
     }
 
     private static func nodeTree(_ nodes: [PlaylistNode], _ index: PocketIndex, members: Bool = true) -> [[String: Any]] {
-        nodes.map { n in
+        // Details mode drops a member node that carries nothing of its own (no note, repeat or target): it only
+        // says the member is there, and membership is compared separately. Text and chapter nodes stay.
+        let kept = members ? nodes : nodes.filter { n in
+            let isMember = n.kind == .song || n.kind == .album || n.kind == .pocket
+            let carriesDetail = !(n.note ?? "").isEmpty || (n.repeatCount ?? 1) != 1 || n.targetMs != nil
+            return !isMember || carriesDetail
+        }
+        return kept.map { n in
             [
                 "kind": n.kind.rawValue,
                 "song": members ? (n.songId ?? "") : "",
