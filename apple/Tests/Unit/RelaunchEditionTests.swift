@@ -102,6 +102,49 @@ final class RelaunchEditionTests: XCTestCase {
         rig.sequencer.stop()
     }
 
+    /// A "Prefer explicit" queue row carries `.explicit` but is NOT locked. Storing that variant would pin
+    /// the set to the explicit cut for good, so the materialized row must store neither variant nor lock,
+    /// and the set must follow the listener's preference after it is turned off.
+    func testUnlockedExplicitQueueRowStoresNoEditionAndFollowsThePreference() async {
+        let rig = await makeRig()
+        setPreferExplicit(true, on: rig.sequencer, app: rig.app)
+        let queue: [(id: String, title: String, artist: String, lengthMs: Int?, repeatCount: Int?,
+                     variant: SongVariant?, editionLocked: Bool)] = [
+            (id: "sng_e", title: "Explicit Cut", artist: "Aria", lengthMs: 201_000, repeatCount: nil,
+             variant: .explicit, editionLocked: false),
+        ]
+        let set = rig.collections.materializeNowPlayingSetlist(name: "Ordinary", queue: queue)
+        let track = set?.tracks.first
+        XCTAssertNil(track?.songVariant, "an unlocked explicit pick stores no variant")
+        XCTAssertEqual(track?.editionLocked, nil, "an unlocked row stores no lock")
+        XCTAssertEqual(track?.playsLocked, false)
+
+        setPreferExplicit(false, on: rig.sequencer, app: rig.app)
+        rig.sequencer.play(IntentServices.items(set?.tracks ?? []), sourceSetlistId: rig.collections.nowPlayingSetlistId)
+        XCTAssertEqual(row(rig.sequencer.queue, "sng_e")?.variant, .clean,
+                       "with the preference off, the set follows it to the clean copy")
+        rig.sequencer.stop()
+    }
+
+    /// A locked row keeps both its variant and its lock, including a locked row with no variant.
+    func testLockedRowsKeepTheirVariantAndLock() async {
+        let rig = await makeRig()
+        let queue: [(id: String, title: String, artist: String, lengthMs: Int?, repeatCount: Int?,
+                     variant: SongVariant?, editionLocked: Bool)] = [
+            (id: "sng_c", title: "Clean Primary", artist: "Aria", lengthMs: 200_000, repeatCount: nil,
+             variant: nil, editionLocked: true),
+            (id: "sng_e", title: "Explicit Cut", artist: "Aria", lengthMs: 201_000, repeatCount: nil,
+             variant: .clean, editionLocked: true),
+        ]
+        let set = rig.collections.materializeNowPlayingSetlist(name: "Locked", queue: queue)
+        XCTAssertNil(set?.tracks.first?.songVariant)
+        XCTAssertEqual(set?.tracks.first?.editionLocked, true)
+        XCTAssertEqual(set?.tracks.first?.playsLocked, true)
+        XCTAssertEqual(set?.tracks.last?.songVariant, .clean)
+        XCTAssertEqual(set?.tracks.last?.editionLocked, true)
+        XCTAssertEqual(set?.tracks.last?.playsLocked, true)
+    }
+
     // MARK: Item 3: a History rewind replays its collection's origin
 
     func testRewindReplayOfACleanOnlyPocketStaysClean() async throws {
@@ -127,7 +170,8 @@ final class RelaunchEditionTests: XCTestCase {
         XCTAssertFalse(rig.collections.collectionExists("pkt_gone"))
         try await rig.services.playSongIds(["sng_c", "sng_e"], name: "History", source: .pocket, originId: nil)
         XCTAssertNil(rig.collections.nowPlayingOriginId)
-        XCTAssertEqual(row(rig.sequencer.queue, "sng_e")?.variant, .explicit)
+        // sng_e has no explicit edition id, so it plays its base cut: no variant is carried.
+        XCTAssertNil(row(rig.sequencer.queue, "sng_e")?.variant)
         rig.sequencer.stop()
     }
 }

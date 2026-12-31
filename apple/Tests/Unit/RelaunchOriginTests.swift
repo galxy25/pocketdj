@@ -133,7 +133,8 @@ final class RelaunchOriginTests: XCTestCase {
         XCTAssertEqual(rig.sequencer.queue.map(\.id), ["sng_e"])
         XCTAssertEqual(rig.collections.nowPlayingOriginId, pk.id)
 
-        let added = try XCTUnwrap(await listenerAdds(rig, "sng_o"))
+        let addedOpt = await listenerAdds(rig, "sng_o")
+        let added = try XCTUnwrap(addedOpt)
         XCTAssertNil(added.variant, "a song the listener adds follows the restored clean-only rule")
         XCTAssertEqual(added.editionLocked, true)
         XCTAssertNotEqual(added.editionCatalogId, "E3")
@@ -148,7 +149,8 @@ final class RelaunchOriginTests: XCTestCase {
                                rows: [row("sng_c", title: "Clean Primary", artist: "Aria", variant: nil, locked: true)]))
         XCTAssertEqual(rig.collections.originCollection(forSourceSetlistId: rig.collections.nowPlayingSetlistId)?.kind, .mix)
 
-        let added = try XCTUnwrap(await listenerAdds(rig, "sng_o"))
+        let addedOpt = await listenerAdds(rig, "sng_o")
+        let added = try XCTUnwrap(addedOpt)
         XCTAssertEqual(added.editionLocked, true, "the Mix crate's clean-only rule still governs additions")
         XCTAssertNotEqual(added.editionCatalogId, "E3")
         rig.sequencer.stop()
@@ -166,7 +168,8 @@ final class RelaunchOriginTests: XCTestCase {
         XCTAssertEqual(rig.sequencer.queue.first?.variant, .clean, "the stored row keeps its lock")
         XCTAssertEqual(rig.sequencer.queue.first?.editionLocked, true)
 
-        let added = try XCTUnwrap(await listenerAdds(rig, "sng_o"))
+        let addedOpt = await listenerAdds(rig, "sng_o")
+        let added = try XCTUnwrap(addedOpt)
         XCTAssertEqual(added.variant, .explicit, "the collection is gone, so the current rule (Prefer explicit) applies")
         XCTAssertNotEqual(added.editionLocked, true)
         rig.sequencer.stop()
@@ -181,7 +184,8 @@ final class RelaunchOriginTests: XCTestCase {
         XCTAssertEqual(rig.sequencer.queue.first?.variant, .clean, "the stored row keeps its lock")
         XCTAssertEqual(rig.sequencer.queue.first?.editionLocked, true)
 
-        let added = try XCTUnwrap(await listenerAdds(rig, "sng_o"))
+        let addedOpt = await listenerAdds(rig, "sng_o")
+        let added = try XCTUnwrap(addedOpt)
         XCTAssertEqual(added.variant, .explicit, "the flag is off now, so the current rule applies")
         XCTAssertNotEqual(added.editionLocked, true)
         rig.sequencer.stop()

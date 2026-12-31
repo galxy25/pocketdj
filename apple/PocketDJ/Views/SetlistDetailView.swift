@@ -118,13 +118,6 @@ struct SetlistDetailView: View {
         setlist.tracks.contains { $0.isText != true && !$0.songId.isEmpty }
     }
 
-    /// The ordered, playable tracks (cue/empty rows stripped), carrying title + artist so
-    /// the now-playing label + coordinator.play have what they need. STUDIO rows
-    /// (`smp_`/`lp_`/`ptn_` — spec §8) pass this filter on purpose: they are playable
-    /// (isText nil, non-empty songId) and SetlistPlayer resolves them via its
-    /// `studioResolve` seam; their `shownMs` is the REAL snapshot length (playNow/
-    /// realize freeze it from the studio lookup), so lengths display correctly too.
-    /// `nonisolated static` so `startThisSet` can run it on a detached task.
     /// Is this set clean-versions-only? The reserved Now Playing run reads its origin; a saved take reads its
     /// parent playlist or its own rows (`isTakeCleanOnly`).
     private var setIsCleanOnly: Bool {
@@ -141,6 +134,13 @@ struct SetlistDetailView: View {
         setIsCleanOnly || (track.playsLocked && track.songVariant != .explicit)
     }
 
+    /// The ordered, playable tracks (cue/empty rows stripped), carrying title + artist so
+    /// the now-playing label + coordinator.play have what they need. STUDIO rows
+    /// (`smp_`/`lp_`/`ptn_` — spec §8) pass this filter on purpose: they are playable
+    /// (isText nil, non-empty songId) and SetlistPlayer resolves them via its
+    /// `studioResolve` seam; their `shownMs` is the REAL snapshot length (playNow/
+    /// realize freeze it from the studio lookup), so lengths display correctly too.
+    /// `nonisolated static` so `startThisSet` can run it on a detached task.
     nonisolated static func playableItems(_ tracks: [SetlistTrack]) -> [SetlistPlayer.Item] {
         tracks
             .filter { $0.isText != true && !$0.songId.isEmpty }
@@ -174,10 +174,12 @@ struct SetlistDetailView: View {
                     }
 
                     Section {
+                        // Evaluated once per render, not once per row: a saved take's check scans every track.
+                        let setClean = setIsCleanOnly
                         // `prefix` keeps `idx` identical to the full-track index, so the
                         // positional delete/move below and the a11y ids stay correct.
                         ForEach(Array(setlist.tracks.prefix(shown).enumerated()), id: \.offset) { idx, track in
-                            trackRow(track, index: idx)
+                            trackRow(track, index: idx, setIsCleanOnly: setClean)
                                 .contextMenu {   // right-click on macOS, tap-and-hold on iOS
                                     AddToPlaylistMenu(item: .song(track.songId))
                                     Divider()
@@ -441,7 +443,7 @@ struct SetlistDetailView: View {
     }
 
     @ViewBuilder
-    private func trackRow(_ track: SetlistTrack, index: Int) -> some View {
+    private func trackRow(_ track: SetlistTrack, index: Int, setIsCleanOnly: Bool) -> some View {
         if track.isText == true {
             HStack(alignment: .top, spacing: 8) {
                 Text("\(index + 1)").font(.caption.monospacedDigit()).foregroundStyle(Theme.fgDim).frame(width: 22, alignment: .trailing)

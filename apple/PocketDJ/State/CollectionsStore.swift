@@ -2547,16 +2547,18 @@ final class CollectionsStore {
         guard !queue.isEmpty else { return nil }
         let tracks: [SetlistTrack] = queue.map { row in
             let s = app?.songsById[row.id]
+            // Only a LOCKED row stores its edition. An unlocked row (a "Prefer explicit" pick, which
+            // carries `.explicit` with no lock) stores neither, so the set follows the listener's
+            // preference later instead of staying explicit after they turn it off.
             var track = SetlistTrack(songId: row.id, artist: row.artist, name: row.title,
                                      bpm: s?.bpm, camelot: s?.camelot,
                                      lengthMs: row.lengthMs ?? s?.length,
                                      source: .explicit,
                                      repeatCount: CollectionMembership.storedRepeat(row.repeatCount ?? 1),
-                                     variant: row.variant?.rawValue)
-            // A locked row (clean-only, or a restricted edition) keeps its lock so a replay from the
-            // set view stays on its edition even with "Prefer explicit" off. The same rule as
-            // `SetlistTrack.playsLocked`: a carried variant, or an explicit lock flag.
-            if row.editionLocked || row.variant != nil { track.editionLocked = true }
+                                     variant: row.editionLocked ? row.variant?.rawValue : nil)
+            // A locked row keeps its lock so a replay from the set view stays on its edition even with
+            // "Prefer explicit" off. The same rule as `SetlistTrack.playsLocked`.
+            if row.editionLocked { track.editionLocked = true }
             return track
         }
         let totalMs = tracks.reduce(0) { $0 + $1.shownMs }
