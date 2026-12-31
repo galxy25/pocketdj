@@ -1171,9 +1171,12 @@ final class SetlistPlayer {
         // STEM LOCK is per SESSION: a fresh run (new `sessionId`) starts unlocked.
         resetStemLock()
         resetFXLock()                      // …and so is the FX LOCK
-        // …and so is MIX MODE (Q4) — unless Settings says new sessions start in it.
-        resetMixMode(to: mixModeSettings().defaultOn)
-        resetDJMode()                      // …and DJ MODE (no "default on")
+        // MIX MODE and DJ MODE are REMEMBERED (Levi 2026-12-30: "leave dj or mix mode on if they
+        // were on before"): the new run starts the way the listener last left them.
+        let remembered = rememberedModes
+        resetMixMode(to: remembered.mix)
+        resetDJMode()
+        startInRememberedDJMode(remembered)
         // Durable session: a fresh run gets a fresh identity + an immediate snapshot, and the
         // ~1 Hz position sampler starts feeding the store's throttled refresh.
         sessionId = "pses_" + UUID().uuidString
@@ -2959,10 +2962,31 @@ final class SetlistPlayer {
 
     // MARK: - Now Playing MIX MODE (np-mix-mode phase 2 — see `NPMixMode`)
 
-    /// The session's Mix Mode. Per session (Q4): a fresh `play` starts it from
-    /// `mixModeSettings().defaultOn` ("Start new sessions in Mix Mode", off by default);
-    /// persisted in the durable session; cleared by `stop()`.
+    /// The session's Mix Mode. A fresh `play` starts it from `rememberedModes` (the listener's
+    /// last choice); persisted in the durable session; cleared by `stop()`, which leaves the
+    /// memory alone.
     private(set) var mixMode = NPMixModeState()
+    /// SEAM (wired at app init to `UserDefaults`): the last Mix / DJ choice, across sessions and
+    /// launches. Default: nothing stored, writes dropped into `modeMemoryFallback`.
+    @ObservationIgnored var loadModeMemory: (() -> NPModeMemory?)?
+    @ObservationIgnored var saveModeMemory: ((NPModeMemory) -> Void)?
+    @ObservationIgnored private var modeMemoryFallback: NPModeMemory?
+
+    /// How the next run starts: the last choice, else the old "Start new sessions in Mix Mode"
+    /// setting (someone who had it on keeps it), else both off.
+    var rememberedModes: NPModeMemory {
+        guard Self.mixModeSupported else { return NPModeMemory() }
+        return storedModeMemory ?? NPModeMemory(mix: mixModeSettings().defaultOn)
+    }
+    private var storedModeMemory: NPModeMemory? { loadModeMemory?() ?? modeMemoryFallback }
+
+    /// Record what the session's modes are NOW — called only from the explicit switches.
+    private func rememberModes() {
+        let now = NPModeMemory(mix: mixMode.enabled, dj: djMode.enabled)
+        guard storedModeMemory != now else { return }
+        modeMemoryFallback = now
+        saveModeMemory?(now)
+    }
     /// Bumped when the lane's state moves (a re-plan, a step finishing) — the buffer strip and
     /// the chip re-read the non-observable prefetcher through it.
     private(set) var prefetchRevision = 0
@@ -2975,7 +2999,7 @@ final class SetlistPlayer {
     @ObservationIgnored private var ownNowPlayingStamp: (url: URL, songId: String)?
 
     /// SEAM (wired at app init to `SettingsStore`): the Wi-Fi buffer window, the cellular
-    /// policy, and "Start new sessions in Mix Mode". Defaults = the shipped defaults.
+    /// policy, and the retired "Start new sessions in Mix Mode" (only `rememberedModes` reads it). Defaults = the shipped defaults.
     @ObservationIgnored var mixModeSettings: () -> (ahead: Int, cellular: NPMixCellularPolicy, defaultOn: Bool) = {
         (NPMixMode.defaultBufferAhead, .nextSong, false)
     }
@@ -3011,6 +3035,7 @@ final class SetlistPlayer {
     func setMixMode(_ on: Bool) {
         guard isRunning, mixMode.enabled != on, Self.mixModeSupported || !on else { return }
         mixMode.enabled = on
+        rememberModes()
         handOffOwedUid = nil
         lastMixPlanLine = ""
         if on { UserDefaults.standard.set(true, forKey: "nowPlayingMixExpanded") }
@@ -3031,9 +3056,9 @@ final class SetlistPlayer {
 
     func toggleMixMode() { setMixMode(!mixMode.enabled) }
 
-    /// New session / stop: Mix Mode starts as `on` (the Settings default for a new session).
+    /// New session / stop: Mix Mode starts as `on` (what the listener last chose). Never writes the memory.
     private func resetMixMode(to on: Bool) {
-        if mixMode.enabled != on { NPMixMode.log("mode \(on ? "ON (new-session default)" : "cleared (session ended / new session)")") }
+        if mixMode.enabled != on { NPMixMode.log("mode \(on ? "ON (remembered)" : "cleared (session ended / new session)")") }
         mixMode = NPMixModeState(enabled: on && Self.mixModeSupported)
         handOffOwedUid = nil
         lastMixPlanLine = ""
@@ -3383,6 +3408,7 @@ final class SetlistPlayer {
     func setDJMode(_ on: Bool) {
         guard isRunning, djMode.enabled != on, Self.mixModeSupported || !on else { return }
         djMode.enabled = on
+        rememberModes()
         DJMode.log("mode \(on ? "ON" : "OFF") session=\(sessionId) song=\(currentSongId ?? "-")")
         if on {
             if !mixMode.enabled { setMixMode(true) }
@@ -3406,7 +3432,18 @@ final class SetlistPlayer {
 
     func toggleDJMode() { setDJMode(!djMode.enabled) }
 
-    /// New session / stop: DJ Mode off, its selector state forgotten.
+    /// A new run in remembered DJ Mode: only the state — like a restored session, the first track
+    /// start does the rest (`applyDJOnTrackStart`: membership, plan, engage, arm, level).
+    private func startInRememberedDJMode(_ m: NPModeMemory) {
+        guard m.dj, Self.mixModeSupported else { return }
+        mixMode.enabled = true             // DJ implies Mix Mode
+        djMode.enabled = true
+        djMode.planner = DJSetPlanner.State(seed: AutoTransition.fxSeed(firstSongId: queue.first?.id, count: queue.count))
+        djFxPrng = djMode.planner?.seed ?? 0
+        DJMode.log("mode ON (remembered) session song=\(currentSongId ?? "-")")
+    }
+
+    /// New session / stop: DJ Mode off, its selector state forgotten. Never writes the memory.
     private func resetDJMode() {
         if djMode.enabled {
             DJMode.log("mode cleared (session ended / new session)")
@@ -4220,7 +4257,10 @@ final class SetlistPlayer {
         // The listener's pick re-anchors the set — while it waits next, and when it plays.
         let current = djCandidate(queue[index], fixed: true, anchor: queue[index].djUserNext)
         let linked = djAlbumLinkedRows(upTo: hi)
-        let fixed = lo < hi ? (lo..<hi).map { djRowFixed($0, albumLinked: linked) } : []
+        // An ALBUM the listener played stays in track order, from any source: DJ Mode blends it, never
+        // re-orders it (it can now be on without having been asked for on this album).
+        let albumPlay = capturedOrigin?.kind == .album
+        let fixed = lo < hi ? (lo..<hi).map { albumPlay || djRowFixed($0, albumLinked: linked) } : []
         let rows = lo < hi ? (lo..<hi).map {
             djCandidate(queue[$0], fixed: fixed[$0 - lo], anchor: $0 == lo && queue[$0].djUserNext)
         } : []
@@ -6427,6 +6467,8 @@ final class SetlistPlayer {
         // implies Mix Mode, so a snapshot carrying it restores Mix Mode with it.
         djMode = Self.mixModeSupported ? (snap.djMode ?? DJModeState()) : DJModeState()
         if djMode.enabled { mixMode.enabled = true }
+        // First launch with the memory: a session left in Mix / DJ Mode by an older build counts.
+        if storedModeMemory == nil, mixMode.enabled { rememberModes() }
         djFxPrng = djMode.planner?.seed ?? 0
         djTextureRun = nil
         handOffOwedUid = nil

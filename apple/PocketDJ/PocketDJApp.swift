@@ -741,6 +741,12 @@ struct PocketDJApp: App {
         }
         setlistPlayer.bufferStream = { [weak mixStreamer] id in mixStreamer?.stream(for: id) }
         mixStreamer.addProgressListener { [weak setlistPlayer] id in setlistPlayer?.noteBufferStreamProgress(id) }
+        // Mix / DJ Mode stay the way they were left, across plays and launches (this device only).
+        // Fixture launches keep it in memory, so one UI test never sets up the next.
+        if ProcessInfo.processInfo.environment["PDJ_USE_FIXTURE"] == nil {
+            setlistPlayer.loadModeMemory = { NPModeMemory.load() }
+            setlistPlayer.saveModeMemory = { $0.save() }
+        }
         setlistPlayer.mixModeSettings = { [weak settings] in
             guard let settings else { return (NPMixMode.defaultBufferAhead, .nextSong, false) }
             return (settings.npMixBufferAheadEffective, settings.npMixCellularPolicy, settings.npMixModeDefaultOn ?? false)

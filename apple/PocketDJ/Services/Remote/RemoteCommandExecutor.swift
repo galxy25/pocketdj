@@ -129,8 +129,8 @@ final class RemoteCommandExecutor {
             }
             return answer("already on \(target.name)\(section.map { ", \($0)" } ?? ""); add --restart to start it over", s)
         }
-        var dj = r.args["dj"]?.boolValue ?? (p.isRunning && p.djMode.enabled)
-        let mix = dj || (r.args["mix"]?.boolValue ?? (p.isRunning && p.mixMode.enabled))
+        var dj = r.args["dj"]?.boolValue ?? (p.isRunning ? p.djMode.enabled : p.rememberedModes.dj)
+        let mix = dj || (r.args["mix"]?.boolValue ?? (p.isRunning ? p.mixMode.enabled : p.rememberedModes.mix))
         if r.args["mix"]?.boolValue == false { dj = false }
         let wantMix = r.args["mix"]?.boolValue == false ? false : mix
 
@@ -150,9 +150,9 @@ final class RemoteCommandExecutor {
         p.keepAlive.release(.remote, why: "play")
         current = (p.runIdentity, target.id, section)
         resumedAt = nil
-        // A new set starts with DJ off and Mix at its default.
+        // The new set started in the remembered modes; what was asked for wins.
         p.setMixMode(wantMix)
-        if dj { p.setDJMode(true) }
+        p.setDJMode(dj)
         followUp = then.map { (p.runIdentity, target.id, $0) }
         if followUp != nil { startTicking() }
         let label = section.map { "\(target.name), \($0)" } ?? target.name

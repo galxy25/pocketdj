@@ -23,8 +23,10 @@ Levi, 2026-11-09, verbatim:
 ## 1. What DJ Mode is
 
 DJ Mode is session state on `SetlistPlayer`, a sibling of Mix Mode (`NPMixModeState`). It is
-persisted in the snapshot as optional `djMode`, restored held, and cleared by `stop()` and by a
-new `play`. While it is on, three things happen:
+persisted in the snapshot as optional `djMode`, restored held, and cleared by `stop()`.
+Mix Mode and DJ Mode are remembered (`NPModeMemory`, this device only): a new `play` starts the way
+the listener last left them. Only the switches write the memory. An album the listener plays keeps
+its track order in DJ Mode, whatever its source. While it is on, three things happen:
 
 1. **Buffering.** DJ Mode implies Mix Mode buffering: current + next rows become local files.
    Turning DJ on turns Mix Mode on. Turning Mix Mode off turns DJ off.

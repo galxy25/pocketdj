@@ -625,7 +625,8 @@ rules (verify at the committed tip, the XcodeGen test-count trap: check the COUN
    you don't touch.
 3. **Expiry clock:** fixed 48 h from download, or does replaying in Mix Mode restart it? **Default:
    fixed from download**, but never deleted while it is playing or queued in the window.
-4. **Mix Mode lifetime:** per session like the Stem Lock, or sticky? **Default: per session, plus a
+4. **Superseded 2026-12-30:** Mix Mode is remembered across plays and launches; the "Start new sessions" switch is gone.
+   Original question — **Mix Mode lifetime:** per session like the Stem Lock, or sticky? **Default: per session, plus a
    Settings "Start new sessions in Mix Mode" (off).**
 5. **Stem Lock's prefetches** (permanent today): should they become temporary too? **Default: yes**
    (they are speculative; any explicit Download / Mix pins them).
