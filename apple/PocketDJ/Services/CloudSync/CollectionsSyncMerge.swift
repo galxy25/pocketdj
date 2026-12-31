@@ -130,6 +130,10 @@ enum CollectionsSyncMerge {
         let baseObj = base?.objectValue
         var localObj = local.objectValue ?? [:]
         var cloudObj = cloud?.objectValue ?? [:]
+        // Now Playing is device-local playback state. Its playlist and setlist are stripped from both sides,
+        // so a copy that carries them can never put them into the cloud document.
+        localObj = withoutNowPlaying(localObj)
+        cloudObj = withoutNowPlaying(cloudObj)
         // Fields an OLDER build does not know (import identity) are restored from the other side or
         // the base before anything is compared, so a re-save that dropped them is not an edit.
         for kind in entityKinds {
@@ -281,6 +285,22 @@ enum CollectionsSyncMerge {
     /// recognize survive the merge. A typed decode/encode here would strip them.
     static func canonicalBytes(_ data: Data) -> Data? {
         (try? SyncJSON.parse(data))?.canonicalData
+    }
+
+    /// The document with the Now Playing playlist and its setlist removed.
+    private static func withoutNowPlaying(_ obj: [String: SyncJSON]) -> [String: SyncJSON] {
+        var out = obj
+        if let playlists = obj["playlists"]?.arrayValue {
+            out["playlists"] = .array(playlists.filter { $0.objectValue?["id"]?.stringValue != nowPlayingPlaylistId })
+        }
+        if let setlists = obj["setlists"]?.arrayValue {
+            out["setlists"] = .array(setlists.filter { v in
+                let o = v.objectValue
+                return o?["id"]?.stringValue != nowPlayingSetlistId
+                    && o?["playlistId"]?.stringValue != nowPlayingPlaylistId
+            })
+        }
+        return out
     }
 
     // MARK: - Per-entity resolution

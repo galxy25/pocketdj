@@ -108,6 +108,21 @@ final class CollectionsSyncMergeTests: XCTestCase {
         XCTAssertEqual(merged.objectValue?["tombstones"]?.objectValue?["playlists"]?.objectValue?["Y"]?.numberValue, now - 1_000)
     }
 
+    /// Now Playing is device-local playback state. A copy that carries its playlist or setlist must not put
+    /// them into the merged document, so they can never sync to another device.
+    func testNowPlayingEntitiesNeverEnterTheMergedDocument() {
+        let np = SyncJSON.object(["id": .string(nowPlayingSetlistId), "playlistId": .string(nowPlayingPlaylistId),
+                                  "name": .string("np"), "tracks": .array([])])
+        let keep = SyncJSON.object(["id": .string("S1"), "playlistId": .string("P"),
+                                    "name": .string("Friday"), "tracks": .array([])])
+        let local = doc(playlists: [playlist("P", name: "P"), playlist(nowPlayingPlaylistId, name: "Now Playing")],
+                        unknown: ["setlists": .array([np, keep])])
+        let cloud = doc(playlists: [playlist("P", name: "P")], unknown: ["setlists": .array([np])])
+        let merged = mergeBothWays(base: nil, a: local, b: cloud)
+        XCTAssertEqual(names(merged), ["P"])
+        XCTAssertEqual(names(merged, "setlists"), ["S1"], "a regular setlist still merges")
+    }
+
     /// A deletes folder F and takes P out of it. B renames P while it is still in F, with a newer edit. The folder is gone
     /// everywhere, so P must land at the top level, not inside a folder nobody can see.
     func testPlaylistInADeletedFolderGoesToTheTopLevel() {
