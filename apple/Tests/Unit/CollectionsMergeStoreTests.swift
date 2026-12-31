@@ -191,4 +191,93 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: store.syncBaseURL.path),
                        "an unmarked local file drops the base at load")
     }
+
+    private func makeStore(named name: String) -> CollectionsStore {
+        CollectionsStore(fileURL: dir.appendingPathComponent(name))
+    }
+
+    /// A removal made on this device after a restore applies: the restore revision is below it.
+    func testRemovalAfterRestoreApplies() throws {
+        let store = makeStore()
+        let pl = store.createPlaylist("Restored then edited", songIds: ["s1", "s2"])
+        store.flushDocumentNow()
+        let backup = try Data(contentsOf: store.syncFileURL)
+        let synced = try SyncJSON.parse(backup)
+        store.deletePlaylist(pl.id)
+        let afterDelete = try syncPass(store, cloud: synced, base: synced)
+        store.applyCloudDocument(afterDelete.canonicalData)
+        try store.importCollection(data: backup)
+        let restored = try syncPass(store, cloud: afterDelete, base: afterDelete)
+        store.applyCloudDocument(restored.canonicalData)
+
+        store.removeSong("s2", fromPlaylist: pl.id)
+        let edited = try syncPass(store, cloud: restored, base: restored)
+        let playlist = (edited.objectValue?["playlists"]?.arrayValue ?? []).first { $0.objectValue?["id"]?.stringValue == pl.id }
+        XCTAssertEqual(CollectionsSyncMerge.memberKeys(kind: "playlists", playlist ?? .null).count, 1,
+                       "a song removed after the restore stays removed")
+    }
+
+    /// A stale device that still holds a song removed before the restore keeps it, and so does the cloud.
+    func testStaleDeviceKeepsASongRemovedBeforeTheRestore() throws {
+        let store = makeStore()
+        let pl = store.createPlaylist("Stale copy", songIds: ["s1", "s2"])
+        store.flushDocumentNow()
+        let backup = try Data(contentsOf: store.syncFileURL)
+        let synced = try SyncJSON.parse(backup)
+        store.removeSong("s2", fromPlaylist: pl.id)
+        let removed = try syncPass(store, cloud: synced, base: synced)
+        store.applyCloudDocument(removed.canonicalData)
+        store.deletePlaylist(pl.id)
+        let afterDelete = try syncPass(store, cloud: removed, base: removed)
+        store.applyCloudDocument(afterDelete.canonicalData)
+        try store.importCollection(data: backup)
+        let cloud = try syncPass(store, cloud: afterDelete, base: afterDelete)
+
+        // The stale device never saw the removal: it still has both songs, with the pre-removal copy as its base.
+        let stale = makeStore(named: "stale.json")
+        try backup.write(to: stale.syncFileURL, options: .atomic)
+        let stale2 = makeStore(named: "stale.json")
+        let merged = try syncPass(stale2, cloud: cloud, base: synced)
+        let playlist = (merged.objectValue?["playlists"]?.arrayValue ?? []).first { $0.objectValue?["id"]?.stringValue == pl.id }
+        XCTAssertEqual(CollectionsSyncMerge.memberKeys(kind: "playlists", playlist ?? .null).count, 2,
+                       "the stale device's pre-removal copy does not bring the removed song back over the restore")
+    }
+
+    /// Restoring twice, with syncs between, keeps the playlist with all its songs.
+    func testRestoreTwiceKeepsEverything() throws {
+        let store = makeStore()
+        let pl = store.createPlaylist("Twice", songIds: ["s1", "s2"])
+        store.flushDocumentNow()
+        let backup = try Data(contentsOf: store.syncFileURL)
+        var cloud = try SyncJSON.parse(backup)
+        for _ in 0..<2 {
+            store.deletePlaylist(pl.id)
+            cloud = try syncPass(store, cloud: cloud, base: cloud)
+            store.applyCloudDocument(cloud.canonicalData)
+            try store.importCollection(data: backup)
+            cloud = try syncPass(store, cloud: cloud, base: cloud)
+            store.applyCloudDocument(cloud.canonicalData)
+        }
+        let playlist = (cloud.objectValue?["playlists"]?.arrayValue ?? []).first { $0.objectValue?["id"]?.stringValue == pl.id }
+        XCTAssertEqual(CollectionsSyncMerge.memberKeys(kind: "playlists", playlist ?? .null).count, 2)
+    }
+
+    /// Restoring a 160 x 200 library adds well under 50 KB to the document: no per-member records.
+    func testRestoreOfALargeLibraryAddsLessThan50KB() throws {
+        let store = makeStore()
+        var ids: [String] = []
+        for i in 0..<160 {
+            let pl = store.createPlaylist("P\(i)", songIds: (0..<200).map { "s\(i)-\($0)" })
+            ids.append(pl.id)
+        }
+        store.flushDocumentNow()
+        let backup = try Data(contentsOf: store.syncFileURL)
+        for id in ids { store.deletePlaylist(id) }
+        store.flushDocumentNow()
+        let before = try Data(contentsOf: store.syncFileURL).count
+        try store.importCollection(data: backup)
+        store.flushDocumentNow()
+        let after = try Data(contentsOf: store.syncFileURL).count
+        XCTAssertLessThan(after - before, 50_000, "the restore's ledger growth stays small")
+    }
 }
