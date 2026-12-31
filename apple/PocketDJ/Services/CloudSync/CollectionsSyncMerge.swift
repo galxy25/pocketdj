@@ -361,8 +361,8 @@ enum CollectionsSyncMerge {
                             mergedTombs[id] = nil
                         } else if recentRestoreAt(rec, nowMs: context.nowMs) != nil {
                             // The delete record decides against a copy restored within the window: the copy goes to conflicts.
-                            let entry = conflictEntry(kind: kind, id: id, device: l != nil ? context.localDevice : context.cloudDevice,
-                                                      payload: kept)
+                            let entry = deleteEntry(kind: kind, id: id, device: l != nil ? context.localDevice : context.cloudDevice,
+                                                    rev: rec.rev, at: rec.at, payload: kept)
                             if conflictKeys.insert(conflictKey(entry)).inserted {
                                 conflicts.append(entry)
                                 newConflicts += 1
@@ -407,8 +407,9 @@ enum CollectionsSyncMerge {
                     if deleted {
                         // Stays deleted: no keep, and the tombstone stays. A delete that beats a restore made within the
                         // retention window keeps the deleted copy in conflicts, so it can be recovered.
-                        if recentRestoreAt(ledger.record(kind, id), nowMs: context.nowMs) != nil {
-                            let entry = conflictEntry(kind: kind, id: id, device: context.localDevice, payload: merged)
+                        if let rec = ledger.record(kind, id), recentRestoreAt(rec, nowMs: context.nowMs) != nil {
+                            let entry = deleteEntry(kind: kind, id: id, device: context.localDevice, rev: rec.rev, at: rec.at,
+                                                    payload: merged)
                             if conflictKeys.insert(conflictKey(entry)).inserted {
                                 conflicts.append(entry)
                                 newConflicts += 1
@@ -438,10 +439,9 @@ enum CollectionsSyncMerge {
                     var sources: [(device: String, playlist: SyncJSON)] = []
                     if let l { sources.append((context.localDevice, l)) }
                     if let c { sources.append((context.cloudDevice, c)) }
-                    let (reseated, losers) = reseatUnseenChapterMembers(k, sources: sources, playlistId: id, ledger: ledger)
+                    let (reseated, entries) = reseatUnseenChapterMembers(k, sources: sources, playlistId: id, ledger: ledger)
                     keep = reseated
-                    for loser in losers {
-                        let entry = conflictEntry(kind: kind, id: id, device: loser.device, payload: loser.playlist)
+                    for entry in entries {
                         if conflictKeys.insert(conflictKey(entry)).inserted {
                             conflicts.append(entry)
                             newConflicts += 1
@@ -449,15 +449,30 @@ enum CollectionsSyncMerge {
                     }
                 }
                 // A member this device still holds that a removal took away, inside an item restored within the last 180 days:
-                // the local copy goes to conflicts so the member can be recovered. No clock comparison (devices' clocks differ);
-                // an extra entry is harmless, a missing one is not.
+                // a small entry with the lost members only. No clock comparison (devices' clocks differ). A removed chapter's
+                // members are the chapter path's business (they move), so they are not counted here.
                 if deleteRecordKinds.contains(kind), let l, let kept = keep,
-                   recentRestoreAt(ledger.record(kind, id), nowMs: context.nowMs) != nil,
-                   !memberKeys(kind: kind, kept).isSuperset(of: memberKeys(kind: kind, l)) {
-                    let entry = conflictEntry(kind: kind, id: id, device: context.cloudDevice, payload: l)
-                    if conflictKeys.insert(conflictKey(entry)).inserted {
-                        conflicts.append(entry)
-                        newConflicts += 1
+                   let restoredRec = ledger.record(kind, id), recentRestoreAt(restoredRec, nowMs: context.nowMs) != nil {
+                    let keptSlots = memberSlots(kind: kind, id: id, kept)
+                    let keptSet = Set(keptSlots.map { $0.scope + "|" + $0.key })
+                    let keptChapters = Set(keptSlots.filter { $0.scope == "\(kind)/\(id)/sequences" }.map { $0.key })
+                    let lost = memberSlots(kind: kind, id: id, l).compactMap { slot -> (scope: String, key: String, item: SyncJSON, after: String?, rev: Int, at: Double)? in
+                        if keptSet.contains(slot.scope + "|" + slot.key) { return nil }
+                        if slot.scope == "\(kind)/\(id)/sequences", !keptChapters.contains(slot.key) { return nil }
+                        if let chapter = chapterKey(ofScope: slot.scope, kind: kind, id: id), !keptChapters.contains(chapter) {
+                            return nil
+                        }
+                        let rec = ledger.record(slot.scope, slot.key)
+                        return (scope: slot.scope, key: slot.key, item: slot.item, after: slot.after,
+                                rev: rec?.rev ?? 0, at: rec?.at ?? context.nowMs)
+                    }
+                    if !lost.isEmpty {
+                        let entry = removalEntry(kind: kind, id: id, name: l.objectValue?["name"]?.stringValue,
+                                                 device: context.cloudDevice, lost: lost)
+                        if conflictKeys.insert(conflictKey(entry)).inserted {
+                            conflicts.append(entry)
+                            newConflicts += 1
+                        }
                     }
                 }
                 if let keep {
@@ -509,6 +524,7 @@ enum CollectionsSyncMerge {
 
         let tombObject = tombstoneObject(tombs)
         if !tombObject.isEmpty { out["tombstones"] = .object(tombObject) } else { out["tombstones"] = nil }
+        conflicts = settleConflicts(conflicts, out: out, nowMs: context.nowMs)
         if !conflicts.isEmpty {
             out["conflicts"] = .array(conflicts.map { (conflictKey($0), $0) }.sorted { $0.0 < $1.0 }.map { $0.1 })
         } else {
@@ -1083,40 +1099,140 @@ enum CollectionsSyncMerge {
         return out
     }
 
+    /// Every list member of an entity: its scope ("kind/id/field/...", the chapter included), its key, the member itself and the
+    /// key of the member before it in the same list. Walks every array at any depth, as memberScopes does. Sorted by scope and key,
+    /// so the result does not depend on dictionary order.
+    static func memberSlots(kind: String, id: String, _ entity: SyncJSON)
+        -> [(scope: String, key: String, item: SyncJSON, after: String?)] {
+        var out: [(scope: String, key: String, item: SyncJSON, after: String?)] = []
+        func walk(_ v: SyncJSON, scope: String) {
+            for (field, value) in v.objectValue ?? [:] {
+                guard let items = value.arrayValue else { continue }
+                let fieldScope = scope + "/" + field
+                var previous: String? = nil
+                for (key, item) in keyedItems(items) {
+                    out.append((scope: fieldScope, key: key, item: item, after: previous))
+                    previous = key
+                    walk(item, scope: fieldScope + "/" + key)
+                }
+            }
+        }
+        walk(entity, scope: "\(kind)/\(id)")
+        return out.sorted { ($0.scope, $0.key) < ($1.scope, $1.key) }
+    }
+
+    /// The chapter a member scope sits in ("nodeId:x#0" for "<kind>/<id>/sequences/nodeId:x#0/..."), or nil.
+    static func chapterKey(ofScope scope: String, kind: String, id: String) -> String? {
+        let prefix = "\(kind)/\(id)/sequences/"
+        guard scope.hasPrefix(prefix) else { return nil }
+        return String(scope.dropFirst(prefix.count).prefix { $0 != "/" })
+    }
+
+    /// A removal conflict: only the lost members, each in full with the member before it and the revision that removed it.
+    /// No device name or time is in the payload, so the same removal pulled on two devices is one entry.
+    static func removalEntry(kind: String, id: String, name: String?, device: String,
+                             lost: [(scope: String, key: String, item: SyncJSON, after: String?, rev: Int, at: Double)]) -> SyncJSON {
+        let members: [SyncJSON] = lost.sorted { ($0.scope, $0.key) < ($1.scope, $1.key) }.map { m in
+            let after: SyncJSON = m.after.map { SyncJSON.string($0) } ?? .null
+            return .object(["scope": .string(m.scope), "key": .string(m.key), "after": after, "item": m.item,
+                            "rev": .number(Double(m.rev))])
+        }
+        var payload: [String: SyncJSON] = ["kind": .string(kind), "id": .string(id), "reason": .string("removal"),
+                                           "removed": .array(members)]
+        if let name { payload["name"] = .string(name) }
+        return .object([
+            "kind": .string(kind), "id": .string(id), "device": .string(device),
+            "at": .number(lost.map(\.at).max() ?? 0), "reason": .string("removal"), "payload": .object(payload),
+        ])
+    }
+
+    /// A delete that beats a restore: the whole deleted copy, with the delete's revision and time (one entry per id and revision).
+    static func deleteEntry(kind: String, id: String, device: String, rev: Int, at: Double, payload: SyncJSON) -> SyncJSON {
+        .object(["kind": .string(kind), "id": .string(id), "device": .string(device), "at": .number(at),
+                 "reason": .string("delete"), "rev": .number(Double(rev)), "payload": payload])
+    }
+
+    /// Settles the removal and delete conflicts against the merged result. Older than the retention window, an entry is pruned.
+    /// A removal member the merged result holds again is dropped from its entry; an entry with no member left goes. Same-key
+    /// entries are one entry.
+    static func settleConflicts(_ conflicts: [SyncJSON], out: [String: SyncJSON], nowMs: Double) -> [SyncJSON] {
+        var slotCache: [String: Set<String>] = [:]
+        func present(_ kind: String, _ id: String) -> Set<String> {
+            let cacheKey = kind + "/" + id
+            if let cached = slotCache[cacheKey] { return cached }
+            let item = (out[kind]?.arrayValue ?? []).first { $0.objectValue?["id"]?.stringValue == id }
+            let set = Set((item.map { memberSlots(kind: kind, id: id, $0) } ?? []).map { $0.scope + "|" + $0.key })
+            slotCache[cacheKey] = set
+            return set
+        }
+        var kept: [SyncJSON] = []
+        for entry in conflicts {
+            guard let o = entry.objectValue, let reason = o["reason"]?.stringValue,
+                  reason == "removal" || reason == "delete" else { kept.append(entry); continue }
+            if nowMs - (o["at"]?.numberValue ?? 0) > memberRecordRetentionMs { continue }
+            guard reason == "removal", let payload = o["payload"]?.objectValue, let members = payload["removed"]?.arrayValue else {
+                kept.append(entry)
+                continue
+            }
+            let here = present(o["kind"]?.stringValue ?? "", o["id"]?.stringValue ?? "")
+            let rest = members.filter { m in
+                guard let mo = m.objectValue, let s = mo["scope"]?.stringValue, let k = mo["key"]?.stringValue else { return false }
+                return !here.contains(s + "|" + k)
+            }
+            guard !rest.isEmpty else { continue }
+            if rest.count == members.count { kept.append(entry); continue }
+            var newPayload = payload
+            newPayload["removed"] = .array(rest)
+            var newEntry = o
+            newEntry["payload"] = .object(newPayload)
+            kept.append(.object(newEntry))
+        }
+        var seen = Set<String>()
+        var result: [SyncJSON] = []
+        for e in kept where seen.insert(conflictKey(e)).inserted { result.append(e) }
+        return result
+    }
+
     /// Chapters (the playlist's sequences) removed by a removal record: a member the deleter never saw is moved to the end of the
     /// previous chapter in the sources' order that is still present, else to the first remaining chapter. Members the merged
-    /// playlist already holds are not moved twice. Returns the playlist and the source copies that held unseen members (conflicts).
+    /// playlist already holds are not moved twice. Returns the playlist and one small removal entry per chapter that held unseen
+    /// members (the members, in full, with the chapter they came from).
     static func reseatUnseenChapterMembers(_ playlist: SyncJSON, sources: [(device: String, playlist: SyncJSON)],
                                            playlistId: String, ledger: MemberLedger)
-        -> (SyncJSON, losers: [(device: String, playlist: SyncJSON)]) {
+        -> (SyncJSON, entries: [SyncJSON]) {
         guard var obj = playlist.objectValue else { return (playlist, []) }
         let scope = "playlists/\(playlistId)/sequences"
         var result = obj["sequences"]?.arrayValue ?? []
         // Chapter order as the sources have it (local first); the first copy of a chapter is the one that is moved from.
         var order: [String] = []
-        var copies: [String: (device: String, playlist: SyncJSON, chapter: SyncJSON)] = [:]
+        var copies: [String: (device: String, chapter: SyncJSON)] = [:]
         for src in sources {
             for seq in src.playlist.objectValue?["sequences"]?.arrayValue ?? [] {
                 guard let nid = seq.objectValue?["nodeId"]?.stringValue else { continue }
-                if copies[nid] == nil { copies[nid] = (src.device, src.playlist, seq); order.append(nid) }
+                if copies[nid] == nil { copies[nid] = (src.device, seq); order.append(nid) }
             }
         }
-        var losers: [(device: String, playlist: SyncJSON)] = []
+        let name = obj["name"]?.stringValue
+        var entries: [SyncJSON] = []
         for nid in order {
             let presentIds = result.compactMap { $0.objectValue?["nodeId"]?.stringValue }
+            let chapterKey = "nodeId:\(nid)#0"
             guard !presentIds.contains(nid), let copy = copies[nid],
-                  let rec = ledger.record(scope, "nodeId:\(nid)#0"), !rec.present else { continue }
+                  let rec = ledger.record(scope, chapterKey), !rec.present else { continue }
             let seen = Set(rec.seen ?? [])
-            let kids = copy.chapter.objectValue?["children"]?.arrayValue ?? []
+            let kids = keyedItems(copy.chapter.objectValue?["children"]?.arrayValue ?? [])
+            var lost: [(scope: String, key: String, item: SyncJSON, after: String?, rev: Int, at: Double)] = []
             var toMove: [SyncJSON] = []
-            for node in kids {
-                let keys = memberKeys(ofPlaylist: .object(["children": .array([node])]))
+            for (i, pair) in kids.enumerated() {
+                let keys = memberKeys(ofPlaylist: .object(["children": .array([pair.value])]))
                 if keys.isSubset(of: seen) { continue }
                 if keys.isSubset(of: memberKeys(ofPlaylist: .object(["sequences": .array(result)]))) { continue }
-                toMove.append(node)
+                toMove.append(pair.value)
+                lost.append((scope: "\(scope)/\(chapterKey)/children", key: pair.key, item: pair.value,
+                             after: i > 0 ? kids[i - 1].key : nil, rev: rec.rev, at: rec.at))
             }
             guard !toMove.isEmpty else { continue }
-            losers.append((copy.device, copy.playlist))
+            entries.append(removalEntry(kind: "playlists", id: playlistId, name: name, device: copy.device, lost: lost))
             let idx = order.firstIndex(of: nid) ?? 0
             let previous = order[..<idx].reversed().first(where: { presentIds.contains($0) })
             guard let targetId = previous ?? presentIds.first,
@@ -1126,7 +1242,7 @@ enum CollectionsSyncMerge {
             result[ti] = .object(target)
         }
         obj["sequences"] = .array(result)
-        return (.object(obj), losers)
+        return (.object(obj), entries)
     }
 
     /// The restore time of an item restored within the member retention window, or nil.
@@ -1156,6 +1272,7 @@ enum CollectionsSyncMerge {
         let kind = o["kind"]?.stringValue ?? ""
         let id = o["id"]?.stringValue ?? ""
         let content = o["payload"].map(contentKey) ?? ""
-        return kind + "\u{1}" + id + "\u{1}" + content
+        let rev = o["rev"]?.numberValue.map { String(Int($0)) } ?? ""
+        return kind + "\u{1}" + id + "\u{1}" + rev + "\u{1}" + content
     }
 }
