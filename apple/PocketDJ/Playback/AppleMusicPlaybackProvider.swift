@@ -793,7 +793,7 @@ extension AppleMusicPlaybackProvider {
             nowPlaying = NowPlaying(songId: song.id, title: song.name, artist: song.artist,
                                     artworkURL: artURL)
             if let artURL {
-                let certainty = Self.artworkCertainty(songId: song.id,
+                let certainty = Self.artworkCertainty(
                     ownStoreID: Self.ownStoreID(for: song), playedStoreID: catalogSong.id.rawValue,
                     songTitle: song.name, songArtist: song.artist,
                     playedTitle: catalogSong.title, playedArtist: catalogSong.artistName,
@@ -834,15 +834,11 @@ extension AppleMusicPlaybackProvider {
     /// How certain the played catalog track is the on-device song. Its own catalog id is certain
     /// outright; a strict title + artist match is certain enough to be checked against our album;
     /// anything else is a loose first-search result that is shown but never saved.
-    static func artworkCertainty(songId: String, ownStoreID: String?, playedStoreID: String,
+    static func artworkCertainty(ownStoreID: String?, playedStoreID: String,
                                  songTitle: String, songArtist: String,
                                  playedTitle: String, playedArtist: String,
                                  playedAlbumTitle: String?) -> ArtworkCertainty {
-        if let ownStoreID, !ownStoreID.isEmpty, ownStoreID == playedStoreID {
-            // An am: song's album record came from this same catalog id: no album check needed.
-            if songId.hasPrefix("\(AppleMusicCatalog.idPrefix):") { return .amSong }
-            return .ownCatalogId(catalogAlbumTitle: playedAlbumTitle)
-        }
+        if let ownStoreID, !ownStoreID.isEmpty, ownStoreID == playedStoreID { return .ownCatalogId(catalogAlbumTitle: playedAlbumTitle) }
         guard TightCoverMatch.matches(title: songTitle, artist: songArtist,
                                       candidateTitle: playedTitle, candidateArtist: playedArtist) else {
             return .loose
