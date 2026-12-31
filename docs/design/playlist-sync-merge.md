@@ -381,3 +381,26 @@ Known limits, stated plainly:
 Still open, in order: the simulation strength items (mutation checks that must go red, expected state tracked per playlist
 and member, missing playlists, restore reusing ids, pockets/setlists/chapters/failed pushes/kills/old-build interlude), the
 breakage script with seed counts, and CPU.
+
+Review fixes since `3630c55c` (test faults, not behaviour): store passes run as `DeviceIdentity.current`, the device the store
+stamps into the applied set; fixtures carry `createdAt`/`updatedAt` and chapter `kind`; the fixed-key test also covers
+`sourceSongIds`, a duplicate song (`#1`), and a mix suggestion with no id (the value fallback), and runs the typed decode first;
+the trust test has a paired same-build positive; the sim checks that stickers added on a new build survive.
+
+Decisions to keep:
+
+- The applied set is trusted only when format, schema and build agree (same or older build). Any other set derives nothing.
+- A change to how members are keyed raises `appliedSetFormatVersion`. The fixed-key test is the tripwire.
+- Old builds are modelled by reading bytes the shipped way (`oldBuildRead`), not by a second codec.
+
+Expected to fail on the first compile run (not yet seen): `testAppliedKeysOfAFixedDocumentAreWrittenOut` if a key form differs
+from the list in the test; `testAppliedSetTrustOnReopen` if the same-build positive does not follow the removal;
+`testRemovalOfAnAppliedSongIsFollowed`; `testRenamingASetlistStampsItsUpdatedAt`; `testAStaleSetlistRenameDoesNotRevertANewerOne`;
+`testEraseDuringMergeCancelsThePassAndWritesNothing`; `testDeferralWordingIsByReason`. The sim may fail on sticker survival if a
+new-build sticker is lost; that would be a real finding, not a test fault.
+
+Deliberately not done yet (listed so they are not mistaken for finished): the simulation uses the app's own codec, `computeMerge`
+and load rule (the sim's own read path is `oldBuildRead` only for old builds); the old device yielding to a newer cloud copy as
+the shipped build does is not asserted; sticker and colour survival at the end of the run is only partly checked (stickers
+yes, colour no). Also not yet: the strength items above, the breakage script, CPU, and the byte measurements.
+
