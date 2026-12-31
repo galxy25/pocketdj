@@ -113,7 +113,7 @@ final class CloudSyncService {
         /// stripped. Default: identity.
         var outgoing: (SyncJSON) -> SyncJSON = { $0 }
         /// The form the upload decision compares (expired entries counted as absent).
-        var comparable: (SyncJSON, Double) -> SyncJSON = { $0 }
+        var comparable: (SyncJSON, Double) -> SyncJSON = { document, _ in document }
     }
 
     /// Why a pass deferred a document. `unsupported`: the cloud copy is one this build cannot read whole, so nothing was written
