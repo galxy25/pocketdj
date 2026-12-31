@@ -1989,10 +1989,8 @@ final class SetlistPlayerTests: XCTestCase {
         player.onTrackEnded?()
         await waitUntil("track 1 playing") { rips.nowPlaying?.songId == "sng_2" }
 
-        let first = store.plays.first
-        XCTAssertEqual(first?.songId, "sng_1")
-        XCTAssertEqual(first?.endReason, .ended)
-        XCTAssertEqual(first?.transition?.kind, .natural)
+        // An untouched natural end is not stored (it feeds the tally only).
+        XCTAssertEqual(store.tally[PerformanceFiles.tallyKey(songId: "sng_1", profileId: nil)]?.plays, 1)
         seq.stop()
         cleanBurnedFiles(["sng_1.mp3", "sng_1.txt", "sng_2.mp3", "sng_2.txt"])
     }
@@ -2043,8 +2041,9 @@ final class SetlistPlayerTests: XCTestCase {
 
         let reloaded = PerformanceStore(directory: dir)
         reloaded.loadNow()
-        XCTAssertTrue(reloaded.plays.contains { $0.songId == "sng_1" && $0.endReason == .recovered },
-                      "the open play survives a kill as a recovered play")
+        // An untouched play is not stored (it feeds the tally only), so the recovery shows in the tally.
+        XCTAssertEqual(reloaded.tally[PerformanceFiles.tallyKey(songId: "sng_1", profileId: nil)]?.plays, 1,
+                       "the open play survives a kill and is counted once")
         seq.stop()
         cleanBurnedFiles(["sng_1.mp3", "sng_1.txt"])
     }

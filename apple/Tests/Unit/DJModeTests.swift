@@ -1834,6 +1834,7 @@ extension DJModeTests {
         try await startDJ(r, ["v1", "v2"])
         r.dsp.seek(toSongSeconds: 9)
         await waitUntil("near the end") { r.dsp.currentTime > 8.5 }
+        r.dsp.setRate(1.1)   // a listener move: the play is worth keeping (an untouched play is not stored)
         let end = try XCTUnwrap(r.dsp.onReachedEnd, "the DSP reports its end to the set")
         end()
         await waitUntil("advanced past v1") { r.seq.index == 1 }
