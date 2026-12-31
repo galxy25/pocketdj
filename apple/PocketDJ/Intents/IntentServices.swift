@@ -212,6 +212,7 @@ final class IntentServices {
         try vetoDuringOnboarding()
         await ensureReady()
         guard let playlist = collections.playlist(id) else { throw PocketDJIntentError.playlistNotFound }
+        try requireBlackCreditsIfNeeded(collectionId: id)
         guard let set = collections.playNow(playlistId: id, shuffle: shuffle), !set.tracks.isEmpty else {
             throw PocketDJIntentError.emptyCollection(collections.playlist(id)?.name ?? "that playlist")
         }
@@ -249,11 +250,21 @@ final class IntentServices {
         try vetoDuringOnboarding()
         await ensureReady()
         guard let pocket = collections.pocket(id) else { throw PocketDJIntentError.pocketNotFound }
+        try requireBlackCreditsIfNeeded(collectionId: id)
         guard let set = collections.playNow(pocketId: id, shuffle: shuffle), !set.tracks.isEmpty else {
             throw PocketDJIntentError.emptyCollection(pocket.name)
         }
         startNowPlaying(set)
         return pocket.name
+    }
+
+    /// A Black-only collection (a playlist, a pocket, or a take of one) can't start while the credit list
+    /// is not loaded: the play would come back empty. Ask for the load and say so, instead of reporting an
+    /// empty list. A no-op for every other collection.
+    private func requireBlackCreditsIfNeeded(collectionId: String) throws {
+        guard collections.isCollectionBlack(collectionId), collections.blackBlind else { return }
+        collections.blackCredits?.requestReloadIfNotLoaded()
+        throw PocketDJIntentError.blackCreditsLoading
     }
 
     /// ▶/🔀 a SAVED set list (a take). Its rows keep their edition (variant and lock), its collection's clean-only
@@ -263,6 +274,7 @@ final class IntentServices {
         try vetoDuringOnboarding()
         await ensureReady()
         guard let take = collections.setlist(id) else { throw PocketDJIntentError.emptyCollection("that set list") }
+        try requireBlackCreditsIfNeeded(collectionId: id)
         let name = take.name ?? "Set list"
         // The take's rows, through the same ride every other take hand-off uses (clean-only and Black-only).
         let (ids, variants) = Self.takeRideIds(id, collections: collections, app: app)
@@ -742,6 +754,8 @@ enum PocketDJIntentError: Error, CustomLocalizedStringResourceConvertible {
     case stemsUnavailable(String)
     /// A multiplayer Mix (SharePlay "Mix together") owns the decks — no Auto-DJ meanwhile.
     case mixTogetherActive(String)
+    /// A "Black artists only" list can't start until the credit list has loaded. The load is requested.
+    case blackCreditsLoading
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -781,6 +795,8 @@ enum PocketDJIntentError: Error, CustomLocalizedStringResourceConvertible {
             return "\(why)"
         case .mixTogetherActive(let why):
             return "\(why)"
+        case .blackCreditsLoading:
+            return "PocketDJ is still loading the Black artists list. Try again in a moment."
         }
     }
 }

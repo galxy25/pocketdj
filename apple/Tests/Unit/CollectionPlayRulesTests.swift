@@ -42,13 +42,15 @@ final class CollectionPlayRulesTests: XCTestCase {
     }
 
     /// The Black-only list names "Aria" only, so sng_c and sng_e are kept and sng_o is dropped.
-    private func makeRig() async -> Rig {
+    private func makeRig(creditsLoaded: Bool = true) async -> Rig {
         let app = AppModel(loader: RulesCatalog())
         await app.loadIfNeeded()
         let collections = CollectionsStore(fileURL: tmp("col"))
         collections.app = app
         let credits = BlackArtistCredits()
-        XCTAssertTrue(credits.apply(data: Data(#"{ "schema": 1, "generatedAt": "2026-12-12T00:00:00Z", "credits": ["Aria"] }"#.utf8)))
+        if creditsLoaded {
+            XCTAssertTrue(credits.apply(data: Data(#"{ "schema": 1, "generatedAt": "2026-12-12T00:00:00Z", "credits": ["Aria"] }"#.utf8)))
+        }
         collections.blackCredits = credits
         let settings = SettingsStore(defaults: UserDefaults(suiteName: "test.\(UUID())")!)
         let rips = RipsStore(ripsBase: URL(string: "https://rips.test")!,
@@ -218,6 +220,28 @@ final class CollectionPlayRulesTests: XCTestCase {
             [SetlistPlayer.Item(id: "sng_o", title: "Other", artist: "Other")],
             sourceSetlistId: rig.collections.nowPlayingSetlistId)
         XCTAssertEqual(added.first?.editionLocked, true, "a song added to the take's run follows the take's rule")
+        rig.sequencer.stop()
+    }
+
+    /// Credits not loaded yet: a Black-only list can't start, and the listener is told why (not an empty list).
+    func testBlackOnlyPlaylistWaitsForCreditsAndSaysSo() async throws {
+        let rig = await makeRig(creditsLoaded: false)
+        let pl = playlist(rig, ["sng_c", "sng_o"], black: true)
+        do {
+            _ = try await rig.services.playPlaylist(id: pl.id, shuffle: .off)
+            XCTFail("a Black-only list must not start with the credit list unloaded")
+        } catch PocketDJIntentError.blackCreditsLoading {
+            // expected: the message asks the listener to try again shortly
+        }
+        XCTAssertTrue(rig.sequencer.queue.isEmpty, "nothing plays while the credits load")
+    }
+
+    /// The same blind state does not hold back an ordinary playlist: only Black-only lists wait.
+    func testOrdinaryPlaylistStartsWhileCreditsAreNotLoaded() async throws {
+        let rig = await makeRig(creditsLoaded: false)
+        let pl = playlist(rig, ["sng_c", "sng_o"])
+        _ = try await rig.services.playPlaylist(id: pl.id, shuffle: .off)
+        XCTAssertEqual(rig.sequencer.queue.map(\.id), ["sng_c", "sng_o"])
         rig.sequencer.stop()
     }
 }
