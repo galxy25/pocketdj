@@ -133,7 +133,7 @@ struct SetlistDetailView: View {
             // cleanOnly substitution's frozen edition into playback.
             .map { SetlistPlayer.Item(id: $0.songId, title: $0.name, artist: $0.artist,
                                       lengthMs: $0.perPlayMs, repeatCount: $0.repeatCount,
-                                      variant: $0.songVariant) }
+                                      variant: $0.songVariant, editionLocked: $0.songVariant != nil) }
     }
 
     var body: some View {

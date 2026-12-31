@@ -374,7 +374,8 @@ final class IntentServices {
     private static func items(_ tracks: [SetlistTrack]) -> [SetlistPlayer.Item] {
         tracks.filter { $0.isText != true && !$0.songId.isEmpty }
             .map { SetlistPlayer.Item(id: $0.songId, title: $0.name, artist: $0.artist,
-                                      lengthMs: $0.shownMs, variant: $0.songVariant) }
+                                      lengthMs: $0.shownMs, variant: $0.songVariant,
+                                      editionLocked: $0.songVariant != nil) }
     }
 
     private func startNowPlaying(_ set: Setlist) {

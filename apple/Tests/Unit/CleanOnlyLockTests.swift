@@ -224,4 +224,52 @@ final class CleanOnlyLockTests: XCTestCase {
         XCTAssertEqual(received.first?.editionCatalogId, "C")
         XCTAssertNotEqual(received.first?.editionLocked, true)
     }
+
+    // MARK: Rows built from a stored take or CleanOnly.resolve are locked, so no source id is needed
+
+    func testStoredCleanRowWithNoSourceNeverPlaysTheBase() {
+        // What SetlistDetailView / IntentServices now build from a saved take's frozen variant.
+        var built = plainItem("sng_t")
+        built.variant = .clean
+        built.editionLocked = true
+        let explicitOnly = song(#"{"id":"sng_t","artist":"A","name":"N","explicit":true,"appleMusicId":"E"}"#)
+        // No source id (cleanOnly false here): the lock alone keeps the restriction.
+        let out = SetlistPlayer.stampEditionsPure([built], cleanOnly: false,
+                                                  songsById: ["sng_t": explicitOnly], preferExplicitRaw: true)
+        XCTAssertEqual(out[0].variant, .clean)
+        XCTAssertTrue(out[0].editionLocked == true)
+        XCTAssertFalse(out[0].editionDecision.allowsStoredFallback)
+        XCTAssertNil(EditionPolicy.resolveStored(base: "sng_t", decision: out[0].editionDecision,
+                                                 isStored: { $0 == "sng_t" }))
+        // Even unstamped, the built row's own decision refuses the base.
+        XCTAssertNil(EditionPolicy.resolveStored(base: "sng_t", decision: built.editionDecision,
+                                                 isStored: { $0 == "sng_t" }))
+    }
+
+    func testPreferenceExplicitRowRestampedStaysUnlocked() {
+        let both = song(#"{"id":"sng_p","artist":"A","name":"N","explicit":true,"appleMusicId":"E","appleMusicIdClean":"C"}"#)
+        var pref = plainItem("sng_p")
+        pref.variant = .explicit
+        pref.editionCatalogId = "E"
+        let out = SetlistPlayer.stampEditionsPure([pref], cleanOnly: false,
+                                                  songsById: ["sng_p": both], preferExplicitRaw: true)
+        XCTAssertNotEqual(out[0].editionLocked, true)
+        XCTAssertEqual(out[0].editionDecision.reason, .globalPreference)
+        XCTAssertTrue(out[0].editionDecision.allowsStoredFallback)
+    }
+
+    func testLastResortMatchKeepsCleanLockAndFreeze() {
+        var resolver = RemoteSongResolver(catalogItem: { _ in nil })
+        resolver.lastResort = { _ in SetlistPlayer.Item(id: "sng_last", title: "T", artist: "A") }
+        let row = RemoteRow(rid: "r1", row: PlaybackSessionStore.Row(songId: "sng_wire", title: "T", artist: "A",
+                                                                     lengthMs: nil, repeatCount: nil,
+                                                                     variant: "clean", editionLocked: true,
+                                                                     appleMusicId: nil))
+        guard case .matched(let hit)? = resolver.resolve(row, allowFuzzy: false) else {
+            return XCTFail("the last-resort copy must resolve as a match")
+        }
+        XCTAssertEqual(hit.variant, .clean)
+        XCTAssertTrue(hit.editionLocked == true)
+        XCTAssertFalse(hit.editionDecision.allowsStoredFallback)
+    }
 }
