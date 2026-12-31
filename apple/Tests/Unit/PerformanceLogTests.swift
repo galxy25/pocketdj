@@ -413,4 +413,94 @@ final class PerformanceLogTests: XCTestCase {
         let play = acc.end(reason: .ended, songMs: 0, settings: .neutral, automated: false, transition: .natural)
         XCTAssertNil(play?.preset)
     }
+
+    // MARK: - Habits (docs/design/shadow-dj.md §1, §3.4)
+
+    /// Pitch and tempo changed one after the other at the same song position: the zero-length span
+    /// between them is not kept, so the heard time carries both values together.
+    func testPitchAndTempoChangedOneAfterTheOtherGiveOneSpanWithBothValues() {
+        let clock = FakeClock()
+        var acc = makeAccumulator(clock)
+        _ = acc.begin(songId: "s", baseSongId: "s", songMs: 0, settings: .neutral, automated: false)
+
+        clock.ms += 5_000
+        acc.move(ListenerMove(kind: .tempo, param: nil, value: 0.95, flag: nil), songMs: 5_000,
+                 settings: PerformanceSettings(rate: 0.95), automated: false)
+        acc.move(ListenerMove(kind: .pitch, param: nil, value: -2, flag: nil), songMs: 5_000,
+                 settings: PerformanceSettings(rate: 0.95, pitch: -2), automated: false)
+        clock.ms += 4_000
+        let play = acc.end(reason: .skipped, songMs: 9_000,
+                           settings: PerformanceSettings(rate: 0.95, pitch: -2), automated: false, transition: .natural)
+
+        XCTAssertEqual(play?.heard.count, 2, "neutral 0-5 s, then the pair 5-9 s; no zero-length span")
+        let paired = play?.heard.last
+        XCTAssertEqual(paired?.fromMs, 5_000)
+        XCTAssertEqual(paired?.toMs, 9_000)
+        XCTAssertEqual(paired?.settings.rate, 0.95, "the tempo is in force with the pitch")
+        XCTAssertEqual(paired?.settings.pitch, -2, "the pitch is in force with the tempo")
+    }
+
+    /// A 16-bar drums + bass drop and its return: every mute and unmute is its own event at the
+    /// song position where the listener acted, and the events survive save and load exactly.
+    func testStemDropAndReturnRoundTripsWithExactPositions() {
+        let clock = FakeClock()
+        var acc = makeAccumulator(clock)
+        _ = acc.begin(songId: "s", baseSongId: "s", songMs: 0, settings: .neutral, automated: false)
+        let dropped = PerformanceSettings(mutedStems: ["bass", "drums"])
+        let back = PerformanceSettings()
+
+        clock.ms += 60_000
+        acc.move(ListenerMove(kind: .stemMute, param: "drums", value: nil, flag: true), songMs: 60_000,
+                 settings: PerformanceSettings(mutedStems: ["drums"]), automated: false)
+        clock.ms += 3   // two presses within milliseconds are still two events
+        acc.move(ListenerMove(kind: .stemMute, param: "bass", value: nil, flag: true), songMs: 60_000,
+                 settings: dropped, automated: false)
+        clock.ms += 32_000   // 16 bars at 120 BPM
+        acc.move(ListenerMove(kind: .stemMute, param: "drums", value: nil, flag: false), songMs: 92_000,
+                 settings: PerformanceSettings(mutedStems: ["bass"]), automated: false)
+        clock.ms += 2
+        acc.move(ListenerMove(kind: .stemMute, param: "bass", value: nil, flag: false), songMs: 92_000,
+                 settings: back, automated: false)
+        clock.ms += 8_000
+        guard let play = acc.end(reason: .ended, songMs: 100_000, settings: back, automated: false,
+                                 transition: .natural) else {
+            return XCTFail("a play with events is stored")
+        }
+
+        let url = tempURL("pocketdj-performance.json")
+        let store = PerformanceStore(fileURL: url)
+        store.loadNow()
+        store.add(play)
+        store.flushSynchronously()
+        let loaded = PerformanceStore.readFile(url).plays.first
+        let events = loaded?.events ?? []
+        XCTAssertEqual(events.map { $0.kind }, [.stemMute, .stemMute, .stemMute, .stemMute])
+        XCTAssertEqual(events.map { $0.param }, ["drums", "bass", "drums", "bass"])
+        XCTAssertEqual(events.map { $0.flag }, [true, true, false, false])
+        XCTAssertEqual(events.map { $0.posMs }, [60_000, 60_000, 92_000, 92_000])
+        XCTAssertEqual(loaded?.heard.last?.settings, back)
+    }
+
+    /// Setting stem mode on, then muting two stems, reads back as three ordered events.
+    func testStemModeThenTwoMutesIsThreeOrderedEvents() {
+        let clock = FakeClock()
+        var acc = makeAccumulator(clock)
+        _ = acc.begin(songId: "s", baseSongId: "s", songMs: 0, settings: .neutral, automated: false)
+        clock.ms += 1_000
+        acc.move(ListenerMove(kind: .stemMode, param: nil, value: nil, flag: true), songMs: 1_000,
+                 settings: PerformanceSettings(stemMode: true), automated: false)
+        clock.ms += 1
+        acc.move(ListenerMove(kind: .stemMute, param: "vocals", value: nil, flag: true), songMs: 1_000,
+                 settings: PerformanceSettings(stemMode: true, mutedStems: ["vocals"]), automated: false)
+        clock.ms += 1
+        acc.move(ListenerMove(kind: .stemMute, param: "other", value: nil, flag: true), songMs: 1_000,
+                 settings: PerformanceSettings(stemMode: true, mutedStems: ["other", "vocals"]), automated: false)
+        clock.ms += 1_000
+        let play = acc.end(reason: .skipped, songMs: 2_000,
+                           settings: PerformanceSettings(stemMode: true, mutedStems: ["other", "vocals"]),
+                           automated: false, transition: .natural)
+        XCTAssertEqual(play?.events.map { $0.kind }, [.stemMode, .stemMute, .stemMute])
+        XCTAssertEqual(play?.events.map { $0.param }, [nil, "vocals", "other"])
+        XCTAssertEqual(play?.events.map { $0.posMs }, [1_000, 1_000, 1_000])
+    }
 }
