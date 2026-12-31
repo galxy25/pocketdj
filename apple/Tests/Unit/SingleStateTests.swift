@@ -367,6 +367,8 @@ final class SingleStateTests: XCTestCase {
         let items = [item("s1"), item("s2"), item("s3")]
         rig.seq.seedRunningSetForTests(items, index: 1)
         rig.seq.setSingleForTests(item("single"), capture: rig.seq.captureForSingleForTests())
+        // Every later row starts instantly, so without the single guard the hop has a ready row to move to.
+        rig.seq.startsInstantlyOverrideForTesting = { _ in true }
 
         let hopped = rig.seq.hopToOnDeviceRowForTests(reason: "stall")
 

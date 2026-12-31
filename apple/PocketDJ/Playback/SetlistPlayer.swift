@@ -5545,7 +5545,9 @@ final class SetlistPlayer {
             positionMs = ms
             backToCaptured = true
         case .wrapToFirstRow:
-            if queue.isEmpty { target = nil } else { wrapRepeatAllToTop(); target = 0 }
+            // The wrap can drop smart recs; re-check emptiness after it before the row is read.
+            if !queue.isEmpty { wrapRepeatAllToTop() }
+            target = queue.isEmpty ? nil : 0
         case .finish:
             target = nil
         }
