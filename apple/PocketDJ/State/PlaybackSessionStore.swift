@@ -98,6 +98,8 @@ final class PlaybackSessionStore {
         var djUserNext: Bool? = nil
         /// SMART SHUFFLE: a sprinkled recommendation row. Additive-optional; nil = a source row.
         var smartRec: Bool? = nil
+        /// A clean stamp the Clean versions chip made (np-filters §8.3), so turning the chip off clears exactly it.
+        var sessionClean: Bool? = nil
     }
 
     struct Snapshot: Codable, Equatable {
@@ -141,6 +143,10 @@ final class PlaybackSessionStore {
         /// The session's "Black artists only" switch (`SetlistPlayer.blackOnlySession`). Optional and
         /// absent ⇒ off, so pre-feature snapshots decode unchanged. No schema bump.
         var blackOnlySession: Bool? = nil
+        /// The Now Playing listening filters' chip choices for THIS session (np-filters §8.1). nil = untouched:
+        /// the playing collection's saved setting decides. Optional, so older snapshots decode with both absent.
+        var blackOnlyChoice: FilterChoice? = nil
+        var cleanOnlyChoice: FilterChoice? = nil
         /// Epoch ms of the last write (informational — a session never expires on its own).
         var updatedAt: Double
     }

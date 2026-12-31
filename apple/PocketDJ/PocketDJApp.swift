@@ -3018,6 +3018,15 @@ private struct NowPlayingControlCommands: Commands {
                                             set: { sequencer.setDJMode($0) }))
                 .keyboardShortcut("j", modifiers: [.command, .option])
                 .disabled(!sequencer.isRunning)
+            // Controls ▸ Black Artists Only (⌥⌘B) / Clean Versions Only (⌥⌘E) — np-filters §6.3. Per session.
+            Toggle("Black Artists Only", isOn: Binding(get: { sequencer.blackOnlyActive(sourceSetlistId: sequencer.sourceSetlistId) },
+                                                       set: { on in Task { await sequencer.requestBlackOnly(on) } }))
+                .keyboardShortcut("b", modifiers: [.command, .option])
+                .disabled(!sequencer.isRunning)
+            Toggle("Clean Versions Only", isOn: Binding(get: { sequencer.cleanOnlyActive(sourceSetlistId: sequencer.sourceSetlistId) },
+                                                        set: { sequencer.setCleanOnlySession($0) }))
+                .keyboardShortcut("e", modifiers: [.command, .option])
+                .disabled(!sequencer.isRunning)
         }
         #else
         EmptyCommands()
