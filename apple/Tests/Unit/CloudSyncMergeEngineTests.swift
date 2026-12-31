@@ -1000,9 +1000,9 @@ final class CloudSyncMergeEngineTests: XCTestCase {
     }
 
     /// The collections copy nothing of which this build reads, with a profile document next to it. The profile always comes down;
-    /// the update card still shows, because the collections are not on this device. Today's code fails the flag assertion, because
-    /// the flag also requires nothing pulled, and the profile always defeats that. Removing the `unreadableKeys.contains` term is
-    /// caught by testPartialRestoreIsNotNothingReadable-style cases; removing `holdsNoCollections` by testReadablePartAlreadyAppliedIsNotNothingReadable.
+    /// the update card still shows, because the collections are not on this device. The flag looks only at collections, so the
+    /// profile coming down does not hide it. Removing the `unreadableKeys.contains("collections")` term from the flag is caught
+    /// by testPartialRestoreIsNotNothingReadable; removing `holdsNoCollections` by testReadablePartAlreadyAppliedIsNotNothingReadable.
     func testProfileRestoredWithUnreadableCollectionsShowsTheUpdateCard() async throws {
         let cloud = SharedCloud()
         guard case .object(var newer) = playlist("n", name: "Newer", updatedAt: 100) else { return XCTFail("shape") }
@@ -1128,8 +1128,9 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         return .object(root)
     }
 
-    /// A restore from an unreadable copy keeps the local content and pushes nothing. Nothing came in from the cloud, and the
-    /// cloud copy is one this build cannot read, so the card is the update card (nothing readable), not "restored".
+    /// A restore from an unreadable copy keeps the local content and pushes nothing. The local content is held, so the card is not
+    /// the update card (the flag is false): the device already has what it needs, and the card says the cloud copy needs an update.
+    /// Removing the `holdsNoCollections` term from the flag makes the flag true here, which this assert catches.
     private func assertKeepsLocalAndPushesNothing(_ dev: Device, _ cloud: SharedCloud, local: Data) async throws {
         let before = await cloud.payload("collections")
         _ = await dev.svc.restoreForOnboarding()
@@ -1137,7 +1138,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertEqual(after, before, "nothing is pushed over the cloud copy")
         XCTAssertEqual(try Data(contentsOf: dev.file), local, "the local content is kept as it was")
         XCTAssertTrue(dev.svc.restoreShowedPartial, "the cloud copy is unreadable, so the update card shows")
-        XCTAssertTrue(dev.svc.restoreFoundNothingReadable, "nothing came in from the cloud, so the card says update, not restored")
+        XCTAssertFalse(dev.svc.restoreFoundNothingReadable, "the local collections are held, so the card is not the update-only card")
     }
 
     /// A readable part holding only a setlist is applied once. A later restore sees a local copy that now holds the setlist,
