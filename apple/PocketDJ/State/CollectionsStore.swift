@@ -197,10 +197,10 @@ final class CollectionsStore {
             guard let doc = try? CollectionsCodec.decode(data) else { return nil }
             return (data, doc)
         }
-        if let (data, _) = loaded, CollectionsSyncMerge.hasWriterMarker(data) {} else {
+        if let loaded, CollectionsSyncMerge.hasWriterMarker(loaded.0) {} else {
             try? FileManager.default.removeItem(at: syncBaseURL)
         }
-        if let (_, doc) = loaded {
+        if let doc = loaded?.1 {
             pockets = doc.pockets
             playlists = doc.playlists
             setlists = doc.setlists
