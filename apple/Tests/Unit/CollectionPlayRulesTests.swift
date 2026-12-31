@@ -42,12 +42,20 @@ final class CollectionPlayRulesTests: XCTestCase {
     }
 
     /// The Black-only list names "Aria" only, so sng_c and sng_e are kept and sng_o is dropped.
+    private static let offlineSession: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [PlayRulesOfflineProtocol.self]
+        return URLSession(configuration: config)
+    }()
+
     private func makeRig(creditsLoaded: Bool = true) async -> Rig {
         let app = AppModel(loader: RulesCatalog())
         await app.loadIfNeeded()
         let collections = CollectionsStore(fileURL: tmp("col"))
         collections.app = app
-        let credits = BlackArtistCredits()
+        // A test URL on an offline stub session: never the real credit list, never the network.
+        let credits = BlackArtistCredits(url: URL(string: "https://credits.test/black-artists.json")!,
+                                         session: CollectionPlayRulesTests.offlineSession)
         if creditsLoaded {
             XCTAssertTrue(credits.apply(data: Data(#"{ "schema": 1, "generatedAt": "2026-12-12T00:00:00Z", "credits": ["Aria"] }"#.utf8)))
         }
@@ -236,6 +244,20 @@ final class CollectionPlayRulesTests: XCTestCase {
         XCTAssertTrue(rig.sequencer.queue.isEmpty, "nothing plays while the credits load")
     }
 
+    /// The session-wide Black-only switch holds an ordinary playlist too, the same as `blackOnlyFiltered`.
+    func testSessionBlackSwitchWaitsForCreditsOnAnOrdinaryPlaylist() async throws {
+        let rig = await makeRig(creditsLoaded: false)
+        rig.collections.blackSessionOn = { true }
+        let pl = playlist(rig, ["sng_c", "sng_o"])
+        do {
+            _ = try await rig.services.playPlaylist(id: pl.id, shuffle: .off)
+            XCTFail("the session Black-only switch must wait for the credit list too")
+        } catch PocketDJIntentError.blackCreditsLoading {
+            // expected
+        }
+        XCTAssertTrue(rig.sequencer.queue.isEmpty)
+    }
+
     /// The same blind state does not hold back an ordinary playlist: only Black-only lists wait.
     func testOrdinaryPlaylistStartsWhileCreditsAreNotLoaded() async throws {
         let rig = await makeRig(creditsLoaded: false)
@@ -244,4 +266,14 @@ final class CollectionPlayRulesTests: XCTestCase {
         XCTAssertEqual(rig.sequencer.queue.map(\.id), ["sng_c", "sng_o"])
         rig.sequencer.stop()
     }
+}
+
+/// Answers every request as offline, so a credits load in a test can never reach the network.
+private final class PlayRulesOfflineProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+    }
+    override func stopLoading() {}
 }

@@ -121,17 +121,22 @@ final class CarPlayModel {
 
     // MARK: - Play (all through the one unified sequencer)
 
-    func playPlaylist(id: String, shuffle: ShuffleMode = .off) async {
+    /// Returns whether the list started; the caller says so when it did not.
+    @discardableResult
+    func playPlaylist(id: String, shuffle: ShuffleMode = .off) async -> Bool {
         if let sp = sourcePlaylist(id) {
             // The source playlist's id rides as the play's origin (Pocket Wheel colour / pockets
             // × collections) — this path used to record no origin at all.
-            try? await services.playSongIds(sp.songIds, name: sp.name, shuffle: shuffle, source: .playlist,
-                                            originId: sp.id)
+            return (try? await services.playSongIds(sp.songIds, name: sp.name, shuffle: shuffle, source: .playlist,
+                                                     originId: sp.id)) != nil
         } else {
-            try? await services.playPlaylist(id: id, shuffle: shuffle)
+            return (try? await services.playPlaylist(id: id, shuffle: shuffle)) != nil
         }
     }
-    func playPocket(id: String, shuffle: ShuffleMode = .off) async { try? await services.playPocket(id: id, shuffle: shuffle) }
+    @discardableResult
+    func playPocket(id: String, shuffle: ShuffleMode = .off) async -> Bool {
+        (try? await services.playPocket(id: id, shuffle: shuffle)) != nil
+    }
     func playSong(id: String) async { try? await services.playSong(id: id) }
 
     // MARK: - Add-to (pocket / playlist)

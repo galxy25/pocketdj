@@ -851,12 +851,12 @@ final class CarPlayController {
     /// Drill into a collection's songs, with "Play all" + "Shuffle all" rows on top; a song opens
     /// the action sheet.
     private func pushSongs(title: String, rows: [CarPlayModel.Row],
-                           playAll: @escaping () async -> Void, shuffleAll: @escaping () async -> Void,
-                           smartAll: (() async -> Void)? = nil) {
+                           playAll: @escaping () async -> Bool, shuffleAll: @escaping () async -> Bool,
+                           smartAll: (() async -> Bool)? = nil) {
         // Telemetry: what the head unit is presenting (list + size); taps ride `listItem`.
         DiagLog.shared.telemetry("car", "present songs '\(title)' rows=\(rows.count)")
         pushRows(title: title, rows: rows, header: "Songs", emptyText: "No songs",
-                 playAll: { await playAll() }, shuffleAll: { await shuffleAll() }, smartAll: smartAll,
+                 playAll: playAll, shuffleAll: shuffleAll, smartAll: smartAll,
                  onSelect: { [weak self] row in self?.presentSongActions(row) })
     }
 
@@ -865,24 +865,24 @@ final class CarPlayController {
     /// push-then-show-Now-Playing sequence; only the header, the empty line and the row action
     /// differ.
     private func pushRows(title: String, rows: [CarPlayModel.Row], header: String, emptyText: String,
-                          playAll: @escaping () async -> Void, shuffleAll: @escaping () async -> Void,
-                          smartAll: (() async -> Void)? = nil,
+                          playAll: @escaping () async -> Bool, shuffleAll: @escaping () async -> Bool,
+                          smartAll: (() async -> Bool)? = nil,
                           onSelect: @escaping (CarPlayModel.Row) -> Void) {
         var sections: [CPListSection] = []
         if !rows.isEmpty {
             let playAllItem = CPListItem(text: "▶ Play all", detailText: nil)
             playAllItem.handler = { [weak self] _, completion in
-                Task { await playAll(); self?.showNowPlaying(); completion() }
+                Task { await self?.runListPlay(playAll); completion() }
             }
             let shuffleItem = CPListItem(text: "🔀 Shuffle all", detailText: nil)
             shuffleItem.handler = { [weak self] _, completion in
-                Task { await shuffleAll(); self?.showNowPlaying(); completion() }
+                Task { await self?.runListPlay(shuffleAll); completion() }
             }
             var top = [playAllItem, shuffleItem]
             if let smartAll {
                 let smartItem = CPListItem(text: "✨ Smart shuffle all", detailText: nil)
                 smartItem.handler = { [weak self] _, completion in
-                    Task { await smartAll(); self?.showNowPlaying(); completion() }
+                    Task { await self?.runListPlay(smartAll); completion() }
                 }
                 top.append(smartItem)
             }
@@ -1064,6 +1064,11 @@ final class CarPlayController {
 
     /// Rebuild the Up Next list in place after an edit.
     private func refreshUpNext() { upNextTemplate?.updateSections(upNextSections()) }
+
+    /// A drill-in list's play: Now Playing when the list started, else the couldNotPlay notice.
+    private func runListPlay(_ play: () async -> Bool) async {
+        if await play() { showNowPlaying() } else { toast(CarPlayController.couldNotPlay) }
+    }
 
     private func toast(_ message: String) {
         let ok = CPAlertAction(title: "OK", style: .default) { [weak self] _ in
