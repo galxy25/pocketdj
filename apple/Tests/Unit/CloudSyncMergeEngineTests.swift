@@ -904,6 +904,9 @@ final class CloudSyncMergeEngineTests: XCTestCase {
 
     /// A readable part holding only a setlist is applied once. A later restore sees a local copy that now holds the setlist,
     /// so the partial path (which needs an empty store) is closed and the setlist is not written again.
+    /// The user edits the setlist between the two restores (renamed "Set" to "Edited" on this device). A second restore that applied
+    /// the readable part again would write "Set" back over the edit; the edit must survive. The second restore takes the merge
+    /// path (the local copy holds a setlist), and for an unreadable cloud copy that path writes nothing (read, not run).
     func testASetlistOnlyPartialRestoreIsNotAppliedAgain() async throws {
         let cloud = SharedCloud()
         guard case .object(var newer) = playlist("n", name: "Newer", updatedAt: 100) else { return XCTFail("shape") }
@@ -915,9 +918,13 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         let dev = device("setlistPartialTwice", cloud: cloud, checksLoss: true)
         _ = await dev.svc.restoreForOnboarding()
         XCTAssertTrue(String(decoding: try Data(contentsOf: dev.file), as: UTF8.self).contains("\"S1\""), "the readable setlist is applied")
+        let edited = String(decoding: try Data(contentsOf: dev.file), as: UTF8.self).replacingOccurrences(of: "\"Set\"", with: "\"Edited\"")
+        XCTAssertTrue(edited.contains("\"Edited\""), "the setlist name is in the local copy to edit")
+        try Data(edited.utf8).write(to: dev.file, options: .atomic)
         let afterFirst = try Data(contentsOf: dev.file)
         _ = await dev.svc.restoreForOnboarding()
         XCTAssertEqual(try Data(contentsOf: dev.file), afterFirst, "a later restore does not apply the setlist-only part again")
+        XCTAssertTrue(String(decoding: try Data(contentsOf: dev.file), as: UTF8.self).contains("\"Edited\""), "the edit survives the second restore")
     }
 
     /// A local file holding only a Now Playing setlist, against an unreadable cloud copy. The merge path returns `.deferred(.unsupported)`;

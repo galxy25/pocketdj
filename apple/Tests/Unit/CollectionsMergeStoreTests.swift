@@ -1044,12 +1044,18 @@ final class CollectionsMergeStoreTests: XCTestCase {
 
     /// A delete cut off before anything is saved to the cloud (the app dies after the local delete): on relaunch the delete
     /// finishes once, the playlist stays deleted on this device, and the cloud copy does not bring it back.
+    /// s3 was synced (it is in the base and in this device's applied set) and then removed locally, unsynced, before the delete.
+    /// The delete records only the keys the local copy held (s1, s2), so the finish step must derive s3's removal and mark the
+    /// record finished (no `unfinished`, s3 in seenMembers). Removing the `finishUnfinishedDeletes` call in merge leaves the
+    /// record unfinished with no s3 removal, and this test fails.
     func testDeleteCutOffBeforeTheUploadStaysDeletedAfterRelaunch() throws {
         let store = makeStore(named: "cut-before-upload.json")
-        let p = store.createPlaylist("P", songIds: ["s1", "s2"])
+        let p = store.createPlaylist("P", songIds: ["s1", "s2", "s3"])
         store.flushDocumentNow()
         var base: SyncJSON? = try SyncJSON.parse(Data(contentsOf: store.syncFileURL))
         var cloud = base
+        _ = try runPass(store, device: DeviceIdentity.current, base: &base, cloud: &cloud)   // syncs s1, s2, s3
+        store.removeSong("s3", fromPlaylist: p.id)                                            // unsynced removal
         store.deletePlaylist(p.id)
         store.flushDocumentNow()   // the crash comes here: no pass has run
         let relaunched = makeStore(named: "cut-before-upload.json")
@@ -1057,10 +1063,21 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertFalse(relaunched.playlists.contains { $0.id == p.id }, "the playlist stays deleted on this device")
         let cloudHoldsP = (cloud?.objectValue?["playlists"]?.arrayValue ?? []).contains { $0.objectValue?["id"]?.stringValue == p.id }
         XCTAssertFalse(cloudHoldsP, "the cloud copy does not bring the deleted playlist back")
+        let records = cloud?.objectValue?[CollectionsSyncMerge.memberRecordsKey]?.objectValue ?? [:]
+        let kindRecord = records["playlists"]?.objectValue?[p.id]?.objectValue ?? [:]
+        XCTAssertNil(kindRecord["unfinished"], "the delete record is finished before it is pushed")
+        let seen = (kindRecord["seenMembers"]?.arrayValue ?? []).compactMap(\.stringValue)
+        XCTAssertTrue(seen.contains { $0.contains("s3") }, "the finished record holds the base member s3: \(seen)")
+        let removedS3 = records.values.flatMap { ($0.objectValue ?? [:]).filter { key, rec in
+            key.contains("s3") && rec.objectValue?["present"] == .bool(false) } }
+        XCTAssertFalse(removedS3.isEmpty, "s3's removal, which the deleter did not sync, is derived and written")
     }
 
     /// A delete uploaded, then cut off before this device wrote its base (the app dies after the upload): on relaunch the base
-    /// is the copy from before the delete, and the cloud copy already has the delete. The playlist stays deleted, nothing returns.
+    /// is the copy from before the delete. The cloud copy is put back to the pre-delete copy before the relaunch pass, as a stale
+    /// device would read it, so the cloud alone cannot keep the playlist deleted: the local tombstone and kind record must. The
+    /// playlist stays deleted and the pass writes the delete back over the stale copy. (Traced by reading, not run: dropping the
+    /// local tombstone or kind record from the merge would let the stale cloud copy bring the playlist back.)
     func testDeleteUploadedButBaseNotWrittenStaysDeletedAfterRelaunch() throws {
         let store = makeStore(named: "cut-after-upload.json")
         let p = store.createPlaylist("P", songIds: ["s1", "s2"])
@@ -1073,6 +1090,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
         _ = try runPass(store, device: DeviceIdentity.current, base: &base, cloud: &cloud)   // uploaded; the base write is lost
         let relaunched = makeStore(named: "cut-after-upload.json")
         var lostBase: SyncJSON? = before   // the base from before the delete
+        cloud = before                     // a stale device sees the pre-delete copy in the cloud again, as it would after a stale read
         _ = try runPass(relaunched, device: DeviceIdentity.current, base: &lostBase, cloud: &cloud)
         XCTAssertFalse(relaunched.playlists.contains { $0.id == p.id }, "the playlist stays deleted after the relaunch")
         let cloudHoldsP = (cloud?.objectValue?["playlists"]?.arrayValue ?? []).contains { $0.objectValue?["id"]?.stringValue == p.id }
