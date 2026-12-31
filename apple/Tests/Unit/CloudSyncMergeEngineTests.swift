@@ -593,11 +593,13 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         importPlaylist(a, "P")
         let base = a.file.deletingLastPathComponent().appendingPathComponent("collections.json.sync-base")
         let pauses = TaskBox()
+        let at = clock                                                 // bound outside the escaping racer (no self)
         await cloud.setRacer {
             pauses.store(Task { await a.svc.pauseForErase(timeout: 0.2) })
             await untilErasing(a.svc)
+            try? FileManager.default.removeItem(at: base)             // clearLocalSyncState removes the base
             try? await Task.sleep(for: .milliseconds(400))            // held past the 0.2 s wait
-            await cloud.externalWrite("collections", payload: Data("{}".utf8), modifiedAtMs: clock, device: "other")
+            await cloud.externalWrite("collections", payload: Data("{}".utf8), modifiedAtMs: at, device: "other")
         }
         let before = await cloud.count()
         await sync(a)
