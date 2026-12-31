@@ -483,6 +483,8 @@ final class CollectionImportPlannerTests: XCTestCase {
     /// The matching playlist file, with `pocket` embedded in it (its reminted copy is what the parser puts in `pockets`).
     private func embedding(_ pocket: Pocket) -> ParsedCollectionImport {
         var file = parsed(fingerprint: "fp1", songs: ["s1"])
+        // A real playlist file always carries its playlist; without it the details never match a library copy.
+        file.playlist = stamped(id: "file", songs: ["s1"], source: nil, fingerprint: nil)
         file.pockets = [pocket]
         return file
     }

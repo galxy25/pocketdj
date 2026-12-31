@@ -82,10 +82,10 @@ final class CollectionsBackupsTests: XCTestCase {
     /// Stores one backup, then a daily one for each of `days` following days, then prunes. The first backup is at t0.
     private func storeFirstThenDaily(_ days: Int) throws -> CollectionsBackups {
         let backups = CollectionsBackups(root: root)
-        try backups.take(local: document(["A"]), cloud: nil, account: account, now: t0, first: true)
+        try backups.take(local: document(["A"]), cloud: nil, account: account, now: t0, first: true, reason: "first merge")
         for day in 1...max(days, 0) {
             try backups.take(local: document(["A"]), cloud: nil, account: account,
-                             now: t0.addingTimeInterval(Double(day) * 86_400), first: false)
+                             now: t0.addingTimeInterval(Double(day) * 86_400), first: false, reason: "daily merge")
         }
         try backups.prune(account: account)
         return backups

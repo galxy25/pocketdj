@@ -96,7 +96,8 @@ final class VersionMergeTests: XCTestCase {
         let other = content([chapter("Open", [song(2)])])
         let result = merge(base, other, names: [1: "Same Song", 2: "Same Song"], explicit: [2])
         XCTAssertEqual(result.sameRecording, [])
-        XCTAssertEqual(songNodeIds(result.content), [songId(1), songId(2)])
+        // No earlier shared neighbour: the extra member goes first in its chapter, as in the sync merge (mergeArrays anchor 0).
+        XCTAssertEqual(songNodeIds(result.content), [songId(2), songId(1)])
     }
 
     func testExtraMemberGoesAfterItsNearestEarlierSharedNeighbour() {
@@ -254,7 +255,8 @@ final class VersionMergeTests: XCTestCase {
         let result = VersionMerge.merge(base: base, others: [other], removedKeys: [], facts: facts,
                                         options: VersionMerge.Options())
         XCTAssertEqual(result.sameRecording, [])
-        XCTAssertEqual(songNodeIds(result.content), [songId(1), songId(2)])
+        // No earlier shared neighbour: the extra member goes first in its chapter (as in the sync merge).
+        XCTAssertEqual(songNodeIds(result.content), [songId(2), songId(1)])
     }
 
     func testSameNameAndAlbumWithTheSameAppleIdIsTheSameRecording() {
