@@ -36,6 +36,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
                 beforeConditionalSave = nil
                 await hook()
             }
+            if refusesSaves { throw URLError(.cannotWriteToFile) }
             guard docs[doc.key]?.changeTag == doc.changeTag else { return .conflict }
             let stored = stamped(doc)
             docs[doc.key] = stored
@@ -56,6 +57,9 @@ final class CloudSyncMergeEngineTests: XCTestCase {
             out.changeTag = "tag-\(tagCounter)"
             return out
         }
+        /// Conditional saves throw while this is set (an upload iCloud refuses, for example a full account).
+        var refusesSaves = false
+        func setRefusesSaves(_ on: Bool) { refusesSaves = on }
         func setRacer(_ hook: (@Sendable () async -> Void)?) { beforeConditionalSave = hook }
         /// Runs once, just before the next metadata fetch (the first await of a pass).
         var beforeFetchMeta: (@Sendable () async -> Void)?
@@ -551,6 +555,39 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertEqual(after, 4, "a tick after the gap sends the waiting edit")
         let inCloud = await cloud.payload("collections")?.objectValue?["playlists"]?.arrayValue?.count
         XCTAssertEqual(inCloud, 4, "every playlist arrived")
+    }
+
+    /// A refused upload stays on screen while its retry waits for the merge gap, and clears once the retry succeeds.
+    func testAFailedUploadStaysShownWhileItsRetryWaits() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud)
+        writeDoc(a, doc([playlist("P1", name: "One")]))
+        await cloud.setRefusesSaves(true)
+        await a.svc.tickPass()
+        XCTAssertNotNil(a.svc.lastError, "the refused upload is reported")
+        await a.svc.tickPass()
+        XCTAssertNotNil(a.svc.lastError, "still reported while the retry waits")
+        await cloud.setRefusesSaves(false)
+        a.svc.mergeTickGapMs = 0
+        await a.svc.tickPass()
+        XCTAssertNil(a.svc.lastError, "cleared once the retry succeeds")
+        let count = await cloud.count()
+        XCTAssertEqual(count, 1, "and the edit arrived")
+    }
+
+    /// One document waiting does not hide what another did: the summary still names the one that was sent.
+    func testAWaitingDocumentDoesNotFreezeTheSummaryOfAnother() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud, withSongs: true)
+        writeDoc(a, doc([playlist("P1", name: "One")]))
+        await a.svc.tickPass()
+        let before = a.svc.lastSyncAt
+        importPlaylist(a, "P2")                       // inside the gap: waits
+        writeSongs(a, [songEntry("s1", addedAt: 1)])  // never merged yet: goes at once
+        await a.svc.tickPass()
+        let songs = await cloud.payload("imported-songs")
+        XCTAssertNotNil(songs, "the songs were sent")
+        XCTAssertNotEqual(a.svc.lastSyncAt, before, "and the pass is reported")
     }
 
     /// Once converged, further passes are quiet: no pushes, no pulls, no churn.
