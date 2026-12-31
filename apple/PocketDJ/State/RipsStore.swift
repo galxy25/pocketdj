@@ -888,7 +888,7 @@ final class RipsStore {
     @discardableResult
     func play(_ song: (id: String, title: String, artist: String), startMs: Int? = nil,
               atMs: Int? = nil, playback: Bool = false, leadIn: Bool = false,
-              maxWaitSeconds: Int? = nil, countPlay: Bool = true) async throws -> NowPlaying {
+              maxWaitSeconds: Int? = nil) async throws -> NowPlaying {
         // BOUNDED: this is the interactive ▶ path. A queued rip must fail fast so the caller
         // can stream instead / advance honestly, never park mid-await (see the constant).
         let url = try await ensureURL(song.id, allowLive: true,
@@ -913,7 +913,7 @@ final class RipsStore {
             waveform: live ? nil : Self.waveformURL(for: entry, ripsBase: ripsBase))
         let prev = nowPlaying?.songId
         nowPlaying = np
-        if np.songId != prev, countPlay { onPlay?(SongVariant.baseId(np.songId)) }
+        if np.songId != prev { onPlay?(SongVariant.baseId(np.songId)) }
         return np
     }
 

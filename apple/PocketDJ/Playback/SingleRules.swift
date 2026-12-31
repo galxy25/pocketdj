@@ -171,3 +171,67 @@ extension SingleRules {
         return .stopAndRestart
     }
 }
+
+/// The play the set is on, for counting. One play per start: a start counts and logs once, and a return to the same play
+/// does not count again. A single is its own play; the row's play is set aside with its counted and logged state and comes
+/// back when the single returns to that row. Plays the ledger does not know (Browse, Mix, other players) are not gated.
+/// It lives here, not in its own file, so the Xcode project needs no regeneration.
+@MainActor
+final class PlayCountLedger {
+    static let shared = PlayCountLedger()
+
+    struct Play: Equatable {
+        let rowUid: UUID?        // nil for a single's own play
+        let songId: String       // the base id
+        var counted = false
+        var logged = false
+    }
+
+    /// The play now on (nil when none: then every play counts, as before).
+    private(set) var current: Play?
+    /// The row's play while a single plays over it.
+    private var setAside: Play?
+
+    /// A fresh start of a set row: a new play.
+    func beginRowPlay(rowUid: UUID, songId: String) {
+        setAside = nil
+        current = Play(rowUid: rowUid, songId: SongVariant.baseId(songId))
+    }
+
+    /// A start that continues the same play (a single's return, a held row's ▶): the row's play comes back with its state.
+    func resumeRowPlay(rowUid: UUID, songId: String) {
+        if current?.rowUid == rowUid { return }
+        if let kept = setAside, kept.rowUid == rowUid {
+            current = kept
+            setAside = nil
+            return
+        }
+        beginRowPlay(rowUid: rowUid, songId: songId)
+    }
+
+    /// A single starts: the row's play is set aside (a single over a single keeps the first one), and the single is its own play.
+    func beginSinglePlay(songId: String) {
+        if let row = current, row.rowUid != nil { setAside = row }
+        current = Play(rowUid: nil, songId: SongVariant.baseId(songId))
+    }
+
+    /// The set ends: no play is on any longer.
+    func endSet() {
+        current = nil
+        setAside = nil
+    }
+
+    /// Should this play count now? Yes once per play, then no. A play the ledger does not know counts.
+    func shouldCount(songId: String) -> Bool { claim(songId, \.counted) }
+
+    /// Should this play be logged (dead-air, track-start log) now? Yes once per play, then no.
+    func shouldLog(songId: String) -> Bool { claim(songId, \.logged) }
+
+    private func claim(_ songId: String, _ flag: WritableKeyPath<Play, Bool>) -> Bool {
+        guard var play = current, play.songId == SongVariant.baseId(songId) else { return true }
+        if play[keyPath: flag] { return false }
+        play[keyPath: flag] = true
+        current = play
+        return true
+    }
+}

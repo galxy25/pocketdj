@@ -389,15 +389,13 @@ What `playCurrent` does per start, and what a single loader would miss if it did
   `continueFrom` (state: playing, or the captured state for a paused or held set that just ends). Nothing is `noRow`.
 - **Captures use the row uid** (`SingleCapture.rowUid: UUID`) and `followingUids`, resolved at exit time. Two rows of the
   same song have different uids, so they are told apart.
-- **History:** a single counts once, under its base id, on every lane (burned via `setNowPlaying`; cloud via `coordinator.onPlay`).
-  Going back to the interrupted row does not count again when that row's play really counted. The set records the counted
-  row (`countedRowUid`) when a counted start really lands: the coordinator's win for cloud rows, `startedLocal` for local
-  lanes. `applySingleOutcome` then starts the return with `continuing: true` only when `countedRowUid == capture.rowUid`.
-  `continuing` is a parameter of that one start, not a flag: it travels into `PlaybackCoordinator.play(continuing:)`
-  (`onPlay` skipped), `TrackPlaybackProvider.tryPlay(_:atMs:continuing:)` → `RipsStore.play(countPlay:)` (rips.onPlay
-  skipped), and `playLocalFile(countPlay:)` → `setNowPlaying(announce:)` (burned, studio, profile, stem cut). A held return
-  keeps its mark in `pendingContinuingUid` until ▶. A row interrupted before its play counted counts once on return.
-  DeadAirMeter and the track-start log are NOT counts: a return is a real start and is still measured.
+- **History (one count per play):** `PlayCountLedger` (SingleRules.swift, end of file) holds the play the set is on: its row
+  uid, base song id, and whether it has counted and logged. A fresh row start is a new play (`beginRowPlay`). A start that
+  continues the same play (a single's return, a held row's ▶) brings the row's play back with its state (`resumeRowPlay`,
+  from `startPlayCurrent(sameRow:)`). A single is its own play; the row's play is set aside (`beginSinglePlay`). Ending the set
+  (`stop`) clears it. Every count site asks `shouldCount(songId:)`: the coordinator's `onPlay` and the rips `onPlay`
+  closures in PocketDJApp.swift (these cover cloud, Apple Music, YouTube, rip, burned, studio, profile and stem-cut starts).
+  The track-start dead-air and log site (`logTrackStart`) asks `shouldLog`. A play the ledger does not know counts as before.
 - **Superseded wins:** a superseded play that already won its lane is settled by `SingleRules.staleWinAction` (leave, stop,
   or stop and restart the newest play once). Restart uses the requested cue position, not the live playhead.
 - **Studio and profile ids:** no listed caller is known to pass them. The loader refuses such a play with a log line until
@@ -564,9 +562,10 @@ Status of 1c-ii after the review rounds (not compiled yet):
   (`isOwnSong`, `loadSucceeded`, `soundedInTime`, `silencesLateLane`).
 - Built since: the keep-alive runway during the load (`keepAlive.hold(.start)` in `loadSingle`, released on settle or end);
   every position writer goes through the captured position while a single is set (`persistSession`, `persistSnapshot`);
-  the continuing flag for the cloud lane; a failed or timed-out load after a pause or hold returns the row HELD.
-- Not built: the continuing flag on the rip and burned lanes; the DeadAirMeter and scrobble side of a continuing return
-  (`logTrackStart` still reports a track start).
+  one count per play through `PlayCountLedger` on every lane (the return is the same play); the stale win settled by
+  `SingleRules.staleWinAction`; a failed or timed-out load after a pause or hold returns the row HELD.
+- Not built: no headless test drives a rip return through the real rip lane (the ledger test covers its count). The studio
+  and profile set-side test (stub resolvers) is not written: device checklist. Scrobble: no scrobble code exists in the app.
 - Device only: which lane sounds; a late loser is audible for a moment on AM, rip and YouTube (no pre-sound hold exists).
 - The gain test is headless (`levelingWanted`), not an XCTSkip. The 16 pairings check stop-before-start ordering only.
 
@@ -591,7 +590,7 @@ Headless tests cover ordering, state and token rules. These need a real device:
 - A late loser: whether it is silenced before sound or only after it starts (AM, rip and YouTube cannot be held before sound).
 - Studio and profile rows as the set's row under a single: device only (the set side needs studioResolve/profileResolve).
 - An engaged DJ mix under a single: the audible trim and its ramp are device only (see the gain test, which is headless).
-- The continuing return on a rip or burned row: the play count and history entry on the device (see the lanes above).
+- A return on a rip or burned row: the play count and history entry on the device (the ledger tests cover the count itself).
 - A late load after Next (not only after the timeout), with the set sounding again: device only; headless covers the timeout case.
 
 ## Late audio: what stops a superseded load, per lane

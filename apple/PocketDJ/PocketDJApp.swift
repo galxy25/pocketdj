@@ -1161,6 +1161,7 @@ struct PocketDJApp: App {
         // retire it and it accumulates permanently (backend `.ripServer`).
         rips.onPlay = { [weak playCounts] in
             let id = SongVariant.baseId($0)
+            guard PlayCountLedger.shared.shouldCount(songId: id) else { return }   // one count per play (PlayCountLedger)
             playCounts?.notePlayed(id, backend: .ripServer); recordNonMixHistory(id)
         }
         // A download asked for before the song had a file: the rip has now landed, so finish the
@@ -1179,6 +1180,7 @@ struct PocketDJApp: App {
             // The BACKEND is what keeps the lifetime total honest: an Apple Music stream is a play
             // Apple counts too, so it goes to the provisional bucket and is retired by the capture
             // that absorbs it, instead of being added a second time.
+            guard PlayCountLedger.shared.shouldCount(songId: id) else { return }   // one count per play (PlayCountLedger)
             playCounts?.notePlayed(id, backend: backend); recordNonMixHistory(id)
         }
         // Mix / Auto-DJ outcomes: the SkipTracker never sees the decks, so the bridge maps each

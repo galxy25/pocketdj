@@ -172,16 +172,8 @@ final class SetlistPlayer {
     @ObservationIgnored private var lastSingleSongId: String?
     /// The single's own position, sampled about once a second while it sounds. A restart resumes from it (0:00 only when unknown).
     @ObservationIgnored private var singleLastPositionMs: Int?
-    /// The set row whose play really counted most recently. A single's return to THIS row is the same play, so it is not counted
-    /// again. Set when a counted start really counts (a local lane's count, or the coordinator's win); cleared when a counted start begins.
-    @ObservationIgnored private var countedRowUid: UUID?
-    /// The row a held single-return starts with ▶: the same play when it had counted (see `applySingleOutcome`). `resumeFromHold`
-    /// reads and drops it; any other start drops it too.
-    @ObservationIgnored private var pendingContinuingUid: UUID?
     #if DEBUG
-    /// Test seam: the `continuing` flag the latest row start carried (nil before any start).
-    @ObservationIgnored private(set) var lastStartContinuingForTests: Bool?
-    /// Test seam: when set, a row start records its flag and stops, so no provider or audio runs.
+    /// Test seam: when set, a row start stops before any lane runs, so no provider or audio runs.
     @ObservationIgnored var suppressStartsForTests = false
     #endif
     /// Ordered lane calls for tests (empty and inert in Release): "stop:<lane>" from silenceAllLanes, "start:single" from attemptSingleLoad.
@@ -941,8 +933,11 @@ final class SetlistPlayer {
     #endif
 
     private func logTrackStart(_ it: Item, backend: String, resumeAtMs: Int?) {
-        DeadAirMeter.shared.trackStarting(backend: backend)
-        DiagLog.shared.log("playback", "track start song=\(it.id) index=\(index)/\(queue.count) backend=\(backend) resumeAtMs=\(resumeAtMs ?? 0)")
+        // Once per play (PlayCountLedger): a return to a play that already started is the same start, not a second one.
+        if PlayCountLedger.shared.shouldLog(songId: it.id) {
+            DeadAirMeter.shared.trackStarting(backend: backend)
+            DiagLog.shared.log("playback", "track start song=\(it.id) index=\(index)/\(queue.count) backend=\(backend) resumeAtMs=\(resumeAtMs ?? 0)")
+        }
         refreshSafetyBuffer(reason: "track-start")
     }
 
@@ -1724,6 +1719,7 @@ final class SetlistPlayer {
 
     /// Stop the sequence + clear now-playing; resets so the toolbar flips back to Play.
     func stop() {
+        PlayCountLedger.shared.endSet()   // nothing is a play any longer once the set stops
         clearSingleIfActive()   // Stop ends the single too (1c-i)
         blindHeld = false; blindPlayRequested = false
         if isRunning { endRipWindowSession(reason: "stop") }
@@ -5626,6 +5622,7 @@ final class SetlistPlayer {
         guard isRunning else { play([it]); return }
         // Step 1: capture before anything is cancelled (the first capture is kept across successive singles).
         captureForSingle()
+        PlayCountLedger.shared.beginSinglePlay(songId: it.id)   // the single is its own play; the row's play is set aside
         // A cascade halt belongs to the set's own run: a single starting ends that halt.
         cascade.reset()
         pausedByCascade = false
@@ -5875,17 +5872,14 @@ final class SetlistPlayer {
         } else {
             currentPlaysRemaining = CollectionMembership.normalizedRepeat(queue[i].repeatCount)
         }
-        // The return is the SAME play only when the captured row's play really counted (`countedRowUid`). A row interrupted
-        // before its play counted has not been counted, so its return counts once.
-        let continuingReturn = backToCaptured && countedRowUid == capture.rowUid
         switch outcome.state {
         case .playing:
             exitHoldIfNeeded()   // a hold set during the single must not carry onto the row
-            startPlayCurrent(fresh: !backToCaptured, resumeAtMs: positionMs > 0 ? positionMs : nil, continuing: continuingReturn)
+            // A return is the SAME play: the row's play comes back with the counted and logged state it had.
+            startPlayCurrent(fresh: !backToCaptured, resumeAtMs: positionMs > 0 ? positionMs : nil, sameRow: backToCaptured)
         case .paused, .held:
             isHeldForResume = true
             pendingResumeMs = positionMs > 0 ? positionMs : nil
-            pendingContinuingUid = continuingReturn ? capture.rowUid : nil   // the ▶ that starts this row is the same play
         }
     }
 
@@ -5907,6 +5901,7 @@ final class SetlistPlayer {
     func setSingleForTests(_ item: Item?, capture: SingleCapture?) {
         interruptingSingle = item
         singleCapture = capture
+        if let item { PlayCountLedger.shared.beginSinglePlay(songId: item.id) }
     }
 
     /// Test seam: the capture the set holds right now (nil when none).
@@ -5915,8 +5910,11 @@ final class SetlistPlayer {
     /// Test seam: capture the set now, as a single would.
     func captureForSingleForTests() -> SingleCapture? { captureForSingle() }
 
-    /// Test seam: the counted row the set remembers, the state a counted start leaves behind.
-    func setCountedRowForTests(_ uid: UUID?) { countedRowUid = uid }
+    /// Test seam: start a set row the way the set does (a fresh start, a resumed one, or a repeat), with no lane run.
+    func startRowForTests(_ i: Int, fresh: Bool = true, resumeAtMs: Int? = nil) {
+        index = i
+        startPlayCurrent(fresh: fresh, resumeAtMs: resumeAtMs)
+    }
 
     /// Test seam: the natural end of the current row, as the engine reports it.
     func handleEndedForSingleTests() { handleEnded() }
@@ -6491,8 +6489,7 @@ final class SetlistPlayer {
 
     /// THE way to invoke `playCurrent` — every call site funnels through here so the
     /// cancel-the-previous rule can't be forgotten at one of them.
-    private func startPlayCurrent(fresh: Bool = true, resumeAtMs: Int? = nil, continuing: Bool = false) {
-        pendingContinuingUid = nil          // any start drops a held return's mark (resumeFromHold reads it before it starts)
+    private func startPlayCurrent(fresh: Bool = true, resumeAtMs: Int? = nil, sameRow: Bool = false) {
         djSkipPending = nil                 // a (re)start supersedes any pending skip mix
         var resumeAtMs = resumeAtMs
         if resumeAtMs == nil, fresh, let cue = pendingStartCue {
@@ -6501,6 +6498,13 @@ final class SetlistPlayer {
                queue[index].id == cue.songId, cue.atMs > 0 { resumeAtMs = cue.atMs }
         }
         if isSingleActive { return }   // Now Playing single: the set does not move while a single plays (1c-i)
+        // THE PLAY (PlayCountLedger): every start is a new play, as every start counted before, except a start that
+        // continues the same play (a single's return, a held row's ▶), which brings the row's play back with its state.
+        if isRunning, index < queue.count {
+            let row = queue[index]
+            if sameRow { PlayCountLedger.shared.resumeRowPlay(rowUid: row.uid, songId: row.id) }
+            else { PlayCountLedger.shared.beginRowPlay(rowUid: row.uid, songId: row.id) }
+        }
         // Every from-0:00 start announces itself to the skip tracker (a restore-resume
         // re-enters MID-song, so it must not re-zero the high-water mark). For a track change
         // this is redundant (the play hooks re-arm the tracker via `record`); for the replay
@@ -6512,7 +6516,7 @@ final class SetlistPlayer {
         playTask?.cancel()
         startQueued = true
         startingAtMs = resumeAtMs
-        playTask = Task { await playCurrent(fresh: fresh, resumeAtMs: resumeAtMs, continuing: continuing) }
+        playTask = Task { await playCurrent(fresh: fresh, resumeAtMs: resumeAtMs) }
     }
 
     /// Resolve the SOURCE fresh each track (a burnt file may have been purged since the
@@ -6520,7 +6524,7 @@ final class SetlistPlayer {
     /// `resumeAtMs` (restore-resume only) starts the track mid-song — it rides every source
     /// branch's existing cue seam (`playLocalFile(atMs:)` / `coordinator.play(atMs:)`), so
     /// boundaries and history behave exactly like a normal start.
-    private func playCurrent(fresh: Bool = true, resumeAtMs: Int? = nil, continuing: Bool = false) async {
+    private func playCurrent(fresh: Bool = true, resumeAtMs: Int? = nil) async {
         if isSingleActive { startQueued = false; return }   // a single started while this load was queued: the load ends (1c-i)
         if !Task.isCancelled { startQueued = false }
         guard isRunning, index < queue.count else { return }
@@ -6576,12 +6580,7 @@ final class SetlistPlayer {
         // over this row — the "jumps back to the buffered song" bug (drive log 2026-10-28 03:01).
         coordinator.supersedePendingPlay()
         let it = queue[index]
-        // THE COUNT is a property of this one start. A continuing return is the same play, already counted, so it is not counted
-        // again on any lane; every other start counts, and its count is recorded only when it really lands (startedLocal / the win).
-        let countPlay = !continuing
-        if countPlay { countedRowUid = nil } else { countedRowUid = it.uid }
         #if DEBUG
-        lastStartContinuingForTests = continuing
         if suppressStartsForTests { return }
         #endif
         // Rule A's choice belongs to ONE play of one row (a fallback / hand-back keeps it).
@@ -6602,8 +6601,7 @@ final class SetlistPlayer {
         // audio) just before it loads; local-lane loads also arm the start watchdog right after.
         // (An unplayable row skips without one — a device-mode skip storm must not churn runways.)
         func startedLocal(_ backend: String) {
-            logTrackStart(it, backend: backend, resumeAtMs: resumeAtMs)   // a dead-air start: a return is a real start too
-            if countPlay { countedRowUid = it.uid }                        // the local lane counted it (playLocalFile announce)
+            logTrackStart(it, backend: backend, resumeAtMs: resumeAtMs)
             armStartStall(gen: playGen, songId: it.id)
         }
 
@@ -6625,7 +6623,7 @@ final class SetlistPlayer {
             beginStartWindow(it, gen: playGen)
             playLocalFile(res.url, songId: it.id, title: it.title, artist: it.artist,
                           startMs: nil, rips: rips, player: player,
-                          endBoundaryMs: nil, atMs: resumeAtMs, release: res.release, countPlay: countPlay)
+                          endBoundaryMs: nil, atMs: resumeAtMs, release: res.release)
             applyLocksOnTrackStart(resumeAtMs: resumeAtMs)
             startedLocal("studio")
             return
@@ -6645,7 +6643,7 @@ final class SetlistPlayer {
             beginStartWindow(it, gen: playGen)
             playLocalFile(res.url, songId: it.id, title: it.title, artist: it.artist,
                           startMs: nil, rips: rips, player: player,
-                          endBoundaryMs: nil, atMs: resumeAtMs, release: res.release, countPlay: countPlay)
+                          endBoundaryMs: nil, atMs: resumeAtMs, release: res.release)
             applyLocksOnTrackStart(resumeAtMs: resumeAtMs)
             startedLocal("profile")
             return
@@ -6682,7 +6680,7 @@ final class SetlistPlayer {
                               startMs: start, rips: rips, player: player,
                               endBoundaryMs: sharedFileEndBoundaryMs(it, startMs: start),
                               atMs: resumeAtMs, release: res.release,
-                              leadIn: fresh && resumeAtMs == nil && albumLeadIn(it, startMs: start), countPlay: countPlay)
+                              leadIn: fresh && resumeAtMs == nil && albumLeadIn(it, startMs: start))
                 applyLocksOnTrackStart(resumeAtMs: resumeAtMs)
                 startedLocal("burned")
                 // Finite local file → the end notification (or length boundary) advances us.
@@ -6713,7 +6711,7 @@ final class SetlistPlayer {
                           startMs: start, rips: rips, player: player,
                           endBoundaryMs: sharedFileEndBoundaryMs(it, startMs: start),
                           atMs: resumeAtMs, release: res.release,
-                          leadIn: fresh && resumeAtMs == nil && albumLeadIn(it, startMs: start), countPlay: countPlay)
+                          leadIn: fresh && resumeAtMs == nil && albumLeadIn(it, startMs: start))
             applyLocksOnTrackStart(resumeAtMs: resumeAtMs)
             startedLocal("burned")
         } else if localLaneWanted, let url = prefetchedCutFile?(playedResolveId(it)) {
@@ -6724,7 +6722,7 @@ final class SetlistPlayer {
             beginStartWindow(it, gen: playGen)
             playLocalFile(url, songId: it.id, title: it.title, artist: it.artist,
                           startMs: nil, rips: rips, player: player,
-                          endBoundaryMs: nil, atMs: resumeAtMs, countPlay: countPlay)
+                          endBoundaryMs: nil, atMs: resumeAtMs)
             applyLocksOnTrackStart(resumeAtMs: resumeAtMs)
             startedLocal("stemcut")
         } else if startOnGrowingFile(it, gen: playGen, resumeAtMs: resumeAtMs, startPaused: growingPausedStart) {
@@ -6782,11 +6780,9 @@ final class SetlistPlayer {
             // `albumLeadIn`); the rip provider consumes this one-shot on its next resolve.
             coordinator.ripProvider.leadInSongId =
                 fresh && resumeAtMs == nil && albumLeadIn(it, startMs: rips.effectiveStartMs(it.id)) ? it.id : nil
-            let counted = await coordinator.play(id: it.id, title: it.title, artist: it.artist,
+            await coordinator.play(id: it.id, title: it.title, artist: it.artist,
                                    atMs: resumeAtMs, variant: substituted ? nil : it.variant,
-                                   preferLocalAudio: mixModeBuffering, ripFirst: substituted, continuing: continuing)
-            // Only the LATEST start owns the record: a superseded start's count must not overwrite the current row's state.
-            if counted, playGen == playGeneration { countedRowUid = it.uid }
+                                   preferLocalAudio: mixModeBuffering, ripFirst: substituted)
             coordinator.ripProvider.leadInSongId = nil   // one-shot: never outlives this resolve
             if resolvingGeneration == playGen { resolvingGeneration = nil }
             if playGen == playGeneration { resolveStallTask?.cancel(); resolveStallTask = nil }
@@ -7048,9 +7044,7 @@ final class SetlistPlayer {
         persistSession(positionMs: at)
         // fresh: false — restore() already armed the current row's repeat counter.
         player.noteListenerIntent(true)   // ▶ on a held session: start silence counts as dead air
-        // A held return to a counted row: this ▶ is the same play, so it does not count again.
-        let continuing = index < queue.count && pendingContinuingUid == queue[index].uid
-        startPlayCurrent(fresh: false, resumeAtMs: at, continuing: continuing)
+        startPlayCurrent(fresh: false, resumeAtMs: at, sameRow: true)   // ▶ on a held row is the same play (not counted again)
     }
 
     /// ▶ on a deck whose CURRENT row never actually started sounding — the cloud resolve
