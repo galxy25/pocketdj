@@ -207,7 +207,7 @@ which covers the common case.
 - **Performance.** Content keys are computed once per merge and conflicts are deduplicated by a Set.
   160 playlists × 200 songs with 320 existing conflicts: 23.3 s CPU before, 0.57 s after, identical output.
   The whole pass (parse of the three copies, merge, typed round trip, output bytes) at 160 × 200 with the applied set takes
-  0.47 s in an optimized standalone harness on the iMac: parse 158 ms, merge 116, round trip 176, bytes 21. It was 3.1 s
+  about 0.5 s in an optimized standalone harness on the iMac: parse 170 ms, merge 123, round trip 184, bytes 22. It was 3.1 s
   with `SyncJSON` going through `JSONEncoder`/`JSONDecoder`. The first target was 0.3 s; about 0.5 s is accepted instead,
   because the pass runs off the main actor and only when a copy changed. While the app is open, ticks check every 20 s but merge
   a document at most every 2 minutes (`mergeTickGapMs`); launch, foreground (at most every 5 minutes), background and Sync Now

@@ -95,7 +95,8 @@ enum SyncJSON: Codable, Equatable, Sendable {
         case .object(let o):
             out.append(0x7B)
             var first = true
-            for (k, v) in o.sorted(by: { $0.key < $1.key }) {
+            // By bytes, not String's `<`: with mixed spellings of accented letters that order was seen to vary between runs.
+            for (k, v) in o.sorted(by: { $0.key.utf8.lexicographicallyPrecedes($1.key.utf8) }) {
                 if first { first = false } else { out.append(0x2C) }
                 Self.write(k, into: &out)
                 out.append(0x3A)

@@ -675,7 +675,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
 
     /// The whole real pass (computeMerge: parse of the three copies, merge, typed-model check, output bytes) at 160 playlists x
     /// 200 songs with the applied set present. The shipped target is about 0.5 s in an optimized build, off the main actor
-    /// (measured 0.47 s; see the design doc). Unit tests run unoptimized, so the bound here is a guard, not that target: the
+    /// (measured 0.50 s; see the design doc). Unit tests run unoptimized, so the bound here is a guard, not that target: the
     /// JSONEncoder/JSONDecoder path this replaced took 6.4 s in this test. The parts are printed by name. The applied-set
     /// assertion reads computeMerge's own output; the count and typed-model assertions check the part-by-part merge, which runs
     /// the same calls.
