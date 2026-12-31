@@ -215,6 +215,28 @@ final class NowPlayingFilterSessionTests: XCTestCase {
         XCTAssertEqual(seq.cleanOnlyChoice, .on)
     }
 
+    /// A song row's ▶ passes a decided edition (the explicit cut, with Prefer explicit on). With the Clean chip on it
+    /// plays the clean cut. Fails if a decided row skips the clean stamp (the explicit cut would play).
+    func testASongRowsDecidedExplicitCutBecomesTheCleanCutWhileTheCleanChipIsOn() throws {
+        setenv("PDJ_HOLD_PLAYBACK", "1", 1)
+        defer { unsetenv("PDJ_HOLD_PLAYBACK") }
+        let seq = makeSequencer()
+        let both = try JSONDecoder().decode(IndexSong.self, from: Data(
+            #"{"id":"sng_0123456789ab","artist":"A","name":"N","explicit":true,"appleMusicId":"E","appleMusicIdClean":"C"}"#.utf8))
+        seq.editionStampInputs = { (songsById: [both.id: both], preferExplicitRaw: true) }
+        let row = SetlistPlayer.Item(id: both.id, title: "N", artist: "A", variant: .explicit, editionCatalogId: "E")
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000f2")])
+
+        seq.playSingle(row, decided: true)
+        XCTAssertEqual(seq.interruptingSingle?.variant, .explicit, "with no chip on the row keeps the cut it decided")
+
+        seq.setCleanOnlySession(true)
+        seq.playSingle(row, decided: true)
+        XCTAssertEqual(seq.interruptingSingle?.variant, .clean)
+        XCTAssertEqual(seq.interruptingSingle?.editionLocked, true)
+        XCTAssertEqual(seq.interruptingSingle?.editionCatalogId, "C")
+    }
+
     // MARK: item 4: one predicate decides whether a row may start
 
     /// The Clean rule alone (Black off) must stop a row with no clean cut from starting. Fails if mayStartRow returns

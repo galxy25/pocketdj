@@ -6454,7 +6454,10 @@ final class SetlistPlayer {
         // Over a clean-only set an undecided song (Browse, Discover) gets the lock Play Now gives it. Before the
         // redirect, so the lock travels. With no set running the last set's rule does not apply.
         // A single over a running queue follows that queue's Clean chip (np-filters W1): the clean cut, or a refusal.
-        let it = isRunning && !decided ? (stampListenerRows([raw]).first ?? raw) : raw
+        // A caller's decided row (a song row's ▶) follows it too: its explicit cut becomes the clean cut. A decided
+        // song that exists only as explicit is left as it is here; `singleSongMayPlay` refuses it when the chip is on.
+        let keepsCallersCut = decided && cleanOnlyDrop?(raw.id) == true
+        let it = isRunning && !keepsCallersCut ? (stampListenerRows([raw]).first ?? raw) : raw
         if redirectedToRemote(.playNow(it)) { return }   // a controller hands the single to the session, as playNow does
         // A single over a RUNNING queue keeps that queue's session: its chips, set-aside rows and stamps stay as they are
         // (np-filters §3.1). With nothing running, the one-song set below is a new Play and resets in `play`.
