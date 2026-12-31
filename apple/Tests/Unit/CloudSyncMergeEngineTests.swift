@@ -20,7 +20,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         func accountAvailable() async -> Bool { true }
         func fetchMeta(keys: [String]) async throws -> [String: Double] {
             if let hook = beforeFetchMeta { beforeFetchMeta = nil; await hook() }
-            Dictionary(uniqueKeysWithValues: keys.compactMap { k in docs[k].map { (k, $0.modifiedAtMs) } })
+            return Dictionary(uniqueKeysWithValues: keys.compactMap { k in docs[k].map { (k, $0.modifiedAtMs) } })
         }
         func fetch(_ key: String) async throws -> CloudDoc? { docs[key] }
         func save(_ doc: CloudDoc) async throws { docs[doc.key] = stamped(doc); saveCount += 1 }
@@ -588,6 +588,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         await cloud.setRacer {
             // The erase starts while this pass's save is in flight: the pause must wait for the pass to finish.
             pauses.store(Task { await a.svc.pauseForErase(timeout: 5) })
+            await untilErasing(a.svc)   // the save is held until the pause has started, so it really overlaps
         }
         await sync(a)
         let quiet = await pauses.task?.value
@@ -595,10 +596,12 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         let savesPaused = await cloud.count()
         importPlaylist(a, "Q")
         await sync(a)
-        XCTAssertEqual(await cloud.count(), savesPaused, "a pass during the erase pause uploads nothing")
+        let countDuringPause = await cloud.count()
+        XCTAssertEqual(countDuringPause, savesPaused, "a pass during the erase pause uploads nothing")
         a.svc.resumeAfterErase()
         await sync(a)
-        XCTAssertEqual(await cloud.count(), savesPaused + 1, "the pass after the erase resumes and uploads")
+        let countAfterResume = await cloud.count()
+        XCTAssertEqual(countAfterResume, savesPaused + 1, "the pass after the erase resumes and uploads")
     }
 
     /// The same wait, for a pass that is at its first await (the metadata fetch) when the erase starts.
@@ -610,6 +613,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         let pauses = TaskBox()
         await cloud.setFetchMetaRacer {
             pauses.store(Task { await a.svc.pauseForErase(timeout: 5) })
+            await untilErasing(a.svc)   // the metadata fetch is held until the pause has started
         }
         await sync(a)
         let quiet = await pauses.task?.value
@@ -629,6 +633,12 @@ final class CloudSyncMergeEngineTests: XCTestCase {
                        "Imported songs not synced yet. Update PocketDJ on all your devices. Playlists not synced yet. PocketDJ will try again soon.")
         XCTAssertNil(CloudSyncService.deferredNotice([]))
     }
+}
+
+/// Returns once the service reports the erase pause, so a racing hook holds its await until the pause has really started.
+private func untilErasing(_ svc: CloudSyncService) async {
+    var spins = 0
+    while !(await svc.erasing) && spins < 100_000 { spins += 1; await Task.yield() }
 }
 
 /// Holds the task a racing hook starts, so the test can await its result after the pass.

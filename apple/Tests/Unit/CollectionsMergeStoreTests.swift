@@ -1329,7 +1329,9 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let shipped = setlistDoc("Shipped rename", updatedAt: nil, tracks: [("t1", "edited")])
         let kept = setlist(merged(base, shipped, base: base))
         XCTAssertEqual(kept?["name"]?.stringValue, "Shipped rename", "the shipped build's rename survives a stamped copy")
-        XCTAssertEqual(trackIds(kept), ["t1"], "the shipped build's track removal survives a stamped copy")
+        // A missing member is not a removal by itself: with no applied set, t2 stays. A shipped build's removals are not
+        // followed (by design); the rename and the note edit are the losses this rule fixes.
+        XCTAssertEqual(trackIds(kept), ["t1", "t2"], "a shipped build's track removal is not followed without an applied set")
         let t1Note = (kept?["tracks"]?.arrayValue ?? []).first?.objectValue?["note"]?.stringValue
         XCTAssertEqual(t1Note, "edited", "the shipped build's track note edit survives a stamped copy")
 

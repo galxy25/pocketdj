@@ -201,7 +201,9 @@ final class ImportedSongsStore {
         songs = doc.songs
         albums = doc.albums
         syncTombstones = doc.tombstones ?? [:]
-        guard save() else { return false }
+        // The callbacks run even when the write fails: the in-memory catalog already holds the merged songs, so the live
+        // catalog must follow them now, not on a later relaunch. The result still reports the write.
+        let saved = save()
         let afterSongIds = Set(songs.map(\.songId))
         let freshSongs = songs.filter { !beforeSongIds.contains($0.songId) }
         let freshAlbums = albums.filter { !beforeAlbumIds.contains($0.albumId) }
@@ -210,7 +212,7 @@ final class ImportedSongsStore {
         }
         let peerRemoved = beforeSongIds.subtracting(afterSongIds)
         if !peerRemoved.isEmpty { onPeerRemoved?(Array(peerRemoved).sorted()) }
-        return true
+        return saved
     }
 
     /// Re-decode after CloudSyncService pulled a newer copy, surfacing NEW entries

@@ -362,7 +362,7 @@ Done in code, with tests written first where the rule is new:
 - Chapter delete against a restore keeps the recovery entries.
 - Old-build simulation: `oldBuildRead` reads bytes the way the shipped build (44893991) does. Old devices push when dirty,
   pull otherwise. New devices add a sticker node and a colour field, which the shipped build drops.
-- Setlists carry an optional `updatedAt`, stamped by the store's setlist edits, so a stale rename cannot revert a newer one.
+- Setlists carry an optional `updatedAt`, stamped by the store's setlist edits, so a stale rename cannot revert a newer one. This holds only between new builds: a shipped build's setlist copy has no stamp, so it is never judged stale and can still revert a newer synced rename or note (as before the stamp). A shipped build's track removals are not followed either, since a missing member is not a removal without an applied set.
   The realize path's `setlists[i] = set` is the Now Playing setlist, which the merge strips from both sides, so it needs no stamp.
   NOT stamped: `remapSongIds` (a catalog-id remap after an `amrec_` song is indexed) rewrites song ids without a stamp. It is a
   system migration, not an edit, and both devices make the same change; a stale-clock conflict on it is possible but unmeasured.
@@ -382,6 +382,7 @@ Done in code, with tests written first where the rule is new:
   sentence claims anything about the state of the store. A failed write is reported as false by `applyCloudDocument` and
   `ImportedSongsStore.applyMergedDocument`. `applyPull` returns a `PullOutcome` (applied, unreadable, writeFailed): an
   unreadable copy is never written.
+- Known limit, not fixed: a downgraded build that cannot read a newer schema defers forever with "will try again soon".
 - Setlist stamp: an edit stamps `max(now, previous stamp + 1)`, so a slow clock still stamps after the earlier edit
   (`testALaterEditOnASlowClockStampsAfterTheEarlierOne`).
 

@@ -333,6 +333,7 @@ final class CloudSyncService {
         do {
             let meta = try await database.fetchMeta(keys: entries.map(\.key))
             for entry in entries where meta[entry.key] != nil {
+                if erasing { break }
                 // A merge-synced document this device already holds is UNIONED with the cloud copy (a merge pass that may push),
                 // never replaced: local items the cloud lacks stay and go up. Only a device with no local copy pulls.
                 if let seam = entry.merge, fileMtimeMs(entry.fileURL) != nil {
@@ -387,7 +388,7 @@ final class CloudSyncService {
         do {
             let meta = try await database.fetchMeta(keys: entries.map(\.key))
             for entry in entries {
-                if Task.isCancelled && !manual { break }
+                if erasing || (Task.isCancelled && !manual) { break }
                 if let seam = entry.merge {
                     let step = try await syncMergeEntry(entry, seam: seam, cloudMs: meta[entry.key],
                                                         mayPush: pushAllowed?() ?? true)
@@ -451,6 +452,7 @@ final class CloudSyncService {
 
         var pushed = false
         for entry in candidates {
+            if erasing { break }
             if let seam = entry.merge {
                 // A merge document never falls back to a blind push: without a probe it waits for the
                 // next pass (its file stays dirty, so it is still a candidate then).
@@ -467,14 +469,14 @@ final class CloudSyncService {
         if pushed { saveState() }
     }
 
-    /// Applies a pulled copy. Returns true when the copy was applied and this build reads it whole. A merge copy this build
-    /// cannot read whole is shown as far as it reads, but it is never made the base, and nothing is pushed for it: the device
-    /// stays deferred until it is updated (the merge pass defers on the same check, see computeMerge).
-    @discardableResult
     /// What a pull did with a cloud copy. `unreadable`: this build cannot read the copy whole, so nothing was written. `writeFailed`:
     /// the copy was readable but the local write failed; nothing was recorded, and the next pass pulls it again.
     enum PullOutcome: Equatable { case applied, unreadable, writeFailed }
 
+    /// Applies a pulled copy. Returns what happened to the copy; `applied` means it was written and this build reads it whole. A merge copy this build
+    /// cannot read whole is shown as far as it reads, but it is never made the base, and nothing is pushed for it: the device
+    /// stays deferred until it is updated (the merge pass defers on the same check, see computeMerge).
+    @discardableResult
     private func applyPull(_ doc: CloudDoc, to entry: Entry) throws -> PullOutcome {
         // Data safety: the pre-pull local copy survives as <name>.pre-cloud.
         let fm = FileManager.default
@@ -639,7 +641,7 @@ final class CloudSyncService {
             // is newer than it, so it stays dirty and rides the next pass. Reading it after the save
             // would mark that edit as already pushed and lose it.
             let uploadWatermark = fileMtimeMs(entry.fileURL) ?? stamp
-            if erasedSinceStart() { return .deferred(.busy) }
+            if erasing || erasedSinceStart() { return .deferred(.busy) }
             switch try await database.saveIfUnchanged(outgoing) {
             case .saved(let tag):
                 // Erased while the upload was in flight: the copy is already in the cloud and cannot be recalled, but this
