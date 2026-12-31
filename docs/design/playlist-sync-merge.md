@@ -402,7 +402,8 @@ Decisions to keep:
 Expected to fail on the first compile run (not yet seen): `testAppliedKeysOfAFixedDocumentAreWrittenOut` if a key form differs
 from the list in the test; `testAppliedSetTrustOnReopen` if the same-build positive does not follow the removal;
 `testRemovalOfAnAppliedSongIsFollowed`; `testRenamingASetlistStampsItsUpdatedAt`; `testAStaleSetlistRenameDoesNotRevertANewerOne`;
-`testEraseDuringMergeCancelsThePassAndWritesNothing`; `testDeferralWordingIsByReason`. The sim may fail on sticker survival if a
+`testEraseDuringMergeCancelsThePassAndWritesNothing`; `testEraseDuringUploadWritesNoBase`;
+`testShippedSetlistEditsSurviveAStampedCopy`; `testDeferralWordingIsByReason`. The sim may fail on sticker survival if a
 new-build sticker is lost; that would be a real finding, not a test fault.
 
 Deliberately not done yet (listed so they are not mistaken for finished): the simulation uses the app's own codec, `computeMerge`
