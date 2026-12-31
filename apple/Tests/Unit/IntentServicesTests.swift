@@ -627,9 +627,11 @@ final class IntentServicesTests: XCTestCase {
         XCTAssertEqual(services.setlistPlayer.queue.map(\.id), ["sng_6", "sng_7"])
     }
 
+    #if canImport(MediaIntents)
     /// A-3: the record is made by the real Siri album fallback, not by the test. The resolver's own album pick is
     /// not remembered; a substring-only album is. "Red Cl" is chosen so the resolver gives no album for it.
     func testSiriFallbackRemembersOnlyWhatItOffered() async throws {
+        guard #available(iOS 27.0, macOS 27.0, visionOS 27.0, *) else { throw XCTSkip("the Siri audio search needs version 27") }
         let (services, _, _) = await makeServices()
         let picked = await services.djAlbumEntities(matching: "red clay by cobalt")
         XCTAssertFalse(picked.isEmpty)
@@ -639,6 +641,7 @@ final class IntentServicesTests: XCTestCase {
         XCTAssertTrue(services.djTakeOffered(.album(id: "alb_3")))
         XCTAssertFalse(services.djTakeOffered(.album(id: "alb_3")), "an offer is confirmed once")
     }
+    #endif
 
     /// A new request clears the offers an earlier search left behind.
     func testNewRequestClearsOldOffers() async throws {
