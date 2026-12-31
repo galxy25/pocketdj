@@ -207,6 +207,8 @@ final class AccountDeletionService {
 
     /// Erase the listener's performance log (Settings "Reset everything" calls this too).
     func eraseListeningLog() async {
+        // The play in flight is discarded first, so nothing of it lands in the cleared log.
+        setlistPlayer.discardOpenPerformance()
         await setlistPlayer.performance?.clear()
     }
 
@@ -223,6 +225,7 @@ final class AccountDeletionService {
         // every in-flight background transfer. Nothing here throws; `jukebox.end` swallows its
         // own network error internally.
         await jukebox.end()
+        setlistPlayer.discardOpenPerformance()   // before stop(), which would otherwise store the play in flight
         setlistPlayer.stop()
         mix.ejectAll()
         cancelTransfers()

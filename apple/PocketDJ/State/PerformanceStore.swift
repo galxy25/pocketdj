@@ -129,6 +129,17 @@ enum PerformanceFiles {
         excludeFromBackup(url)
     }
 
+    /// Remove the checkpoint when it is the play that was just committed. A checkpoint for any other play
+    /// (a newer one that has begun since) is left alone.
+    static func removeCheckpoint(ifPlayIn ids: Set<String>, in dir: URL) {
+        guard !ids.isEmpty else { return }
+        let url = dir.appendingPathComponent(checkpointName)
+        guard let data = try? Data(contentsOf: url),
+              let play = try? JSONDecoder().decode(PerformancePlay.self, from: data),
+              ids.contains(play.id) else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
+
     static func writeTally(_ tally: [String: PerformanceTally], in dir: URL) {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let url = dir.appendingPathComponent(tallyName)
@@ -219,10 +230,13 @@ enum PerformanceFiles {
 private actor PerformanceWriter {
     private var epoch = 0
 
-    func commit(_ plays: [PerformancePlay], tally: [String: PerformanceTally]?, epoch e: Int, dir: URL) {
+    func commit(_ plays: [PerformancePlay], tally: [String: PerformanceTally]?, closed: Set<String>,
+                epoch e: Int, dir: URL) {
         guard e == epoch else { return }
         PerformanceFiles.append(plays, in: dir)
         if let tally { PerformanceFiles.writeTally(tally, in: dir) }
+        // Only now, with the play and its tally on disk, is its checkpoint spent.
+        PerformanceFiles.removeCheckpoint(ifPlayIn: closed, in: dir)
     }
 
     func checkpoint(_ play: PerformancePlay?, epoch e: Int, dir: URL) {
@@ -247,6 +261,8 @@ final class PerformanceStore {
     /// Plays kept in memory this session. The disk cap is in bytes (`PerformanceFiles.capBytes`).
     static let maxPlays = 5_000
     private static let saveDebounceNs: UInt64 = 2_000_000_000
+    /// Plays closed (stored or only tallied) since the last commit. Their checkpoint is removed by the commit.
+    private var closedSinceCommit = Set<String>()
 
     /// False on tvOS: nothing is persisted there yet.
     static var persists: Bool {
@@ -319,17 +335,21 @@ final class PerformanceStore {
         }
         plays = r.plays + plays
         if !r.readError {
+            tally = r.tally.merging(tally) { $0.merged(with: $1) }
+            // A checkpoint whose play is already in the log (or was already tallied) is spent: it is not counted again.
             if let open = r.recoveredOpen, !plays.contains(where: { $0.id == open.id }) {
                 var recovered = open
                 recovered.endReason = .recovered
-                plays.append(recovered)
-                if !loadFailed { unwritten.append(recovered) }
+                if recovered.isWorthKeeping {
+                    plays.append(recovered)
+                    if !loadFailed { unwritten.append(recovered) }
+                }
+                tallyAdd(recovered)
+                closedSinceCommit.insert(recovered.id)   // its checkpoint goes once the commit has written it
                 DiagLog.shared.log("performance", "recovered a play from checkpoint song=\(open.baseSongId)")
             }
-            tally = r.tally.merging(tally) { $0.merged(with: $1) }
             isLoaded = true
             trimMemory()
-            if r.recoveredOpen != nil { checkpoint(nil) }   // the recovered play is now in the log
             scheduleSave()
         } else {
             isLoaded = true
@@ -342,6 +362,7 @@ final class PerformanceStore {
     /// keeping (a listener move or a manual transition). Untouched plays feed the tally only.
     func add(_ play: PerformancePlay) {
         tallyAdd(play)
+        closedSinceCommit.insert(play.id)
         guard play.isWorthKeeping else { scheduleSave(); return }
         plays.append(play)
         trimMemory()
@@ -391,10 +412,12 @@ final class PerformanceStore {
         unwritten = []
         let tallyData = tallyDirty ? tally : nil
         tallyDirty = false
+        let closed = closedSinceCommit
+        closedSinceCommit = []
         let e = epoch
         let dir = directory
         let w = writer
-        Task { await w.commit(batch, tally: tallyData, epoch: e, dir: dir) }
+        Task { await w.commit(batch, tally: tallyData, closed: closed, epoch: e, dir: dir) }
     }
 
     /// Inline checkpoint for the scene-background hook.
@@ -414,6 +437,8 @@ final class PerformanceStore {
             PerformanceFiles.writeTally(tally, in: directory)
             tallyDirty = false
         }
+        PerformanceFiles.removeCheckpoint(ifPlayIn: closedSinceCommit, in: directory)
+        closedSinceCommit = []
     }
 
     /// Erase everything this log holds: memory, pending writes, the checkpoint, the tally, the monthly
@@ -423,6 +448,7 @@ final class PerformanceStore {
         epoch += 1
         plays = []
         unwritten = []
+        closedSinceCommit = []
         tally = [:]
         tallyDirty = false
         let e = epoch
