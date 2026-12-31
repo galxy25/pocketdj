@@ -83,8 +83,11 @@ extension IntentServices {
     func djSnapshot() -> DJSnapshot {
         let catalog = djCatalog()
         let keep = setlistPlayer.blackOnlyKeepPredicate(sourceSetlistId: nil)
+        // Album track ids count too: a track with no song row still plays through its album (AppModel's own
+        // `album.trackList.compactMap { songsById[$0] }` shows such ids exist), so the switch must see it.
+        let ids = Set(app.songs.map(\.id)).union(app.albums.flatMap(\.trackList))
         return DJSnapshot(index: catalog.index, collections: djCollectionRows(), dates: catalog.dates,
-                          allowedIds: keep.map { k in Set(app.songs.map(\.id).filter(k)) })
+                          allowedIds: keep.map { k in Set(ids.filter(k)) })
     }
 
     /// The resolver over a snapshot, run off the main actor. Pure decision; plays nothing.
