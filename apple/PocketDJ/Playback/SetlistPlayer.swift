@@ -1109,6 +1109,7 @@ final class SetlistPlayer {
     func play(_ items: [Item], sourceSetlistId: String? = nil, preStamped: Bool = false,
               startIndex: Int = 0, startPaused: Bool = false, startAtMs: Int? = nil,
               shuffleMode requestedShuffle: ShuffleMode = .off) {
+        clearSingleIfActive()   // a new set or row tap ends a single first (1c-i)
         // "Black artists only" with the list not loaded: notice, bounded async wait, then decide. Never
         // blocks; plays only if the list lands in time, and then the normal gate runs.
         if !items.isEmpty, blackOnlyActive(sourceSetlistId: sourceSetlistId),
@@ -1671,6 +1672,7 @@ final class SetlistPlayer {
 
     /// Stop the sequence + clear now-playing; resets so the toolbar flips back to Play.
     func stop() {
+        clearSingleIfActive()   // Stop ends the single too (1c-i)
         blindHeld = false; blindPlayRequested = false
         if isRunning { endRipWindowSession(reason: "stop") }
         cascade.reset(); pausedByCascade = false; playbackNotice = nil
@@ -1746,6 +1748,7 @@ final class SetlistPlayer {
     /// CarPlay / widget ⏭). Anything DJ Mode can't mix is today's immediate advance.
     func skipNext(fast: Bool = false) {
         if redirectedToRemote(.skipNext) { return }
+        if singleTransport(.next) { return }   // Now Playing single: Next ends the single (1c-i)
         if blindNow(sourceSetlistId: sourceSetlistId) { postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return }
         DiagLog.shared.telemetry("action", "skip next from=\(queue.indices.contains(index) ? queue[index].title : "?")")
         if djSkipMix(fast: fast) { return }
@@ -1759,6 +1762,7 @@ final class SetlistPlayer {
     func skipPrevious() {
         guard isRunning else { return }
         if redirectedToRemote(.skipPrevious) { return }
+        if singleTransport(.previous) { return }   // Now Playing single: Previous ends the single (1c-i)
         // Refuse BEFORE the hold is touched (a refused ⏮ keeps the hold and the resume position). Switch ON:
         // blind ⇒ refuse; no playable row behind (or a restart of the current row) ⇒ refuse. Otherwise the
         // walk-back below lands on the nearest playable row.
@@ -2186,6 +2190,7 @@ final class SetlistPlayer {
     /// — NOT recorded as played (history records on track start). An unknown/played uid is a
     /// safe no-op: the tap races playback by design (the queue can shift underneath it).
     func jumpToUpcoming(uid: UUID) {
+        clearSingleIfActive()   // a row tap ends a single first (1c-i)
         guard isRunning, index + 1 < queue.count,
               let pos = queue[(index + 1)...].firstIndex(where: { $0.uid == uid }) else { return }
         guard !navRefuses(target: pos) else { return }
@@ -2217,6 +2222,7 @@ final class SetlistPlayer {
     /// The caller passes a fresh `Item` (a new uid): reusing the tapped row's would put a duplicate
     /// per-instance identity in the queue, which the uid-keyed live-queue edits rely on being unique.
     func playNow(_ item: Item) {
+        clearSingleIfActive()   // a row tap ends a single first (1c-i)
         guard isRunning else { return }
         if redirectedToRemote(.playNow(item)) { return }
         // Play-now of the SONG ALREADY PLAYING = "hear it from the top" — a restart the user
@@ -2251,6 +2257,7 @@ final class SetlistPlayer {
     /// repeated ⏮ walks, one tap). Unknown/current/upcoming uids are a safe no-op — the tap
     /// races playback by design.
     func jumpToPlayed(uid: UUID) {
+        clearSingleIfActive()   // a row tap ends a single first (1c-i)
         guard isRunning, index > 0,
               let pos = queue[..<min(index, queue.count)].firstIndex(where: { $0.uid == uid }) else { return }
         guard !navRefuses(target: pos) else { return }
@@ -5509,6 +5516,48 @@ final class SetlistPlayer {
         return captured
     }
 
+    /// Next or Previous while a single plays: the single ends, and the set moves on per `SingleRules`. Returns false
+    /// when no single is set, so the caller runs today's transport unchanged.
+    private func singleTransport(_ exit: SingleExit) -> Bool {
+        guard isSingleActive, let capture = singleCapture else { return false }
+        let located = SingleRules.locate(capture, in: queue.map(\.uid))
+        let outcome = SingleRules.outcome(for: exit, captured: capture, located: located,
+                                          repeatAll: effectiveRepeatMode == .all, repeatOne: effectiveRepeatMode == .one)
+        endSingle()
+        applySingleOutcome(outcome, located: located, capture: capture)
+        return true
+    }
+
+    /// Put the set where a single's exit leaves it. A row that is no longer in the queue is never resumed: the set
+    /// continues from `located.continueFrom`, or finishes (wraps on repeat-all). A paused or held outcome lands on
+    /// the row without starting it, so ▶ resumes it (`resumeFromHold`).
+    private func applySingleOutcome(_ outcome: SingleOutcome, located: SingleLocation, capture: SingleCapture) {
+        var positionMs = 0
+        let target: Int?
+        switch outcome.target {
+        case .followingRow:
+            target = located.continueFrom.flatMap { uid in queue.firstIndex { $0.uid == uid } }
+        case .interruptedRow(let ms):
+            target = queue.firstIndex { $0.uid == capture.rowUid }
+            positionMs = ms
+        case .wrapToFirstRow:
+            target = queue.isEmpty ? nil : 0
+        case .finish:
+            target = nil
+        }
+        guard let i = target else { stop(); return }   // nothing to continue from: the set finishes (1c-i)
+        index = i
+        noteTransition(.user)
+        persistSession(positionMs: positionMs)
+        switch outcome.state {
+        case .playing:
+            startPlayCurrent(fresh: true, resumeAtMs: positionMs > 0 ? positionMs : nil)
+        case .paused, .held:
+            isHeldForResume = true
+            pendingResumeMs = positionMs > 0 ? positionMs : nil
+        }
+    }
+
     /// The transport and row taps call this first: a single is cleared only when one is set, so with no single
     /// nothing here changes.
     private func clearSingleIfActive() {
@@ -5540,6 +5589,11 @@ final class SetlistPlayer {
 
     /// Test seam: an automatic advance, as a stall or a dead source makes it.
     func advanceForSingleTests() { advanceToNext() }
+
+    /// Test seam: apply a single's exit outcome to the set, as a single's end would.
+    func applySingleOutcomeForTests(_ outcome: SingleOutcome, located: SingleLocation, capture: SingleCapture) {
+        applySingleOutcome(outcome, located: located, capture: capture)
+    }
 
     /// Test seam: clear a single as the single's exit does.
     func endSingleForTests() { endSingle() }

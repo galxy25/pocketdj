@@ -128,4 +128,43 @@ final class SingleStateTests: XCTestCase {
         XCTAssertEqual(rig.seq.index, 0)
         XCTAssertTrue(rig.seq.isSingleActive)
     }
+
+    func testNextOnTheLastRowEndsTheSingleAndFinishesTheSet() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2")]
+        rig.seq.seedRunningSetForTests(items, index: 1)
+        rig.seq.setSingleForTests(item("single"), capture: rig.seq.captureForSingleForTests())
+
+        rig.seq.skipNext()
+
+        XCTAssertFalse(rig.seq.isSingleActive, "Next ends the single")
+        XCTAssertFalse(rig.seq.isRunning, "no row follows the last row, so the set finishes")
+    }
+
+    func testAHeldOutcomeLandsOnTheRowWithoutStartingIt() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2"), item("s3")]
+        rig.seq.seedRunningSetForTests(items, index: 0)
+        let capture = SingleCapture(rowUid: items[2].uid, followingUids: [], positionMs: 4_000, state: .held)
+        let located = SingleLocation(rowStillInQueue: true, continueFrom: nil)
+
+        rig.seq.applySingleOutcomeForTests(SingleOutcome(target: .interruptedRow(positionMs: 4_000), state: .held),
+                                           located: located, capture: capture)
+
+        XCTAssertEqual(rig.seq.index, 2, "the set comes back on the interrupted row, found by uid")
+        XCTAssertTrue(rig.seq.isHeldForResume, "held: the row waits for ▶ and does not start by itself")
+        XCTAssertTrue(rig.seq.isRunning)
+    }
+
+    func testRepeatAllWithAnEmptyQueueFinishesTheSet() {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([], index: 0)
+        let capture = SingleCapture(rowUid: UUID(), followingUids: [], positionMs: 0, state: .playing)
+        let located = SingleLocation(rowStillInQueue: false, continueFrom: nil)
+
+        rig.seq.applySingleOutcomeForTests(SingleOutcome(target: .wrapToFirstRow, state: .playing),
+                                           located: located, capture: capture)
+
+        XCTAssertFalse(rig.seq.isRunning, "the caller treats a wrap with nothing to wrap to as finish")
+    }
 }
