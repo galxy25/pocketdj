@@ -198,6 +198,23 @@ final class NowPlayingFilterSessionTests: XCTestCase {
                        "turning the chip off after the relaunch brings the row back after its anchor")
     }
 
+    // MARK: W1: a single over a running queue follows the Clean chip
+
+    /// With the Clean chip on, a single with no clean cut is refused with the Clean notice, and the queue is untouched.
+    /// Fails if singles ignore the Clean chip (the single would start).
+    func testSingleWithNoCleanCutIsRefusedWhileTheCleanChipIsOn() {
+        setenv("PDJ_HOLD_PLAYBACK", "1", 1)
+        defer { unsetenv("PDJ_HOLD_PLAYBACK") }
+        let seq = makeSequencer()
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000f2")])
+        seq.setCleanOnlySession(true)
+        seq.playSingle(item("sng_0000000000e1"))
+        XCTAssertEqual(seq.playbackNotice, SetlistPlayer.cleanOnlyRefusedNotice)
+        XCTAssertFalse(seq.isSingleActive, "the refused single does not start")
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000f2"])
+        XCTAssertEqual(seq.cleanOnlyChoice, .on)
+    }
+
     // MARK: item 4: one predicate decides whether a row may start
 
     /// The Clean rule alone (Black off) must stop a row with no clean cut from starting. Fails if mayStartRow returns

@@ -464,6 +464,8 @@ struct SetlistDetailView: View {
             let rowData: SongRowData = {
                 var d = SongRowData(track: track, song: song, album: album(for: track))
                 d.cleanOnlyCollection = Self.rowCleanOnly(track, setIsCleanOnly: setIsCleanOnly)
+                // The set's Black rule: a row's ▶ from a Black-only set refuses a non-Black song (np-filters B1).
+                d.blackOnlyCollection = collections.isBlackOnly(sourceSetlistId: setlist?.id)
                 return d
             }()
             VStack(alignment: .leading, spacing: 4) {
