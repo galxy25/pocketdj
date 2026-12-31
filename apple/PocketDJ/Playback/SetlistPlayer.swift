@@ -5450,7 +5450,9 @@ final class SetlistPlayer {
     /// engine and Mix. `stopNonEngineLanes` never touches the engine, so a local hand-over does not use this.
     /// `player.stop()` does not touch the DSP engine, so `endMixEngagement()` is called too.
     func silenceAllLanes() {
-        coordinator.stopNonEngineLanes()
+        coordinator.stopNonEngineLanes()          // clears activeBackend and stops a tracked AM or YouTube lane
+        // A superseded Apple Music play (activeBackend already nil) can still sound: stop it too.
+        if coordinator.appleMusic.isPlaying { coordinator.appleMusic.stop() }
         player.stop()
         endMixEngagement()
     }

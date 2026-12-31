@@ -40,9 +40,12 @@ final class YouTubeOverlapTests: XCTestCase {
 
     /// Puts a burned file for `ov_burn` on disk so the engine can play it.
     private func prepareBurn(_ rig: Rig) async {
-        rig.rips.setManifest(["ov_burn": .init(key: "rips/ov_burn.mp3", source: "digital")])
-        _ = await rig.burns.burn([(id: "ov_burn", title: "Burned", artist: "A")])
+        rig.rips.setManifest(["ov_burn": .init(key: "rips/ov_burn.mp3", source: "digital"),
+                              "ov_burn2": .init(key: "rips/ov_burn2.mp3", source: "digital")])
+        _ = await rig.burns.burn([(id: "ov_burn", title: "Burned", artist: "A"),
+                                  (id: "ov_burn2", title: "Burned 2", artist: "A")])
         XCTAssertNotNil(rig.burns.localURL(forSong: "ov_burn"), "precondition: the burned file exists")
+        XCTAssertNotNil(rig.burns.localURL(forSong: "ov_burn2"), "precondition: the second burned file exists")
     }
 
     func testBurnedRowSilencesTheYouTubeLaneWithoutAdvancingTheSet() async {
@@ -78,6 +81,23 @@ final class YouTubeOverlapTests: XCTestCase {
 
         XCTAssertEqual(rig.player.nowPlayingSongId, "ov_burn", "the engine is not stopped by a streaming silence")
         XCTAssertEqual(rig.coord.activeBackend, .ripServer, "a rip backend is not cleared by the silence helper")
+    }
+
+    /// A burned row followed by a burned row: the hand-over silences only the streaming lanes (none are sounding),
+    /// so the engine carries on with the second row. The set advances once and nothing is left sounding behind it.
+    func testBurnedAfterBurnedHandOverKeepsTheEngineAndAdvancesOnce() async {
+        let rig = makeRig()
+        await prepareBurn(rig)
+        rig.seq.play([.init(id: "ov_burn", title: "Burned", artist: "A"),
+                      .init(id: "ov_burn2", title: "Burned 2", artist: "A")])
+        await waitUntil("first burned row loads on the engine") { rig.player.nowPlayingSongId == "ov_burn" }
+
+        rig.seq.skipNext()
+        await waitUntil("second burned row loads on the engine") { rig.player.nowPlayingSongId == "ov_burn2" }
+
+        XCTAssertTrue(rig.seq.isRunning, "the set is still running")
+        XCTAssertEqual(rig.seq.index, 1, "the set advanced once")
+        XCTAssertNil(rig.coord.activeBackend, "no streaming backend took over")
     }
 
     /// A skip while the YouTube match is still running cancels that play: the song must never load.
