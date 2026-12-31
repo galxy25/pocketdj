@@ -536,4 +536,48 @@ final class IntentServicesTests: XCTestCase {
         let pocketSource = sources.first { $0.name == "Deep Pocket" }
         XCTAssertEqual(pocketSource?.mixSource, MixSource.pocket(pocket.id))
     }
+
+    // MARK: Ask the DJ (voice play requests)
+
+    /// The fixture catalog has Night Drive (Aria), Brass Era (Bento), Red Clay (Cobalt). None of them
+    /// has an add date, so each is an undated candidate, which plays when it is the only match.
+    func testAskDJPlaysAnExactAlbumByArtist() async throws {
+        let (services, _, _) = await makeServices()
+        let result = try await services.askDJ("play red clay by cobalt")
+        XCTAssertEqual(result, .played("Red Clay"))
+    }
+
+    func testAskDJAlbumTitleWithoutArtistPlays() async throws {
+        let (services, _, _) = await makeServices()
+        XCTAssertEqual(try await services.askDJ("play brass era"), .played("Brass Era"))
+    }
+
+    func testAskDJUnmatchedRequestThrowsAndPlaysNothing() async throws {
+        let (services, _, _) = await makeServices()
+        do {
+            _ = try await services.askDJ("play zzqxv wyrmbleth")
+            XCTFail("an unmatched request must not play anything")
+        } catch let e as DJRequestError {
+            XCTAssertEqual(e, .noMatch)
+        }
+    }
+
+    func testAskDJSilenceThrowsAndPlaysNothing() async throws {
+        let (services, _, _) = await makeServices()
+        do {
+            _ = try await services.askDJ("hey dj")
+            XCTFail("'hey dj' alone must not play anything")
+        } catch let e as DJRequestError {
+            XCTAssertEqual(e, .noMatch)
+        }
+    }
+
+    func testAskDJAskLineNamesChoicesWithDates() {
+        let line = IntentServices.djAskLine([
+            .init(target: .album(id: "a"), title: "New", artist: "K, Le Maestro", daysAgo: 24),
+            .init(target: .album(id: "b"), title: "Hue.", artist: "K, Le Maestro", daysAgo: nil),
+        ])
+        XCTAssertTrue(line.contains("New by K, Le Maestro, added 24 days ago"), line)
+        XCTAssertTrue(line.contains("Hue. by K, Le Maestro, no add date"), line)
+    }
 }
