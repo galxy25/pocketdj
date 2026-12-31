@@ -1263,6 +1263,64 @@ final class SingleStateTests: XCTestCase {
         XCTAssertEqual(rig.seq.index, 0, "a natural end over a paused set returns to the interrupted row")
         XCTAssertTrue(rig.seq.isHeldForResume, "and it comes back paused, not started")
     }
+
+    // MARK: Singles and the clean-only lock
+
+    private func cleanOnlyRig() -> Rig {
+        let rig = makeRig()
+        let both = try! JSONDecoder().decode(IndexSong.self, from: Data(
+            #"{"id":"sng_0123456789ab","artist":"A","name":"N","explicit":true,"appleMusicId":"E","appleMusicIdClean":"C"}"#.utf8))
+        rig.seq.cleanOnlyOrigin = { _ in true }
+        rig.seq.editionStampInputs = { (songsById: [both.id: both], preferExplicitRaw: true) }
+        return rig
+    }
+
+    /// Browse and Discover pass no edition decision. Over a clean-only set their song gets the lock Play Now gives it, and
+    /// the loader receives that lock.
+    func testAnUndecidedSingleOverACleanOnlySetIsLockedToTheCleanCut() async {
+        let rig = cleanOnlyRig()
+        rig.seq.seedRunningSetForTests([item("a"), item("b")])
+        var loaded: SetlistPlayer.Item?
+        rig.seq.singleCloudLoadStubForTests = { it in loaded = it; return true }
+        rig.seq.playSingle(item("sng_0123456789ab"))
+        XCTAssertEqual(rig.seq.interruptingSingle?.variant, .clean)
+        XCTAssertEqual(rig.seq.interruptingSingle?.editionLocked, true)
+        XCTAssertEqual(rig.seq.currentStemKey, "sng_0123456789ab_clean", "the stems are the single's own clean ones")
+        for _ in 0..<400 where loaded == nil { try? await Task.sleep(nanoseconds: 5_000_000) }
+        XCTAssertEqual(loaded?.editionLocked, true)
+        XCTAssertEqual(loaded?.variant, .clean)
+        rig.seq.stop()
+    }
+
+    /// A decided row (a collection row's tap) is final: its own edition and lock are kept as given.
+    func testADecidedSingleKeepsItsOwnEditionAndLock() {
+        let rig = cleanOnlyRig()
+        rig.seq.seedRunningSetForTests([item("a")])
+        rig.seq.singleCloudLoadStubForTests = { _ in true }
+        rig.seq.playSingle(SetlistPlayer.Item(id: "sng_0123456789ab", title: "N", artist: "A", variant: .explicit), decided: true)
+        XCTAssertEqual(rig.seq.interruptingSingle?.variant, .explicit)
+        XCTAssertEqual(rig.seq.interruptingSingle?.editionLocked, false)
+        rig.seq.stop()
+    }
+
+    func testAReplayedRowKeepsItsCleanLock() {
+        var played = item("sng_0123456789ab")
+        played.variant = .clean; played.editionLocked = true; played.editionCatalogId = "C"
+        let copy = PlayedRowActions.replayCopy(played)
+        XCTAssertEqual(copy.variant, .clean)
+        XCTAssertTrue(copy.editionLocked)
+        XCTAssertEqual(copy.editionCatalogId, "C")
+    }
+
+    func testARowKnowsItsOwnStreamedEditionIsOn() {
+        let id = "sng_0123456789ab"
+        XCTAssertTrue(SingleRules.rowIsOn(rowId: id, nowPlayingId: id, cleanOnly: true))
+        XCTAssertTrue(SingleRules.rowIsOn(rowId: id, nowPlayingId: "\(id)_clean", cleanOnly: true))
+        XCTAssertTrue(SingleRules.rowIsOn(rowId: id, nowPlayingId: "\(id)_explicit", cleanOnly: false))
+        XCTAssertFalse(SingleRules.rowIsOn(rowId: id, nowPlayingId: "\(id)_explicit", cleanOnly: true))
+        XCTAssertFalse(SingleRules.rowIsOn(rowId: id, nowPlayingId: "sng_ba9876543210", cleanOnly: false))
+        XCTAssertFalse(SingleRules.rowIsOn(rowId: id, nowPlayingId: nil, cleanOnly: false))
+    }
 }
 
 /// A URLProtocol for local tests only: every request is answered from `body`, so no network is used.
@@ -1562,63 +1620,5 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
         g.seq.skipNextForTests()
         XCTAssertFalse(g.seq.isSingleActive)
         XCTAssertEqual(g.seq.index, 2, "Next continues to the following row")
-    }
-
-    // MARK: Singles and the clean-only lock
-
-    private func cleanOnlyRig() -> Rig {
-        let rig = makeRig()
-        let both = try! JSONDecoder().decode(IndexSong.self, from: Data(
-            #"{"id":"sng_0123456789ab","artist":"A","name":"N","explicit":true,"appleMusicId":"E","appleMusicIdClean":"C"}"#.utf8))
-        rig.seq.cleanOnlyOrigin = { _ in true }
-        rig.seq.editionStampInputs = { (songsById: [both.id: both], preferExplicitRaw: true) }
-        return rig
-    }
-
-    /// Browse and Discover pass no edition decision. Over a clean-only set their song gets the lock Play Now gives it, and
-    /// the loader receives that lock.
-    func testAnUndecidedSingleOverACleanOnlySetIsLockedToTheCleanCut() async {
-        let rig = cleanOnlyRig()
-        rig.seq.seedRunningSetForTests([item("a"), item("b")])
-        var loaded: SetlistPlayer.Item?
-        rig.seq.singleCloudLoadStubForTests = { it in loaded = it; return true }
-        rig.seq.playSingle(item("sng_0123456789ab"))
-        XCTAssertEqual(rig.seq.interruptingSingle?.variant, .clean)
-        XCTAssertEqual(rig.seq.interruptingSingle?.editionLocked, true)
-        XCTAssertEqual(rig.seq.currentStemKey, "sng_0123456789ab_clean", "the stems are the single's own clean ones")
-        for _ in 0..<400 where loaded == nil { try? await Task.sleep(nanoseconds: 5_000_000) }
-        XCTAssertEqual(loaded?.editionLocked, true)
-        XCTAssertEqual(loaded?.variant, .clean)
-        rig.seq.stop()
-    }
-
-    /// A decided row (a collection row's tap) is final: its own edition and lock are kept as given.
-    func testADecidedSingleKeepsItsOwnEditionAndLock() {
-        let rig = cleanOnlyRig()
-        rig.seq.seedRunningSetForTests([item("a")])
-        rig.seq.singleCloudLoadStubForTests = { _ in true }
-        rig.seq.playSingle(SetlistPlayer.Item(id: "sng_0123456789ab", title: "N", artist: "A", variant: .explicit), decided: true)
-        XCTAssertEqual(rig.seq.interruptingSingle?.variant, .explicit)
-        XCTAssertEqual(rig.seq.interruptingSingle?.editionLocked, false)
-        rig.seq.stop()
-    }
-
-    func testAReplayedRowKeepsItsCleanLock() {
-        var played = item("sng_0123456789ab")
-        played.variant = .clean; played.editionLocked = true; played.editionCatalogId = "C"
-        let copy = PlayedRowActions.replayCopy(played)
-        XCTAssertEqual(copy.variant, .clean)
-        XCTAssertTrue(copy.editionLocked)
-        XCTAssertEqual(copy.editionCatalogId, "C")
-    }
-
-    func testARowKnowsItsOwnStreamedEditionIsOn() {
-        let id = "sng_0123456789ab"
-        XCTAssertTrue(SingleRules.rowIsOn(rowId: id, nowPlayingId: id, cleanOnly: true))
-        XCTAssertTrue(SingleRules.rowIsOn(rowId: id, nowPlayingId: "\(id)_clean", cleanOnly: true))
-        XCTAssertTrue(SingleRules.rowIsOn(rowId: id, nowPlayingId: "\(id)_explicit", cleanOnly: false))
-        XCTAssertFalse(SingleRules.rowIsOn(rowId: id, nowPlayingId: "\(id)_explicit", cleanOnly: true))
-        XCTAssertFalse(SingleRules.rowIsOn(rowId: id, nowPlayingId: "sng_ba9876543210", cleanOnly: false))
-        XCTAssertFalse(SingleRules.rowIsOn(rowId: id, nowPlayingId: nil, cleanOnly: false))
     }
 }
