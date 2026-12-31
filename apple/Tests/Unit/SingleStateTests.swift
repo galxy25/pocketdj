@@ -374,4 +374,16 @@ final class SingleStateTests: XCTestCase {
         XCTAssertEqual(rig.seq.queue.map(\.uid), items.map(\.uid))
         XCTAssertEqual(rig.seq.index, 1)
     }
+
+    func testTheSupervisorEscalationDuringASingleLeavesTheQueueOrderAlone() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2"), item("s3")]
+        rig.seq.seedRunningSetForTests(items, index: 0)
+        rig.seq.setSingleForTests(item("single"), capture: rig.seq.captureForSingleForTests())
+
+        rig.seq.supervisorEscalate()
+
+        XCTAssertEqual(rig.seq.queue.map(\.uid), items.map(\.uid), "an escalation during a single must not reorder the set")
+        XCTAssertEqual(rig.seq.index, 0)
+    }
 }
