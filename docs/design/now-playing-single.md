@@ -668,7 +668,7 @@ Known gaps found on review of 6ca3cd5d (review-display; line numbers from that c
 - A single on a device in a shared session is this device's own. Next and Previous end it and REJOIN the session: nothing
   is sent. `singleTransport` ends the single without bumping `listenerEndedSingleSeq`, so Next never reaches the session as a
   skip. Outside a session, Next behaves as designed.
-- A queue-row jump, a new set and Stop during a single are session actions: they end the single through `clearSingleIfActive`
+- A queue-row jump and a new set during a single are session actions: they end the single through `clearSingleIfActive`
   (which bumps `listenerEndedSingleSeq`) and send once.
 - The return is a HELD landing. While this device is a speaker in an active session, `SetlistPlayer.singleReturnsHeld` is
   true (set by `RemoteSessionController.syncSingleReturnMode`, cleared on leave). Every single exit (natural end, failure,
@@ -682,6 +682,15 @@ Known gaps found on review of 6ca3cd5d (review-display; line numbers from that c
   read as a listener seek. No wait, no timeout (`singleReturnSettleMs` removed).
 - A press (pause, Next, row tap) made between the single's end and the finished rejoin is sent once and not reverted: the
   baseline is taken at the moment the single ends, so a later press shows as a change against it.
+- Stop is LOCAL. There is no stop command on the wire (`Remote/RemoteWire.swift`), so a listener's Stop, including Stop
+  during a single, sends nothing. After a Stop the device stays stopped while the session plays on: the reconcile restarts
+  it only when the session's current row differs from the row it holds (`play`, `RemoteSessionController.swift` reconcile
+  row branch), and a play-state change never restarts it (the ▶/⏸ branch requires `isRunning`). Nothing here depends on a
+  single; it is today's behaviour.
+- The return baseline is taken at the landing: `SetlistPlayer.remoteSingleWillEnd` runs first in `endSingle` (queue edits
+  made during the single are sent then), and `remoteSingleDidLand` runs last in `applySingleOutcome`, after the landing's own
+  user transition. The controller's baseline is the state at that point, so a press before it belongs to the single and a
+  press after it reaches the session once.
 - Becoming a controller ends a single silently (`RemoteSessionController.silenceLocalAudio`, `endSingleSilently`): no
   command, no row start. The row is then held by the controller's silence. Taking the speaker role back reconciles normally.
 - A pause on a single is the single's own: a listener end (a jump, a new set) takes the play intent, repeat and shuffle as they

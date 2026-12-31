@@ -1650,4 +1650,67 @@ final class RemoteSessionTests: XCTestCase {
         XCTAssertFalse(d.target.singleReturnsHeld)
         XCTAssertEqual(d.target.isPlaying, was, "a single outside a session returns the set's state as it was")
     }
+
+    // MARK: - The landing is the baseline (no tick between the single's changes and the press)
+
+    /// A pause made during the single, then Next, with no look between: the pause belongs to the single. Nothing is sent.
+    func testPauseThenNextWithNoTickSendsNothing() async {
+        let (_, b) = await deviceInASingle()
+        b.target.userSetPlaying(false)      // the private song is paused
+        b.target.singleEnds()               // Next ends the single: the held landing
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 0, "a pause made during the single is not sent, and the landing takes it as the baseline")
+    }
+
+    /// Next (the held landing), then a pause, with no look between: exactly one pause is sent.
+    func testNextThenPauseWithNoTickSendsExactlyOnePause() async {
+        let (a, b) = await deviceInASingle()
+        b.target.singleEnds()               // Next ends the single: the held landing is the baseline
+        b.target.userSetPlaying(false)      // the listener's pause after the landing
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 1, "the pause after the landing is sent once")
+        await barrier(b, a)
+        XCTAssertFalse(a.controller.model.isPlaying, "the session pauses")
+    }
+
+    /// Next in the return window: one command, and the shared queue keeps every row (none is removed).
+    func testNextInTheReturnWindowSendsOneCommandAndKeepsTheSharedQueue() async {
+        let (a, b) = await deviceInASingle()
+        b.target.singleEnds()
+        b.target.userSkipNext()             // the listener's Next after the landing
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 1, "the Next is sent once")
+        XCTAssertEqual(b.target.queue.map(\.id), ["s1", "s2", "s3"], "this device keeps its queue")
+        await barrier(b, a)
+        XCTAssertEqual(a.controller.model.rows.map(\.songId), ["s1", "s2", "s3"], "the shared queue keeps its rows")
+    }
+
+    /// A natural end, a failed single and a Next each send nothing: the held landing is silent and absorbed.
+    /// (The double has one held exit for all three; SingleRules covers the outcome of each exit.)
+    func testNaturalEndFailedSingleAndNextEachSendNothing() async {
+        let a = device("A")
+        attachHost(a, seed: seed(["s1", "s2", "s3"]))
+        for id in ["B", "C", "D"] {
+            let g = device(id)
+            attachGuest(g)
+            await RemoteTestSupport.waitUntil { g.target.isPlaying && g.currentId == "s1" }
+            g.controller.tick()
+            g.target.singleStarts(atMs: 0, playing: true)
+            g.controller.tick()
+            g.target.singleEnds()           // natural end, failure and Next all land the same way
+            g.controller.tick(); g.controller.tick()
+            XCTAssertEqual(commandsSent(g), 0, "\(id): a single's landing sends nothing")
+        }
+    }
+
+    /// A participant's add is not stripped while the host's answer is pending: the in-flight hold covers it.
+    func testAParticipantsAddDuringASingleSurvivesWhileTheHostAnswerIsPending() async {
+        let (_, b) = await deviceInASingle()
+        b.target.userAppend([Self.item("s4")])
+        b.controller.tick()                 // queue-only look during the single: sent
+        b.target.singleEnds()
+        b.controller.tick(); b.controller.tick()   // the host's answer has not arrived yet (no await)
+        XCTAssertTrue(b.target.queue.contains { $0.id == "s4" }, "the add is not stripped while the answer is pending")
+        XCTAssertEqual(commandsSent(b), 1, "sent once")
+    }
 }

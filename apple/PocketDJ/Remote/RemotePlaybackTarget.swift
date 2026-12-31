@@ -41,6 +41,8 @@ protocol RemotePlaybackTarget: AnyObject {
     var singleReturnsHeld: Bool { get set }
     /// With `singleReturnsHeld`: the session is paused, so the held landing is paused.
     var singleReturnsPaused: Bool { get set }
+    /// The controller's hooks at a single's boundaries: `willEnd` before the single changes, `didLand` after the landing.
+    func observeSingleBoundaries(willEnd: @escaping () -> Void, didLand: @escaping () -> Void)
 
     /// Bumped on every current-row change / restart, with WHY (`SetlistPlayer.TransitionCause`):
     /// only `.user` transitions are the listener's intent; the rest are the player's own.
@@ -123,6 +125,10 @@ final class SetlistPlayerRemoteTarget: RemotePlaybackTarget {
     var singleReturnsPaused: Bool {
         get { sequencer.singleReturnsPaused }
         set { sequencer.singleReturnsPaused = newValue }
+    }
+    func observeSingleBoundaries(willEnd: @escaping () -> Void, didLand: @escaping () -> Void) {
+        sequencer.remoteSingleWillEnd = willEnd
+        sequencer.remoteSingleDidLand = didLand
     }
     var transitionSeq: Int { sequencer.transitionSeq }
     var lastTransitionCause: SetlistPlayer.TransitionCause { sequencer.lastTransitionCause }
@@ -213,6 +219,12 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
     private(set) var singleEdgeSeq = 0
     var singleReturnsHeld = false
     var singleReturnsPaused = false
+    private var singleWillEndHook: (() -> Void)?
+    private var singleDidLandHook: (() -> Void)?
+    func observeSingleBoundaries(willEnd: @escaping () -> Void, didLand: @escaping () -> Void) {
+        singleWillEndHook = willEnd
+        singleDidLandHook = didLand
+    }
     /// When true, a load (play, jump, resume, seek) does not sound at once: the row is loading (`isTransitioning`), at
     /// position 0, until `finishLoad()` lands it at the position it was asked for.
     var slowLoads = false
@@ -429,17 +441,19 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
     /// that never lands stays that way until a jump or a play (or the test) resolves it.
     func singleEnds(byListener: Bool = false, loading: Bool = false, moveTo index: Int? = nil, userMove: Bool = false) {
         guard isSingleActive, let kept = setStashed else { return }
+        singleWillEndHook?()
         setStashed = nil
         isSingleActive = false
         if byListener { listenerEndedSingleSeq += 1 }
         singleEdgeSeq += 1
         if let index, queue.indices.contains(index) { currentIndex = index }
-        if userMove { transition(.user) }
+        if userMove || singleReturnsHeld { transition(.user) }   // the held landing is a user transition, as the real one is
         if singleReturnsHeld {
             // The held landing: nothing loads; the set waits on the interrupted row, not playing.
             isPlaying = false
             isTransitioning = false
             setPosition(kept.positionMs)
+            singleDidLandHook?()
             return
         }
         if loading {

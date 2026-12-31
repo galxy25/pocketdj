@@ -234,9 +234,8 @@ final class RemoteSessionController {
     /// The listener ended a single and the baseline is the pre-single one: a tap is sent as a jump, never an advance
     /// from a row the session may have left (`observeLocalChanges`).
     @ObservationIgnored private var baselineFromBeforeSingle = false
-    /// The listener-side counters (user transitions, play intent) at the last look while a single played. The baseline
-    /// takes them from here when the single ends, so a press made after the single's end is still a change against it.
-    @ObservationIgnored private var singleLookObs: LocalObservation?
+    /// Set by `singleDidLand`: the baseline was taken at the landing, so the return must not re-observe it.
+    @ObservationIgnored private var landedBaseline = false
     /// A new revision arrived: a position difference past the threshold is a session SEEK,
     /// applied at once (no strikes / cooldown).
     @ObservationIgnored private var seekOwed = false
@@ -351,7 +350,7 @@ final class RemoteSessionController {
         model = RemoteQueueModel()
         ridByUid = [:]; resolutionCache = [:]; expected = nil
         heldAfterEnd = nil; locallyFailed = []; pendingSeekMs = nil; lastPlayApply = nil
-        singleEdgeSeen = nil; listenerSeqBefore = nil; baselineFromBeforeSingle = false; singleLookObs = nil
+        singleEdgeSeen = nil; listenerSeqBefore = nil; baselineFromBeforeSingle = false; landedBaseline = false
         target?.singleReturnsHeld = false; target?.singleReturnsPaused = false
         reportedUnavailable = nil
         stateRequested = [:]
@@ -861,6 +860,23 @@ final class RemoteSessionController {
         guard let target else { return }
         target.singleReturnsHeld = isActive && localRole == .speaker && state != nil
         target.singleReturnsPaused = state?.snapshot.isPlaying == false
+        target.observeSingleBoundaries(willEnd: { [weak self] in self?.singleWillEnd() },
+                                       didLand: { [weak self] in self?.singleDidLand() })
+    }
+
+    /// A single is about to end (before anything about it changes): queue edits made during it are sent now, compared
+    /// against the baseline taken on the last look.
+    private func singleWillEnd() {
+        guard isActive, localRole == .speaker, state != nil, expected != nil else { return }
+        observeQueueEdits()
+    }
+
+    /// A single has landed HELD on the set's row (after its own transition): this is the baseline for the return.
+    /// Presses made after this point are the listener's and are sent once; presses before it belong to the single.
+    private func singleDidLand() {
+        guard isActive, localRole == .speaker, state != nil else { return }
+        expected = observe()
+        landedBaseline = true
     }
 
     /// Queue edits (adds, removes, moves) are not playback: they are sent while a single plays, as usual. Only the
@@ -874,6 +890,18 @@ final class RemoteSessionController {
         next.generation = obs.generation
         next.upcomingUids = obs.upcomingUids
         expected = next
+        dispatchLocal(cmds, at: now)
+    }
+
+    /// Sends a local change's commands. A participant holds its own change until the host's answer (the same in-flight
+    /// hold as an ordinary edit), so the reconcile does not strip it meanwhile.
+    private func dispatchLocal(_ cmds: [RemoteCommand], at t: Double) {
+        guard !cmds.isEmpty else { return }
+        DiagLog.shared.log("remote", "local change → \(cmds.count) command(s)")
+        if !isHost {
+            pendingUntil = t + Self.pendingHoldMs
+            pendingBaseRevision = lastRevision
+        }
         for c in cmds { send(c) }
     }
 
@@ -887,7 +915,6 @@ final class RemoteSessionController {
         // Only queue edits are sent while it plays. Incoming session state is still stored (receiveState / receiveHeartbeat).
         if target.isSingleActive {
             observeQueueEdits()
-            singleLookObs = observe()
             return
         }
         // A single started and/or ended since the last look with none sounding: it was seen by the gate or came and
@@ -903,13 +930,8 @@ final class RemoteSessionController {
                 // held state, so one reconcile below sets the row, position and play state. Its own load and seek are
                 // recorded as ours (pendingSeekMs, lastPlayApply), so their slow landing is not read as a listener seek.
                 observeQueueEdits()
-                let look = singleLookObs
-                expected = observe()
-                if let look {
-                    expected?.userTransitionSeq = look.userTransitionSeq
-                    expected?.playIntentSeq = look.playIntentSeq
-                    expected?.playIntent = look.playIntent
-                }
+                if !landedBaseline { expected = observe() }   // the landing took it, unless no landing ran
+                landedBaseline = false
                 pendingSeekMs = nil
                 lastPlayApply = nil
                 driftStrikes = 0
@@ -926,7 +948,6 @@ final class RemoteSessionController {
         }
         singleEdgeSeen = singleEdges
         listenerSeqBefore = listenerSeq
-        singleLookObs = nil          // consumed by the single-end branch above, or not needed
         // The listener's own action FIRST — reconciling before reading it would revert it.
         if expected != nil { observeLocalChanges() }
         guard isActive, localRole == .speaker, let s = state else { return }
@@ -1174,13 +1195,7 @@ final class RemoteSessionController {
         if obs.isRunning, obs.repeatMode != exp.repeatMode, obs.repeatMode != state?.repeatMode {
             cmds.append(.setRepeat(obs.repeatMode))
         }
-        guard !cmds.isEmpty else { return }
-        DiagLog.shared.log("remote", "local change → \(cmds.count) command(s)")
-        if !isHost {
-            pendingUntil = t + Self.pendingHoldMs
-            pendingBaseRevision = lastRevision
-        }
-        for c in cmds { send(c) }
+        dispatchLocal(cmds, at: t)
     }
 
     /// The local player changed rows on its own (`cause`) away from session row `fromRid`.

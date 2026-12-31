@@ -5600,6 +5600,11 @@ final class SetlistPlayer {
     /// Bumped when the LISTENER's own action (a set start, a jump, play-now, rewind, Stop) ends a single. The Remote
     /// session reads it to tell that change apart from the single simply finishing.
     private(set) var listenerEndedSingleSeq = 0
+    /// Remote-session hooks at a single's boundaries. `remoteSingleWillEnd` runs first in `endSingle`, before the single
+    /// changes; `remoteSingleDidLand` runs last in `applySingleOutcome`, after the landing's own transition. The controller
+    /// takes its baseline at the landing, so presses before it belong to the single and presses after it are the listener's.
+    @ObservationIgnored var remoteSingleWillEnd: (() -> Void)?
+    @ObservationIgnored var remoteSingleDidLand: (() -> Void)?
     /// Bumped at every single start and every single end, so a reader that looks only between ticks still sees a
     /// single that came and went in between.
     private(set) var singleEdgeSeq = 0
@@ -5648,6 +5653,7 @@ final class SetlistPlayer {
     /// capture the single held, for the caller that resumes the set.
     @discardableResult
     private func endSingle() -> SingleCapture? {
+        remoteSingleWillEnd?()
         singleToken.advance()
         singleTask?.cancel(); singleTask = nil
         coordinator.supersedePendingPlay()
@@ -6018,6 +6024,7 @@ final class SetlistPlayer {
             isHeldForResume = true
             pendingResumeMs = positionMs > 0 ? positionMs : nil
         }
+        remoteSingleDidLand?()
     }
 
     /// The transport and row taps call this first: a single is cleared only when one is set, so with no single
