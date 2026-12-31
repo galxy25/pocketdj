@@ -362,12 +362,18 @@ Done in code, with tests written first where the rule is new:
 - Old-build simulation: `oldBuildRead` reads bytes the way the shipped build (44893991) does. Old devices push when dirty,
   pull otherwise. New devices add a sticker node and a colour field, which the shipped build drops.
 - Setlists carry an optional `updatedAt`, stamped by the store's setlist edits, so a stale rename cannot revert a newer one.
-  NOT stamped yet: the realize path that replaces a whole setlist (CollectionsStore, the `setlists[i] = set` assignment).
+  The realize path's `setlists[i] = set` is the Now Playing setlist, which the merge strips from both sides, so it needs no stamp.
+  NOT stamped: `remapSongIds` (a catalog-id remap after an `amrec_` song is indexed) rewrites song ids without a stamp. It is a
+  system migration, not an edit, and both devices make the same change; a stale-clock conflict on it is possible but unmeasured.
+  A stale side is judged only when it and the base both carry updatedAt, so a shipped build's copy (which drops the field) is
+  never judged stale; its edits merge as they did before the stamp.
 - Erase cancels a merge pass in flight: `eraseCount` on the store, read by `MergeSeam.eraseCount`; a pass that started before
-  an erase applies, uploads and records nothing after it.
+  an erase applies, uploads and records nothing after it. The check runs after the merge, before the upload, and again after
+  the upload returns, before the base is written (`testEraseDuringUploadWritesNoBase`). An upload already in flight cannot be
+  recalled: that copy is in the cloud, and the next pass on this device starts with no base and merges as a first run.
 - Deferred wording by reason: `unsupported` ("Nothing was changed") or `busy` ("PocketDJ will try again soon"), naming
-  playlists, imported songs or both. `applyPull` returns one Bool for both an unreadable copy and a failed local write, so a
-  failed local write is currently worded as `unsupported`. Known wording gap.
+  playlists, imported songs or both. `applyPull` returns a `PullOutcome` (applied, unreadable, writeFailed): an unreadable copy is
+  never written, so "Nothing was changed" is true on the restore path too; a failed local write is `busy`, not `unsupported`.
 
 Known limits, stated plainly:
 
