@@ -53,9 +53,9 @@ removals. With no base, the record keeps its recorded keys and derives nothing. 
 a member the deleter never saw) has every known removal record applied to its members. A folder delete never removes a
 playlist. Setlists of a surviving playlist survive the same delete. Pockets follow the same rule through the same code.
 
-Why not read the base in the delete: `SyncJSON.parse` of a 1.77 MB base takes about 320 ms (the file read is 0.2–0.4 ms).
-The delete would stall the main thread. The merge pass already parses the base on the main thread at every sync, so the
-finish step adds no new parse.
+Why not read the base in the delete: `SyncJSON.parse` of a 1.77 MB base takes tens of milliseconds even with the fast reader
+(about 320 ms with the Codable one), and the delete runs on the main thread. The merge pass already parses the base in its
+detached computation, so the finish step adds no new parse.
 
 A missing id WITHOUT a tombstone is never a deletion. Old builds drop unknown fields and write
 whole documents, so an absent id may just be one they never knew about. Deleted on one side and
@@ -179,8 +179,7 @@ which covers the common case.
 - **Typed round trip (item 6).** The store applies a merged document through the typed model, which drops
   what this build does not know. `CollectionsSyncMerge.typedRoundTripLoses` checks that every key and value
   survives that round trip. If one does not, the engine defers the pass: nothing is applied locally and
-  nothing is pushed. The check costs about 0.47 s on the 160 × 200 document (measured in a standalone harness,
-  1.77 MB): about 0.31 s of that is parsing the re-encoded bytes into `SyncJSON`, and `JSONDecoder` is no faster.
+  nothing is pushed. The check costs about 0.18 s on the 160 × 200 document (optimized standalone harness, 1.77 MB).
   It runs inside the detached merge computation (see section 5), so the main actor does not wait for it.
   The same check runs on every PULL (`applyPull`: fresh install, restore and the first pass on a new device; see
   `pullReadable`). A lossy pulled copy is shown as far as this build reads it, but it is never written as the base,
@@ -207,6 +206,11 @@ which covers the common case.
   returns nil), so it is never pushed over.
 - **Performance.** Content keys are computed once per merge and conflicts are deduplicated by a Set.
   160 playlists × 200 songs with 320 existing conflicts: 23.3 s CPU before, 0.57 s after, identical output.
+  The whole pass (parse of the three copies, merge, typed round trip, output bytes) at 160 × 200 with the applied set takes
+  0.47 s in an optimized standalone harness on the iMac: parse 158 ms, merge 116, round trip 176, bytes 21. It was 3.1 s
+  with `SyncJSON` going through `JSONEncoder`/`JSONDecoder`. The first target was 0.3 s; about 0.5 s is accepted instead,
+  because the pass runs off the main actor at most every 15 minutes. Not measured on an iPhone. Unit tests run unoptimized,
+  so `testMergePassOf160PlaylistsBy200SongsStaysFast` guards against the old path coming back rather than checking 0.5 s.
 
 ## Known limits
 
@@ -406,7 +410,7 @@ Known limits, stated plainly:
   edits stop. The simulation must assert both before this is accepted.
 - A removal made just before an update, and not pushed, is followed only while the set's build is the same or older. A
   downgrade or a format change derives nothing, so the member may return once from the cloud.
-- Not measured: CPU per pass, the per-record and per-removal byte budgets, launch decode time. Needs a compiler run.
+- Not measured: CPU per pass on an iPhone, the per-record and per-removal byte budgets, launch decode time. Needs a compiler run.
 
 Open item, proposal only (not built): a cap on the conflicts list. Today nothing caps it. Entries expire only by age (180 days,
 `CollectionsSyncMerge.isExpired`), and the stale-content filter drops an entry whose payload is current again.

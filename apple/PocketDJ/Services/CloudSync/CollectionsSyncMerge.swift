@@ -65,15 +65,88 @@ enum SyncJSON: Codable, Equatable, Sendable {
     var numberValue: Double? { if case .number(let n) = self { return n }; return nil }
     var stringValue: String? { if case .string(let s) = self { return s }; return nil }
 
-    /// Canonical bytes: sorted keys, compact. Equal values give equal bytes.
+    /// Canonical bytes: sorted keys, compact. Equal values give equal bytes. Written directly: JSONEncoder takes
+    /// several times as long on a real library. A number JSON cannot hold (NaN, infinity) gives empty bytes.
     var canonicalData: Data {
-        let e = JSONEncoder()
-        e.outputFormatting = [.sortedKeys]
-        return (try? e.encode(self)) ?? Data()
+        var out: [UInt8] = []
+        out.reserveCapacity(4096)
+        guard write(into: &out) else { return Data() }
+        return Data(out)
+    }
+
+    private func write(into out: inout [UInt8]) -> Bool {
+        switch self {
+        case .null: out.append(contentsOf: "null".utf8)
+        case .bool(let b): out.append(contentsOf: (b ? "true" : "false").utf8)
+        case .number(let n):
+            guard n.isFinite else { return false }
+            if n == n.rounded(), abs(n) < 9_007_199_254_740_992 { out.append(contentsOf: String(Int64(n)).utf8) }
+            else { out.append(contentsOf: "\(n)".utf8) }
+        case .string(let s): Self.write(s, into: &out)
+        case .array(let a):
+            out.append(0x5B)
+            var first = true
+            for v in a {
+                if first { first = false } else { out.append(0x2C) }
+                guard v.write(into: &out) else { return false }
+            }
+            out.append(0x5D)
+        case .object(let o):
+            out.append(0x7B)
+            var first = true
+            for (k, v) in o.sorted(by: { $0.key < $1.key }) {
+                if first { first = false } else { out.append(0x2C) }
+                Self.write(k, into: &out)
+                out.append(0x3A)
+                guard v.write(into: &out) else { return false }
+            }
+            out.append(0x7D)
+        }
+        return true
+    }
+
+    private static let hex = Array("0123456789abcdef".utf8)
+    private static func write(_ s: String, into out: inout [UInt8]) {
+        out.append(0x22)
+        for c in s.utf8 {
+            switch c {
+            case 0x22, 0x5C: out.append(0x5C); out.append(c)
+            case 0..<0x20: out.append(contentsOf: [0x5C, 0x75, 0x30, 0x30, hex[Int(c >> 4)], hex[Int(c & 15)]])
+            default: out.append(c)
+            }
+        }
+        out.append(0x22)
     }
 
     static func parse(_ data: Data) throws -> SyncJSON {
-        try JSONDecoder().decode(SyncJSON.self, from: data)
+        try value(JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]))
+    }
+
+    private static func value(_ any: Any) throws -> SyncJSON {
+        switch any {
+        case let s as String:
+            var native = s
+            native.makeContiguousUTF8()
+            return .string(native)
+        case let n as NSNumber:
+            if CFGetTypeID(n) == CFBooleanGetTypeID() { return .bool(n.boolValue) }
+            // A number with many digits arrives as a decimal, and its doubleValue can be off in the last digit.
+            // Reading its text gives the exact double that was written.
+            if n is NSDecimalNumber, let d = Double(n.stringValue) { return .number(d) }
+            return .number(n.doubleValue)
+        case let a as [Any]: return .array(try a.map(value))
+        case let o as [String: Any]:
+            var out: [String: SyncJSON] = [:]
+            out.reserveCapacity(o.count)
+            for (k, v) in o {
+                var key = k
+                key.makeContiguousUTF8()
+                out[key] = try value(v)
+            }
+            return .object(out)
+        case is NSNull: return .null
+        default: throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Unsupported JSON value"))
+        }
     }
 }
 
@@ -668,8 +741,7 @@ enum CollectionsSyncMerge {
     /// every key and value in `document` must come back from the typed round trip. Nulls and the writer marker are
     /// not compared. Throws or a dropped array element (a playlist the lossy decoder skipped) count as a loss.
     static func typedRoundTripLoses(_ document: SyncJSON) -> Bool {
-        guard let data = try? JSONEncoder().encode(document),
-              let typed = try? JSONDecoder().decode(CollectionsDocument.self, from: data),
+        guard let typed = try? JSONDecoder().decode(CollectionsDocument.self, from: document.canonicalData),
               let encoded = try? CollectionsCodec.encode(typed),
               let back = try? SyncJSON.parse(encoded) else { return true }
         return !isSubset(document, of: back, top: true)
