@@ -859,7 +859,7 @@ final class RemoteSessionController {
     /// single never loads the set's row by itself, so the return is one reconcile from a settled state.
     private func syncSingleReturnMode() {
         guard let target else { return }
-        target.singleReturnsHeld = isActive && localRole == .speaker
+        target.singleReturnsHeld = isActive && localRole == .speaker && state != nil
         target.singleReturnsPaused = state?.snapshot.isPlaying == false
     }
 
@@ -867,6 +867,8 @@ final class RemoteSessionController {
     /// queue is compared; the current row, position and play state are left alone. Sent edits move the baseline's queue.
     private func observeQueueEdits() {
         guard let exp = expected, let obs = observe() else { return }
+        // Only the same row's queue: a set that moved onto another row is the return's own look, not a queue edit.
+        guard obs.generation != exp.generation, obs.currentUid == exp.currentUid else { return }
         let cmds = queueEditCommands(exp: exp, obs: obs)
         var next = exp
         next.generation = obs.generation
@@ -997,7 +999,8 @@ final class RemoteSessionController {
             moved = true
             seekOwed = false            // the start cue carries the position
             driftStrikes = 0
-            pendingSeekMs = nil
+            // Our own start cue: a slow load that lands at startAt is ours, never a listener seek.
+            pendingSeekMs = startAt > 0 ? startAt : nil
         }
         if target.repeatMode != s.repeatMode { target.setRepeatMode(s.repeatMode) }
         // Shuffle: the host re-orders; a participant mirrors the flag (its order follows from the
@@ -1014,6 +1017,8 @@ final class RemoteSessionController {
                 if s.isPlaying, onSessionCurrent, abs(target.positionMs - desiredPos) > threshold {
                     target.seek(toMs: desiredPos)          // resume AT the session position
                     pendingSeekMs = desiredPos
+                } else if s.isPlaying {
+                    pendingSeekMs = target.positionMs      // resume where the held row is: our own landing there
                 }
                 target.setPlaying(s.isPlaying)
                 lastPlayApply = (s.isPlaying, t)

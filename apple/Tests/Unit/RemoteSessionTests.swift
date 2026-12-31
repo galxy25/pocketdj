@@ -595,12 +595,15 @@ final class RemoteSessionTests: XCTestCase {
         attachGuest(b)
         await RemoteTestSupport.waitUntil { b.target.isPlaying }
         b.controller.tick()
+        b.target.slowLoads = true
         let before = b.target.log.count
         b.target.singleStarts(atMs: 0, playing: true)
         advance(20_000)
-        b.target.singleEnds(loading: true)                  // back on the set's row, loading from 0
+        b.target.singleEnds(loading: true)                  // the held landing: back on the set's row, not loading
+        b.controller.tick()                                 // the one reconcile: this device's own slow resume
+        XCTAssertTrue(b.target.isTransitioning, "this device's own load is in flight")
         for _ in 0..<3 { advance(500); b.controller.tick() }
-        XCTAssertEqual(Array(b.target.log.dropFirst(before)), [], "nothing is applied while the row loads")
+        XCTAssertTrue(b.target.isTransitioning, "the load has not landed yet")
         b.target.finishLoad()
         b.controller.tick()
         await barrier(b, a)
@@ -608,34 +611,85 @@ final class RemoteSessionTests: XCTestCase {
         XCTAssertLessThanOrEqual(Array(b.target.log.dropFirst(before)).filter { $0 == "seek" }.count, 1)
     }
 
-    /// The return is HELD: nothing loads while the single ends, so a load that lands ten seconds later is this
-    /// device's own reconcile load. Its slow landing sends nothing and does not move the set.
+    /// The return is HELD and this device's own reconcile load is SLOW: the resume seeks to the session position and
+    /// starts a load that lands ten seconds later. The landing is this device's own: nothing is sent.
     func testALoadThatLandsAfterTenSecondsSendsNothing() async {
         let a = device("A"), b = device("B")
-        attachHost(a, seed: seed(["s1", "s2"]))
+        attachHost(a, seed: seed(["s1", "s2"], positionMs: 60_000))
         attachGuest(b)
-        await RemoteTestSupport.waitUntil { b.target.isPlaying }
+        await RemoteTestSupport.waitUntil { b.target.isPlaying && b.currentId == "s1" }
         b.controller.tick()
+        b.target.slowLoads = true
         b.target.singleStarts(atMs: 0, playing: true)
+        b.controller.tick()
         b.target.singleEnds(loading: true)   // the held landing: nothing is loaded
-        b.controller.tick()                  // the one reconcile: this device's own row and play state
+        b.controller.tick()                  // the one reconcile: a slow seek and resume to the session position
+        XCTAssertTrue(b.target.isTransitioning, "this device's own load is in flight")
         advance(10_000)
-        b.target.finishLoad()                // the slow landing of that load
+        b.target.finishLoad()                // the slow landing, ten seconds later
         b.controller.tick()
         for _ in 0..<3 { advance(500); b.controller.tick() }
         XCTAssertEqual(commandsSent(b), 0, "a slow landing of this device's own load is not a listener seek")
         XCTAssertEqual(b.currentId, "s1", "the device is still in the session")
     }
 
-    /// A held landing whose load never finishes: the device still follows the session's next row.
+    /// The session moves on mid-song while this device's load is still in flight: the late landing sends nothing.
+    func testTheSessionMovingMidSongDuringASlowLoadSendsNothing() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"], positionMs: 60_000))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying && b.currentId == "s1" }
+        b.controller.tick()
+        b.target.slowLoads = true
+        b.target.singleStarts(atMs: 0, playing: true)
+        b.controller.tick()
+        b.target.singleEnds(loading: true)
+        b.controller.tick()
+        a.controller.send(.skipNext)
+        await RemoteTestSupport.waitUntil { a.controller.model.currentRow?.songId == "s2" }
+        await barrier(a, b)
+        b.controller.tick()                  // the device follows the session onto s2, also slowly
+        advance(10_000)
+        b.target.finishLoad()
+        b.controller.tick()
+        for _ in 0..<3 { advance(500); b.controller.tick() }
+        XCTAssertEqual(commandsSent(b), 0, "a late landing after the session moved on is not sent")
+        XCTAssertEqual(b.currentId, "s2")
+    }
+
+    /// A joiner's own start cue lands slowly at the session position: the landing is not a listener seek. A real
+    /// listener seek after the landing is still sent, once.
+    func testAJoinersSlowStartAtTheSessionPositionSendsNoSeek() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"], index: 1, playing: true, positionMs: 60_000))
+        b.target.slowLoads = true
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.currentId == "s2" }
+        b.controller.tick()                  // the start cue (slow): this device's own load
+        b.controller.tick()
+        XCTAssertTrue(b.target.isTransitioning)
+        advance(3_000)
+        b.target.finishLoad()                // lands at the session position
+        b.controller.tick()
+        for _ in 0..<3 { advance(500); b.controller.tick() }
+        XCTAssertEqual(commandsSent(b), 0, "the joiner's own landing is not a seek")
+        b.target.userSeek(120_000)           // a real seek by the listener, after the landing
+        b.controller.tick(); b.controller.tick()
+        XCTAssertEqual(commandsSent(b), 1, "the listener's seek is sent, once")
+    }
+
+    /// A load that never lands: this device's own reconcile load stays in flight, and the device still follows the
+    /// session's next row.
     func testALoadThatNeverLandsStillFollowsTheSession() async {
         let a = device("A"), b = device("B")
         attachHost(a, seed: seed(["s1", "s2"]))
         attachGuest(b)
         await RemoteTestSupport.waitUntil { b.target.isPlaying }
         b.controller.tick()
+        b.target.slowLoads = true
         b.target.singleStarts(atMs: 0, playing: true)
-        b.target.singleEnds(loading: true)   // the held landing; the reconcile load never finishes
+        b.controller.tick()
+        b.target.singleEnds(loading: true)   // the held landing; the reconcile load is in flight
         b.controller.tick()
         advance(10_000)
         b.controller.tick()

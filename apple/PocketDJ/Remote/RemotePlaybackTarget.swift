@@ -213,6 +213,9 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
     private(set) var singleEdgeSeq = 0
     var singleReturnsHeld = false
     var singleReturnsPaused = false
+    /// When true, a load (play, jump, resume, seek) does not sound at once: the row is loading (`isTransitioning`), at
+    /// position 0, until `finishLoad()` lands it at the position it was asked for.
+    var slowLoads = false
     private var setStashed: (isPlaying: Bool, positionMs: Int)?
     var setPlayback: (isPlaying: Bool, positionMs: Int) {
         if let kept = setStashed { return kept }
@@ -251,6 +254,19 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
     func play(_ items: [SetlistPlayer.Item], startIndex: Int, atMs: Int, startPaused: Bool) {
         guard !items.isEmpty else { return }
         log.append(startPaused ? "play(paused)" : "play")
+        if slowLoads {
+            queue = items
+            currentIndex = max(0, min(startIndex, items.count - 1))
+            isRunning = true
+            shuffleEnabled = false
+            pendingStartWillPlay = false
+            pendingLoad = (isPlaying: !startPaused, positionMs: atMs)
+            isTransitioning = true
+            isPlaying = false
+            setPosition(0)
+            transition(.remote)
+            return
+        }
         queue = items
         currentIndex = max(0, min(startIndex, items.count - 1))
         isRunning = true
@@ -267,6 +283,15 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
         guard let i = queue.firstIndex(where: { $0.uid == uid }), i > currentIndex else { return }
         log.append(atMs > 1_000 ? "jump@\(atMs)" : "jump")
         isSystemPaused = false                 // a jump loads (and sounds) the row
+        if slowLoads {
+            currentIndex = i
+            pendingLoad = (isPlaying: true, positionMs: atMs > 1_000 ? atMs : 0)
+            isTransitioning = true
+            isPlaying = false
+            setPosition(0)
+            transition(.remote)
+            return
+        }
         pendingLoad = nil; isTransitioning = false
         currentIndex = i
         setPosition(atMs > 1_000 ? atMs : 0)
@@ -300,6 +325,12 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
     func setPlaying(_ on: Bool) {
         guard isRunning, on != isPlaying else { return }
         log.append(on ? "resume" : "pause")
+        if slowLoads && on {
+            pendingLoad = (isPlaying: true, positionMs: isTransitioning ? (pendingLoad?.positionMs ?? positionMs) : positionMs)
+            isTransitioning = true
+            setPosition(0)
+            return
+        }
         setPosition(positionMs)
         isPlaying = on
         if on { isSystemPaused = false }
@@ -307,6 +338,13 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
 
     func seek(toMs ms: Int) {
         log.append("seek")
+        if slowLoads {
+            pendingLoad = (isPlaying: isPlaying, positionMs: ms)
+            isTransitioning = true
+            isPlaying = false
+            setPosition(0)
+            return
+        }
         setPosition(ms)
     }
 
