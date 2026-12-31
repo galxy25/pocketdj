@@ -22,6 +22,12 @@ final class RipServerPlaybackProvider: TrackPlaybackProvider {
     private let rips: RipsStore
     private let player: PlayerEngine
 
+    /// Stops the engine only while it still plays `songId` (a superseded rip play; a newer item on the engine is kept).
+    func stopIfPlayingSong(_ songId: String) {
+        guard rips.nowPlaying?.songId == songId else { return }
+        player.stop()
+    }
+
     init(rips: RipsStore, player: PlayerEngine) {
         self.rips = rips
         self.player = player

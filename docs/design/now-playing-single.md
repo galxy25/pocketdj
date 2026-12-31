@@ -587,3 +587,19 @@ Headless tests cover ordering, state and token rules. These need a real device:
 - An engaged DJ mix under a single: the audible trim and its ramp are device only (see the gain test, which is headless).
 - The continuing return on a rip or burned row: the play count and history entry on the device (see the lanes above).
 - A late load after Next (not only after the timeout), with the set sounding again: device only; headless covers the timeout case.
+
+## Late audio: what stops a superseded load, per lane
+
+A single's load can finish after the window ended it, or after Next replaced it. The rule: a late load never starts audio
+(the token check comes before every lane start), and a late load that already started a lane is stopped by its own
+play, and only while that lane still plays its song. `supersedePendingPlay` only bumps a token; it stops nothing.
+
+| Lane | Before it starts | After it starts (late win) | Protects the newer lane by |
+|---|---|---|---|
+| Local burned (`playLocalFile`) | token check, `SetlistPlayer.attemptSingleLoad` (~:5714); the start is synchronous | not async, so no late start | — |
+| Cloud chain (AM, rip, YouTube) via `coordinator.play` | token check before `coordinator.play` (~:5734) and the provider's own `Task.isCancelled` checks (`RipServerPlaybackProvider.swift:82`, `AppleMusicPlaybackProvider.swift:769`) | `PlaybackCoordinator.play` returns at the superseded guard (`PlaybackCoordinator.swift:300`); `stopStaleWin` (:373) stops AM, YouTube or the rip engine | song check: AM `nowPlaying?.songId`, YouTube `songId`, rip `RipServerPlaybackProvider.stopIfPlayingSong` (:26) |
+| Rip stream on the engine | as above | as above; `player.stop()` only while `rips.nowPlaying` is still the song | a newer item on the engine changes `rips.nowPlaying`, so no stop |
+| Engaged DJ mix | the mix is ended by `silenceAllLanes` (SetlistPlayer, endMixEngagement) when the single starts | a late rip stream under an engaged mix is stopped by the same engine stop; DEVICE ONLY (the DSP has its own engine) | as the rip engine |
+
+Headless: none of the cloud-lane stops can be driven in the test rig (the providers are real). Device checklist: a single
+replaced by Next while its AM or rip load is in flight, then the set's row plays; exactly one song must sound.

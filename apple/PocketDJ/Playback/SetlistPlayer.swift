@@ -5736,7 +5736,8 @@ final class SetlistPlayer {
         coordinator.ripProvider.onPlayFailed = { [weak self] id in self?.singleRipFailed(songId: id, token: token) }
         await coordinator.play(id: it.id, title: it.title, artist: it.artist, atMs: startMs, variant: it.variant)
         coordinator.ripProvider.singleWaitSongId = nil
-        guard singleToken.accepts(token) else { return .cancelled }   // the coordinator's supersede stops a stale lane
+        // A stale load that already started a lane is stopped by PlaybackCoordinator.stopStaleWin (song-checked), not by supersede.
+        guard singleToken.accepts(token) else { return .cancelled }
         // The error is this play's own (lastErrorMessage is cleared by the play); a row's leftover backend is not a result.
         guard SingleRules.loadSucceeded(tokenCurrent: singleToken.accepts(token), laneStarted: coordinator.activeBackend != nil,
                                         errorMessage: coordinator.lastErrorMessage) else { return .failed }

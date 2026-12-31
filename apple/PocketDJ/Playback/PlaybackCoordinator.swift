@@ -299,6 +299,9 @@ final class PlaybackCoordinator {
             let won = await provider.tryPlay(song, atMs: atMs)
             guard token == playToken else {
                 NPLog.trace("coordinator: play \(song.id) superseded — standing down (won=\(won))")
+                // A superseded play that already won its lane is stopped here: it is the only place that knows the lane
+                // started. Only while the lane still plays THIS song, so a newer play on the same lane is never touched.
+                if won { stopStaleWin(provider.backend, songId: song.id) }
                 if !won, provider.backend == .ripServer { _ = ripProvider.takeLastError() }   // stale — never the newer play's
                 return
             }
@@ -363,7 +366,18 @@ final class PlaybackCoordinator {
     /// The set calls this whenever it starts a row — including the burned / studio / profile
     /// branches that never go through `play` and so would otherwise leave an older resolve
     /// with nothing newer to be superseded by.
+    /// Bumps the token only. It stops nothing: a play that already started a lane is stopped by `stopStaleWin`.
     func supersedePendingPlay() { playToken &+= 1 }
+
+    /// Stop a superseded win only while its lane still plays `songId`. A newer play that took the lane is left alone.
+    private func stopStaleWin(_ backend: PlaybackBackend, songId: String) {
+        switch backend {
+        case .appleMusic: if appleMusic.nowPlaying?.songId == songId { appleMusic.stop() }
+        case .youtube: if youtube?.songId == songId { youtube?.stop() }
+        case .ripServer: ripProvider.stopIfPlayingSong(songId)
+        default: break
+        }
+    }
 
     /// Convenience for the row ▶ given only (id, title, artist) — projects a minimal
     /// `IndexSong` and plays it. (The provider chain only needs id/name/artist + the
