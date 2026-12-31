@@ -200,6 +200,7 @@ final class WidgetSync {
         withObservationTracking {
             _ = setlist.isRunning
             _ = setlist.currentSongId
+            _ = setlist.nowShowingSongId   // a single starting or ending changes what the widget shows
             _ = setlist.index
             _ = setlist.queue.count
             // Repeat/shuffle mode changes (from the deck, the widget, or a lock-screen command)
@@ -255,7 +256,8 @@ final class WidgetSync {
         // showing (and offering 👍/👎 on) whatever recommendation was running before a Mix
         // session took over — a song that stopped sounding the moment it did.
         if setlist.isRunning, setlist.isNowPlayingOwner, setlist.index < setlist.queue.count {
-            let it = setlist.queue[setlist.index]
+            // What sounds: a caller's single over the set shows its own title; the set's row is behind it.
+            let it = setlist.interruptingSingle ?? setlist.queue[setlist.index]
             let up = setlist.upcoming.prefix(6).map {
                 NowPlayingSnapshot.Track(id: $0.uid.uuidString, songId: $0.id, title: $0.title, artist: $0.artist)
             }

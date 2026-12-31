@@ -952,6 +952,17 @@ final class SingleStateTests: XCTestCase {
         rig.seq.stop()
     }
 
+    func testReadersSeeWhatSoundsAndTheSetKeepsItsRow() {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 1)
+        rig.seq.playSingle(item("x"))
+        XCTAssertEqual(rig.seq.nowShowingSongId, "x", "identity readers see the single that sounds")
+        XCTAssertEqual(rig.seq.currentSongId, "s2", "the set's own row and queue stay the interrupted row")
+        XCTAssertEqual(rig.seq.index, 1)
+        rig.seq.stop()
+        XCTAssertNil(rig.seq.nowShowingSongId)
+    }
+
     func testACallerTapOnTheSongOnIsAToggleAndAnotherSongIsNot() {
         let rig = makeRig()
         rig.rips.setNowPlaying(Self.nowPlaying("x"))

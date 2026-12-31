@@ -197,10 +197,9 @@ final class CarPlayModel {
     /// The current track's song id (nil when idle) — the identity every favorite op keys on.
     /// Read straight off `queue[index]` like `nowPlaying()`, so it's correct for an Apple Music
     /// set too (which never sets `rips.nowPlaying`).
+    /// Phase 3: what SOUNDS, so a caller's single is the song the favorite, verdict and Up Next mark refer to.
     private func currentSongId() -> String? {
-        let p = services.setlistPlayer
-        guard p.isRunning, p.index < p.queue.count else { return nil }
-        return p.queue[p.index].id
+        services.setlistPlayer.nowShowingSongId
     }
 
     /// The current track's song id, for display telemetry (the Up Next row compares against it).

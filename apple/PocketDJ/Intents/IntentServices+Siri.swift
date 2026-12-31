@@ -20,7 +20,7 @@ extension IntentServices {
         let p = setlistPlayer
         let npAudible = p.isRunning && p.isNowPlayingOwner
         if !npAudible, mix.isRunning || mix.autoMixing, let t = mix.nowPlaying { return t.songId }
-        return p.currentSongId ?? mix.nowPlaying?.songId
+        return p.nowShowingSongId ?? mix.nowPlaying?.songId
     }
 
     /// An entity for a song id — catalog rows, or (a studio / not-in-catalog track) whatever the

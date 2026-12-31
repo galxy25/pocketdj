@@ -21,6 +21,14 @@ final class CarPlayUpNextRefreshTests: XCTestCase {
                                                          current: snap("s2", index: 1, [a, b])))
     }
 
+    func testASingleStartingOrEndingOverTheSameRowRefreshes() {
+        // The song that sounds changes (the single), the row and index do not: the list must still refresh.
+        XCTAssertTrue(CarPlayUpNextRefresh.shouldRefresh(onStack: true, built: snap("s2", index: 1, [a, b]),
+                                                         current: snap("x", index: 1, [a, b])))
+        XCTAssertTrue(CarPlayUpNextRefresh.shouldRefresh(onStack: true, built: snap("x", index: 1, [a, b]),
+                                                         current: snap("s2", index: 1, [a, b])))
+    }
+
     func testPoppedListIsNeverRefreshed() {
         XCTAssertFalse(CarPlayUpNextRefresh.shouldRefresh(onStack: false, built: snap([a]),
                                                           current: snap("s2", [b])))
