@@ -3538,6 +3538,15 @@ final class CollectionsStore {
         CollectionsSyncMerge.canonicalBytes(data)
     }
 
+    /// The applied set for a typed document, computed from the bytes the file will hold (the same encode the writes use), so
+    /// the set and the file cannot differ. Nil when the bytes cannot be made, which derives no removals (the safe side).
+    static func appliedSet(writtenFrom doc: CollectionsDocument) -> AppliedMembers? {
+        var bare = doc
+        bare.appliedMembers = nil
+        guard let bytes = try? CollectionsCodec.encode(bare), let parsed = try? SyncJSON.parse(bytes) else { return nil }
+        return AppliedMembers(json: CollectionsSyncMerge.appliedObject(of: parsed, device: DeviceIdentity.current))
+    }
+
     /// Adopt a MERGED document from the cloud merge (CloudSyncService's `applyMerged`). Every family
     /// and the sync metadata are replaced by the merged content, EXCEPT the in-memory Now Playing
     /// entities, which are device-local playback state and are never taken from the cloud. The
@@ -3547,11 +3556,9 @@ final class CollectionsStore {
     @discardableResult
     func applyCloudDocument(_ data: Data) -> Bool {
         guard let doc = try? CollectionsCodec.decode(data) else { return false }
-        // An applied copy carries its own set. A copy from the cloud carries none (it is stripped when it is pushed), so this
-        // device's set is taken from its content.
-        syncApplied = doc.appliedMembers ?? (try? SyncJSON.parse(data)).flatMap {
-            AppliedMembers(json: CollectionsSyncMerge.appliedObject(of: $0, device: DeviceIdentity.current))
-        }
+        // The applied set describes what this device now holds in its file: the typed document as it is written, not the raw
+        // pulled bytes. A node this build cannot decode is not written, so it is not applied (and never derived as a removal).
+        syncApplied = CollectionsStore.appliedSet(writtenFrom: doc)
         let localNowPlayingSetlists = setlists.filter { $0.id == nowPlayingSetlistId || $0.playlistId == nowPlayingPlaylistId }
         let localNowPlayingPlaylists = playlists.filter { $0.id == nowPlayingPlaylistId }
         pockets = doc.pockets

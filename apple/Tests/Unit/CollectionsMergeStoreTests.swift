@@ -999,6 +999,42 @@ final class CollectionsMergeStoreTests: XCTestCase {
             XCTAssertEqual(R.joined(a, a), a, "idempotent")
         }
     }
+
+    // MARK: - Applied set built from what the file holds (through the real store)
+
+    private func holdsNode(_ doc: SyncJSON?, _ nodeId: String) -> Bool {
+        guard let doc else { return false }
+        return String(decoding: doc.canonicalData, as: UTF8.self).contains("\"\(nodeId)\"")
+    }
+
+    private let playlistWithFutureNode = #"{"syncFormat":2,"playlists":[{"id":"P","name":"P","createdAt":1,"updatedAt":1,"sequences":[],"children":[{"kind":"song","nodeId":"n-s1","songId":"s1"},{"kind":"song","nodeId":"n-s2","songId":"s2"},{"kind":"futureKind","nodeId":"fut1","payload":{"x":1}}]}],"memberRecords":{}}"#
+
+    /// A pulled playlist holds a node this build cannot decode. Local edits and syncs keep that node in the cloud.
+    func testUnknownNodeFromTheCloudSurvivesLocalEditsAndSyncs() throws {
+        let x = makeStore(named: "unknown-edit.json")
+        var base: SyncJSON? = nil
+        var cloud: SyncJSON? = try jsonOf(playlistWithFutureNode)
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        x.renamePlaylist("P", "Renamed")
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        XCTAssertTrue(holdsNode(cloud, "fut1"), "the cloud still holds the node this build cannot decode")
+        XCTAssertTrue(holdsNode(cloud, "n-s1"), "a known song is kept too")
+    }
+
+    /// The same pulled node, and a removal this device really makes of a song it applied: the song goes, the node stays.
+    func testRemovalOfAnAppliedSongIsFollowedAndTheUnknownNodeStays() throws {
+        let x = makeStore(named: "unknown-remove.json")
+        var base: SyncJSON? = nil
+        var cloud: SyncJSON? = try jsonOf(playlistWithFutureNode)
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        x.removeSong("s1", fromPlaylist: "P")
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        XCTAssertFalse(holdsNode(cloud, "n-s1"), "the song this device removed is removed in the cloud")
+        XCTAssertTrue(holdsNode(cloud, "fut1"), "the unknown node is still there")
+        XCTAssertTrue(holdsNode(cloud, "n-s2"))
+    }
 }
 
 extension CollectionsSyncMerge {
