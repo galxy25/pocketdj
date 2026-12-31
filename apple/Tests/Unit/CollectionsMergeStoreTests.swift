@@ -482,19 +482,21 @@ final class CollectionsMergeStoreTests: XCTestCase {
 
     // MARK: Chapters (the sequences of a playlist)
 
-    private func chapterDoc(_ chapters: [(id: String, songs: [String])],
-                            records: [String: [String: SyncJSON]] = [:]) -> SyncJSON {
+    private func songNode(_ s: String) -> SyncJSON {
+        .object(["nodeId": .string("n-\(s)"), "kind": .string("song"), "songId": .string(s)])
+    }
+
+    /// One playlist P with the given chapters (their children as nodes), its kind record (restored when restoredAt is set),
+    /// and optional member records by scope.
+    private func chapterDocNodes(_ chapters: [(id: String, children: [SyncJSON])],
+                                 records: [String: [String: SyncJSON]] = [:], restoredAt: Double? = nil) -> SyncJSON {
         let seqs: [SyncJSON] = chapters.map { ch in
-            SyncJSON.object([
-                "nodeId": .string(ch.id), "kind": .string("sequence"), "name": .string(ch.id),
-                "children": .array(ch.songs.map { s in
-                    SyncJSON.object(["nodeId": .string("n-\(s)"), "kind": .string("song"), "songId": .string(s)])
-                }),
-            ])
+            SyncJSON.object(["nodeId": .string(ch.id), "kind": .string("sequence"), "name": .string(ch.id),
+                             "children": .array(ch.children)])
         }
-        var memberRecords: [String: SyncJSON] = [
-            "playlists": .object(["P": .object(["rev": .number(1), "present": .bool(true), "at": .number(1)])]),
-        ]
+        var kind: [String: SyncJSON] = ["rev": .number(1), "present": .bool(true), "at": .number(1)]
+        if let restoredAt { kind["restoredAt"] = .number(restoredAt) }
+        var memberRecords: [String: SyncJSON] = ["playlists": .object(["P": .object(kind)])]
         for (scope, members) in records { memberRecords[scope] = .object(members) }
         return .object([
             "schemaVersion": .number(1),
@@ -502,6 +504,28 @@ final class CollectionsMergeStoreTests: XCTestCase {
                                           "updatedAt": .number(1), "sequences": .array(seqs)])]),
             "memberRecords": .object(memberRecords),
         ])
+    }
+
+    private func chapterDoc(_ chapters: [(id: String, songs: [String])],
+                            records: [String: [String: SyncJSON]] = [:], restoredAt: Double? = nil) -> SyncJSON {
+        chapterDocNodes(chapters.map { (id: $0.id, children: $0.songs.map { songNode($0) }) },
+                        records: records, restoredAt: restoredAt)
+    }
+
+    private func removalRecord(rev: Int = 1, at: Double = 2) -> SyncJSON {
+        .object(["rev": .number(Double(rev)), "present": .bool(false), "at": .number(at)])
+    }
+
+    private func conflictEntries(_ doc: SyncJSON) -> [SyncJSON] { doc.objectValue?["conflicts"]?.arrayValue ?? [] }
+
+    /// The (scope, key) of every removed member the conflict entries hold.
+    private func removedSlots(_ doc: SyncJSON) -> [(scope: String, key: String)] {
+        conflictEntries(doc).flatMap { e in
+            (e.objectValue?["payload"]?.objectValue?["removed"]?.arrayValue ?? []).compactMap { m -> (scope: String, key: String)? in
+                guard let s = m.objectValue?["scope"]?.stringValue, let k = m.objectValue?["key"]?.stringValue else { return nil }
+                return (scope: s, key: k)
+            }
+        }
     }
 
     private func chapterIds(_ doc: SyncJSON) -> [String] {
@@ -546,5 +570,131 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertFalse(chapter.present)
         XCTAssertEqual(chapter.seenMembers, ["songId:s2#0"])
         XCTAssertEqual(doc.memberRecords?["playlists/\(pid)/sequences/nodeId:\(bId)#0/children"]?["songId:s2#0"]?.present, false)
+    }
+
+    // MARK: Removal conflicts: small, deterministic, pruned
+
+    /// A removal that beats a restore keeps only the member it took away, not the whole playlist.
+    func testRemovalConflictIsOnlyTheLostMember() {
+        let now = Date().timeIntervalSince1970 * 1000
+        let local = conflictDoc(songs: ["s1"], present: true, rev: 2, restoredAt: now)
+        let cloud = conflictDoc(songs: [], present: true, rev: 2, restoredAt: now, removed: ["s1"])
+        let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: racingContext).document
+        let entries = conflictEntries(merged)
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertNil(entries.first?.objectValue?["payload"]?.objectValue?["sequences"], "the whole playlist is not stored")
+        XCTAssertEqual(removedSlots(merged).map { $0.key }, ["songId:s1#0"], "only the lost member is stored")
+    }
+
+    /// The same removal pulled on two devices is one entry: no device name or time is in its key.
+    func testSameRemovalPulledOnTwoDevicesIsOneEntry() {
+        let now = Date().timeIntervalSince1970 * 1000
+        let local = conflictDoc(songs: ["s1"], present: true, rev: 2, restoredAt: now)
+        let cloud = conflictDoc(songs: [], present: true, rev: 2, restoredAt: now, removed: ["s1"])
+        let otherDevice = CollectionsSyncMerge.Context(localDevice: "this", cloudDevice: "third", localModifiedAtMs: 1,
+                                                       cloudModifiedAtMs: 1, nowMs: now)
+        let a = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: racingContext).document
+        let b = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: otherDevice).document
+        let both = CollectionsSyncMerge.merge(base: nil, local: a, cloud: b, context: racingContext).document
+        XCTAssertEqual(conflictEntries(both).count, 1)
+    }
+
+    /// An entry whose removal is older than the retention window is pruned; a fresh one is kept (the control).
+    func testRemovalConflictIsPrunedAfter180Days() {
+        let now = Date().timeIntervalSince1970 * 1000
+        func entry(at: Double) -> SyncJSON {
+            .object(["kind": .string("playlists"), "id": .string("P"), "device": .string("x"), "at": .number(at),
+                     "reason": .string("removal"),
+                     "payload": .object(["kind": .string("playlists"), "id": .string("P"), "reason": .string("removal"),
+                                         "removed": .array([.object([
+                                            "scope": .string("playlists/P/sequences/nodeId:c1#0/children"),
+                                            "key": .string("songId:s1#0"), "after": .null,
+                                            "item": songNode("s1"), "rev": .number(1)])])])])
+        }
+        func doc(_ e: SyncJSON) -> SyncJSON {
+            guard case .object(var o) = conflictDoc(songs: [], present: true, rev: 2, restoredAt: nil) else { return .null }
+            o["conflicts"] = .array([e])
+            return .object(o)
+        }
+        let old = CollectionsSyncMerge.merge(base: nil, local: doc(entry(at: now - 181 * 24 * 3600 * 1000)), cloud: nil,
+                                             context: racingContext).document
+        XCTAssertEqual(conflictEntries(old).count, 0, "older than 180 days is pruned")
+        let fresh = CollectionsSyncMerge.merge(base: nil, local: doc(entry(at: now - 24 * 3600 * 1000)), cloud: nil,
+                                               context: racingContext).document
+        XCTAssertEqual(conflictEntries(fresh).count, 1, "a fresh entry is kept")
+    }
+
+    /// A member the merged playlist holds again drops its entry.
+    func testReAddedMemberDropsItsConflict() {
+        let now = Date().timeIntervalSince1970 * 1000
+        let entry: SyncJSON = .object(["kind": .string("playlists"), "id": .string("P"), "device": .string("x"),
+                                       "at": .number(now), "reason": .string("removal"),
+                                       "payload": .object(["kind": .string("playlists"), "id": .string("P"),
+                                                           "reason": .string("removal"),
+                                                           "removed": .array([.object([
+                                                               "scope": .string("playlists/P/sequences/nodeId:c1#0/children"),
+                                                               "key": .string("songId:s1#0"), "after": .null,
+                                                               "item": songNode("s1"), "rev": .number(1)])])])])
+        guard case .object(var o) = conflictDoc(songs: ["s1"], present: true, rev: 2, restoredAt: nil) else { return XCTFail("shape") }
+        o["conflicts"] = .array([entry])
+        let merged = CollectionsSyncMerge.merge(base: nil, local: .object(o), cloud: nil, context: racingContext).document
+        XCTAssertEqual(conflictEntries(merged).count, 0, "the member is present again, so its entry goes")
+    }
+
+    /// A song held in two chapters, removed from one: the removed occurrence is the conflict.
+    func testRemovalFromOneChapterOfASongHeldInTwoIsAConflict() {
+        let now = Date().timeIntervalSince1970 * 1000
+        let local = chapterDoc([(id: "a", songs: ["s1"]), (id: "b", songs: ["s1"])], restoredAt: now)
+        let cloud = chapterDoc([(id: "a", songs: ["s1"]), (id: "b", songs: [])], records: [
+            "playlists/P/sequences/nodeId:b#0/children": ["songId:s1#0": removalRecord()],
+        ], restoredAt: now)
+        let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: racingContext).document
+        XCTAssertTrue(removedSlots(merged).contains { $0.scope.contains("nodeId:b#0") }, "chapter b's occurrence is recoverable")
+    }
+
+    /// A removed note (a text node, keyed by its nodeId) is a conflict too.
+    func testRemovedNoteIsAConflict() {
+        let now = Date().timeIntervalSince1970 * 1000
+        let note: SyncJSON = .object(["nodeId": .string("note1"), "kind": .string("text"), "text": .string("hi")])
+        let local = chapterDocNodes([(id: "a", children: [note])], restoredAt: now)
+        let cloud = chapterDocNodes([(id: "a", children: [])], records: [
+            "playlists/P/sequences/nodeId:a#0/children": ["nodeId:note1#0": removalRecord()],
+        ], restoredAt: now)
+        let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: racingContext).document
+        XCTAssertTrue(removedSlots(merged).contains { $0.key == "nodeId:note1#0" }, "the removed note is recoverable")
+    }
+
+    /// 200 removals pulled into a device that restored the whole 160 x 200 library add under 64 KB of document bytes.
+    func testTwoHundredRemovalsOfARestoredLibraryAddLessThan64KB() throws {
+        let store = makeStore()
+        var ids: [String] = []
+        for i in 0..<160 {
+            ids.append(store.createPlaylist("P\(i)", songIds: (0..<200).map { "s\(i)-\($0)" }).id)
+        }
+        store.flushDocumentNow()
+        let backup = try Data(contentsOf: store.syncFileURL)
+        let cloud0 = try syncPass(store, cloud: nil, base: nil)
+        for id in ids { store.deletePlaylist(id) }
+        let cloud1 = try syncPass(store, cloud: cloud0, base: cloud0)
+        store.applyCloudDocument(cloud1.canonicalData)
+        try store.importCollection(data: backup)
+        let cloud2 = try syncPass(store, cloud: cloud1, base: cloud1)
+        store.applyCloudDocument(cloud2.canonicalData)
+
+        // Another device removes one song from each playlist and syncs.
+        let other = makeStore(named: "other.json")
+        other.applyCloudDocument(cloud2.canonicalData)
+        for i in 0..<200 { other.removeSong("s\(i % 160)-\(i / 160)", fromPlaylist: ids[i % 160]) }
+        let cloudOther = try syncPass(other, cloud: cloud2, base: cloud2)
+        other.applyCloudDocument(cloudOther.canonicalData)
+
+        // This device pulls those removals.
+        store.flushDocumentNow()
+        let before = try Data(contentsOf: store.syncFileURL).count
+        let pulled = try syncPass(store, cloud: cloudOther, base: cloud2)
+        store.applyCloudDocument(pulled.canonicalData)
+        store.flushDocumentNow()
+        let after = try Data(contentsOf: store.syncFileURL).count
+        XCTAssertLessThan(after - before, 64_000, "the removal conflicts add \(after - before) bytes")
     }
 }
