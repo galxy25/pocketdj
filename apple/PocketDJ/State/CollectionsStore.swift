@@ -3490,7 +3490,165 @@ final class CollectionsStore {
                            titleArtist: { songs?[$0].map { (title: $0.name, artist: $0.artist) } })
     }
 
-    private func save() {
+    // MARK: - Duplicates: store writes (docs/design/playlist-duplicates.md §7.3)
+    // None of these saves. `resolve` (CollectionsStore+Duplicates.swift) calls `save()` once after all of them.
+
+    /// Replaces the contents of one playlist or pocket with `content` (ids kept: the merge keeps the survivor's). Each member
+    /// slot that went away gets a removal record at rev + 1; each slot that is in the new contents and has a removal record
+    /// gets a present record at rev + 1 over it. A device without the applied set still sees the removals, because they are
+    /// written, not inferred. Returns the number of removal records written.
+    @discardableResult
+    func replaceContents(kind: CollectionImportKind, id: String, with content: VersionContent, at t: Double) -> Int {
+        let ledgerKind = kind == .pocket ? "pockets" : "playlists"
+        guard let before = entityJSON(kind: kind, id: id) else { return 0 }
+        let after: SyncJSON
+        switch kind {
+        case .playlist:
+            guard var p = content.playlist, playlists.contains(where: { $0.id == id }) else { return 0 }
+            p.id = id
+            p.updatedAt = t
+            guard let json = encodedJSON(p) else { return 0 }
+            after = json
+            if let i = playlists.firstIndex(where: { $0.id == id }) { playlists[i] = p }
+        case .pocket:
+            guard var root = content.pocket, pockets.contains(where: { $0.id == id }) else { return 0 }
+            root.id = id
+            root.updatedAt = t
+            guard let json = encodedJSON(root) else { return 0 }
+            after = json
+            if let i = pockets.firstIndex(where: { $0.id == id }) { pockets[i] = root }
+        }
+        for child in content.pockets {
+            if let j = pockets.firstIndex(where: { $0.id == child.id }) { pockets[j] = child } else { pockets.append(child) }
+        }
+
+        func slot(_ scope: String, _ key: String) -> String { scope + "\u{1}" + key }
+        let beforeSlots = CollectionsSyncMerge.memberScopes(kind: ledgerKind, id: id, before)
+        let afterSlots = CollectionsSyncMerge.memberScopes(kind: ledgerKind, id: id, after)
+        let stillThere = Set(afterSlots.map { slot($0.scope, $0.key) })
+        var removals = 0
+        var written = Set<String>()
+        for (scope, key) in beforeSlots where !stillThere.contains(slot(scope, key)) && written.insert(slot(scope, key)).inserted {
+            let rev = (syncMemberRecords[scope]?[key]?.rev ?? 0) + 1
+            syncMemberRecords[scope, default: [:]][key] = MemberRecord(rev: rev, present: false, at: t,
+                                                                       seenMembers: nil, unfinished: nil)
+            removals += 1
+        }
+        for (scope, key) in afterSlots {
+            guard let rec = syncMemberRecords[scope]?[key], !rec.present else { continue }
+            syncMemberRecords[scope]?[key] = MemberRecord(rev: rec.rev + 1, present: true, at: t,
+                                                          seenMembers: nil, unfinished: nil)
+        }
+        return removals
+    }
+
+    /// The member keys (`song:ID`, `album:ID`, `pocket:ID`) that this collection's removal records say are gone.
+    /// Chapter and text-node records carry no song, album or pocket id and are not returned.
+    func removedMemberKeys(kind: CollectionImportKind, id: String) -> Set<String> {
+        let prefix = (kind == .pocket ? "pockets" : "playlists") + "/" + id + "/"
+        var out = Set<String>()
+        for (scope, records) in syncMemberRecords where scope.hasPrefix(prefix) {
+            let field = scope.split(separator: "/").last.map(String.init) ?? ""
+            for (key, record) in records where !record.present {
+                guard let hash = key.lastIndex(of: "#") else { continue }
+                // Identity is `field:value` (CollectionsSyncMerge.identity); a plain string item is `s:value`.
+                let parts = String(key[..<hash]).split(separator: ":", maxSplits: 1).map(String.init)
+                guard parts.count == 2 else { continue }
+                let (tag, value) = (parts[0], parts[1])
+                if tag == "songId" || (tag == "s" && field == "songIds") {
+                    out.insert("song:" + value)
+                } else if tag == "albumId" || (tag == "s" && field == "albumIds") {
+                    out.insert("album:" + value)
+                } else if tag == "pocketId" || tag == "childPocketId" || (tag == "s" && field == "childPocketIds") {
+                    out.insert("pocket:" + value)
+                }
+            }
+        }
+        return out
+    }
+
+    /// Stores a version of a collection (the library copy before a merge, a file that was kept, and so on) as a `version`
+    /// entry, so it can be brought back (spec §6). Returns its conflict key, which is the undo target.
+    @discardableResult
+    func storeVersion(kind: CollectionImportKind, id: String, content: VersionContent, at t: Double) -> String? {
+        let entity: SyncJSON?
+        switch kind {
+        case .playlist: entity = content.playlist.flatMap { encodedJSON($0) }
+        case .pocket: entity = content.pocket.flatMap { encodedJSON($0) }
+        }
+        guard let payload = entity else { return nil }
+        var fields: [String: SyncJSON] = [
+            "kind": .string(kind == .pocket ? "pockets" : "playlists"),
+            "id": .string(id), "from": .string(id), "reason": .string("version"),
+            "at": .number(t), "payload": payload,
+        ]
+        if !content.pockets.isEmpty {
+            fields["pockets"] = .array(content.pockets.compactMap { encodedJSON($0) })
+        }
+        let entry: SyncJSON = .object(fields)
+        let key = CollectionsSyncMerge.conflictKey(entry)
+        if !syncConflicts.contains(where: { CollectionsSyncMerge.conflictKey($0) == key }) {
+            syncConflicts.append(entry)
+        }
+        return key
+    }
+
+    /// Records that two live collections are kept apart on purpose (keep both). Kept while both ids are live (spec §7.1).
+    func addDistinct(kind: CollectionImportKind, a: String, b: String, at t: Double) {
+        let entry: SyncJSON = .object([
+            "kind": .string(kind == .pocket ? "pockets" : "playlists"),
+            "id": .string(b), "reason": .string("distinct"), "key": .string(a + "|" + b), "at": .number(t),
+        ])
+        let key = CollectionsSyncMerge.conflictKey(entry)
+        if !syncConflicts.contains(where: { CollectionsSyncMerge.conflictKey($0) == key }) {
+            syncConflicts.append(entry)
+        }
+    }
+
+    /// Marks the open entries whose conflict key is in `keys` as settled with `resolution`.
+    func settle(keys: Set<String>, resolution: String, at t: Double) {
+        syncConflicts = syncConflicts.map { entry in
+            guard keys.contains(CollectionsSyncMerge.conflictKey(entry)), var o = entry.objectValue, o["resolvedAt"] == nil else {
+                return entry
+            }
+            o["resolvedAt"] = .number(t)
+            o["resolution"] = .string(resolution)
+            return .object(o)
+        }
+    }
+
+    /// Inserts a parsed import (fresh ids, already reminted) without saving. The same writes as `commitImport`.
+    func stageImport(_ parsed: ParsedCollectionImport) {
+        switch parsed.kind {
+        case .playlist:
+            if let pl = parsed.playlist {
+                for p in parsed.pockets where pocket(p.id) == nil { pockets.append(p) }
+                playlists.append(pl)
+            }
+        case .pocket:
+            if let root = parsed.pocket {
+                for var c in parsed.pockets where pocket(c.id) == nil { c.folderId = nil; pockets.append(c) }
+                var r = root
+                r.folderId = nil
+                pockets.append(r)
+            }
+        }
+        materializePortableItems(parsed.items)
+    }
+
+    private func entityJSON(kind: CollectionImportKind, id: String) -> SyncJSON? {
+        switch kind {
+        case .playlist: return playlist(id).flatMap { encodedJSON($0) }
+        case .pocket: return pocket(id).flatMap { encodedJSON($0) }
+        }
+    }
+
+    private func encodedJSON<T: Encodable>(_ value: T) -> SyncJSON? {
+        guard let data = try? JSONEncoder().encode(value) else { return nil }
+        return try? SyncJSON.parse(data)
+    }
+
+    func save() {
         // Every mutator funnels through here, so this is the one honest memo key.
         membershipRevision &+= 1
         // ENCODE + WRITE OFF THE MAIN THREAD. This used to JSONEncode the whole document and
