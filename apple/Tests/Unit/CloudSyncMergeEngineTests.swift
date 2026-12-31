@@ -94,7 +94,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
 
     private func device(_ name: String, cloud: SharedCloud, withSongs: Bool = false,
                         mergeHook: MergeHook? = nil, checksLoss: Bool = false, eraseCounter: EditCounter? = nil,
-                        flushFails: Bool = false, readableHook: HopGate? = nil) -> Device {
+                        flushFails: Bool = false, readableHook: HopGate? = nil, withProfile: Bool = false) -> Device {
         let dir = root.appendingPathComponent(name, isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appendingPathComponent("collections.json")
@@ -128,6 +128,10 @@ final class CloudSyncMergeEngineTests: XCTestCase {
             },
             // The app wires the typed-model check (PocketDJApp); tests opt in so other fixtures keep their behavior.
             losesData: checksLoss ? { CollectionsSyncMerge.typedRoundTripLoses($0) } : { _ in false }))
+        if withProfile {
+            // A plain document (no merge seam), as the profile is registered in the app.
+            svc.register("profile", fileURL: dir.appendingPathComponent("profile.json"))
+        }
         if withSongs {
             // The imported-songs document, merged with the same function the app registers.
             let songs = dir.appendingPathComponent("songs.json")
@@ -876,6 +880,49 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         let after = await cloud.payload("collections")
         XCTAssertEqual(after, before, "after the relaunch and an edit, the cloud copy is not written over")
         XCTAssertTrue(namesOf(second).contains("Local edit"), "the edit is kept locally")
+    }
+
+    /// The collections copy nothing of which this build reads, with a profile document next to it. The profile always comes down;
+    /// the update card still shows, because the collections are not on this device. Today's code fails the flag assertion, because
+    /// the flag also requires nothing pulled, and the profile always defeats that. Removing the `unreadableKeys.contains` term is
+    /// caught by testPartialRestoreIsNotNothingReadable-style cases; removing `holdsNoCollections` by testReadablePartAlreadyAppliedIsNotNothingReadable.
+    func testProfileRestoredWithUnreadableCollectionsShowsTheUpdateCard() async throws {
+        let cloud = SharedCloud()
+        guard case .object(var newer) = playlist("n", name: "Newer", updatedAt: 100) else { return XCTFail("shape") }
+        newer["futureField"] = .string("kept by the newer build")
+        await cloud.externalWrite("collections", payload: doc([.object(newer)]).canonicalData, modifiedAtMs: clock, device: "newer")
+        await cloud.externalWrite("profile", payload: Data("{\"name\":\"DJ\"}".utf8), modifiedAtMs: clock, device: "other")
+        let dev = device("profileNothingReadable", cloud: cloud, checksLoss: true, withProfile: true)
+        let pulled = await dev.svc.restoreForOnboarding() ?? []
+        XCTAssertEqual(pulled, ["profile"], "the profile is restored")
+        XCTAssertTrue(dev.svc.restoreShowedPartial, "the collections copy is unreadable")
+        XCTAssertTrue(dev.svc.restoreFoundNothingReadable, "no collections came in, so the card says update, not restored")
+        XCTAssertFalse(namesOf(dev).contains("Newer"), "the unreadable collections are not written")
+        XCTAssertFalse(dev.svc.lastSummary?.contains("Restored collections") ?? false, "the summary does not say the collections came back")
+    }
+
+    /// A readable part of the collections comes in with the profile: the copy is partly restored, so the card is the partly-restored one.
+    func testProfileWithAPartlyReadableCollectionsIsPartlyRestoredNotUpdate() async throws {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData, modifiedAtMs: clock, device: "newer")
+        await cloud.externalWrite("profile", payload: Data("{\"name\":\"DJ\"}".utf8), modifiedAtMs: clock, device: "other")
+        let dev = device("profilePartly", cloud: cloud, checksLoss: true, withProfile: true)
+        _ = await dev.svc.restoreForOnboarding()
+        XCTAssertTrue(dev.svc.restoreShowedPartial, "the newer item is not read")
+        XCTAssertFalse(dev.svc.restoreFoundNothingReadable, "the readable playlist came in, so the card is the partly-restored one")
+        XCTAssertEqual(namesOf(dev), ["Readable"])
+    }
+
+    /// The readable part was applied locally by an earlier pass, then the restore runs: the collections are held, so the card is
+    /// not the update card. Removing the `holdsNoCollections` term from the flag makes this test fail.
+    func testReadablePartAlreadyAppliedIsNotNothingReadable() async throws {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData, modifiedAtMs: clock, device: "newer")
+        let dev = device("readableAlreadyHere", cloud: cloud, checksLoss: true)
+        writeDoc(dev, doc([playlist("r", name: "Readable", updatedAt: 100)]))
+        _ = await dev.svc.restoreForOnboarding()
+        XCTAssertTrue(dev.svc.restoreShowedPartial, "the newer item is still unread")
+        XCTAssertFalse(dev.svc.restoreFoundNothingReadable, "this device holds the readable collections, so the card is not the update card")
     }
 
     /// A cloud copy this build cannot read at all (every item is newer) restores nothing, and still shows the update card, not

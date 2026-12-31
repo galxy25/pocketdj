@@ -142,8 +142,8 @@ final class CloudSyncService {
     var needsNewerVersion: Bool { !partialKeys.isEmpty }
     /// Whether the last restore brought in a readable part of a copy with items this build cannot read (the card and the summary line).
     private(set) var restoreShowedPartial = false
-    /// Set with `restoreShowedPartial` when the last restore brought in nothing at all: the copy is there, and this build reads none
-    /// of it. The card then says "Update PocketDJ" and never "Restored".
+    /// Set with `restoreShowedPartial` when the collections copy is unreadable to this build and this device holds no collections
+    /// (other documents, such as the profile, may still have been restored). The card then says "Update PocketDJ" and never "Restored".
     private(set) var restoreFoundNothingReadable = false
     private(set) var lastError: String?
     /// Last observed account availability (drives the Settings ▸ Profile status line).
@@ -396,7 +396,16 @@ final class CloudSyncService {
             lastSyncAt = Date()
             // Nothing pulled while something was deferred is not "nothing to restore": the copy is there, this build cannot take it yet.
             restoreShowedPartial = pulled.contains { partialKeys.contains($0) } || !unreadableKeys.isEmpty
-            restoreFoundNothingReadable = restoreShowedPartial && pulled.isEmpty
+            // The update card (nothing readable) is decided by the collections copy alone: the profile document is always pulled, so
+            // "nothing pulled" can never be the test. The card says "bring them in", so it needs collections unreadable AND this
+            // device holding none of them (an earlier pass may already have applied the readable part).
+            let collectionsEntry = entries.first { $0.key == "collections" }
+            let holdsNoCollections: Bool = {
+                guard let entry = collectionsEntry, let holds = entry.merge?.holdsNothing else { return false }
+                guard let local = try? Data(contentsOf: entry.fileURL) else { return true }   // no local file: nothing held
+                return holds(local)
+            }()
+            restoreFoundNothingReadable = unreadableKeys.contains("collections") && holdsNoCollections
             var text: String
             if !pulled.isEmpty {
                 text = "Restored \(pulled.joined(separator: ", "))"
