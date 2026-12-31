@@ -212,6 +212,26 @@ final class DuplicateCompareModelTests: XCTestCase {
         XCTAssertEqual(model.preview?.result.added, 1)
     }
 
+    func testKeepBothIsOfferedOnAStoredVersionAndSaysNothingToUndoAfterKeepingTheLibrary() async {
+        let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
+        let stored = playlist("pl_stored", "Mix", chapters: [("Main", [2])])
+        let storedVersion = CollectionVersion(id: "stored", origin: .conflict(key: "k"), collectionId: nil,
+                                              content: VersionContent(playlist: stored))
+        let group = DuplicateGroup(id: "clash", kind: .playlist, reason: .syncClash, survivorId: "pl_lib",
+                                   versions: [CollectionVersion(id: "library", origin: .library, collectionId: "pl_lib",
+                                                                content: VersionContent(playlist: lib)), storedVersion],
+                                   importedFile: nil)
+        let store = FakeDuplicateStore()
+        store.outcome = doneOutcome(undo: nil)
+        let model = model(group, store: store)
+
+        XCTAssertTrue(model.canAct)
+        await model.keepBoth()
+
+        XCTAssertEqual(store.actions, [.keepAll])
+        XCTAssertNil(model.undoKey, "keep-library with no switch change has nothing to undo, so Undo is hidden")
+    }
+
     func testKeepLineSaysASwitchThatIsOnInTheOtherVersionStaysOn() {
         let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
         let file = playlist("pl_file", "Mix", chapters: [("Main", [1])], clean: true)
@@ -246,6 +266,9 @@ final class FakeDuplicateStore: DuplicateCompareStore {
     func removedMemberKeys(kind: CollectionImportKind, id: String) -> Set<String> { removed }
 
     func libraryVersion(kind: CollectionImportKind, id: String) -> CollectionVersion? { library }
+
+    var copy: CollectionVersion?
+    func libraryCopyVersion(kind: CollectionImportKind, id: String) -> CollectionVersion? { copy }
 
     func liveSong(_ id: String) -> DuplicateLiveSong? { songs[id] }
 }

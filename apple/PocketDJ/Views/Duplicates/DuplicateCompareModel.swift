@@ -24,6 +24,7 @@ protocol DuplicateCompareStore: AnyObject {
     @discardableResult func undoVersion(_ key: String) -> [String]?
     func removedMemberKeys(kind: CollectionImportKind, id: String) -> Set<String>
     func libraryVersion(kind: CollectionImportKind, id: String) -> CollectionVersion?
+    func libraryCopyVersion(kind: CollectionImportKind, id: String) -> CollectionVersion?
     func liveSong(_ id: String) -> DuplicateLiveSong?
 }
 
@@ -446,11 +447,20 @@ final class DuplicateCompareModel {
     // MARK: Rebuilding
 
     /// Replaces the library copy with what the store holds now, so the next action checks against current contents.
+    /// Re-reads the live copies on screen (the survivor as "library", another live copy as "copy:ID") so a change
+    /// made here shows at once. Stored versions are not live and are left as they are.
     private func refreshLibrary() {
-        guard let survivor = group.survivorId,
-              let index = group.versions.firstIndex(where: { $0.origin == .library }),
-              let fresh = store.libraryVersion(kind: group.kind, id: survivor) else { return }
-        group.versions[index] = fresh
+        guard let survivor = group.survivorId else { return }
+        if let index = group.versions.firstIndex(where: { $0.id == CollectionsStore.libraryVersionId }),
+           let fresh = store.libraryVersion(kind: group.kind, id: survivor) {
+            group.versions[index] = fresh
+        }
+        if let index = group.versions.firstIndex(where: { $0.id.hasPrefix(CollectionsStore.copyVersionPrefix) }) {
+            let copyId = String(group.versions[index].id.dropFirst(CollectionsStore.copyVersionPrefix.count))
+            if let fresh = store.libraryCopyVersion(kind: group.kind, id: copyId) {
+                group.versions[index] = fresh
+            }
+        }
         preview = nil
     }
 

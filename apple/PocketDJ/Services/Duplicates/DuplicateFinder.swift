@@ -146,7 +146,7 @@ enum DuplicateFinder {
             guard kept.count > 1 else { continue }
             let versions = kept.sorted { ($0.id == survivorId ? 0 : 1, $0.id) < ($1.id == survivorId ? 0 : 1, $1.id) }
                 .map { p in
-                    CollectionVersion(id: p.id, origin: .library, collectionId: p.id,
+                    CollectionVersion(id: versionId(p.id, survivorId), origin: .library, collectionId: p.id,
                                       content: VersionContent(playlist: p), changedAt: p.updatedAt, readable: readableCodable(p))
                 }
             out.append(DuplicateGroup(id: "same|playlists|" + name, kind: .playlist, reason: .sameName,
@@ -160,7 +160,7 @@ enum DuplicateFinder {
             guard kept.count > 1 else { continue }
             let versions = kept.sorted { ($0.id == survivorId ? 0 : 1, $0.id) < ($1.id == survivorId ? 0 : 1, $1.id) }
                 .map { k in
-                    CollectionVersion(id: k.id, origin: .library, collectionId: k.id,
+                    CollectionVersion(id: versionId(k.id, survivorId), origin: .library, collectionId: k.id,
                                       content: VersionContent(pocket: k), changedAt: k.updatedAt, readable: readableCodable(k))
                 }
             out.append(DuplicateGroup(id: "same|pockets|" + name, kind: .pocket, reason: .sameName,
@@ -170,6 +170,11 @@ enum DuplicateFinder {
     }
 
     // MARK: Helpers
+
+    /// The survivor is "library"; every other live copy is "copy:ID", the id the store's `libraryCopyVersion` gives it.
+    private static func versionId(_ id: String, _ survivorId: String) -> String {
+        id == survivorId ? CollectionsStore.libraryVersionId : CollectionsStore.copyVersionPrefix + id
+    }
 
     static func normalizedName(_ name: String) -> String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)

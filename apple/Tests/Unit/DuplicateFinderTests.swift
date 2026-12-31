@@ -34,6 +34,16 @@ final class DuplicateFinderTests: XCTestCase {
         XCTAssertEqual(groups.first?.needsReview, false)
     }
 
+    func testSameNameSurvivorIsLibraryAndTheOtherLiveCopyIsCopyWithItsId() {
+        let groups = DuplicateFinder.groups(
+            playlists: [playlist("pl_new", "Party", createdAt: 200), playlist("pl_old", "Party", createdAt: 100)],
+            pockets: [], conflicts: [], nowMs: nowMs)
+        let versions = groups.first?.versions ?? []
+        XCTAssertEqual(versions.map(\.id), ["library", "copy:pl_new"])
+        XCTAssertEqual(versions.first?.collectionId, "pl_old")
+        XCTAssertEqual(versions.last?.collectionId, "pl_new")
+    }
+
     func testAPairKeptApartIsNotListedAtAll() {
         let distinct = SyncJSON.object(["reason": .string("distinct"), "key": .string("pl_a|pl_b"),
                                         "kind": .string("playlists"), "id": .string("pl_a"),
