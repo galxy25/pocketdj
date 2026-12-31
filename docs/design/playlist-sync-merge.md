@@ -89,6 +89,12 @@ The state file also remembers the cloud `modifiedAtMs` and change tag last seen 
   three attempts. After that the pass defers and the file stays dirty for the next pass.
 - Background push: a merge document merges or skips, never overwrites. A failed probe skips merge
   documents; they stay dirty and go next time. Other documents keep today's behaviour.
+- **Off the main actor.** The merge computation (parse, normalize, merge, typed-model check) runs in a detached task
+  (`computeMerge`, a pure `nonisolated` function over value inputs). The fetch, the flush, the apply and the push stay on
+  the main actor. Before a merged result is applied, the store version (`MergeSeam.version`, which is
+  `CollectionsStore.saveVersion` for collections) is compared with the version read after the flush, and the file bytes
+  are compared too. If either moved, the result is discarded and the pass reruns once on the edited copy; a second change
+  defers to the next pass. An edit made during a merge is never overwritten.
 - Onboarding gate: while closed, a merge document is neither merged nor pushed. A forced restore
   (`restoreForOnboarding`) still pulls, and the pulled bytes become the base.
 
@@ -156,8 +162,7 @@ which covers the common case.
   survives that round trip. If one does not, the engine defers the pass: nothing is applied locally and
   nothing is pushed. The check costs about 0.47 s on the 160 × 200 document (measured in a standalone harness,
   1.77 MB): about 0.31 s of that is parsing the re-encoded bytes into `SyncJSON`, and `JSONDecoder` is no faster.
-  It runs on the main actor, inside the `@MainActor` merge pass (`CloudSyncService`). Moving it off the main
-  thread needs the pass restructured and is not done.
+  It runs inside the detached merge computation (see section 5), so the main actor does not wait for it.
 - **Deferred pass is reported.** A deferred pass changes nothing on either side. `CloudSyncService` now lists it in
   the sync summary as "not synced: … PocketDJ cannot read a copy of it; … update PocketDJ on every device.
   Nothing was changed." Before, a deferred pass was not counted, so the summary said "Everything in sync".
@@ -190,8 +195,10 @@ which covers the common case.
 - **Accepted limits (playlist delete).** No undo-delete today: a playlist delete cannot be undone on this
   build. An old build's delete can still take a song it never saw until every device has updated. A deleted
   playlist can come back when an old build strips the delete record from the shared file.
-- **Simulation.** The randomized simulation (`CollectionsSyncMergeTests.swift`) asserts member survival and
-  the other direction for every seed in 1…3000 with old builds mixed in. The one exception is a removal recorded
+- **Simulation.** The randomized simulation (`CollectionsSyncMergeTests.swift`) covers playlists AND pockets: creates,
+  adds, removals, deletes (with the unfinished delete record), backup restores, and an old build in every other seed.
+  It asserts member survival and the other direction for every seed in 1…3000 with old builds mixed in. Each seed
+  starts with two pockets that hold songs, so pocket deletes have members to lose. The one exception is a removal recorded
   before a new-build delete where an old build's write has since stripped the delete record (the survivor cannot
   know the removal). The sim asserts that an old build wrote after the delete for every such hit, and any other hit
   fails. Both ranges (1…500 and 501…3000) pass with 0 exception hits. The eight seeds that needed the exception before
@@ -220,6 +227,28 @@ which covers the common case.
 
 ## Rollout
 
+**Hard release requirements (the sync merge does not ship without these):**
+
+1. **Apple Music failed-read fix.** On the shipped app (44893991), `AppleMusicLibraryIndexer.libraryPlaylists`
+   turns a failed per-playlist `playlist.with([.tracks])` into an empty playlist, and `reconcilePocket` /
+   `reconcilePlaylist` then remove every song that came from it. The merge would spread that removal to every
+   device. The fix ships on its own branch, `fix/am-mirror-failed-read` off `origin/release/tf-black-only`, built
+   by cli-import. This change does not touch `AppleMusicLibraryIndexer`, the library store, or
+   `reconcilePocket` / `reconcilePlaylist`.
+2. **Removal confirmation is server-only.** The 3-distinct-day strike confirmation lives on the iMac indexer, and
+   it gates only the server-built index (`~/.pocketdj/am-sync/pending-removals.json`; see
+   `docs/architecture/02-ingest-and-enrichment.md`). The client has no confirmation step of its own. Any client
+   source (including the on-device MusicKit library mirror) that removes a member without that check is a release
+   blocker, not a design choice.
+
+**Restore, import and create paths (checked; none derives a removal).** `restoreForOnboarding` replaces the
+local collections with the cloud copy (`applyPull` → `applyCloudDocument`) and then writes that same copy as the
+base, so the next merge derives nothing. `restoreFullBackup` and `importCollection` (`mergeBackupCollections`,
+`upsertPocket` / `upsertPlaylist`) only add members; `dropDanglingRefs` drops a child-pocket ref only when its
+child is already gone, and `deletePocket` removes those refs at delete time. `importPlaylistZip` (`insertImported`)
+and `createPlaylist` always mint fresh ids; `materializePortableItems` adds to the imported-songs store. No test
+was needed because no path can produce a derived removal.
+
 Every device needs this build. An older build can still overwrite the cloud document (the case
 this change tolerates, but it cannot prevent). The release note must say so.
 
@@ -236,10 +265,12 @@ playlist can come back until every device has updated. There is no undo for a pl
 
 - `Tests/Unit/CollectionsSyncMergeTests.swift`: the randomized simulation (seeds 1…500 in the unit file,
   501…3000 run in a copy), plus the pure merge cases. Run through a local assertion shim with `swiftc` (no
-  xcodebuild): 77 harness tests and both seed ranges, 0 failures. Includes
+  xcodebuild): 86 harness tests and both seed ranges, 0 failures, 0 exemption hits. Includes
   `CollectionsTombstoneSeenTests.swift`: the delete rule, the removal publication, and a file rewritten by a
   shipped build (no tombstones, memberRecords or conflicts keys) that loses no playlist.
-  NOT RUN: xcodebuild and the app's own test targets.
+  NOT RUN: xcodebuild and the app's own test targets. The off-main edit-during-merge tests
+  (`CloudSyncMergeEngineTests.testEditDuringMergeIsNeverOverwritten`, `testEditDuringEveryMergeDefersAndLosesNothing`)
+  are in `CloudSyncMergeEngineTests.swift` and are NOT RUN here (they need the app test target).
 - `Tests/Unit/ImportedSongsSyncMergeTests.swift`: 11 pure cases for the imported-songs union and
   tombstones (removal vs stale copy, old-build re-save, re-import, pruning, symmetry).
 - `Tests/Unit/CollectionsOldBuildResaveTests.swift`: 7 pure cases. An old build's re-save that drops

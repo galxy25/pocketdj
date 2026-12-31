@@ -395,12 +395,22 @@ final class CollectionsSyncMergeTests: XCTestCase {
         var members: [(node: String, song: String)]
     }
 
+    /// A pocket in the simulation: its songs are plain string items (the merge identity is "s:<song>#n").
+    private struct SimPocket {
+        var name: String
+        var updatedAt: Double
+        var songs: [String]
+    }
+
     private final class SimDevice {
         let name: String
         let isOld: Bool
         let clockOffset: Double
         var playlists: [String: SimPlaylist] = [:]
         var tombstones: [String: Double] = [:]
+        var pockets: [String: SimPocket] = [:]
+        var pocketTombstones: [String: Double] = [:]
+        var pocketBackup: [String: SimPocket] = [:]
         // memberRecords.playlists (the playlist ledger): per playlist, its revision, whether it is present, and for a
         // delete the member keys the deleter held (`seen`).
         var ledger: [String: [String: PlaylistRecord]] = [:]
@@ -421,6 +431,35 @@ final class CollectionsSyncMergeTests: XCTestCase {
         }
     }
 
+    private func pairKey(_ pl: String, _ song: String) -> String { pl + "|" + song }
+
+    /// The member keys a pocket's songs form in the merge ("songIds/s:s4#0"): the merge's own identity for pocket items.
+    private func pocketSeenKeys(_ songs: [String]) -> [String] {
+        var counts: [String: Int] = [:]
+        return songs.map { s in
+            let key = "s:\(s)"
+            counts[key, default: 0] += 1
+            return "songIds/\(key)#\(counts[key]! - 1)"
+        }
+    }
+
+    /// Every (collection, song) pair a document holds, playlists and pockets alike (ids never collide across kinds).
+    private func pairsOf(_ doc: SyncJSON) -> Set<String> {
+        let decoded = simDecode(doc)
+        var out = Set<String>()
+        for pl in decoded.playlists { for m in pl.value.members { out.insert(pairKey(pl.key, m.song)) } }
+        for k in decoded.pockets { for s in k.value.songs { out.insert(pairKey(k.key, s)) } }
+        return out
+    }
+
+    /// The songs a playlist or pocket holds in a document, nil when it is gone.
+    private func songsNow(_ id: String, in doc: SyncJSON) -> [String]? {
+        let decoded = simDecode(doc)
+        if let p = decoded.playlists[id] { return p.members.map(\.song) }
+        if let k = decoded.pockets[id] { return k.songs }
+        return nil
+    }
+
     /// The playlist as the device's last-synced base holds it (nil when there is none).
     private func simBasePlaylist(_ d: SimDevice, _ id: String) -> SyncJSON? {
         guard let pls = d.base?.objectValue?["playlists"]?.arrayValue else { return nil }
@@ -428,7 +467,8 @@ final class CollectionsSyncMergeTests: XCTestCase {
     }
 
     private func simEncode(_ playlists: [String: SimPlaylist], _ tombstones: [String: Double], marked: Bool,
-                           ledger: [String: [String: PlaylistRecord]] = [:]) -> SyncJSON {
+                           ledger: [String: [String: PlaylistRecord]] = [:],
+                           pockets: [String: SimPocket] = [:], pocketTombstones: [String: Double] = [:]) -> SyncJSON {
         var list: [SyncJSON] = []
         for id in playlists.keys.sorted() {
             guard let p = playlists[id] else { continue }
@@ -439,9 +479,18 @@ final class CollectionsSyncMergeTests: XCTestCase {
             o["sequences"] = .array([.object(["nodeId": .string("seq_\(id)"), "kind": .string("sequence"), "children": .array(children)])])
             list.append(.object(o))
         }
-        var doc: [String: SyncJSON] = ["schemaVersion": .number(7), "pockets": .array([]), "playlists": .array(list),
+        var pocketList: [SyncJSON] = []
+        for id in pockets.keys.sorted() {
+            guard let k = pockets[id] else { continue }
+            pocketList.append(.object(["id": .string(id), "name": .string(k.name), "updatedAt": .number(k.updatedAt),
+                                       "createdAt": .number(10), "songIds": .array(k.songs.map { .string($0) })]))
+        }
+        var doc: [String: SyncJSON] = ["schemaVersion": .number(7), "pockets": .array(pocketList), "playlists": .array(list),
                                        "setlists": .array([]), "folders": .array([])]
-        if !tombstones.isEmpty { doc["tombstones"] = .object(["playlists": .object(tombstones.mapValues { .number($0) })]) }
+        var tombs: [String: SyncJSON] = [:]
+        if !tombstones.isEmpty { tombs["playlists"] = .object(tombstones.mapValues { .number($0) }) }
+        if !pocketTombstones.isEmpty { tombs["pockets"] = .object(pocketTombstones.mapValues { .number($0) }) }
+        if !tombs.isEmpty { doc["tombstones"] = .object(tombs) }
         if !ledger.isEmpty {
             doc["memberRecords"] = .object(ledger.mapValues { members in
                 .object(members.mapValues { r in
@@ -456,7 +505,15 @@ final class CollectionsSyncMergeTests: XCTestCase {
         return .object(doc)
     }
 
-    private func simDecode(_ d: SyncJSON) -> (playlists: [String: SimPlaylist], tombstones: [String: Double], ledger: [String: [String: PlaylistRecord]]) {
+    private func simDecode(_ d: SyncJSON) -> (playlists: [String: SimPlaylist], tombstones: [String: Double], ledger: [String: [String: PlaylistRecord]],
+                                              pockets: [String: SimPocket], pocketTombstones: [String: Double]) {
+        var pks: [String: SimPocket] = [:]
+        for item in d.objectValue?["pockets"]?.arrayValue ?? [] {
+            guard let o = item.objectValue, let id = o["id"]?.stringValue else { continue }
+            pks[id] = SimPocket(name: o["name"]?.stringValue ?? "", updatedAt: o["updatedAt"]?.numberValue ?? 0,
+                                songs: (o["songIds"]?.arrayValue ?? []).compactMap(\.stringValue))
+        }
+        let pockTombs = (d.objectValue?["tombstones"]?.objectValue?["pockets"]?.objectValue ?? [:]).compactMapValues { $0.numberValue }
         var pls: [String: SimPlaylist] = [:]
         for item in d.objectValue?["playlists"]?.arrayValue ?? [] {
             guard let o = item.objectValue, let id = o["id"]?.stringValue else { continue }
@@ -480,7 +537,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
                 ledger[scope, default: [:]][id] = PlaylistRecord(rev: Int(rev), present: present, seen: seen, unfinished: unfinished)
             }
         }
-        return (pls, tombs, ledger)
+        return (pls, tombs, ledger, pks, pockTombs)
     }
 
     /// The content an old build would compare: everything but the marker and the tombstones it drops.
@@ -495,7 +552,8 @@ final class CollectionsSyncMergeTests: XCTestCase {
     /// One sync pass for one device. New builds merge; old builds overwrite the shared copy when they changed
     /// and otherwise adopt it (dropping the marker and the tombstones they do not know).
     private func simSync(_ d: SimDevice, cloud: inout SyncJSON?, now: Double, check: (Set<String>, Set<String>) -> Void) {
-        let local = simEncode(d.playlists, d.isOld ? [:] : d.tombstones, marked: !d.isOld, ledger: d.isOld ? [:] : d.ledger)
+        let local = simEncode(d.playlists, d.isOld ? [:] : d.tombstones, marked: !d.isOld, ledger: d.isOld ? [:] : d.ledger,
+                              pockets: d.pockets, pocketTombstones: d.isOld ? [:] : d.pocketTombstones)
         if d.isOld {
             let changed = d.base.map { simOldContent(local) != simOldContent($0) } ?? true
             if changed || cloud == nil {
@@ -505,6 +563,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
             } else if let c = cloud {
                 let adopted = simDecode(c)
                 d.playlists = adopted.playlists; d.tombstones = [:]
+                d.pockets = adopted.pockets; d.pocketTombstones = [:]
             }
             d.base = cloud
             return
@@ -512,12 +571,14 @@ final class CollectionsSyncMergeTests: XCTestCase {
         let ctx = CollectionsSyncMerge.Context(localDevice: d.name, cloudDevice: "shared", localModifiedAtMs: now,
                                                cloudModifiedAtMs: now, nowMs: now)
         let merged = CollectionsSyncMerge.merge(base: d.base, local: local, cloud: cloud, context: ctx).document
-        XCTAssertFalse(merged.objectValue?["memberRecords"]?.objectValue?["playlists"]?.objectValue?.values.contains { $0.objectValue?["unfinished"] != nil } ?? false,
-                       "a merged copy never carries an unfinished delete")
+        let records = merged.objectValue?["memberRecords"]?.objectValue ?? [:]
+        XCTAssertFalse(records.values.contains { scope in (scope.objectValue ?? [:]).values.contains { $0.objectValue?["unfinished"] != nil } },
+                       "a merged copy never carries an unfinished delete (playlists or pockets)")
         cloud = merged
         d.base = merged
         let decoded = simDecode(merged)
         d.playlists = decoded.playlists; d.tombstones = decoded.tombstones; d.ledger = decoded.ledger
+        d.pockets = decoded.pockets; d.pocketTombstones = decoded.pocketTombstones
     }
 
     func testRandomizedDevicesNeverLoseAMemberAndSettle() {
@@ -543,6 +604,10 @@ final class CollectionsSyncMergeTests: XCTestCase {
         var now = 1_800_000_000_000.0
         var nextId = 0
         var added = Set<String>(), removed = Set<String>()
+        // Each seed starts with two pockets on the first device, holding songs, so a pocket delete has members to lose.
+        devices[0].pockets["kinit0"] = SimPocket(name: "Init0", updatedAt: 100, songs: ["i0a", "i0b"])
+        devices[0].pockets["kinit1"] = SimPocket(name: "Init1", updatedAt: 100, songs: ["i1a"])
+        for (id, pocket) in devices[0].pockets { for song in pocket.songs { added.insert(pairKey(id, song)) } }
         // Removals made by a NEW build (they write a removal record); an old build's removal is ignored by design.
         var removedByNewBuild = Set<String>()
         // Members a restore put back (a re-add): a removal they had is undone on purpose.
@@ -550,17 +615,12 @@ final class CollectionsSyncMergeTests: XCTestCase {
         // Members of a playlist a NEW build deleted. A deletion is a whole-playlist decision: if the other side edited
         // the playlist meanwhile it survives with its members (the tombstone rule), so these are not checked.
         var deletedByNewBuild = Set<String>()
-        func pairKey(_ pl: String, _ song: String) -> String { pl + "|" + song }
-
         func checkNewDeviceKeepsMembers(_ d: SimDevice, before: SyncJSON, after: SyncJSON?) {
-            // Every member the device or the shared copy held, that nobody removed, is still there.
+            // Every member the device or the shared copy held, that nobody removed, is still there (playlists and pockets).
             guard let after else { return }
-            let afterPairs = Set(simDecode(after).playlists.flatMap { pl in pl.value.members.map { pairKey(pl.key, $0.song) } })
-            for pl in simDecode(before).playlists {
-                for m in pl.value.members where !removed.contains(pairKey(pl.key, m.song)) {
-                    XCTAssertTrue(afterPairs.contains(pairKey(pl.key, m.song)),
-                                  "seed \(seed): \(m.song) vanished from \(pl.key) on \(d.name) without a removal")
-                }
+            let afterPairs = pairsOf(after)
+            for key in pairsOf(before) where !removed.contains(key) {
+                XCTAssertTrue(afterPairs.contains(key), "seed \(seed): \(key) vanished on \(d.name) without a removal")
             }
         }
 
@@ -638,8 +698,68 @@ final class CollectionsSyncMergeTests: XCTestCase {
                     for m in p.members { added.insert(pairKey(fresh, m.song)) }
                     d.backup.removeValue(forKey: id)
                 }
+            case 8:
+                // Pocket operations: create, add, remove, delete (a new build writes the unfinished delete record), and a
+                // backup restore under a fresh id. Checked exactly like the playlist operations.
+                let pids = d.pockets.keys.sorted()
+                switch rng.next(6) {
+                case 0:
+                    nextId += 1
+                    d.pockets["k\(nextId)"] = SimPocket(name: "K\(nextId)", updatedAt: stamp, songs: [])
+                case 1, 2:
+                    if !pids.isEmpty {
+                        let pid = pids[rng.next(pids.count)]
+                        nextId += 1
+                        let song = "s\(nextId)"
+                        d.pockets[pid]?.songs.append(song)
+                        d.pockets[pid]?.updatedAt = stamp
+                        added.insert(pairKey(pid, song))
+                    }
+                case 3:
+                    if !pids.isEmpty {
+                        let pid = pids[rng.next(pids.count)]
+                        if let songs = d.pockets[pid]?.songs, !songs.isEmpty {
+                            let song = d.pockets[pid]!.songs.remove(at: rng.next(songs.count))
+                            removed.insert(pairKey(pid, song))
+                            if !d.isOld { removedByNewBuild.insert(pairKey(pid, song)); removedAt[pairKey(pid, song)] = opNo }
+                            d.pockets[pid]?.updatedAt = stamp
+                        }
+                    }
+                case 4:
+                    // Prefer a pocket that has members: a delete of one is where the unsynced removals matter.
+                    let filled = pids.filter { !(d.pockets[$0]?.songs.isEmpty ?? true) }
+                    let choices = filled.isEmpty ? pids : filled
+                    if !choices.isEmpty {
+                        let pid = choices[rng.next(choices.count)]
+                        if let k = d.pockets.removeValue(forKey: pid) {
+                            d.pocketBackup[pid] = k
+                            d.pocketTombstones[pid] = stamp
+                            if !d.isOld {
+                                // The store's delete: the record holds the member keys this copy held, and is unfinished.
+                                let prior = d.ledger["pockets"]?[pid]?.rev ?? 0
+                                d.ledger["pockets", default: [:]][pid] = PlaylistRecord(rev: prior + 1, present: false,
+                                                                                       seen: pocketSeenKeys(k.songs).sorted(),
+                                                                                       unfinished: true)
+                            }
+                            for song in k.songs {
+                                removed.insert(pairKey(pid, song))
+                                if !d.isOld { deletedByNewBuild.insert(pairKey(pid, song)) }
+                            }
+                            if !d.isOld { deletedPlaylistAt[pid] = opNo; deletedPlaylistIds.insert(pid) }
+                        }
+                    }
+                default:
+                    if let pid = d.pocketBackup.keys.sorted().first, let k = d.pocketBackup[pid] {
+                        nextId += 1
+                        let fresh = "ki\(nextId)"
+                        d.pockets[fresh] = SimPocket(name: k.name, updatedAt: stamp, songs: k.songs)
+                        for song in k.songs { added.insert(pairKey(fresh, song)) }
+                        d.pocketBackup.removeValue(forKey: pid)
+                    }
+                }
             default:
-                let before = simEncode(d.playlists, d.isOld ? [:] : d.tombstones, marked: !d.isOld)
+                let before = simEncode(d.playlists, d.isOld ? [:] : d.tombstones, marked: !d.isOld,
+                                       pockets: d.pockets, pocketTombstones: d.isOld ? [:] : d.pocketTombstones)
                 let cloudBefore = cloud
                 simSync(d, cloud: &cloud, now: stamp) { _, _ in }
                 if !d.isOld { checkNewDeviceKeepsMembers(d, before: before, after: cloudBefore == nil ? nil : cloud) }
@@ -654,30 +774,30 @@ final class CollectionsSyncMergeTests: XCTestCase {
         for d in devices where !d.isOld { simSync(d, cloud: &cloud, now: now + d.clockOffset) { _, _ in } }
         XCTAssertEqual(cloud, settled, "seed \(seed): the shared copy still changes after settling")
 
-        // Every member that was added and never removed survives in the settled copy, unless its playlist is gone.
-        let finalPairs = simDecode(cloud ?? .object([:])).playlists
+        // Every member that was added and never removed survives in the settled copy, unless its playlist or pocket is gone.
+        let settledDoc = cloud ?? .object([:])
         for key in added where !removed.contains(key) {
             let parts = key.split(separator: "|").map(String.init)
-            guard let pl = finalPairs[parts[0]] else { continue }
-            XCTAssertTrue(pl.members.contains { $0.song == parts[1] }, "seed \(seed): \(parts[1]) lost from \(parts[0])")
+            guard let songs = songsNow(parts[0], in: settledDoc) else { continue }
+            XCTAssertTrue(songs.contains(parts[1]), "seed \(seed): \(parts[1]) lost from \(parts[0])")
         }
 
         // The other direction: a member removed on a new build stays removed once the new builds have synced, unless
         // a restore re-added it. The only exception is a removal made on an old build, which is ignored (by design).
         for key in removedByNewBuild where !reAdded.contains(key) && !deletedByNewBuild.contains(key) {
             let parts = key.split(separator: "|").map(String.init)
-            guard let pl = finalPairs[parts[0]] else { continue }
+            guard let songs = songsNow(parts[0], in: settledDoc) else { continue }
             // The one exception: a removal recorded before a NEW build deleted the playlist, where an OLD build's write
             // since then stripped the delete record, so the survivor cannot know the removal. Only with an old build in the
             // sequence; anywhere else a member coming back is a loss.
             if let dAt = deletedPlaylistAt[parts[0]], let rAt = removedAt[key], rAt < dAt,
-               pl.members.contains(where: { $0.song == parts[1] }) {
+               songs.contains(parts[1]) {
                 XCTAssertTrue(oldWroteAfterDelete.contains(parts[0]),
                               "seed \(seed): \(parts[1]) came back to \(parts[0]) with no old build in the sequence")
                 print("EXEMPT \(seed)")
                 continue
             }
-            XCTAssertFalse(pl.members.contains { $0.song == parts[1] }, "seed \(seed): \(parts[1]) came back to \(parts[0]) after a new-build removal")
+            XCTAssertFalse(songs.contains(parts[1]), "seed \(seed): \(parts[1]) came back to \(parts[0]) after a new-build removal")
         }
     }
 }
