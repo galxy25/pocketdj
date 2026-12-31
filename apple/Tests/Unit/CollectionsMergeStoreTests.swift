@@ -683,8 +683,9 @@ final class CollectionsMergeStoreTests: XCTestCase {
         return count(doc.objectValue?["memberRecords"] ?? .null)
     }
 
-    /// Bytes added by pulling `removals` removals into a device that restored the whole 160 x 200 library.
-    private func removalGrowth(removals: Int) throws -> Int {
+    /// Bytes added by pulling `removals` removals into a device that restored the whole 160 x 200 library, and the member-record
+    /// counts before the pull and added by it (a per-member regression shows as a count, not just as bytes).
+    private func removalGrowth(removals: Int) throws -> (growth: Int, recordsBefore: Int, recordsAdded: Int) {
         let store = makeStore(named: "removals-\(removals).json")
         var ids: [String] = []
         for i in 0..<160 {
@@ -710,11 +711,13 @@ final class CollectionsMergeStoreTests: XCTestCase {
         // This device pulls those removals.
         store.flushDocumentNow()
         let before = try Data(contentsOf: store.syncFileURL).count
+        let recordsBefore = recordCount(try SyncJSON.parse(Data(contentsOf: store.syncFileURL)))
         let pulled = try syncPass(store, cloud: cloudOther, base: cloud2)
         store.applyCloudDocument(pulled.canonicalData)
         store.flushDocumentNow()
         let after = try Data(contentsOf: store.syncFileURL).count
-        return after - before
+        let recordsAdded = recordCount(try SyncJSON.parse(Data(contentsOf: store.syncFileURL))) - recordsBefore
+        return (growth: after - before, recordsBefore: recordsBefore, recordsAdded: recordsAdded)
     }
 
     /// Removals pulled into a restored library cost at most 400 bytes each (200 removals: 80,000 bytes). The cost follows the
@@ -722,9 +725,13 @@ final class CollectionsMergeStoreTests: XCTestCase {
     func testRemovalsWriteAtMost400BytesEachAndCostTheSamePerRemoval() throws {
         let two = try removalGrowth(removals: 200)
         let four = try removalGrowth(removals: 400)
-        XCTAssertLessThanOrEqual(two, 200 * 400, "200 removals add \(two) bytes: at most 400 per removal")
-        XCTAssertLessThanOrEqual(four, 400 * 400, "400 removals add \(four) bytes: at most 400 per removal")
-        let perTwo = Double(two) / 200, perFour = Double(four) / 400
+        XCTAssertEqual(two.recordsBefore, 160, "before the pull: one kind record per restored playlist")
+        XCTAssertEqual(two.recordsAdded, 200, "the pull adds exactly one record per removal")
+        XCTAssertEqual(four.recordsBefore, 160, "before the pull: one kind record per restored playlist")
+        XCTAssertEqual(four.recordsAdded, 400, "the pull adds exactly one record per removal")
+        XCTAssertLessThanOrEqual(two.growth, 200 * 400, "200 removals add \(two.growth) bytes: at most 400 per removal")
+        XCTAssertLessThanOrEqual(four.growth, 400 * 400, "400 removals add \(four.growth) bytes: at most 400 per removal")
+        let perTwo = Double(two.growth) / 200, perFour = Double(four.growth) / 400
         XCTAssertLessThanOrEqual(abs(perFour - perTwo) / perTwo, 0.05,
                                  "per-removal cost is \(perTwo) at 200 and \(perFour) at 400")
     }
@@ -1294,8 +1301,8 @@ final class CollectionsMergeStoreTests: XCTestCase {
             ("no format", { $0["format"] = nil }),
         ]
         for (index, testCase) in cases.enumerated() {
-            let withBase = try cloudAfterStampReopenRemove(named: "trust-reopen-\(index).json", withBase: false, stamp: testCase.stamp)
-            XCTAssertFalse(holdsNode(withBase, "n-s1"), "\(testCase.label), no base: the removal made after reopening is followed")
+            let noBaseCloud = try cloudAfterStampReopenRemove(named: "trust-reopen-\(index).json", withBase: false, stamp: testCase.stamp)
+            XCTAssertFalse(holdsNode(noBaseCloud, "n-s1"), "\(testCase.label), no base: the removal made after reopening is followed")
             let withCloudBase = try cloudAfterStampReopenRemove(named: "trust-reopen-base-\(index).json", withBase: true, stamp: testCase.stamp)
             XCTAssertFalse(holdsNode(withCloudBase, "n-s1"), "\(testCase.label), with a base: the removal made after reopening is followed")
         }
