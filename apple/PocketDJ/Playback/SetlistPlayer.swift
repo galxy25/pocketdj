@@ -3703,7 +3703,7 @@ final class SetlistPlayer {
             plan = AutoTransition.advancePlan(secondsLeft: left, fadeSeconds: t.fade,
                                               glideSeconds: t.glide, fxGlide: cfg.effectSweeps, mixGlide: mixGlide)
         }
-        let level = cfg.volumeLeveling ? djLevelDb(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs) : 0
+        let level = cfg.volumeLeveling ? (djLevelDb(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs) ?? 0) : 0
         let incoming = NowPlayingDSP.DJIncoming(songId: next.id, url: src.url, startMs: src.startMs,
                                                 lengthMs: src.lengthMs, release: src.release, beat: bb, levelDb: level)
         return NowPlayingDSP.DJTransition(plan: plan, outRate: g.outRate, outPitch: g.outPitch,
@@ -3883,14 +3883,35 @@ final class SetlistPlayer {
     /// The loudness key for a local file: a song on a shared album side keys (and is measured
     /// as) its own slice `[startMs, startMs + lengthMs)`, never the whole side.
     private func djLoudnessKey(_ songId: String, url: URL, startMs: Int?, lengthMs: Int?) -> LoudnessCache.Key? {
-        LoudnessCache.key(songId: songId, url: url, startMs: startMs, lengthMs: startMs == nil ? nil : lengthMs)
+        let length = startMs == nil ? nil : lengthMs
+        if let key = readLoudnessKey(songId, url, startMs, length) { return key }
+        // A burn in a listener-picked folder is unreadable once nobody holds the folder open, and
+        // nobody does while the DSP plays it (the AVPlayer released it at the hand-over).
+        guard let hold = djHoldBurnFolder(songId, url: url) else { return nil }
+        defer { hold.release?() }
+        return readLoudnessKey(songId, url, startMs, length)
+    }
+
+    /// SEAM (tests stand in for a folder iOS won't let us read).
+    @ObservationIgnored var readLoudnessKey: (String, URL, Int?, Int?) -> LoudnessCache.Key? = {
+        LoudnessCache.key(songId: $0, url: $1, startMs: $2, lengthMs: $3)
+    }
+
+    /// Open the folder `url` (a burn of a queued song) lives in. The caller releases it. nil when
+    /// `url` isn't that song's burn.
+    private func djHoldBurnFolder(_ songId: String, url: URL) -> (release: (() -> Void)?, url: URL)? {
+        guard let it = queue.first(where: { $0.id == songId }),
+              let hit = burns.localURLForPlayback(forSong: it.id, decision: it.editionDecision) else { return nil }
+        guard hit.url.standardizedFileURL == url.standardizedFileURL else { hit.release?(); return nil }
+        return (hit.release, hit.url)
     }
 
     /// The leveling gain for a local file (0 dB when unknown — the analysis is kicked ONCE:
-    /// never while one is running for the key, never again after it failed).
-    private func djLevelDb(_ songId: String, url: URL, startMs: Int?, lengthMs: Int?) -> Double {
+    /// never while one is running for the key, never again after it failed). nil = the file can't
+    /// be read at all: nothing is known, so the caller must not touch the gain.
+    private func djLevelDb(_ songId: String, url: URL, startMs: Int?, lengthMs: Int?) -> Double? {
         let cache = loudnessCache ?? .shared
-        guard let key = djLoudnessKey(songId, url: url, startMs: startMs, lengthMs: lengthMs) else { return 0 }
+        guard let key = djLoudnessKey(songId, url: url, startMs: startMs, lengthMs: lengthMs) else { return nil }
         if let g = cache.gainDb(for: key) { return g }
         if !cache.isSettledOrRunning(key) { djAnalyze(key, url: url) }
         // Until the full measurement lands: the quick hint, clamped to ±4 dB (0 when none).
@@ -3902,6 +3923,9 @@ final class SetlistPlayer {
         let start = rips.nowPlaying?.startMs
         return (start, start.flatMap { sliceLengthMs(it, startMs: $0) })
     }
+
+    /// Tests: a late analysis landing on the playing song.
+    func relevelForTesting() { applyDJLeveling(ramp: true) }
 
     /// Apply the CURRENT row's leveling gain (DJ + Volume on), else 0 dB.
     private func applyDJLeveling(ramp: Bool) {
@@ -3926,7 +3950,12 @@ final class SetlistPlayer {
             return
         }
         let seg = djCurrentSegment(it)
-        let db = djLevelDb(it.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs)
+        guard let db = djLevelDb(it.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs) else {
+            // Keep the gain this song already has: falling back to 0 dB made a leveled song jump
+            // up by its whole cut in the listener's ears.
+            DJMode.log("level song=\(it.id) file unreadable — gain stays at \(String(format: "%+.1f", dsp.levelTargetDb))dB")
+            return
+        }
         dsp.setLevelingStatus(djLevelingStatus(it.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs))
         guard abs(db - dsp.levelTargetDb) > 0.01 else { return }
         dsp.setLevel(db: db, ramp: ramp)
@@ -3948,6 +3977,8 @@ final class SetlistPlayer {
     /// (re-applying would re-enter `djLevelDb` and could kick again — the old busy loop).
     private func djAnalyze(_ key: LoudnessCache.Key, url: URL, release: (() -> Void)? = nil) {
         let cache = loudnessCache ?? .shared
+        // The playing song comes without a hold on its folder: take one for the read.
+        let release = release ?? djHoldBurnFolder(key.songId, url: url)?.release
         Task { @MainActor [weak self] in
             let outcome = await cache.analyze(key, url: url)
             release?()
@@ -3996,7 +4027,7 @@ final class SetlistPlayer {
         if let url = rips.nowPlaying?.url, url.isFileURL, queue[index].matches(rips.nowPlaying?.songId ?? "") {
             let seg = djCurrentSegment(cur)
             if let key = djLoudnessKey(cur.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs) {
-                sched.enqueue(.init(key: key, open: { (url, nil) },
+                sched.enqueue(.init(key: key, open: { [weak self] in (url, self?.djHoldBurnFolder(cur.id, url: url)?.release) },
                                     sliceStartSeconds: Double(seg.startMs ?? 0) / 1000,
                                     durationSeconds: (seg.lengthMs ?? cur.lengthMs).map { Double($0) / 1000 },
                                     complete: !(dsp?.isStreamingMain ?? false), priority: .current))
