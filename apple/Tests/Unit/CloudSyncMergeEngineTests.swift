@@ -95,7 +95,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
     private func device(_ name: String, cloud: SharedCloud, withSongs: Bool = false,
                         mergeHook: MergeHook? = nil, checksLoss: Bool = false, eraseCounter: EditCounter? = nil,
                         flushFails: Bool = false, readableHook: HopGate? = nil, readCheckHook: HopGate? = nil,
-                        withProfile: Bool = false) -> Device {
+                        withProfile: Bool = false, unguardedApply: Bool = false) -> Device {
         let dir = root.appendingPathComponent(name, isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appendingPathComponent("collections.json")
@@ -115,8 +115,11 @@ final class CloudSyncMergeEngineTests: XCTestCase {
             } : nil,
             holdsNothing: checksLoss ? { CollectionsSyncMerge.holdsNoCollections($0) } : nil,
             applyPartial: checksLoss ? { data in
-                let now = (try? Data(contentsOf: file)) ?? Data("{}".utf8)
-                guard CollectionsSyncMerge.holdsNoCollections(now) else { return false }
+                // unguardedApply drops this store recheck, so only the pass's own checks stand between an edit and the write.
+                if !unguardedApply {
+                    let now = (try? Data(contentsOf: file)) ?? Data("{}".utf8)
+                    guard CollectionsSyncMerge.holdsNoCollections(now) else { return false }
+                }
                 return (try? data.write(to: file, options: .atomic)) != nil
             } : nil,
             applyMerged: { data in (try? data.write(to: file, options: .atomic)) != nil },
@@ -709,12 +712,13 @@ final class CloudSyncMergeEngineTests: XCTestCase {
 
     /// The holds-nothing check comes first, and the readable check runs off the main actor after it. A local edit that lands while
     /// that check is held is kept: the pass defers, and the cloud's readable part does not replace the edit. (The applyPartial
-    /// recheck would also refuse the write, so this test does not alone prove the recheck after the await; it proves the edit survives.)
+    /// recheck would also refuse the write, so the fixture drops it (unguardedApply): then only the pass's own localMovedSince check keeps
+    /// the edit. Removing that check makes the partial apply write the cloud's readable part over the edit, and this test fails.)
     func testLocalEditDuringTheReadableCheckIsKept() async {
         let cloud = SharedCloud()
         await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData, modifiedAtMs: clock, device: "newer")
         let gate = HopGate()
-        let dev = device("readCheckEdit", cloud: cloud, checksLoss: true, readCheckHook: gate)
+        let dev = device("readCheckEdit", cloud: cloud, checksLoss: true, readCheckHook: gate, unguardedApply: true)
         writeDoc(dev, doc([]))                        // the local copy holds nothing, and there is no base
         let pass = Task { await dev.svc.syncNow() }
         let reached = await hopReached(gate)
