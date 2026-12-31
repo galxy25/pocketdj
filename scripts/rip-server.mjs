@@ -1811,7 +1811,14 @@ async function runDigitalJob(job, song) {
     if (!open.length) {
       job.terminalMissing = true;
       persistQueue(job);
-      fail(job, `${song.name || song.id} is not in the library on ${job.missingOn.map(hostLabel).join(' or ')} (${st.error || st.reason})`);
+      // unplayable-row keeps its established terminal line and error text (dead-row behaviour)
+      if (TERMINAL_CAPTURE_REASONS.has(st.reason)) {
+        console.error(`  ✗ ${st.reason} ${song.id} (terminal, not retried): ${st.error}`);
+        fail(job, st.error || 'rip failed');
+      } else {
+        console.error(`  ✗ ${st.reason} ${song.id} (missing on every host, not retried): ${st.error || ''}`);
+        fail(job, `${song.name || song.id} is not in the library on ${job.missingOn.map(hostLabel).join(' or ')} (${st.error || st.reason})`);
+      }
       return;
     }
     job.missingWait = true;
