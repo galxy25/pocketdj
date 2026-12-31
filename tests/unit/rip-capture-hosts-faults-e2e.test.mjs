@@ -263,6 +263,13 @@ describe('host faults on the real server (shims only, nothing touches the iMac)'
   }, 120_000);
   it('a refresh sync that fails while a job runs drains the slot, keeps the Air in service, and the queue keeps moving', async () => {
     expect(await bothOpen()).toBe(true);
+    // Songs from the earlier cases may still be queued, retrying or capturing: one of them would take the held Air instead of D2.
+    const idle = await until(async () => {
+      const st = await getJson('/status');
+      return st.queueLanes.now === 0 && st.queueLanes.ahead === 0 && st.retrying.length === 0 && st.captureHosts.every((h) => !h.busy);
+    }, 60_000);
+    expect(idle, serverLog).toBe(true);
+    expect(await bothOpen()).toBe(true);
     const hashFile = join(work, 'hash-override');
     setFlag('local-hold', true);
     setFlag('remote-hold', true);
