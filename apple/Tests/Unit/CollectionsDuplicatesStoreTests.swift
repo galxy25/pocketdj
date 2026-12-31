@@ -811,6 +811,20 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
         }
     }
 
+    /// A re-save of the same version replaces its entry: the stamp and resolvedAt are the latest save's. Fails if the first
+    /// save's stamp is kept.
+    func testAResaveOfTheSameVersionCarriesTheLatestStamp() {
+        let store = CollectionsStore(fileURL: tempURL("resave"))
+        let library = store.createPlaylist("Mix", songIds: [songId(1)])
+        let content = VersionContent(playlist: filePlaylist(nodes: []))
+        let first = store.storeVersion(kind: .playlist, id: library.id, content: content, resolution: "kept", at: 1000)
+        let second = store.storeVersion(kind: .playlist, id: library.id, content: content, resolution: "kept", at: 2000)
+        XCTAssertEqual(first, second, "the same version has the same key")
+        XCTAssertEqual(store.syncConflicts.count, 1)
+        XCTAssertEqual(store.syncConflicts.first?.objectValue?["resolvedAt"]?.numberValue, 2000)
+        XCTAssertEqual(store.syncConflicts.first?.objectValue?["at"]?.numberValue, 2000)
+    }
+
     /// The version group exposes which entries are sync clashes: a conflict entry that is not stored is a clash, a stored
     /// version and a library copy are not. Fails if isClash is not derived from the origin and the stored flag.
     func testOnlyAnUnstoredConflictEntryIsAClash() {

@@ -2059,18 +2059,19 @@ extension CollectionsSyncMerge {
         var yCloud: SyncJSON? = nil
         _ = try devicePass(y, device: "y", base: &yBase, cloud: &yCloud)
 
-        func fold() async throws -> String {
+        func fold() async -> String {
             let group = DuplicateGroup(id: "same", kind: .playlist, reason: .sameName, survivorId: a.id,
                                        versions: [x.libraryVersion(kind: .playlist, id: a.id)!,
                                                   x.libraryCopyVersion(kind: .playlist, id: b.id)!],
                                        importedFile: nil)
             let outcome = await x.resolve(group, .merge(baseVersion: "library", putBackRemoved: false))
             guard case .done(_, _, _, _, _, _, let undo) = outcome, let key = undo else {
-                throw XCTSkip("expected done with an undo, got \(outcome)")
+                XCTFail("expected done with an undo, got \(outcome)")
+                return ""
             }
             return key
         }
-        let firstKey = try await fold()
+        let firstKey = await fold()
         _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
         yCloud = cloud
         _ = try devicePass(y, device: "y", base: &yBase, cloud: &yCloud)
@@ -2084,7 +2085,7 @@ extension CollectionsSyncMerge {
         XCTAssertNotNil(y.playlist(b.id), "device Y takes the undo")
 
         Thread.sleep(forTimeInterval: 0.02)   // the second fold is stamped later than the first
-        _ = try await fold()
+        _ = await fold()
         _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
         yCloud = cloud
         _ = try devicePass(y, device: "y", base: &yBase, cloud: &yCloud)
