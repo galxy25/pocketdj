@@ -861,6 +861,23 @@ final class SingleStateTests: XCTestCase {
         rig.seq.stop()
     }
 
+    func testACallerStartWithNoSetShowsItsSpinnerUntilStopped() {
+        let rig = makeRig()
+        rig.seq.playSingle(item("x"))   // no set running: the caller's one-song set
+        XCTAssertEqual(rig.seq.singleLoadingSongId, "x", "the caller's row shows its spinner while the song loads")
+        rig.seq.stop()
+        XCTAssertNil(rig.seq.singleLoadingSongId, "stop ends the caller's one-song set and its spinner")
+        XCTAssertNil(rig.seq.singleFailure, "stop reports nothing")
+    }
+
+    func testANewStartClearsACallerSetSpinner() {
+        let rig = makeRig()
+        rig.seq.playSingle(item("x"))   // no set running
+        rig.seq.play([item("y")])       // a set start supersedes the caller's one-song set
+        XCTAssertNotEqual(rig.seq.singleLoadingSongId, "x", "a later start clears the earlier caller's spinner")
+        rig.seq.stop()
+    }
+
     func testACallerTapOnTheSongOnIsAToggleAndAnotherSongIsNot() {
         let rig = makeRig()
         rig.rips.setNowPlaying(Self.nowPlaying("x"))

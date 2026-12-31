@@ -158,7 +158,16 @@ final class SetlistPlayer {
     /// True from the single's start until its load wins, fails or is cleared (▶ never restarts a load in flight).
     private var singleLoading = false
     /// The song whose single is loading now (nil when none). The collection row shows its spinner from this.
-    var singleLoadingSongId: String? { singleLoading ? interruptingSingle?.id : nil }
+    var singleLoadingSongId: String? {
+        if singleLoading { return interruptingSingle?.id }
+        // A caller's one-song set (no set was running) shows its spinner until its row is audible.
+        guard let id = callerSetSongId, !isAudiblyPlaying, index < queue.count, queue[index].id == id else { return nil }
+        return id
+    }
+    /// The song a caller started as a one-song set with no set running. Cleared by any later start, stop, and the
+    /// set's own failure; it is the only state the no-set path reports through.
+    private(set) var callerSetSongId: String?
+    @ObservationIgnored private var callerSetNotices = false
     /// The last single that failed before sound (one-shot feedback for the caller: a row alert, or the deck notice).
     /// The next start clears it; a superseded or cancelled single never sets it.
     struct SingleFailure: Equatable { let songId: String; let reason: String }
@@ -174,8 +183,6 @@ final class SetlistPlayer {
     @ObservationIgnored private var singleHoldSilent = false
     /// The listener paused the single. A stray MusicKit play must not resume it.
     @ObservationIgnored private(set) var singleUserPaused = false
-    /// The last token whose lane actually started. A superseded start only silences its own lane.
-    @ObservationIgnored private var laneStartedToken = -1
     /// The song of the last single set (kept after it ends, so its own now-playing change is recognised).
     @ObservationIgnored private var lastSingleSongId: String?
     /// The single's own position, sampled about once a second while it sounds. A restart resumes from it (0:00 only when unknown).
@@ -1165,6 +1172,7 @@ final class SetlistPlayer {
               startIndex: Int = 0, startPaused: Bool = false, startAtMs: Int? = nil,
               shuffleMode requestedShuffle: ShuffleMode = .off) {
         singleFailure = nil                 // a set start is a start: it clears the last single's failure
+        callerSetSongId = nil               // and it supersedes a caller's one-song set
         // "Black artists only" with the list not loaded: notice, bounded async wait, then decide. Never
         // blocks; plays only if the list lands in time, and then the normal gate runs.
         if !items.isEmpty, blackOnlyActive(sourceSetlistId: sourceSetlistId),
@@ -1729,6 +1737,7 @@ final class SetlistPlayer {
     /// Stop the sequence + clear now-playing; resets so the toolbar flips back to Play.
     func stop() {
         PlayCountLedger.shared.endSet()   // nothing is a play any longer once the set stops
+        callerSetSongId = nil
         clearSingleIfActive()   // Stop ends the single too (1c-i)
         blindHeld = false; blindPlayRequested = false
         if isRunning { endRipWindowSession(reason: "stop") }
@@ -2280,6 +2289,7 @@ final class SetlistPlayer {
     /// per-instance identity in the queue, which the uid-keyed live-queue edits rely on being unique.
     func playNow(_ item: Item) {
         singleFailure = nil                 // the listener's next start clears the last single's failure
+        callerSetSongId = nil
         guard isRunning else { return }
         if redirectedToRemote(.playNow(item)) { return }
         clearSingleIfActive()   // an accepted play-now ends a single (1c-i)
@@ -5624,17 +5634,14 @@ final class SetlistPlayer {
     /// A caller's tap on the song already on (Browse, Discover): pause or resume it through the lane it plays on, as the
     /// collection row does. False when that song is not the one on, so the caller starts it.
     func toggleCallerSongIfOn(_ songId: String) -> Bool {
-        if coordinator.isAppleMusicNowPlaying(songId) {
-            coordinator.togglePlayPause()
-            return true
-        }
         // A local file only when no Apple Music lane is on: rips.nowPlaying can still name the previous local song.
-        if coordinator.activeBackend != .appleMusic, rips.nowPlaying?.songId == songId {
-            if player.routeInAppToggle() { return true }
-            player.toggle()
-            return true
-        }
-        return false
+        let onAppleMusic = coordinator.isAppleMusicNowPlaying(songId)
+        let onLocal = coordinator.activeBackend != .appleMusic && rips.nowPlaying?.songId == songId
+        guard onAppleMusic || onLocal else { return false }
+        // A Backseat controller sends the toggle to the session first, as CollectionSongRow does (both lanes).
+        if player.routeInAppToggle() { return true }
+        if onAppleMusic { coordinator.togglePlayPause() } else { player.toggle() }
+        return true
     }
 
     /// Start a song over the running set as a single (design "Design" steps 1–7). A refused play changes nothing.
@@ -5651,8 +5658,13 @@ final class SetlistPlayer {
             self.playSingle(it, startMs: startMs, notify: notify)
         }) else { return }
         // No set running: the song is a one-song set. A caller's row (a variant) is final: keep its edition, do not restamp.
-        guard isRunning else { play([it], preStamped: it.variant != nil); return }
+        guard isRunning else {
+            play([it], preStamped: it.variant != nil)
+            if isRunning { callerSetSongId = it.id; callerSetNotices = notify }   // play() clears it first, so set it after
+            return
+        }
         singleFailure = nil                 // the next single start clears the last failure
+        callerSetSongId = nil
         singleFailureNotices = notify
         // Step 1: capture before anything is cancelled (the first capture is kept across successive singles).
         captureForSingle()
@@ -5748,11 +5760,6 @@ final class SetlistPlayer {
         return false
     }
 
-    /// Marks that this token's lane has started, and the generation it started in.
-    private func markLaneStarted(token: Int) {
-        laneStartedToken = token
-    }
-
     /// One load attempt. Every step checks the token before it starts anything, so a superseded attempt never plays.
     private func attemptSingleLoad(_ it: Item, startMs: Int?, token: Int) async -> SingleLoadResult {
         #if DEBUG
@@ -5768,7 +5775,6 @@ final class SetlistPlayer {
                           endBoundaryMs: sharedFileEndBoundaryMs(it, startMs: start),
                           atMs: startMs, release: res.release,
                           leadIn: startMs == nil && albumLeadIn(it, startMs: start))
-            markLaneStarted(token: token)
             return await waitForSingleArrival(token: token) ? .loaded : .cancelled
         }
         // Listening before the chain starts (and before the test stand-in for it): cleared by `endSingle`.
@@ -5777,7 +5783,6 @@ final class SetlistPlayer {
         if let stub = singleCloudLoadStubForTests {
             let won = await stub(it)
             guard singleToken.accepts(token) else { return .cancelled }
-            markLaneStarted(token: token)
             return won ? .loaded : .failed
         }
         #endif
@@ -5790,7 +5795,6 @@ final class SetlistPlayer {
         // The error is this play's own (lastErrorMessage is cleared by the play); a row's leftover backend is not a result.
         guard SingleRules.loadSucceeded(tokenCurrent: singleToken.accepts(token), laneStarted: coordinator.activeBackend != nil,
                                         errorMessage: coordinator.lastErrorMessage) else { return .failed }
-        markLaneStarted(token: token)
         if coordinator.activeBackend == .appleMusic { handOffCardToAppleMusic(for: it) }
         return await waitForSingleArrival(token: token) ? .loaded : .cancelled
     }
@@ -6849,6 +6853,12 @@ final class SetlistPlayer {
             guard !Task.isCancelled, playGen == playGeneration else { return }   // superseded
             // Dead source (no server / rip error) → no end event will fire; advance now.
             if coordinator.lastErrorMessage != nil {
+                // A caller's one-song set that cannot start reports its failure (the set then ends below).
+                if callerSetSongId == it.id {
+                    callerSetSongId = nil
+                    singleFailureNotices = callerSetNotices
+                    recordSingleFailure(songId: it.id, reason: coordinator.lastErrorMessage)
+                }
                 // A TAPPED row that cannot be reached (presign timed out / server down): the ready
                 // buffer plays now with the note — not whatever row happens to be next.
                 if startIsSpecificTap, index < queue.count {
