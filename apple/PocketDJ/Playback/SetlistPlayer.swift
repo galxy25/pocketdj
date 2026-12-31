@@ -1124,11 +1124,12 @@ final class SetlistPlayer {
         }
         guard !items.isEmpty else { return }
         let startIndex = max(0, min(keptBeforeStart, items.count - 1))
-        // Stamped ONCE, before the Backseat redirect, so a clean-only lock travels on the wire. The stamp
-        // is a pure function of the set and its source id, so the local path below gets the same rows.
-        let stamped = preStamped ? items : stampEditions(items, sourceSetlistId: sourceSetlistId)
-        // A Backseat CONTROLLER plays nothing: the set goes to the session instead.
-        if redirectedToRemote(.play(stamped, startIndex: startIndex)) { return }
+        // A Backseat CONTROLLER plays nothing: the set goes to the session instead. A clean-only set is
+        // stamped first so its lock travels on the wire (the gate SENDS, so it is called exactly once, here).
+        // Other sets go unstamped, as before: the controller's own preference must not travel.
+        let wire = (!preStamped && cleanOnlyOrigin?(sourceSetlistId) == true)
+            ? stampEditions(items, sourceSetlistId: sourceSetlistId) : items
+        if redirectedToRemote(.play(wire, startIndex: startIndex)) { return }
         // Telemetry funnel: EVERY "start playing this set" in the app lands here (rows, intents,
         // CarPlay, widgets), so one line captures them all — and doubles as the play-signal the
         // rec engine's remote analysis reads.
@@ -1151,7 +1152,7 @@ final class SetlistPlayer {
         // now-playing source), so every play in this run is attributed to the right set.
         capturedHistoryContext = historyContextProvider?(sourceSetlistId)
         capturedOrigin = originProvider?(sourceSetlistId)
-        queue = stamped
+        queue = preStamped ? items : stampEditions(items, sourceSetlistId: sourceSetlistId)
         index = startIndex
         noteTransition(.user)
         // Live shuffle is per-run (repeat mode is sticky). The one-shot `playNow(shuffle:)` already
@@ -1229,7 +1230,7 @@ final class SetlistPlayer {
             return stampEditions(items, sourceSetlistId: sourceSetlistId)
         }
         if !cleanOnly, editionDeciderActive?() == false,
-           !items.contains(where: { $0.variant != nil }) { return items }
+           !items.contains(where: { $0.variant != nil || $0.editionLocked }) { return items }
         let (songsById, raw) = inputs
         return await Task.detached(priority: .userInitiated) {
             Self.stampEditionsPure(items, cleanOnly: cleanOnly, songsById: songsById,
@@ -1237,12 +1238,12 @@ final class SetlistPlayer {
         }.value
     }
 
-    /// The clean-only restriction on one row. An explicit song with a clean cut is FROZEN to that cut
-    /// (variant .clean, so the burned, cut, streamed and Mix lanes all pick the clean file); a clean base, or a
-    /// song with no clean cut, is just locked. Never the explicit cut.
+    /// The clean-only restriction on one row. An explicit song is FROZEN to `.clean` even when it has NO clean
+    /// cut (catalog id nil): storage then resolves only `<base>_clean`, so the explicit base file never plays.
+    /// A clean base (decide returns .unchanged) is just locked and keeps its own file.
     nonisolated static func cleanOnlyStamp(_ it: Item, clean: EditionPolicy.Decision) -> Item {
         var out = it
-        if clean.edition == .clean, clean.catalogId != nil {
+        if clean.edition == .clean {
             out.variant = .clean
             out.editionCatalogId = clean.catalogId
         }
@@ -1516,7 +1517,7 @@ final class SetlistPlayer {
         // set). Any row already carrying a frozen variant still needs its catalog-id
         // re-resolve, so a single stamped row disables the shortcut.
         if !cleanOnly, editionDeciderActive?() == false,
-           !items.contains(where: { $0.variant != nil }) { return items }
+           !items.contains(where: { $0.variant != nil || $0.editionLocked }) { return items }
         return items.map { it in
             var out = it
             if let frozen = it.variant {

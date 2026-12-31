@@ -57,6 +57,19 @@ struct RemoteSongResolver {
         r.row.editionLocked == true && (r.row.variant == nil || r.row.variant == SongVariant.clean.rawValue)
     }
 
+    /// A follower's copy of the leader's row, matched by ANOTHER id. A clean-only lock carries over; a row the
+    /// leader froze to `.clean` keeps that requirement here (its own clean file, or nothing), so the explicit
+    /// base never plays on the follower either.
+    nonisolated static func lockMatchedCopy(_ it: SetlistPlayer.Item, leaderLocked: Bool?,
+                                            leaderVariant: String?) -> SetlistPlayer.Item {
+        var out = it
+        guard leaderLocked == true,
+              leaderVariant == nil || leaderVariant == SongVariant.clean.rawValue else { return out }
+        out.editionLocked = true
+        if leaderVariant == SongVariant.clean.rawValue { out.variant = .clean }
+        return out
+    }
+
     /// `allowFuzzy: false` stops before the expensive fuzzy matcher: a row the cheap paths miss
     /// returns nil (UNDECIDED — neither playable nor reported unavailable yet).
     func resolve(_ row: RemoteRow, allowFuzzy: Bool) -> Resolution? {
@@ -66,7 +79,7 @@ struct RemoteSongResolver {
             var it = SetlistPlayer.Item(id: base.id, title: base.title, artist: base.artist,
                                         lengthMs: base.lengthMs ?? r.lengthMs, repeatCount: r.repeatCount)
             if base.id == r.songId { it.variant = variant; it.editionLocked = r.editionLocked ?? false }
-            else if Self.wantsCleanOnlyLock(r) { it.editionLocked = true }
+            else { it = Self.lockMatchedCopy(it, leaderLocked: r.editionLocked, leaderVariant: r.variant) }
             return it
         }
         if let hit = catalogItem(r.songId) { return .catalog(stamped(hit)) }
