@@ -240,13 +240,20 @@ which covers the common case.
    source (including the on-device MusicKit library mirror) that removes a member without that check is a release
    blocker, not a design choice.
 
-**Restore, import and create paths (checked; none derives a removal).** `restoreForOnboarding` replaces the
-local collections with the cloud copy (`applyPull` → `applyCloudDocument`) and then writes that same copy as the
-base, so the next merge derives nothing. `restoreFullBackup` and `importCollection` (`mergeBackupCollections`,
-`upsertPocket` / `upsertPlaylist`) only add members; `dropDanglingRefs` drops a child-pocket ref only when its
-child is already gone, and `deletePocket` removes those refs at delete time. `importPlaylistZip` (`insertImported`)
-and `createPlaylist` always mint fresh ids; `materializePortableItems` adds to the imported-songs store. No test
-was needed because no path can produce a derived removal.
+**Restore, import and create paths.** `restoreForOnboarding` replaces the local collections with the cloud copy
+(`applyPull` → `applyCloudDocument`) and then writes that same copy as the base, so the next merge derives nothing.
+`restoreFullBackup` and `importCollection` (`mergeBackupCollections`, `upsertPocket` / `upsertPlaylist`) only add
+members; `dropDanglingRefs` drops a child-pocket ref only when its child is already gone. These paths REUSE the id
+of an incoming item when one exists (`upsertPlaylist` and `upsertPocket` match by id), so an import is not always
+a fresh copy. `importPlaylistZip` (`insertImported`) and `createPlaylist` mint fresh ids. `materializePortableItems`
+adds to the imported-songs store.
+
+A restore or import of a deleted playlist or pocket writes the item back into the sync ledger with
+`reviveInSyncLedger` (`CollectionsStore.swift`, called from `importCollection`, `mergeBackupCollections` and
+`insertImported`): a present record above the delete, the tombstone dropped, and each removal record for one of the
+item's own members revived above the removal. Without this the next merge applied the old delete record again and
+deleted the restored item (`CollectionsMergeStoreTests.testRestoredPlaylistSurvivesTheNextSyncAfterItsDelete`,
+`testRestoredPlaylistFromBackupSurvivesTheNextSync`). Those tests drive the real store; they are NOT RUN yet.
 
 Every device needs this build. An older build can still overwrite the cloud document (the case
 this change tolerates, but it cannot prevent). The release note must say so.

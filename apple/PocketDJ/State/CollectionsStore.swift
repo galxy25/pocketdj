@@ -482,6 +482,29 @@ final class CollectionsStore {
         save()
     }
 
+    /// A restore or import puts a deleted playlist or pocket back on this device. The sync ledger has to say so, or the next
+    /// merge applies the old delete record and tombstone again. The item gets a present record above its delete, its tombstone
+    /// goes, and every removal record for one of its own members is revived above the removal. Each import path calls this
+    /// (importCollection, mergeBackupCollections, insertImported), so none of them can leave the ledger saying "deleted".
+    private func reviveInSyncLedger<T: Encodable>(_ kind: String, _ id: String, _ item: T) {
+        guard let data = try? JSONEncoder().encode(item), let json = try? SyncJSON.parse(data) else { return }
+        let members = CollectionsSyncMerge.memberKeys(kind: kind, json)
+        let t = Date().timeIntervalSince1970 * 1000
+        syncTombstones[kind]?[id] = nil
+        let rev = (syncMemberRecords[kind]?[id]?.rev ?? 0) + 1
+        syncMemberRecords[kind, default: [:]][id] = MemberRecord(rev: rev, present: true, at: t, seenMembers: nil, unfinished: nil)
+        let prefix = "\(kind)/\(id)/"
+        for scope in Array(syncMemberRecords.keys) where scope.hasPrefix(prefix) {
+            // Pocket member scopes end in the field ("pockets/<id>/songIds"); the member key is "field/<key>" in memberKeys.
+            let field = scope.split(separator: "/").last.map(String.init) ?? ""
+            for (key, rec) in syncMemberRecords[scope] ?? [:] where !rec.present {
+                let memberKey = kind == "pockets" ? field + "/" + key : key
+                guard members.contains(memberKey) else { continue }
+                syncMemberRecords[scope]?[key] = MemberRecord(rev: rec.rev + 1, present: true, at: t, seenMembers: nil, unfinished: nil)
+            }
+        }
+    }
+
     /// A delete writes its ledger record unfinished: the member keys this copy holds (CollectionsSyncMerge.memberKeys).
     /// The merge on this device finishes it (derives the removals this device did not sync) before anything is pushed.
     private func recordUnfinishedDelete(_ kind: String, _ id: String, local: SyncJSON, at t: Double) {
@@ -2930,17 +2953,19 @@ final class CollectionsStore {
         let doc = try CollectionsCodec.decode(data)
         let signatureBefore = collectionsContentSignature()
         let stateBefore = (pockets: pockets, playlists: playlists, folders: folders)
+        let ledgerBefore = (tombstones: syncTombstones, records: syncMemberRecords)
         // Match-by-id merge (same idempotent doctrine as mergeBackupCollections): ids are PRESERVED,
         // so an item that already exists is merged (members unioned, songs deduped) rather than
         // duplicated, and its intra-doc references (childPocketIds, pocket nodes, folderId, setlist
         // playlistId) stay valid without remapping. A re-import is a no-op.
         for f in doc.folders { upsertFolder(f) }
-        for p in doc.pockets { upsertPocket(p) }
-        for pl in doc.playlists { upsertPlaylist(pl) }
+        for p in doc.pockets { upsertPocket(p); reviveInSyncLedger("pockets", p.id, p) }
+        for pl in doc.playlists { upsertPlaylist(pl); reviveInSyncLedger("playlists", pl.id, pl) }
         dropDanglingRefs()
         // A merge that changes nothing writes nothing, and leaves updatedAt as it was (the upserts stamp it).
         guard collectionsContentSignature() != signatureBefore else {
             pockets = stateBefore.pockets; playlists = stateBefore.playlists; folders = stateBefore.folders
+            syncTombstones = ledgerBefore.tombstones; syncMemberRecords = ledgerBefore.records
             return
         }
         save()
@@ -2982,8 +3007,9 @@ final class CollectionsStore {
     /// `.playlist.pocketdj.zip`). Pockets are added only if their (fresh) id is absent;
     /// the playlist is always appended under its fresh id (never clobbers an existing one).
     func insertImported(playlist: Playlist, pockets: [Pocket]) {
-        for p in pockets where pocket(p.id) == nil { self.pockets.append(p) }
+        for p in pockets where pocket(p.id) == nil { self.pockets.append(p); reviveInSyncLedger("pockets", p.id, p) }
         playlists.append(playlist)
+        reviveInSyncLedger("playlists", playlist.id, playlist)
         save()
     }
 
@@ -3080,8 +3106,8 @@ final class CollectionsStore {
                                 setlists incSetlists: [Setlist],
                                 folders incFolders: [PlaylistFolder] = []) -> (pockets: Int, playlists: Int, setlists: Int) {
         for f in incFolders { upsertFolder(f) }
-        for p in incPockets { upsertPocket(p) }
-        for pl in incPlaylists { upsertPlaylist(pl) }
+        for p in incPockets { upsertPocket(p); reviveInSyncLedger("pockets", p.id, p) }
+        for pl in incPlaylists { upsertPlaylist(pl); reviveInSyncLedger("playlists", pl.id, pl) }
         // Setlists are frozen snapshots — keep one only when its parent playlist is present (drop
         // orphans, as before); upsert dedupes by setlist id so a re-import doesn't duplicate them.
         for sl in incSetlists where playlists.contains(where: { $0.id == sl.playlistId }) { upsertSetlist(sl) }
