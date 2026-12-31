@@ -33,7 +33,14 @@ struct CollectionsBackups: Sendable {
         let createdAt: Double
         let playlists: Int
         let pockets: Int
+        /// Why it was taken: "first merge", "daily merge", "before restore" or "manual". Nil for backups taken before this field.
+        var reason: String? = nil
+        /// Setlists in the local copy. Nil for backups taken before this field.
+        var setlists: Int? = nil
     }
+
+    /// The reasons a merge gives. Only these count toward the one-per-day merge backup (a manual or restore backup does not).
+    static let mergeReasons: Set<String> = ["first merge", "daily merge"]
 
     struct Index: Codable, Equatable, Sendable {
         var entries: [Entry] = []
@@ -76,8 +83,9 @@ struct CollectionsBackups: Sendable {
             let mine = index.entries.filter { $0.account == account && $0.format == Self.mergeFormat }
             let hasFirst = mine.contains { $0.first }
             if !hasFirst && playing { return .wait }
-            if mine.contains(where: { $0.day == Self.day(now) }) { return .proceed }
-            try take(local: local, cloud: cloud, account: account, now: now, first: !hasFirst)
+            if mine.contains(where: { $0.day == Self.day(now) && Self.mergeReasons.contains($0.reason ?? "") }) { return .proceed }
+            try take(local: local, cloud: cloud, account: account, now: now, first: !hasFirst,
+                     reason: hasFirst ? "daily merge" : "first merge")
             try? prune(account: account)
             return .proceed
         } catch let failure as Failure {
@@ -92,7 +100,7 @@ struct CollectionsBackups: Sendable {
     /// Writes a new dated folder with both copies, reads both back, and records it in the index. On any failure the folder is
     /// removed again and the error is thrown: the caller must not merge.
     @discardableResult
-    func take(local: Data, cloud: Data?, account: String, now: Date, first: Bool) throws -> Entry {
+    func take(local: Data, cloud: Data?, account: String, now: Date, first: Bool, reason: String = "manual") throws -> Entry {
         let fm = FileManager.default
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         excludeFromBackup()
@@ -108,7 +116,8 @@ struct CollectionsBackups: Sendable {
             }
             let entry = Entry(folder: folder.lastPathComponent, account: account, format: Self.mergeFormat, first: first,
                               day: Self.day(now), createdAt: now.timeIntervalSince1970 * 1000,
-                              playlists: Self.count("playlists", in: local), pockets: Self.count("pockets", in: local))
+                              playlists: Self.count("playlists", in: local), pockets: Self.count("pockets", in: local),
+                              reason: reason, setlists: Self.count("setlists", in: local))
             var index = try readIndex()
             index.entries.append(entry)
             try writeIndex(index)
@@ -118,6 +127,12 @@ struct CollectionsBackups: Sendable {
             if let failure = error as? Failure { throw failure }
             throw Failure(reason: error.localizedDescription)
         }
+    }
+
+    /// Backs up the current local copy now: Settings ▸ "Back up now", and the first step of a restore (reason "before restore").
+    @discardableResult
+    func backUpCurrent(local: Data, account: String, now: Date, reason: String) throws -> Entry {
+        try take(local: local, cloud: nil, account: account, now: now, first: false, reason: reason)
     }
 
     /// Removes the oldest daily backups past `dailyKeep` for one account and format. The first backup is never removed.

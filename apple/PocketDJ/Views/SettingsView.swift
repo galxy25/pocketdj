@@ -360,6 +360,9 @@ struct SettingsView: View {
             // rather than beside the local-only "Reset all app state" nuke: this removes the
             // ACCOUNT (the synced identity AND its private-CloudKit copies), not just this
             // device's caches. It reuses the same mushroom-cloud send-off as the reset.
+            #if !os(tvOS)
+            PlaylistBackupRows()
+            #endif
             deleteAccountRow
         } header: {
             Text("Profile")
@@ -1133,3 +1136,110 @@ struct SettingsView: View {
         }
     }
 }
+
+#if !os(tvOS)
+/// Settings ▸ Profile: this device's dated playlist backups, "Back up now", and "Restore this copy" (see CollectionsBackups).
+/// Restore takes a backup of the current playlists first, then asks to confirm, then brings the copy back through the store's
+/// import merge: ids are kept, and each returning item gets a present record above its removal records, so the next merge keeps
+/// it (switch ON) and the next push sends it (switch OFF). Nothing is deleted; playlists made since the copy stay.
+private struct PlaylistBackupRows: View {
+    @Environment(CollectionsStore.self) private var collections
+    @State private var account: String?
+    @State private var entries: [CollectionsBackups.Entry] = []
+    @State private var status: String?
+    @State private var busy = false
+    @State private var pendingRestore: CollectionsBackups.Entry?
+
+    private var root: URL? { try? CollectionsBackups.defaultRoot() }
+
+    var body: some View {
+        Group {
+            Button {
+                Task { await backUpNow() }
+            } label: {
+                Label("Back up now", systemImage: "externaldrive.badge.plus")
+            }
+            .disabled(busy || account == nil)
+            .accessibilityIdentifier("profile-backup-now")
+            ForEach(entries) { entry in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(Date(timeIntervalSince1970: entry.createdAt / 1000).formatted(date: .abbreviated, time: .shortened))
+                    Text("\(entry.playlists) playlists, \(entry.pockets) pockets, \(entry.setlists ?? 0) setlists · \(entry.reason ?? "earlier version")")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Button("Restore this copy") { Task { await prepareRestore(entry) } }
+                        .disabled(busy)
+                        .accessibilityIdentifier("profile-backup-restore")
+                }
+            }
+            if let status {
+                Text(status).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .task { await reload() }
+        .alert("Restore this copy?", isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } })) {
+            Button("Restore") { if let entry = pendingRestore { performRestore(entry) } }
+            Button("Cancel", role: .cancel) { pendingRestore = nil }
+        } message: {
+            Text("Playlists in this copy come back. Playlists you made since are kept. Your current playlists were backed up first.")
+        }
+    }
+
+    private func reload() async {
+        account = await OwnerIdentity.currentHash()
+        if let account, let root {
+            entries = CollectionsBackups(root: root).entries(account: account)
+        } else {
+            entries = []
+        }
+    }
+
+    /// Backs up the current local copy (the file, flushed first so it holds what the person sees).
+    private func backUp(reason: String) throws -> CollectionsBackups.Entry {
+        guard let account else { throw CollectionsBackups.Failure(reason: "sign in to iCloud first") }
+        guard let root else { throw CollectionsBackups.Failure(reason: "the backup folder is not available") }
+        guard collections.flushDocumentNow() else { throw CollectionsBackups.Failure(reason: "the playlists could not be saved") }
+        let local = try Data(contentsOf: collections.syncFileURL)
+        return try CollectionsBackups(root: root).backUpCurrent(local: local, account: account, now: Date(), reason: reason)
+    }
+
+    private func backUpNow() async {
+        busy = true
+        defer { busy = false }
+        do {
+            _ = try backUp(reason: "manual")
+            status = "Backed up your playlists."
+        } catch {
+            status = "Backup failed: \(error.localizedDescription)"
+        }
+        await reload()
+    }
+
+    /// The first step of a restore is a backup of what is here now; the confirmation follows it.
+    private func prepareRestore(_ entry: CollectionsBackups.Entry) async {
+        busy = true
+        defer { busy = false }
+        do {
+            _ = try backUp(reason: "before restore")
+            pendingRestore = entry
+        } catch {
+            status = "Restore stopped: the current playlists could not be backed up (\(error.localizedDescription))."
+        }
+        await reload()
+    }
+
+    private func performRestore(_ entry: CollectionsBackups.Entry) {
+        pendingRestore = nil
+        guard let root else { return }
+        do {
+            let contents = try CollectionsBackups(root: root).contents(of: entry)
+            let doc = try CollectionsCodec.decode(contents.local)
+            let counts = collections.mergeBackupCollections(pockets: doc.pockets, playlists: doc.playlists,
+                                                            setlists: doc.setlists, folders: doc.folders)
+            status = "Restored \(counts.playlists) playlists and \(counts.pockets) pockets."
+        } catch {
+            status = "Restore failed: \(error.localizedDescription)"
+        }
+    }
+}
+#endif

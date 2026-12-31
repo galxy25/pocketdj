@@ -42,6 +42,47 @@ final class CollectionsMergeStoreTests: XCTestCase {
         CollectionsStore(fileURL: dir.appendingPathComponent("collections.json"))
     }
 
+    /// Restoring a playlist this device deleted (switch ON): the tombstone is cleared and the playlist has a present record, so the
+    /// next merge keeps it. Breakage: drop the reviveInSyncLedger call from mergeBackupCollections → the tombstone survives and
+    /// the present record is missing, so both asserts fail.
+    func testRestoreWithSwitchOnRevivesADeletedPlaylistWithPresentRecords() throws {
+        let store = makeStore()
+        let pl = store.createPlaylist("Keep")
+        store.flushDocumentNow()
+        let backup = try CollectionsCodec.decode(Data(contentsOf: store.syncFileURL))
+        store.deletePlaylist(pl.id)
+        store.flushDocumentNow()
+        XCTAssertNotNil(store.syncTombstones["playlists"]?[pl.id], "precondition: the delete left a tombstone")
+        _ = store.mergeBackupCollections(pockets: backup.pockets, playlists: backup.playlists,
+                                         setlists: backup.setlists, folders: backup.folders)
+        XCTAssertTrue(store.playlists.contains { $0.id == pl.id }, "the restored playlist is back")
+        XCTAssertNil(store.syncTombstones["playlists"]?[pl.id], "the restore clears the delete")
+        XCTAssertEqual(store.syncMemberRecords["playlists"]?[pl.id]?.present, true, "the restore writes a present record")
+    }
+
+    /// Restoring with the switch OFF: the playlist is back on this device and the file carries no merge keys, so the push is the
+    /// last-writer-wins bytes. Breakage: make the store always write merge keys (ignore writesMergeRecords) → the file has the keys
+    /// and the last assert fails.
+    func testRestoreWithSwitchOffBringsThePlaylistBackWithoutMergeKeys() throws {
+        let store = makeStore()
+        store.writesMergeRecords = { false }
+        let pl = store.createPlaylist("Keep")
+        store.flushDocumentNow()
+        let backup = try CollectionsCodec.decode(Data(contentsOf: store.syncFileURL))
+        store.deletePlaylist(pl.id)
+        store.flushDocumentNow()
+        _ = store.mergeBackupCollections(pockets: backup.pockets, playlists: backup.playlists,
+                                         setlists: backup.setlists, folders: backup.folders)
+        XCTAssertTrue(store.playlists.contains { $0.id == pl.id }, "the restored playlist is back")
+        store.flushDocumentNow()
+        let object = try SyncJSON.parse(Data(contentsOf: store.syncFileURL)).objectValue ?? [:]
+        XCTAssertTrue((object["playlists"]?.arrayValue ?? []).contains { $0.objectValue?["id"]?.stringValue == pl.id },
+                      "the file holds the restored playlist")
+        for key in ["syncFormat", "tombstones", "memberRecords", "appliedMembers", "conflicts"] {
+            XCTAssertNil(object[key], "OFF writes no \(key) for the restore")
+        }
+    }
+
     func testDeletePlaylistRecordsTombstoneAndWritesIt() throws {
         let store = makeStore()
         let pl = store.createPlaylist("Gone")
