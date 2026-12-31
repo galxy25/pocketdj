@@ -21,6 +21,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { homedir } from 'node:os';
 import { ALIVE_SCRIPT } from './music-health.mjs';
+import { COUNT_DIALOGS_SCRIPT } from './music-play-scripts.mjs';
 
 export const REMOTE_PATH = '/opt/homebrew/bin';
 export const DEFAULT_AWS_PROFILE = 'pocketdj-rips-writer';
@@ -151,10 +152,10 @@ export async function runOnCaptureHost({ host, workerArgs, bucket, region, timeo
 // ---- health probe: is Music answering, and is no modal dialog up? ----
 // The same library-liveness query the wedge heal uses (music-health.mjs), so there is one definition.
 const ALIVE = ALIVE_SCRIPT;
-// Sheets on Music's window are where the missing-file "Locate" dialogs live (see music-app-playback-wedge
-// memory). Needs Accessibility for System Events; if that is unavailable the dialog check reports
-// 'unavailable' rather than failing the probe, and the caller sees that in the result.
-const DIALOGS = 'tell application "System Events" to tell process "Music" to return (count of sheets of windows) as text';
+// A missing-file "Locate" alert blocks every AppleEvent that follows it. Counting dialogs needs
+// Accessibility for System Events; if that is unavailable the check reports 'unavailable' rather than
+// failing the probe, and the caller sees that in the result.
+const DIALOGS = COUNT_DIALOGS_SCRIPT;
 
 function osa(script, ms) {
   return new Promise((resolve) => {
@@ -175,7 +176,7 @@ export async function probeMusicHere() {
   if (!alive.ok || !alive.out) return { ok: false, reason: `music-unresponsive: ${alive.err.slice(0, 160) || 'no answer'}` };
   const dlg = await osa(DIALOGS, 10_000);
   const n = parseInt(dlg.out, 10);
-  if (dlg.ok && n > 0) return { ok: false, reason: `modal-dialog-up (${n} sheet${n === 1 ? '' : 's'})` };
+  if (dlg.ok && n > 0) return { ok: false, reason: `modal-dialog-up (${n} dialog${n === 1 ? '' : 's'})` };
   return { ok: true, reason: null, dialogCheck: dlg.ok ? 'clear' : 'unavailable' };
 }
 
