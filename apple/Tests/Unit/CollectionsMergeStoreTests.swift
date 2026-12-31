@@ -377,4 +377,46 @@ final class CollectionsMergeStoreTests: XCTestCase {
         }
         return (doc(present: localPresent, rev: localRev), doc(present: cloudPresent, rev: cloudRev))
     }
+
+    /// A playlist P with its kind record (rev, present, restoredAt) and optional member removal records.
+    private func conflictDoc(songs: [String], present: Bool, rev: Int, restoredAt: Double?,
+                             removed: [String] = []) -> SyncJSON {
+        let children: [SyncJSON] = songs.map { .object(["songId": .string($0)]) }
+        var kind: [String: SyncJSON] = ["rev": .number(Double(rev)), "present": .bool(present), "at": .number(1)]
+        if let restoredAt { kind["restoredAt"] = .number(restoredAt) }
+        var records: [String: SyncJSON] = [:]
+        for song in removed {
+            records["songId:\(song)#0"] = .object(["rev": .number(1), "present": .bool(false), "at": .number(1)])
+        }
+        var memberRecords: [String: SyncJSON] = ["playlists": .object(["P": .object(kind)])]
+        if !records.isEmpty { memberRecords["playlists/P/sequences/nodeId:c1#0/children"] = .object(records) }
+        return .object([
+            "schemaVersion": .number(1),
+            "playlists": .array([.object(["id": .string("P"), "name": .string("P"), "createdAt": .number(1),
+                                          "updatedAt": .number(1),
+                                          "sequences": .array([.object(["nodeId": .string("c1"), "children": .array(children)])])])]),
+            "memberRecords": .object(memberRecords),
+        ])
+    }
+
+    /// A delete that wins over a playlist restored within the retention window puts the whole copy in conflicts.
+    func testDeleteOverARecentRestoreGoesToConflicts() {
+        let now = Date().timeIntervalSince1970 * 1000
+        let local = conflictDoc(songs: [], present: false, rev: 3, restoredAt: now)
+        let cloud = conflictDoc(songs: ["s1"], present: true, rev: 2, restoredAt: now)
+        let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: racingContext).document
+        XCTAssertEqual(playlistIds(merged), [])
+        XCTAssertGreaterThanOrEqual(merged.objectValue?["conflicts"]?.arrayValue?.count ?? 0, 1,
+                                    "the deleted copy is kept in conflicts for recovery")
+    }
+
+    /// A removal that applies to a member of a playlist restored within the retention window puts that member in conflicts.
+    func testRemovalFromARecentRestoreGoesToConflicts() {
+        let now = Date().timeIntervalSince1970 * 1000
+        let local = conflictDoc(songs: ["s1"], present: true, rev: 2, restoredAt: now)
+        let cloud = conflictDoc(songs: [], present: true, rev: 2, restoredAt: now, removed: ["s1"])
+        let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: racingContext).document
+        XCTAssertGreaterThanOrEqual(merged.objectValue?["conflicts"]?.arrayValue?.count ?? 0, 1,
+                                    "the removed member is kept in conflicts for recovery")
+    }
 }
