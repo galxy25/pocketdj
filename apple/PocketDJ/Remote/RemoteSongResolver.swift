@@ -90,7 +90,7 @@ struct RemoteSongResolver {
             if appleMusicAvailable() {
                 var am = SetlistPlayer.Item(id: AppleMusicCatalog.namespacedSongID(amId),
                                             title: r.title, artist: r.artist, lengthMs: r.lengthMs)
-                if Self.wantsCleanOnlyLock(r) { am.editionLocked = true }
+                if Self.wantsCleanOnlyLock(row) { am.editionLocked = true }
                 return .appleMusic(am)
             }
         }
