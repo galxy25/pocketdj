@@ -45,25 +45,46 @@ enum CleanOnly {
         return Resolved(ids: out, variants: variants)
     }
 
-    /// A saved take's clean-only ride. Under clean-only each PLAIN catalog track maps through `resolve`
-    /// (explicit → `<base>_clean`; explicit with no clean copy → dropped); a track that already carries
-    /// its variant keeps it; studio, profile and text rows are never touched.
-    struct TakeRide: Equatable {
-        /// Base song id → the clean variant it plays.
-        var variants: [String: SongVariant]
-        /// Base song ids of plain tracks that drop out (explicit, no clean copy).
-        var dropped: Set<String>
+    /// What one take row plays: `.drop` (it is not in the take's output) or `.play` with its variant (nil = the
+    /// primary cut).
+    enum RowEdition: Equatable {
+        case drop
+        case play(SongVariant?)
     }
 
-    /// The take ride for `tracks` when `clean` (a take is clean-only per `CollectionsStore.isTakeCleanOnly`).
+    /// A saved take's ride. Under clean-only (`isCleanOnly`), each catalog row that is not already `.clean` (a plain
+    /// row, or a saved `.explicit` one) maps through `resolve`: its `<base>_clean` copy, or dropped when it has none.
+    /// Saved `.clean` rows, studio, profile and text rows are never remapped. An open take keeps its rows as saved.
+    struct TakeRide: Equatable {
+        /// Whether the take is clean-only (its parent playlist, or a saved clean variant).
+        var isCleanOnly: Bool
+        /// Base song id → the clean variant it plays under the ride.
+        var variants: [String: SongVariant]
+        /// Base song ids whose rows drop out under the ride (explicit, no clean copy).
+        var dropped: Set<String>
+
+        /// THE one decision for a take row, shared by Mix loading and the Now Playing hand-off so they cannot drift.
+        func edition(for t: SetlistTrack) -> RowEdition {
+            if t.songVariant == .clean { return .play(.clean) }
+            guard isCleanOnly, CleanOnly.isRideRow(t) else { return .play(t.songVariant) }
+            if let v = variants[t.songId] { return .play(v) }
+            if dropped.contains(t.songId) { return .drop }
+            return .play(nil)
+        }
+    }
+
+    /// A row the clean-only ride maps: a catalog song (not studio, profile or text) that is not already `.clean`.
+    static func isRideRow(_ t: SetlistTrack) -> Bool {
+        t.songVariant != .clean && t.isText != true && !t.songId.isEmpty
+            && !StudioFactory.isStudioId(t.songId) && !ProfileSourceStore.isProfileSongId(t.songId)
+    }
+
+    /// The take ride for `tracks` (clean-only when `clean`, a take is clean-only per `CollectionsStore.isTakeCleanOnly`).
     static func takeRide(_ tracks: [SetlistTrack], clean: Bool, songsById: [String: IndexSong]) -> TakeRide {
-        guard clean else { return TakeRide(variants: [:], dropped: []) }
-        let plain = Array(Set(tracks.filter {
-            $0.songVariant == nil && $0.isText != true && !$0.songId.isEmpty
-                && !StudioFactory.isStudioId($0.songId) && !ProfileSourceStore.isProfileSongId($0.songId)
-        }.map(\.songId)))
+        guard clean else { return TakeRide(isCleanOnly: false, variants: [:], dropped: []) }
+        let plain = Array(Set(tracks.filter(isRideRow).map(\.songId)))
         let r = resolve(ids: plain, songsById: songsById)
-        return TakeRide(variants: r.variants, dropped: Set(plain).subtracting(r.ids))
+        return TakeRide(isCleanOnly: true, variants: r.variants, dropped: Set(plain).subtracting(r.ids))
     }
 
     /// Rip/burn/stem id list: same rule, but substituted songs become the VARIANT id

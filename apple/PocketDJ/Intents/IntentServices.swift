@@ -398,9 +398,10 @@ final class IntentServices {
         var ids: [String] = []
         var variants: [String: SongVariant] = [:]
         for t in take.tracks where t.isText != true && !t.songId.isEmpty {
-            if t.songVariant == nil, ride.dropped.contains(t.songId) { continue }
+            // The ride decides the row's edition (one helper, shared with Mix loading).
+            guard case .play(let v) = ride.edition(for: t) else { continue }
             ids.append(t.songId)
-            if let v = t.songVariant ?? ride.variants[t.songId] { variants[t.songId] = v }
+            if let v { variants[t.songId] = v }
         }
         return (collections.blackOnlyFiltered(ids, on: collections.isCollectionBlack(id)), variants)
     }

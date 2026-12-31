@@ -128,26 +128,69 @@ final class MixCleanOnlyTests: XCTestCase {
         XCTAssertEqual(ride.variants, ["sng_2": .clean], "only the explicit song with a clean cut maps")
         XCTAssertEqual(ride.dropped, ["sng_6"], "the plain explicit song with no clean cut drops; a frozen one stays")
         XCTAssertEqual(CleanOnly.takeRide(tracks, clean: false, songsById: app.songsById),
-                       CleanOnly.TakeRide(variants: [:], dropped: []), "an open take is untouched")
+                       CleanOnly.TakeRide(isCleanOnly: false, variants: [:], dropped: []), "an open take is untouched")
     }
 
-    /// The hand-off's take arm (IntentServices): a clean-only take's ids carry its clean variants and drop the
-    /// explicit songs with no clean copy. A take with no clean-only rule keeps its base ids, as before.
-    func testTakeCrateHandOffCarriesCleanVariantsAndDrops() async throws {
-        // Hold the resolver: it keeps the AppModel alive (the store's `app` is weak).
-        let (resolver, collections) = try await setUpResolver(burning: [])
-        let app = resolver.app
-        let pl = collections.createPlaylist("Hand Off")
-        for id in ["sng_1", "sng_2", "sng_6"] { collections.addSong(id, toPlaylist: pl.id) }
-        let take = try XCTUnwrap(collections.realize(playlistId: pl.id, seed: "hand-off"))
-        let open = IntentServices.takeRideIds(take.id, collections: collections, app: app)
-        XCTAssertEqual(open.0, ["sng_1", "sng_2", "sng_6"])
-        XCTAssertEqual(open.1, [:])
+    /// Adds a take with the given rows under its own id (the store has no public row writer; a merge appends
+    /// a new setlist id as-is, and the parent playlist is already present).
+    private func addTake(_ collections: CollectionsStore, from base: Setlist, id: String,
+                         tracks: [SetlistTrack]) throws -> Setlist {
+        var t = base
+        t.id = id
+        t.tracks = tracks
+        _ = collections.mergeBackupCollections(pockets: [], playlists: [], setlists: [t])
+        return try XCTUnwrap(collections.setlist(id))
+    }
 
+    private func explicitRow(_ t: SetlistTrack) -> SetlistTrack {
+        var r = t
+        r.variant = "explicit"
+        return r
+    }
+
+    /// A saved `.explicit` row in a clean-only take is treated like a plain row: its clean copy, or dropped.
+    /// Through Mix loading and the hand-off. The same take unchanged when it is not clean-only.
+    func testSavedExplicitRowFollowsTheCleanOnlyRide() async throws {
+        // sng_2 has a clean copy (burned); sng_6 has none. Both are saved as explicit rows.
+        let (resolver, collections) = try await setUpResolver(burning: ["sng_2_clean"])
+        let app = resolver.app
+        let pl = collections.createPlaylist("Explicit Row")
+        for id in ["sng_2", "sng_6"] { collections.addSong(id, toPlaylist: pl.id) }
+        let base = try XCTUnwrap(collections.realize(playlistId: pl.id, seed: "explicit-row"))
+        let take = try addTake(collections, from: base, id: "tk_explicit",
+                               tracks: base.tracks.map(explicitRow))
+
+        // Open take: the saved explicit rows stay as saved (the explicit files are not burned here).
+        XCTAssertEqual(resolver.loadables(for: .setlist(take.id)).map(\.songId), [])
+        let open = IntentServices.takeRideIds(take.id, collections: collections, app: app)
+        XCTAssertEqual(open.0, ["sng_2", "sng_6"])
+        XCTAssertEqual(open.1, ["sng_2": .explicit, "sng_6": .explicit])
+
+        // Clean-only now: sng_2 maps to its clean copy, sng_6 drops.
         collections.setCleanOnly(true, forPlaylist: pl.id)
+        XCTAssertEqual(resolver.loadables(for: .setlist(take.id)).map(\.songId), ["sng_2_clean"])
         let clean = IntentServices.takeRideIds(take.id, collections: collections, app: app)
-        XCTAssertEqual(clean.0, ["sng_1", "sng_2"], "sng_6 has no clean cut and drops")
+        XCTAssertEqual(clean.0, ["sng_2"])
         XCTAssertEqual(clean.1, ["sng_2": .clean])
+    }
+
+    /// One take holding the same song twice, once plain and once as a saved `.explicit` row: the clean-only ride
+    /// gives both rows the same answer, so the song plays once, as its clean copy.
+    func testSameSongPlainAndExplicitInOneTakeMapsOnce() async throws {
+        let (resolver, collections) = try await setUpResolver(burning: ["sng_2_clean"])
+        let app = resolver.app
+        let pl = collections.createPlaylist("Twice")
+        collections.addSong("sng_2", toPlaylist: pl.id)
+        let base = try XCTUnwrap(collections.realize(playlistId: pl.id, seed: "twice"))
+        let plain = base.tracks[0]
+        let take = try addTake(collections, from: base, id: "tk_twice", tracks: [plain, explicitRow(plain)])
+        collections.setCleanOnly(true, forPlaylist: pl.id)
+
+        XCTAssertEqual(resolver.loadables(for: .setlist(take.id)).map(\.songId), ["sng_2_clean"],
+                       "the two rows resolve to one loadable")
+        let hand = IntentServices.takeRideIds(take.id, collections: collections, app: app)
+        XCTAssertEqual(Set(hand.0), ["sng_2"], "both rows name the same song; the union dedupes by base id")
+        XCTAssertEqual(hand.1, ["sng_2": .clean])
     }
 
     private static let ariaCreditsDoc = Data("""

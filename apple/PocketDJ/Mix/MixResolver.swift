@@ -126,9 +126,9 @@ struct MixResolver {
         let ride = CleanOnly.takeRide(setlist.tracks, clean: collections.isTakeCleanOnly(setlist),
                                       songsById: app.songsById)
         return setlist.tracks.compactMap { t -> MixLoadable? in
-            if t.songVariant == nil, ride.dropped.contains(t.songId) { return nil }
-            // A variant track (frozen, or mapped by the ride) loads its `<base>_clean` file, as ripIds does.
-            let variant = t.songVariant ?? ride.variants[t.songId]
+            // The ride decides the row's edition (one helper, shared with the Now Playing hand-off).
+            guard case .play(let variant) = ride.edition(for: t) else { return nil }
+            // A variant row loads its `<base>_clean` file, as ripIds does.
             let playId = variant.map { SongVariant.variantId(t.songId, $0) } ?? t.songId
             guard t.isText != true, !t.songId.isEmpty, seen.insert(playId).inserted else { return nil }
             if StudioFactory.isStudioId(t.songId) {
