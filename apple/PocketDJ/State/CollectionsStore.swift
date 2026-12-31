@@ -3640,7 +3640,8 @@ final class CollectionsStore {
             "resolvedAt": .number(t), "resolution": .string(resolution),
         ]
         if !content.pockets.isEmpty {
-            fields["pockets"] = .array(content.pockets.compactMap { encodedJSON($0) })
+            // Sorted by id, so every device writes the same bytes for the same version (the canonical entry is hashed below).
+            fields["pockets"] = .array(content.pockets.sorted { $0.id < $1.id }.compactMap { encodedJSON($0) })
         }
         if let folded { fields["from"] = .string(folded) }
         if !setlistIds.isEmpty { fields["setlists"] = .array(setlistIds.map { .string($0) }) }
