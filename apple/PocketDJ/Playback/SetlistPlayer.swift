@@ -5640,9 +5640,14 @@ final class SetlistPlayer {
         // The lane the song plays on: Apple Music, then YouTube, then a local file. A local file only when no cloud lane is
         // on: rips.nowPlaying can still name the previous local song.
         let onAppleMusic = coordinator.isAppleMusicNowPlaying(songId)
-        let onYouTube = !onAppleMusic && coordinator.activeBackend == .youtube && coordinator.youtube?.songId == songId
+        // Compared by base id: a no-set start under Prefer explicit plays "<id>_explicit", and the tap is still the same song.
+        let base = SongVariant.baseId(songId)
+        let youTubeId: String? = coordinator.youtube?.songId
+        let localId: String? = rips.nowPlaying?.songId
+        let onYouTube = !onAppleMusic && coordinator.activeBackend == .youtube
+            && youTubeId.map(SongVariant.baseId) == base
         let onLocal = !onAppleMusic && !onYouTube && coordinator.activeBackend != .appleMusic
-            && rips.nowPlaying?.songId == songId
+            && localId.map(SongVariant.baseId) == base
         guard onAppleMusic || onYouTube || onLocal else { return false }
         // A Backseat controller sends the toggle to the session first, as CollectionSongRow does (every lane).
         if player.routeInAppToggle() { return true }
@@ -6035,9 +6040,12 @@ final class SetlistPlayer {
     /// Test seam: is the single's load still running.
     var singleLoadingForTests: Bool { singleLoading }
 
-    /// Test seam: a caller's one-song set (no set running) fails to start. Same hold-and-report as the set's own failure.
+    /// Test seam: a caller's one-song set (no set running) fails to start. The same order as production: the set ends
+    /// first (advanceToNext), then the failure is reported, so a notice must survive the set's stop.
     func failCallerSetForTests(songId: String, reason: String?) {
-        reportCallerSetFailure(takeCallerSetFailure(songId: songId, reason: reason))
+        let failure = takeCallerSetFailure(songId: songId, reason: reason)
+        defer { reportCallerSetFailure(failure) }
+        if isRunning { advanceToNext() }
     }
 
     /// Test seam: the first audio of the running set, as any lane reports it.

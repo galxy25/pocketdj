@@ -926,8 +926,9 @@ final class SingleStateTests: XCTestCase {
         rig.seq.playSingle(item("x"), notify: true)   // no set running; Browse and Discover ask for the deck notice
         XCTAssertEqual(rig.seq.singleLoadingSongId, "x", "precondition: the caller's set is loading")
         rig.seq.failCallerSetForTests(songId: "x", reason: "Nope")
+        XCTAssertFalse(rig.seq.isRunning, "the one-song set ended (repeat off)")
         XCTAssertEqual(rig.seq.singleFailure, SetlistPlayer.SingleFailure(songId: "x", reason: "Nope"))
-        XCTAssertNotNil(rig.seq.playbackNotice, "a caller that asked for a notice gets it on failure")
+        XCTAssertEqual(rig.seq.playbackNotice?.isEmpty, false, "the notice outlives the set's own stop")
         rig.seq.stop()
     }
 
@@ -939,6 +940,13 @@ final class SingleStateTests: XCTestCase {
         rig.seq.failCallerSetForTests(songId: "x", reason: "late")
         XCTAssertNil(rig.seq.singleFailure, "a later error is not reported to the caller once the song sounded")
         XCTAssertNil(rig.seq.playbackNotice)
+        rig.seq.stop()
+    }
+
+    func testASecondTapOnAnExplicitLocalSongTogglesIt() {
+        let rig = makeRig()
+        rig.rips.setNowPlaying(Self.nowPlaying("x_explicit"))   // a no-set start under Prefer explicit plays the explicit id
+        XCTAssertTrue(rig.seq.toggleCallerSongIfOn("x"), "the same song by base id toggles, not restarts")
         rig.seq.stop()
     }
 
