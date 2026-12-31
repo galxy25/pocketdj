@@ -1280,7 +1280,11 @@ final class HopGate: @unchecked Sendable {
         lock.unlock()
         guard first else { return }
         entered.signal()
-        release.wait()
+        // Bounded: a hop that never gets its release (for example, one moved back onto the main actor that the test is blocking)
+        // fails with a message instead of hanging the run. Every caller still gets its release signal on the normal path.
+        if release.wait(timeout: .now() + 15) == .timedOut {
+            XCTFail("the hop was held for 15 s without its release: the test thread may be the one blocking the hop")
+        }
     }
 }
 
