@@ -276,6 +276,28 @@ final class CLIControlBackendLive: CLIControlBackend {
         return CollectionImportJSON.value(outcome)
     }
 
+    func importCollection(data: Data, resolve: CollectionImportResolve) async throws -> CLIJSONValue {
+        try services.vetoDuringOnboarding()
+        await services.ensureReady()
+        let store = services.collections
+        guard resolve == .merge || resolve == .replace else {
+            return CollectionImportJSON.value(try store.importCollectionFile(data: data, keepBoth: resolve == .keepBoth))
+        }
+        // No conflict: the flag changes nothing. A new file is imported; a known one is already_imported.
+        guard let group = try store.importGroup(data: data) else {
+            return CollectionImportJSON.value(try store.importCollectionFile(data: data))
+        }
+        let lib = store.importSnapshot()
+        let unresolved = group.importedFile.map { CollectionImportPlanner.unresolved($0, in: lib) } ?? []
+        let action: DuplicateAction = resolve == .merge
+            ? .merge(baseVersion: CollectionsStore.libraryVersionId, putBackRemoved: false)
+            : .keep(version: CollectionsStore.fileVersionId)
+        let outcome = store.resolve(group, action)
+        return CollectionImportJSON.resolved(outcome, resolve: resolve,
+                                             unresolved: Array(unresolved.prefix(CollectionImportPlanner.listLimit)),
+                                             unresolvedCount: unresolved.count, title: lib.catalogTitle)
+    }
+
     func addSongs(collectionId: String, songIds: [String], appleMusic: Bool) async throws -> [CLIJSONValue] {
         var ids = songIds
         var unresolved: [String] = []

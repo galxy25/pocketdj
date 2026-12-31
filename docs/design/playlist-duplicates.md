@@ -401,6 +401,8 @@ pocketdj collections import [FILE|-] [--merge | --replace | --keep-both] [--cont
 - On the wire, `"resolve": "merge" | "replace" | "keepBoth"`; `keepBoth: true` is still accepted. The MCP tool gets the
   options from the same spec. `--replace` with a collections `.json` is refused (exit 2); that file merges by id.
 - No command to list or settle duplicates: that is for the screen.
+- Built in step 3: when the copy changed while the file was read, or a newer build wrote it, the outcome is `changed` or
+  `not_readable`; nothing is written and the command exits 1. `leftOut.songs` titles come from the catalog, else the id.
 
 ## 9. Tests
 

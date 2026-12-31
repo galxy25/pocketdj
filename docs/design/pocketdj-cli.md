@@ -226,7 +226,7 @@ pocketdj [--json] [--timeout SEC] [--no-launch] <command>
   rip status (--job ID... | --song ID...)
   collections list [--kind pocket|playlist]
   collections add --collection playlist:ID|pocket:ID (--song ID... | --apple-music-id ID...)
-  collections import [FILE|-] [--keep-both] [--content BASE64]      (see "collections import" below)
+  collections import [FILE|-] [--merge | --replace | --keep-both] [--content BASE64]   (see "collections import" below)
   settings list | get [KEY...] | set --key KEY --value VALUE          (KEY is from the allowlist, see §12)
   app open [--tab browser|history|playlists|mix|producer|jukebox|games|settings] | quit [--force] | authorize-music
   setup [--json]                                                     (what is still pending, with exact commands)
@@ -274,12 +274,12 @@ per-id). The POST is idempotent, so unknown membership still POSTs; `--force` PO
 | 5 | CLI access disabled, or the caller was rejected |
 | 6 | timeout |
 | 7 | protocol mismatch |
-| 8 | conflict: `collections import` found a different copy in the library and wrote nothing (`--keep-both` adds it) |
+| 8 | conflict: `collections import` found a different copy in the library and wrote nothing (`--merge`, `--replace` or `--keep-both` resolves it) |
 | 70 | internal |
 
 ## collections import
 
-`pocketdj collections import FILE [--keep-both] [--json]` imports a `.playlist.pocketdj.zip` or
+`pocketdj collections import FILE [--merge | --replace | --keep-both] [--json]` imports a `.playlist.pocketdj.zip` or
 `.pocket.pocketdj.zip` (the same files the app's Open-in and picker take). It is the same import path the app
 uses (`CollectionsStore.importCollectionFile`), so the two cannot disagree.
 
@@ -311,7 +311,28 @@ the extra keys.
 Every copy from the same source is checked, not only the first, so a copy kept by `--keep-both` is recognised when
 its file comes back. A user's edits to an imported copy do not change its stored fingerprint, and the current
 content is checked too, so re-importing the file is still `already_imported`. `--keep-both` imports a separate copy
-on a conflict, with fresh ids. Merge and replace are not built; they belong with a UI.
+on a conflict, with fresh ids.
+
+**Resolving a conflict (`--merge`, `--replace`, `--keep-both`).** Without a flag a conflict writes nothing and exits 8,
+as above. Pass one flag and the copy in the library is resolved in one save (`CollectionsStore.resolve`):
+
+- `--merge` merges the file into your copy, which is the base. Same songs are one member; a song the file has under
+  another id but the same recording stays as your copy's; a clean and an explicit version both stay; the larger
+  repeat count wins; a song you removed earlier stays out and is listed under `leftOut`. A switch on in either
+  version stays on, and `settingsKept` names it. Outcome `merged`, exit 0 (1 when songs in the file are missing from
+  the library, as for `imported`).
+- `--replace` makes your copy the file's contents, keeping your copy's id. Outcome `replaced`, exit 0. Replacing a
+  collections `.json` is refused (exit 2): that file merges by id, so use `--merge` or no flag.
+- `--keep-both` is the existing behaviour, with the copy marked as kept apart.
+- Two of the three flags together exit 2. With no conflict the flag changes nothing: a new file is imported and a
+  known one is `already_imported`.
+- The version the merge or replace replaced is stored for 180 days; the outcome carries `undoUntil` with the date.
+- If the copy changed while the file was read, or a newer PocketDJ wrote it, nothing is written and the outcome is
+  `changed` or `not_readable` (exit 1). Run the command again.
+
+Over the wire the choice is `resolve`: `"merge"`, `"replace"` or `"keepBoth"`. `keepBoth: true` is still accepted.
+Merged and replaced outcomes carry `collection`, `name`, `added`, `removed`, `sameRecording` (kept and other ids),
+`leftOut:{count,songs}`, `settingsKept`, `unresolved` and `undoUntil`.
 
 **Conflict detail.** Song lists are the songs the collection plays, including the songs of its pockets. Albums
 and pockets are compared by content and counted. When the songs match but the order, pockets or notes do not, the
