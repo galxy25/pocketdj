@@ -1510,9 +1510,13 @@ struct PocketDJApp: App {
                                     coverAlbumId: app?.album(forSongId: item.id)?.id, at: .distantPast)
             },
             audio: { [weak player, weak coordinator] in
-                // An Apple Music row owns the audio through its own provider, not the engine.
+                // Apple Music and YouTube rows own the audio through their own providers, not the engine.
                 if coordinator?.activeBackend == .appleMusic {
                     guard let id = coordinator?.appleMusic.nowPlaying?.songId else { return nil }
+                    return DisplayLayer(songId: id, title: nil, coverAlbumId: nil, at: .distantPast)
+                }
+                if coordinator?.activeBackend == .youtube {
+                    guard let id = coordinator?.youtube?.songId else { return nil }
                     return DisplayLayer(songId: id, title: nil, coverAlbumId: nil, at: .distantPast)
                 }
                 guard let id = player?.nowPlayingSongId else { return nil }
