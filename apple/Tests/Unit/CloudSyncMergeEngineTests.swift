@@ -1159,7 +1159,9 @@ final class CloudSyncMergeEngineTests: XCTestCase {
 
     /// A restore from an unreadable copy keeps the local content and pushes nothing. The local content is held, so the card is not
     /// the update card (the flag is false): the device already has what it needs, and the card says the cloud copy needs an update.
-    /// Removing the `holdsNoCollections` term from the flag makes the flag true here, which this assert catches.
+    /// Removing the `holdsNoCollections` term from the flag makes the flag true here, which this assert catches. The kept flag
+    /// (restoreKeptLocalCollections) is the one that picks the kept card, and it is true for every caller here.
+    /// Removing `!holdsNoCollections` from it makes this assert fail; removing the `unreadableKeys` term fails it too.
     private func assertKeepsLocalAndPushesNothing(_ dev: Device, _ cloud: SharedCloud, local: Data) async throws {
         let before = await cloud.payload("collections")
         _ = await dev.svc.restoreForOnboarding()
@@ -1168,6 +1170,8 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: dev.file), local, "the local content is kept as it was")
         XCTAssertTrue(dev.svc.restoreShowedPartial, "the cloud copy is unreadable, so the update card shows")
         XCTAssertFalse(dev.svc.restoreFoundNothingReadable, "the local collections are held, so the card is not the update-only card")
+        XCTAssertTrue(dev.svc.restoreKeptLocalCollections, "the device's own collections were kept, so the card says kept, not restored")
+        XCTAssertFalse(dev.svc.lastSummary?.hasPrefix("Restored") ?? false, "the summary never says restored for the kept case")
     }
 
     /// A readable part holding only a setlist is applied once. A later restore sees a local copy that now holds the setlist,

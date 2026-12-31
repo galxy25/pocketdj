@@ -126,6 +126,7 @@ private struct OnboardingProfileStage: View {
         case restoreFailed
         case restoredPartly
         case updateNeeded               // the copy is in iCloud, but this build reads none of it
+        case keptOnDevice               // this device's playlists were kept; the iCloud copy needs an update to combine
         case cloudUnreachable           // .unknown / .noAccount → explain + continue
         case onDevice                   // sync off → name + continue
     }
@@ -207,6 +208,14 @@ private struct OnboardingProfileStage: View {
                         .font(.callout).foregroundStyle(Theme.fgDim)
                     Button("Continue") { onboarding.advance() }
                 }
+            case .keptOnDevice:
+                OnboardingCard {
+                    Label("Kept on this device", systemImage: "iphone")
+                        .font(.headline)
+                    Text("Your playlists on this device were kept. iCloud has a copy from a newer version of PocketDJ; update the app to combine them.")
+                        .font(.callout).foregroundStyle(Theme.fgDim)
+                    Button("Continue") { onboarding.advance() }
+                }
             case .updateNeeded:
                 OnboardingCard {
                     Label("Update PocketDJ", systemImage: "arrow.down.app")
@@ -276,6 +285,8 @@ private struct OnboardingProfileStage: View {
             name = profile.name
             if cloudSync.restoreFoundNothingReadable {
                 phase = .updateNeeded
+            } else if cloudSync.restoreKeptLocalCollections {
+                phase = .keptOnDevice
             } else if cloudSync.restoreShowedPartial {
                 phase = .restoredPartly
             } else {

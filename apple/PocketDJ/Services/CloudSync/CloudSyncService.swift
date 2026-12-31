@@ -148,6 +148,9 @@ final class CloudSyncService {
     /// Set with `restoreShowedPartial` when the collections copy is unreadable to this build and this device holds no collections
     /// (other documents, such as the profile, may still have been restored). The card then says "Update PocketDJ" and never "Restored".
     private(set) var restoreFoundNothingReadable = false
+    /// Set when the collections copy is unreadable to this build but this device already holds its own collections. Nothing was
+    /// lost: the card says the device's playlists were kept and that an update combines them with the cloud copy (never "Restored").
+    private(set) var restoreKeptLocalCollections = false
     private(set) var lastError: String?
     /// Last observed account availability (drives the Settings ▸ Profile status line).
     private(set) var accountAvailable: Bool?
@@ -348,6 +351,7 @@ final class CloudSyncService {
         lastError = nil
         restoreShowedPartial = false
         restoreFoundNothingReadable = false
+        restoreKeptLocalCollections = false
         lastPassAt = Date().timeIntervalSince1970 * 1000
         let available = await database.accountAvailable()
         accountAvailable = available
@@ -413,15 +417,21 @@ final class CloudSyncService {
                 guard let local = try? Data(contentsOf: entry.fileURL) else { return true }   // no local file: nothing held
                 return holds(local)
             }()
-            restoreFoundNothingReadable = unreadableKeys.contains("collections") && holdsNoCollections
+            let collectionsUnreadable = unreadableKeys.contains("collections")
+            restoreFoundNothingReadable = collectionsUnreadable && holdsNoCollections
+            restoreKeptLocalCollections = collectionsUnreadable && !holdsNoCollections
             var text: String
-            if !pulled.isEmpty {
+            if restoreKeptLocalCollections {
+                text = "Kept this device's playlists. iCloud has a copy from a newer version of PocketDJ; update PocketDJ to combine them."
+            } else if !pulled.isEmpty {
                 text = "Restored \(pulled.joined(separator: ", "))"
             } else {
                 text = deferred.isEmpty ? "Nothing to restore" : "Nothing could be restored yet"
             }
             if let notice = Self.deferredNotice(deferred) { text += ". " + notice }
-            if restoreShowedPartial { text += ". Some items need a newer version of PocketDJ. Update PocketDJ on this device to see everything." }
+            if restoreShowedPartial && !restoreKeptLocalCollections {
+                text += ". Some items need a newer version of PocketDJ. Update PocketDJ on this device to see everything."
+            }
             lastSummary = text
             saveState()
             return pulled
