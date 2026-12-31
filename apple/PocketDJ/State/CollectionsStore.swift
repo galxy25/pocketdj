@@ -460,17 +460,21 @@ final class CollectionsStore {
     }
     func renamePlaylist(_ id: String, _ name: String) { mutatePlaylist(id) { $0.name = name } }
     func deletePlaylist(_ id: String) {
-        // The delete is a ledger record at the highest known revision + 1, carrying the member keys this device holds.
-        // A shared copy's member this device never saw survives the delete (see CollectionsSyncMerge.memberKeys).
+        // One delete, one time: the playlist's ledger record and its setlists' tombstones carry the same ms, so a
+        // setlist tombstoned by this delete can be told apart from a later setlist delete (see the merge's setlist rule).
+        let t = Date().timeIntervalSince1970 * 1000
         if let pl = playlists.first(where: { $0.id == id }),
            let data = try? JSONEncoder().encode(pl), let json = try? SyncJSON.parse(data) {
+            // The members the deleter saw: those in its local copy and those in its last-synced base (a member this
+            // device removed since the last sync was still seen by it). The record is at the highest known rev + 1.
+            var seen = CollectionsSyncMerge.memberKeys(ofPlaylist: json)
+            seen.formUnion(lastSyncedMemberKeys(id))
             let rev = (syncMemberRecords["playlists"]?[id]?.rev ?? 0) + 1
             syncMemberRecords["playlists", default: [:]][id] = MemberRecord(
-                rev: rev, present: false, at: Date().timeIntervalSince1970 * 1000,
-                seenMembers: CollectionsSyncMerge.memberKeys(ofPlaylist: json).sorted())
+                rev: rev, present: false, at: t, seenMembers: seen.sorted())
         }
-        recordTombstones("playlists", [id])
-        recordTombstones("setlists", setlists.filter { $0.playlistId == id }.map(\.id))
+        recordTombstones("playlists", [id], at: t)
+        recordTombstones("setlists", setlists.filter { $0.playlistId == id }.map(\.id), at: t)
         playlists.removeAll { $0.id == id }
         setlists.removeAll { $0.playlistId == id }   // cascade: drop its frozen takes
         noteBlackFlags()     // a deleted flagged collection releases its gate
@@ -3440,11 +3444,20 @@ final class CollectionsStore {
 
     /// Remember that these entities were deleted, so the cloud merge honours the deletion. The
     /// hidden Now Playing entities are device-local and never recorded.
-    private func recordTombstones(_ kind: String, _ ids: [String]) {
-        let now = Date().timeIntervalSince1970 * 1000
+    private func recordTombstones(_ kind: String, _ ids: [String], at: Double? = nil) {
+        let now = at ?? Date().timeIntervalSince1970 * 1000
         for id in ids where id != nowPlayingSetlistId && id != nowPlayingPlaylistId {
             syncTombstones[kind, default: [:]][id] = now
         }
+    }
+
+    /// The member keys of playlist `id` in the last-synced base document (empty when there is none).
+    /// Read on delete only; the base is the merged document this device last wrote.
+    private func lastSyncedMemberKeys(_ id: String) -> Set<String> {
+        guard let data = try? Data(contentsOf: syncBaseURL), let doc = try? SyncJSON.parse(data),
+              let pl = doc.objectValue?["playlists"]?.arrayValue?.first(where: { $0.objectValue?["id"]?.stringValue == id })
+        else { return [] }
+        return CollectionsSyncMerge.memberKeys(ofPlaylist: pl)
     }
 
     /// The merge base snapshot for this document (a sibling file, so it never syncs).

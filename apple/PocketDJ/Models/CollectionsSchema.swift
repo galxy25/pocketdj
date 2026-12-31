@@ -747,8 +747,16 @@ struct CollectionsDocument: Codable, Sendable {
         tombstones = try? c.decode([String: [String: Double]].self, forKey: .tombstones)
         conflicts = try? c.decode([SyncJSON].self, forKey: .conflicts)
         syncFormat = try? c.decode(Int.self, forKey: .syncFormat)
-        memberRecords = try? c.decode([String: [String: MemberRecord]].self, forKey: .memberRecords)
+        // Lenient per record: one bad record (a rev out of range, a wrong type) is skipped, not the whole ledger.
+        memberRecords = (try? c.decode([String: [String: LossyMemberRecord]].self, forKey: .memberRecords))?
+            .mapValues { $0.compactMapValues { $0.record } }
     }
+}
+
+/// Decodes one member record, or nil when it is malformed (so the rest of the ledger still loads).
+struct LossyMemberRecord: Decodable {
+    let record: MemberRecord?
+    init(from decoder: Decoder) throws { record = try? MemberRecord(from: decoder) }
 }
 
 /// One explicit member removal or re-add (see CollectionsDocument.memberRecords). `present == false` is a removal

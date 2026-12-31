@@ -138,7 +138,9 @@ enum CollectionsSyncMerge {
             for (scope, members) in scopes {
                 guard let members = members.objectValue else { continue }
                 for (id, raw) in members {
-                    guard let o = raw.objectValue, let revN = o["rev"]?.numberValue, let at = o["at"]?.numberValue,
+                    // A record with a rev that is not a whole number in range, or a time that is not finite, is skipped.
+                    guard let o = raw.objectValue, let revN = o["rev"]?.numberValue, revN.isFinite,
+                          revN == revN.rounded(), abs(revN) <= 1e15, let at = o["at"]?.numberValue, at.isFinite,
                           case .bool(let present)? = o["present"] else { continue }
                     let seen = (o["seenMembers"]?.arrayValue ?? []).compactMap(\.stringValue)
                     let rec = Record(rev: Int(revN), present: present, at: at, seen: o["seenMembers"] == nil ? nil : seen)
@@ -151,8 +153,8 @@ enum CollectionsSyncMerge {
         }
 
         /// Writes a record at an explicit revision (a playlist revived over its tombstone: tombstone rev + 1).
-        func put(_ scope: String, _ id: String, present: Bool, rev: Int, seen: [String]? = nil) {
-            records[scope, default: [:]][id] = Record(rev: rev, present: present, at: nowMs, seen: seen)
+        func put(_ scope: String, _ id: String, present: Bool, rev: Int, seen: [String]? = nil, at: Double? = nil) {
+            records[scope, default: [:]][id] = Record(rev: rev, present: present, at: at ?? nowMs, seen: seen)
         }
 
         /// Writes a record for a member at the next revision (highest seen + 1). Never derived from a clock.
@@ -271,6 +273,8 @@ enum CollectionsSyncMerge {
         }
         var newConflicts = 0
 
+        // Playlists are merged before setlists, so a surviving playlist is known when its setlists are decided.
+        var keptPlaylistIds = Set<String>()
         for kind in entityKinds {
             let localById = indexById(localObj[kind])
             let cloudById = indexById(cloudObj[kind])
@@ -316,14 +320,19 @@ enum CollectionsSyncMerge {
                     // Playlists: the ledger decides. A present record means the playlist is live (a delete at a lower rev
                     // does not win). A delete record keeps the copy only if it holds a member its deleter never saw; that
                     // keep is written as a present record at rev + 1, so the delete cannot win again.
-                    if kind == "playlists", let rec = ledger.record(kind, id) {
+                    if kind == "setlists", let tomb, let pid = x.objectValue?["playlistId"]?.stringValue,
+                       keptPlaylistIds.contains(pid), ledger.record("playlists", pid)?.at == tomb {
+                        // Tombstoned by the same delete that kept its playlist (the time matches the playlist's delete record).
+                        keep = kept
+                        mergedTombs[id] = nil
+                    } else if kind == "playlists", let rec = ledger.record(kind, id) {
                         if rec.present {
                             // A present record is the device's own revive (or a later re-add): the playlist is live.
                             keep = kept
                             mergedTombs[id] = nil
                         } else if !memberKeys(ofPlaylist: kept).subtracting(Set(rec.seen ?? [])).isEmpty {
                             // An unseen member keeps the playlist; the keep is written as a present record at rev + 1.
-                            ledger.put(kind, id, present: true, rev: rec.rev + 1)
+                            ledger.put(kind, id, present: true, rev: rec.rev + 1, at: rec.at)
                             keep = kept
                             mergedTombs[id] = nil
                         }
@@ -346,11 +355,26 @@ enum CollectionsSyncMerge {
                     }
 
                 case (let x?, let y?):
-                    mergedTombs[id] = nil
                     let (merged, loser, loserDevice) = resolveBoth(
                         base: b, local: x, cloud: y, localDevice: context.localDevice,
                         cloudDevice: context.cloudDevice, trust: trust,
                         scope: "\(kind)/\(id)", ledger: ledger)
+                    // A playlist delete record still decides when both sides hold the copy (an old build re-saved it):
+                    // a copy whose members were all seen by the deleter stays deleted; an unseen member revives it.
+                    var deleted = false
+                    if kind == "playlists", let rec = ledger.record(kind, id), !rec.present {
+                        if memberKeys(ofPlaylist: merged).subtracting(Set(rec.seen ?? [])).isEmpty {
+                            deleted = true
+                        } else {
+                            ledger.put(kind, id, present: true, rev: rec.rev + 1, at: rec.at)
+                            mergedTombs[id] = nil
+                        }
+                    } else {
+                        mergedTombs[id] = nil
+                    }
+                    if deleted {
+                        // Stays deleted: no keep, and the tombstone stays. Nothing to conflict.
+                    } else {
                     keep = withMaxedBookkeeping(merged, x, y)
                     if let loser, let loserDevice {
                         // The losing version is not discarded — it becomes a conflict entry,
@@ -362,11 +386,13 @@ enum CollectionsSyncMerge {
                             newConflicts += 1
                         }
                     }
+                    }
                 }
 
                 if let keep {
                     merged.append(keep)
                     mergedTombs[id] = nil
+                    if kind == "playlists" { keptPlaylistIds.insert(id) }
                 }
             }
 
@@ -835,11 +861,10 @@ enum CollectionsSyncMerge {
         var out = Set<String>()
         func walk(_ v: SyncJSON) {
             for child in v.objectValue?["children"]?.arrayValue ?? [] {
-                guard let o = child.objectValue else { continue }
-                if let key = o["songId"]?.stringValue ?? o["childPocketId"]?.stringValue ?? o["nodeId"]?.stringValue {
-                    counts[key, default: 0] += 1
-                    out.insert("\(key)#\(counts[key]!)")
-                }
+                guard child.objectValue != nil else { continue }
+                let key = identity(child)
+                counts[key, default: 0] += 1
+                out.insert("\(key)#\(counts[key]!)")
                 walk(child)
             }
         }

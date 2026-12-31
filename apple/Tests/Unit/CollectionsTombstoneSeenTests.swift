@@ -109,7 +109,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
         // The old build's save leaves p7 out of the shared copy (no tombstone, no records).
         cloud = doc([], marked: false)
         var localA = doc([], tombstones: ["p7": (now - 1_000_000 + 400)],
-                         seen: ["p7": (rev: 4, members: ["s9#1"])])
+                         seen: ["p7": (rev: 4, members: ["songId:s9#1"])])
         sync("A", local: &localA, base: &baseA, cloud: &cloud)
         sync("B", local: &localB, base: &baseB, cloud: &cloud)
         XCTAssertEqual(songIds(cloud!, "p7"), ["s8"], "the delete takes only what A saw; s8 keeps p7 alive")
@@ -125,7 +125,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
     func testDeleteOfAFullySeenPlaylistStaysDeletedAcrossThreeSyncs() {
         var cloud: SyncJSON? = doc([songs("p3", ["s1", "s2"])])
         var baseA: SyncJSON? = cloud, baseB: SyncJSON? = cloud
-        var localA = doc([], tombstones: ["p3": (now - 1_000_000 + 500)], seen: ["p3": (rev: 5, members: ["s1#1", "s2#1"])])
+        var localA = doc([], tombstones: ["p3": (now - 1_000_000 + 500)], seen: ["p3": (rev: 5, members: ["songId:s1#1", "songId:s2#1"])])
         var localB = doc([songs("p3", ["s1", "s2"])])
         for _ in 0..<3 {
             sync("A", local: &localA, base: &baseA, cloud: &cloud)
@@ -139,7 +139,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
     func testOlderSubsetCopyIsStillDeleted() {
         var cloud: SyncJSON? = doc([songs("p4", ["s1"])])
         var baseA: SyncJSON? = cloud
-        var localA = doc([], tombstones: ["p4": (now - 1_000_000 + 600)], seen: ["p4": (rev: 6, members: ["s1#1", "s2#1"])])
+        var localA = doc([], tombstones: ["p4": (now - 1_000_000 + 600)], seen: ["p4": (rev: 6, members: ["songId:s1#1", "songId:s2#1"])])
         sync("A", local: &localA, base: &baseA, cloud: &cloud)
         XCTAssertEqual(playlistIds(cloud!), [], "every member of the copy was seen, so the delete applies")
     }
@@ -170,7 +170,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
     func testDeleteReviveDeleteAgainStaysDeleted() {
         var cloud: SyncJSON? = doc([songs("p8", ["s1"])])
         var baseA: SyncJSON? = cloud, baseB: SyncJSON? = cloud
-        var localA = doc([], tombstones: ["p8": now - 500], seen: ["p8": (rev: 1, members: ["s1#1"])])
+        var localA = doc([], tombstones: ["p8": now - 500], seen: ["p8": (rev: 1, members: ["songId:s1#1"])])
         sync("A", local: &localA, base: &baseA, cloud: &cloud)
         XCTAssertEqual(playlistIds(cloud!), [], "the first delete holds")
         // B, which never saw the delete, adds s9 and syncs: the playlist is revived with a present record at rev 2.
@@ -182,7 +182,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
         sync("A", local: &localA, base: &baseA, cloud: &cloud)
         XCTAssertEqual(songIds(localA, "p8"), ["s1", "s9"])
         // A deletes it again: it holds both songs, so its delete is at rev 3 and sees both.
-        localA = doc([], tombstones: ["p8": now - 100], seen: ["p8": (rev: 3, members: ["s1#1", "s9#1"])])
+        localA = doc([], tombstones: ["p8": now - 100], seen: ["p8": (rev: 3, members: ["songId:s1#1", "songId:s9#1"])])
         for _ in 0..<3 {
             sync("A", local: &localA, base: &baseA, cloud: &cloud)
             sync("B", local: &localB, base: &baseB, cloud: &cloud)
@@ -208,4 +208,140 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
         sync("A", local: &localA, base: &baseA, cloud: &cloud)
         XCTAssertEqual(songIds(cloud!, "p10"), ["s1"], "a present record outranks an ms-only tombstone")
     }
+
+    // MARK: Revisions are counters, not clocks
+
+    /// X deletes at rev 1. Y (its unsynced add s9) revives at rev 2. Z, which knows rev 2, deletes at rev 3 and
+    /// wins everywhere. A later clock never decides: the rev is the highest known rev + 1.
+    func testRevIsACounterNotAClockDeleteReviveDeleteStaysDeleted() {
+        var cloud: SyncJSON? = doc([songs("p1", ["s1"])])
+        var baseX: SyncJSON? = cloud, baseY: SyncJSON? = cloud, baseZ: SyncJSON? = cloud
+        var localX = doc([])
+        var localY = doc([songs("p1", ["s1", "s9"], updatedAt: 200)])   // Y's unsynced add
+        var localZ = doc([songs("p1", ["s1"])])
+        localX = doc([], seen: ["p1": (rev: 1, members: ["songId:s1#1"])])
+        sync("X", local: &localX, base: &baseX, cloud: &cloud)
+        sync("Y", local: &localY, base: &baseY, cloud: &cloud)
+        XCTAssertEqual(songIds(cloud!, "p1"), ["s1", "s9"], "Y's unseen song revives p1")
+        XCTAssertEqual(cloud?.objectValue?["memberRecords"]?.objectValue?["playlists"]?.objectValue?["p1"]?.objectValue?["rev"]?.numberValue, 2)
+        sync("Z", local: &localZ, base: &baseZ, cloud: &cloud)
+        XCTAssertEqual(songIds(localZ, "p1"), ["s1", "s9"])
+        localZ = doc([], seen: ["p1": (rev: 3, members: ["songId:s1#1", "songId:s9#1"])])
+        for name in ["Z", "X", "Y", "Z"] {
+            switch name {
+            case "X": sync("X", local: &localX, base: &baseX, cloud: &cloud)
+            case "Y": sync("Y", local: &localY, base: &baseY, cloud: &cloud)
+            default: sync("Z", local: &localZ, base: &baseZ, cloud: &cloud)
+            }
+        }
+        XCTAssertEqual(playlistIds(cloud!), [], "the third delete (rev 3) holds")
+        XCTAssertEqual(playlistIds(localX), [], "X's copy is deleted too")
+        XCTAssertEqual(playlistIds(localY), [], "Y's copy is deleted too")
+    }
+
+    // MARK: Corrupt records
+
+    /// A bad revision (out of range, not a whole number) or a bad time is skipped: no crash, that record ignored.
+    /// The good delete next to it still applies.
+    func testCorruptLedgerRecordIsSkippedNotFatal() {
+        var o = doc([songs("p1", ["s1"]), songs("p2", ["s2"])]).objectValue!
+        o["memberRecords"] = .object(["playlists": .object([
+            "p1": .object(["rev": .number(1e300), "present": .bool(false), "at": .number(now), "seenMembers": .array([.string("songId:s1#1")])]),
+            "p2": .object(["rev": .number(1), "present": .bool(false), "at": .number(now), "seenMembers": .array([.string("songId:s2#1")])]),
+            "p3": .object(["rev": .number(2.5), "present": .bool(false), "at": .number(now)]),
+        ])])
+        let merged = M.merge(base: nil, local: .object(o), cloud: nil, context: ctx("A", "B")).document
+        XCTAssertEqual(playlistIds(merged), ["p1"], "the corrupt-rev record for p1 is ignored, so p1 is kept")
+        XCTAssertEqual(merged.objectValue?["memberRecords"]?.objectValue?["playlists"]?.objectValue?["p1"], nil,
+                       "a skipped record is not written back")
+    }
+
+    // MARK: Both sides still hold the copy
+
+    /// An old build re-uploaded p3 with the delete's tombstone still present. Both sides hold p3 with only seen members:
+    /// the delete record still decides, so p3 stays deleted. With an unseen member it revives (present at rev + 1).
+    func testBothSidesHoldingTheCopyAreDecidedByTheDeleteRecord() {
+        let seen: [String: (rev: Int, members: [String])] = ["p3": (rev: 1, members: ["songId:s1#1"])]
+        var cloud: SyncJSON? = doc([songs("p3", ["s1"])], tombstones: ["p3": now], seen: seen)
+        var baseA: SyncJSON? = cloud
+        var localA = doc([songs("p3", ["s1"])], tombstones: ["p3": now], seen: seen)
+        sync("A", local: &localA, base: &baseA, cloud: &cloud)
+        XCTAssertEqual(playlistIds(cloud!), [], "every member was seen: the delete holds even though both sides hold p3")
+        XCTAssertEqual(cloud?.objectValue?["tombstones"]?.objectValue?["playlists"]?.objectValue?["p3"]?.numberValue, now,
+                       "the tombstone stays while the delete holds")
+
+        var cloud2: SyncJSON? = doc([songs("p4", ["s1", "s9"])], tombstones: ["p4": now],
+                                    seen: ["p4": (rev: 1, members: ["songId:s1#1"])])
+        var baseB: SyncJSON? = cloud2
+        var localB = doc([songs("p4", ["s1", "s9"])], tombstones: ["p4": now], seen: ["p4": (rev: 1, members: ["songId:s1#1"])])
+        sync("B", local: &localB, base: &baseB, cloud: &cloud2)
+        XCTAssertEqual(songIds(cloud2!, "p4"), ["s1", "s9"], "s9 was never seen: p4 survives on both sides")
+        XCTAssertEqual(cloud2?.objectValue?["memberRecords"]?.objectValue?["playlists"]?.objectValue?["p4"]?.objectValue?["present"], .bool(true))
+    }
+
+    // MARK: Setlists and folders
+
+    /// The setlists tombstoned by the same delete as a playlist that survives (an unseen member) survive with it.
+    /// A setlist deleted on its own later (a different time) stays deleted.
+    func testSetlistsOfASurvivingPlaylistSurviveTheSameDeleteOnly() {
+        func setlist(_ id: String) -> SyncJSON { .object(["id": .string(id), "playlistId": .string("p5"), "name": .string(id)]) }
+        // Both setlists were synced before the delete, so each side's copy is unchanged from the base.
+        var cloud: SyncJSON? = withSetlists(doc([songs("p5", ["s1"])]), [setlist("sl1"), setlist("sl2")])
+        var baseA: SyncJSON? = cloud, baseB: SyncJSON? = cloud
+        var localB = withSetlists(doc([songs("p5", ["s1", "s9"], updatedAt: 200)]), [setlist("sl1"), setlist("sl2")])
+        var localA = withSetlists(doc([], tombstones: ["p5": now],
+                         seen: ["p5": (rev: 1, members: ["songId:s1#1"])]), [])
+        localA = withTombstones(localA, ["setlists": ["sl1": now, "sl2": now + 5]])
+        sync("A", local: &localA, base: &baseA, cloud: &cloud)
+        sync("B", local: &localB, base: &baseB, cloud: &cloud)
+        XCTAssertEqual(songIds(cloud!, "p5"), ["s1", "s9"], "the unseen song keeps p5")
+        let setlistIds = (cloud?.objectValue?["setlists"]?.arrayValue ?? []).compactMap { $0.objectValue?["id"]?.stringValue }
+        XCTAssertEqual(setlistIds, ["sl1"], "sl1 went with the same delete, so it survives; sl2 was deleted on its own and stays deleted")
+    }
+
+    /// Deleting a folder never removes a playlist: the playlist stays, unfiled.
+    func testDeletingAFolderNeverRemovesAPlaylist() {
+        var o = doc([songs("p6", ["s1"])]).objectValue!
+        o["folders"] = .array([.object(["id": .string("f1"), "name": .string("Folder")])])
+        var pl = songs("p6", ["s1"]).objectValue!
+        pl["folderId"] = .string("f1")
+        o["playlists"] = .array([.object(pl)])
+        o["tombstones"] = .object(["folders": .object(["f1": .number(now)])])
+        let merged = M.merge(base: nil, local: .object(o), cloud: nil, context: ctx("A", "B")).document
+        XCTAssertEqual(playlistIds(merged), ["p6"], "the playlist survives a folder delete")
+    }
+
+    /// The seen key of an album row is the merge's identity ("albumId:a1#1"), so the deleter's copy and the shared copy
+    /// agree on it, and a seen album row never counts as an unseen member.
+    func testMemberKeysUseTheMergesIdentityForAlbumRows() {
+        let album: SyncJSON = .object(["nodeId": .string("n1"), "kind": .string("album"), "albumId": .string("a1")])
+        let pl: SyncJSON = .object(["id": .string("p7"), "sequences": .array([.object(["nodeId": .string("q"),
+            "children": .array([album])])])])
+        XCTAssertEqual(M.memberKeys(ofPlaylist: pl), ["albumId:a1#1"])
+    }
+
+    /// Size of a delete record for a 500-song playlist, measured from the real encoder (the ledger json).
+    func testDeleteRecordBytesForAFiveHundredSongPlaylist() {
+        let keys = (0..<500).map { "songId:\(1_000_000_000 + $0 * 7919)#1" }
+        let ledger = M.MemberLedger(nowMs: now)
+        ledger.put("playlists", "p-500", present: false, rev: 1, seen: keys)
+        let data = try! JSONEncoder().encode(ledger.json()!)
+        print("BYTES delete record, 500 members: \(data.count)")
+        XCTAssertTrue(data.count < 32_000, "delete record is \(data.count) bytes")
+    }
+}
+
+/// Replaces the tombstones of the given kinds (the `doc` helper writes playlist tombstones only).
+private func withTombstones(_ d: SyncJSON, _ kinds: [String: [String: Double]]) -> SyncJSON {
+    var o = d.objectValue ?? [:]
+    var t = o["tombstones"]?.objectValue ?? [:]
+    for (kind, ids) in kinds { t[kind] = .object(ids.mapValues { .number($0) }) }
+    o["tombstones"] = .object(t)
+    return .object(o)
+}
+
+private func withSetlists(_ d: SyncJSON, _ setlists: [SyncJSON]) -> SyncJSON {
+    var o = d.objectValue ?? [:]
+    o["setlists"] = .array(setlists)
+    return .object(o)
 }

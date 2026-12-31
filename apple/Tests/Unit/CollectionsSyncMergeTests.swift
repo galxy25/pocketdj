@@ -410,10 +410,21 @@ final class CollectionsSyncMergeTests: XCTestCase {
         }
     }
 
-    /// The member keys a playlist's members form in the merge: each song id with its occurrence ("s4#1").
+    /// The member keys a playlist's members form in the merge (the merge's own identity: "songId:s4#1").
     private func seenKeys(_ members: [(node: String, song: String)]) -> [String] {
         var counts: [String: Int] = [:]
-        return members.map { m in counts[m.song, default: 0] += 1; return "\(m.song)#\(counts[m.song]!)" }
+        return members.map { m in
+            let key = "songId:\(m.song)"
+            counts[key, default: 0] += 1
+            return "\(key)#\(counts[key]!)"
+        }
+    }
+
+    /// The member keys a playlist has in the device's last-synced base (what the deleter saw of it before its last sync).
+    private func simBaseKeys(_ d: SimDevice, _ id: String) -> Set<String> {
+        guard let pls = d.base?.objectValue?["playlists"]?.arrayValue,
+              let pl = pls.first(where: { $0.objectValue?["id"]?.stringValue == id }) else { return [] }
+        return CollectionsSyncMerge.memberKeys(ofPlaylist: pl)
     }
 
     private func simEncode(_ playlists: [String: SimPlaylist], _ tombstones: [String: Double], marked: Bool,
@@ -584,7 +595,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
                         // copy (what the store does; the base is a gap, see the doc).
                         if !d.isOld {
                             d.ledger[id] = PlaylistRecord(rev: (d.ledger[id]?.rev ?? 0) + 1, present: false,
-                                                          seen: seenKeys(p.members).sorted())
+                                                          seen: Set(seenKeys(p.members)).union(simBaseKeys(d, id)).sorted())
                         }
                         // A deleted playlist is a whole-playlist decision (the tombstone rule): if the other side edited it
                         // meanwhile, the playlist and its members survive by design. So its members are not a member removal.
@@ -635,7 +646,9 @@ final class CollectionsSyncMergeTests: XCTestCase {
         for key in removedByNewBuild where !reAdded.contains(key) && !deletedByNewBuild.contains(key) {
             let parts = key.split(separator: "|").map(String.init)
             guard let pl = finalPairs[parts[0]] else { continue }
-            if let dAt = deletedPlaylistAt[parts[0]], let rAt = removedAt[key], rAt < dAt { continue }
+            // Narrow exemption: only a member that came back to a playlist a later new-build delete kept alive.
+            if let dAt = deletedPlaylistAt[parts[0]], let rAt = removedAt[key], rAt < dAt,
+               pl.members.contains(where: { $0.song == parts[1] }) { continue }
             XCTAssertFalse(pl.members.contains { $0.song == parts[1] }, "seed \(seed): \(parts[1]) came back to \(parts[0]) after a new-build removal")
         }
     }
