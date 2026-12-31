@@ -163,6 +163,11 @@ enum DJRequestResolver {
         /// Compact album titles (with and without the version marker) and compact song titles.
         let exactTitles: Set<String>
         let artistGroups: [ArtistGroup]
+        /// Compact joined credits ("&" or " and ") that exist in the catalog as a whole artist.
+        let wholeKeys: Set<String>
+
+        /// The artist group of a credit (see `DJRequestResolver.groupKey`).
+        func groupKey(_ artist: String) -> String { DJRequestResolver.groupKey(artist, whole: wholeKeys) }
 
         init(albums: [AlbumRow], songs: [SongRow]) {
             self.albums = albums
@@ -176,9 +181,12 @@ enum DJRequestResolver {
             }
             for song in songs { titles.insert(IntentSongMatcher.compact(song.name)) }
             exactTitles = titles
+            let credits = Set(albums.map(\.artist) + songs.map(\.artist))
+            let whole = Set(credits.filter(DJRequestResolver.isJoinedCredit).map { IntentSongMatcher.compact($0) })
+            wholeKeys = whole
             var groups: [String: [String]] = [:]
-            for name in Set(albums.map(\.artist) + songs.map(\.artist)).sorted() {
-                groups[IntentSongMatcher.compact(DJRequestResolver.leadArtist(name)), default: []].append(name)
+            for name in credits.sorted() {
+                groups[DJRequestResolver.groupKey(name, whole: whole), default: []].append(name)
             }
             artistGroups = groups.sorted { $0.key < $1.key }.map { entry -> ArtistGroup in
                 let names = entry.value
@@ -230,10 +238,10 @@ enum DJRequestResolver {
         // playable hit (the session filter refused it), the request is read as usual.
         if let title = titleReading(raw, index: index, collections: collections) {
             var p = Parsed()
-            p.text = title
-            p.literal = [title]
+            p.text = title.reading
+            p.literal = [title.reading]
             let out = decideAny(p, index: index, collections: collections, allowed: allowed, dates: dates,
-                                now: now, calendar: calendar, oneWord: false, artists: false)
+                                now: now, calendar: calendar, oneWord: false, artists: false, only: title.kind)
             if out != .none { return out }
         }
         let p = parse(raw)
@@ -278,16 +286,43 @@ enum DJRequestResolver {
     /// quality ask. Time words only narrow albums and songs (collections and artists have no add date).
     private static func decideAny(_ p: Parsed, index: Index, collections: [CollectionRow],
                                   allowed: (String) -> Bool, dates: [String: Double], now: Date, calendar: Calendar,
-                                  oneWord: Bool, artists: Bool) -> Outcome {
+                                  oneWord: Bool, artists: Bool, only: Kind? = nil) -> Outcome {
+        // A kind word that named the title ("the song Thriller", "the playlist Thriller") pools only that kind.
+        switch only {
+        case .song?:
+            return decide(songCands(p, index: index, allowed: allowed, dates: dates, now: now, calendar: calendar),
+                          p: p, oneWord: oneWord)
+        case .album?:
+            return decide(albumCands(p, index: index, allowed: allowed, dates: dates, now: now, calendar: calendar),
+                          p: p, oneWord: oneWord)
+        case .collection?:
+            return decide(collectionCands(p, collections: collections), p: p, oneWord: oneWord)
+        case .artist?:
+            return decide(artistCands(p, index: index), p: p, oneWord: oneWord)
+        case .any?, nil:
+            break
+        }
         var pool = dedupe(albumCands(p, index: index, allowed: allowed, dates: dates, now: now, calendar: calendar)
                           + songCands(p, index: index, allowed: allowed, dates: dates, now: now, calendar: calendar)) {
             IntentSongDedupeKey.key($0.title, $0.artist)
         }
         if !p.hasTimeWords {
             pool += collectionCands(p, collections: collections)
-            if artists { pool += artistCands(p, index: index) }
+            if artists { pool = artistFirst(pool, artists: artistCands(p, index: index), index: index) }
         }
         return decide(pool, p: p, oneWord: oneWord)
+    }
+
+    /// "play Drake": when the best matches are artist names, the artist is the answer, and that artist's own
+    /// albums and songs leave the pool so they do not compete with it. An artist with exactly one album keeps the
+    /// old behaviour, where the album and the artist compete as before.
+    private static func artistFirst(_ pool: [Cand], artists arts: [Cand], index: Index) -> [Cand] {
+        guard let artBest = arts.map(\.tier).min() else { return pool }
+        if let poolBest = pool.map(\.tier).min(), poolBest < artBest { return pool + arts }
+        let winners = Set(arts.filter { $0.tier == artBest }.map { index.groupKey($0.title) })
+        let drop = winners.filter { key in index.albums.filter { index.groupKey($0.artist) == key }.count != 1 }
+        guard !drop.isEmpty else { return pool + arts }
+        return pool.filter { !drop.contains(index.groupKey($0.artist)) } + arts
     }
 
     private static func albumCands(_ p: Parsed, index: Index, allowed: (String) -> Bool,
@@ -337,6 +372,19 @@ enum DJRequestResolver {
         return out
     }
 
+    /// A credit with "&" or " and " (not feat/with/x/;). Such a credit that exists in the catalog as a whole
+    /// artist is that artist; only other joined credits split to their lead.
+    static func isJoinedCredit(_ artist: String) -> Bool {
+        artist.contains("&") || artist.range(of: " and ", options: .caseInsensitive) != nil
+    }
+
+    /// The artist group a credit belongs to: a whole joined credit present in the catalog, else its lead name.
+    static func groupKey(_ artist: String, whole: Set<String>) -> String {
+        let full = IntentSongMatcher.compact(artist)
+        if isJoinedCredit(artist), whole.contains(full) { return full }
+        return IntentSongMatcher.compact(leadArtist(artist))
+    }
+
     /// Artists grouped under their LEAD name, so "Drake" and "Drake feat. Future" are one artist. The exact
     /// credit wins as the name to play; a collaboration alone plays under its lead.
     private static func artistCands(_ p: Parsed, index: Index) -> [Cand] {
@@ -358,21 +406,31 @@ enum DJRequestResolver {
     /// The request as one literal title, if it is one. Candidates: the words after the wake word and one verb,
     /// with and without leading determiners, and with a leading kind word dropped. Longest first, so
     /// "On My Mama" keeps its "on". Nil when nothing in the catalog has that exact title.
-    private static func titleReading(_ raw: String, index: Index, collections: [CollectionRow]) -> String? {
+    /// The title and, when a leading kind word had to be dropped to find it, that kind.
+    private static func titleReading(_ raw: String, index: Index,
+                                     collections: [CollectionRow]) -> (reading: String, kind: Kind?)? {
         var scratch = Parsed()
         var w = stripLeading(words(raw), filler: wakeWords, parsed: &scratch)
         if let f = w.first, verbWords.contains(f) { w.removeFirst() }
-        var forms: [[String]] = [w, stripLeading(w, filler: determiners, parsed: &scratch)]
-        for f in forms where f.first.map({ kindWords[$0] != nil }) == true {
-            forms.append(Array(f.dropFirst()))
+        var forms: [(words: [String], kind: Kind?)] = [(w, nil),
+                                                       (stripLeading(w, filler: determiners, parsed: &scratch), nil)]
+        for f in forms {
+            if let first = f.words.first, let k = kindWords[first] { forms.append((Array(f.words.dropFirst()), k)) }
         }
-        let readings = Array(Set(forms.map { IntentSongMatcher.compact($0.joined(separator: " ")) }))
-            .filter { !$0.isEmpty }
-            .sorted { $0.count != $1.count ? $0.count > $1.count : $0 < $1 }
-        return readings.first { reading in
-            index.exactTitles.contains(reading)
-                || collections.contains { IntentSongMatcher.compact($0.name) == reading }
+        // Longest first; for equal text, the reading without a kind word wins.
+        let ordered = forms.map { (key: IntentSongMatcher.compact($0.words.joined(separator: " ")), kind: $0.kind) }
+            .filter { !$0.key.isEmpty }
+            .sorted { a, b in
+                if a.key.count != b.key.count { return a.key.count > b.key.count }
+                if a.key != b.key { return a.key < b.key }
+                return a.kind == nil && b.kind != nil
+            }
+        for r in ordered {
+            let isTitle = index.exactTitles.contains(r.key)
+                || collections.contains { IntentSongMatcher.compact($0.name) == r.key }
+            if isTitle { return (r.key, r.kind) }
         }
+        return nil
     }
 
     // MARK: Decision

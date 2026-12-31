@@ -305,10 +305,13 @@ final class DJRequestResolverTests: XCTestCase {
 
     /// "Jolene" the song beats the artist Joleen (a strong artist match). Artists now compete with albums and
     /// songs on one scale, so without that the artist's album would win.
-    func testExactSongBeatsStrongArtist() {
-        let al = [DJRequestResolver.AlbumRow(id: "alb-hits", name: "Hits", artist: "Joleen", songIds: [])]
+    /// Corrected: the old test (a song beating a strong artist) passed without any fix. The kind-scoped
+    /// case is the one that needs one: "the song Jolene" must not stop at the same-named album.
+    func testSongKindWithSameNamedAlbumAndStrongArtistPlaysTheSong() {
+        let al = [DJRequestResolver.AlbumRow(id: "alb-hits", name: "Jolene", artist: "Joleen", songIds: [])]
         let sg = [DJRequestResolver.SongRow(id: "sng_6f708192a3b4", name: "Jolene", artist: "Dolly Parton")]
-        XCTAssertEqual(resolveWith("play Jolene", albums: al, songs: sg), .play(.song(id: "sng_6f708192a3b4")))
+        XCTAssertEqual(resolveWith("play the song Jolene", albums: al, songs: sg),
+                       .play(.song(id: "sng_6f708192a3b4")))
     }
 
     /// "play Gym Mix" with no "playlist" word still finds the playlist.
