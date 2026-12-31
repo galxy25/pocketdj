@@ -707,7 +707,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
     /// A playlist with chapter-less songs, as a merged cloud document holds it.
     private func songsDoc(_ songs: [String], records: String = "{}") throws -> SyncJSON {
         let children = songs.map { "{\"kind\":\"song\",\"nodeId\":\"n-\($0)\",\"songId\":\"\($0)\"}" }.joined(separator: ",")
-        let doc = try jsonOf("{\"syncFormat\":2,\"playlists\":[{\"id\":\"P\",\"name\":\"P\",\"sequences\":[{\"nodeId\":\"c1\",\"kind\":\"sequence\",\"children\":[\(children)]}]}],\"memberRecords\":\(records)}")
+        let doc = try jsonOf("{\"syncFormat\":2,\"playlists\":[{\"id\":\"P\",\"name\":\"P\",\"createdAt\":1,\"updatedAt\":1,\"sequences\":[{\"nodeId\":\"c1\",\"kind\":\"sequence\",\"children\":[\(children)]}]}],\"memberRecords\":\(records)}")
         try assertShape(doc, songs: songs)
         return doc
     }
@@ -729,9 +729,9 @@ final class CollectionsMergeStoreTests: XCTestCase {
     private func chaptersDoc(_ chapters: [(id: String, songs: [String])], records: String = "{}") throws -> SyncJSON {
         let seqs = chapters.map { ch -> String in
             let kids = ch.songs.map { "{\"kind\":\"song\",\"nodeId\":\"n-\($0)\",\"songId\":\"\($0)\"}" }.joined(separator: ",")
-            return "{\"nodeId\":\"\(ch.id)\",\"children\":[\(kids)]}"
+            return "{\"nodeId\":\"\(ch.id)\",\"kind\":\"sequence\",\"children\":[\(kids)]}"
         }.joined(separator: ",")
-        return try jsonOf("{\"syncFormat\":2,\"playlists\":[{\"id\":\"P\",\"name\":\"P\",\"sequences\":[\(seqs)]}],\"memberRecords\":\(records)}")
+        return try jsonOf("{\"syncFormat\":2,\"playlists\":[{\"id\":\"P\",\"name\":\"P\",\"createdAt\":1,\"updatedAt\":1,\"sequences\":[\(seqs)]}],\"memberRecords\":\(records)}")
     }
 
     /// A local copy whose applied set is the one `applied` gives on `device` (the state this device last applied).
@@ -1115,7 +1115,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
         var base: SyncJSON? = nil
         var cloud: SyncJSON? = try jsonOf(playlistWithFutureNode)
         let before = cloud
-        let out = try runPass(x, device: "x", base: &base, cloud: &cloud)
+        let out = try runPass(x, device: DeviceIdentity.current, base: &base, cloud: &cloud)
         XCTAssertNil(out, "a copy with a node this build cannot decode defers")
         XCTAssertEqual(cloud, before, "the cloud copy is unchanged")
         XCTAssertTrue(holdsNode(cloud, "fut1"))
@@ -1138,7 +1138,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
         y.removeSong("s1", fromPlaylist: "P")
         var base: SyncJSON? = nil
         var cloud: SyncJSON? = cloudDoc
-        _ = try runPass(y, device: "x", base: &base, cloud: &cloud)
+        _ = try runPass(y, device: DeviceIdentity.current, base: &base, cloud: &cloud)
         return cloud
     }
 
@@ -1146,6 +1146,8 @@ final class CollectionsMergeStoreTests: XCTestCase {
     /// newer build's set, another schema, or no build number derives nothing, so the removed song comes back from the cloud.
     func testAppliedSetTrustOnReopen() throws {
         let current = pinnedBuild
+        let same = try cloudAfterUnpushedRemoval(named: "trust-same.json") { _ in }
+        XCTAssertFalse(holdsNode(same, "n-s1"), "the same build's set: the unpushed removal is followed (the paired positive)")
         let older = try cloudAfterUnpushedRemoval(named: "trust-older.json") { $0["build"] = .number(Double(current - 1)) }
         XCTAssertFalse(holdsNode(older, "n-s1"), "an older build's set: the unpushed removal is followed")
         let newer = try cloudAfterUnpushedRemoval(named: "trust-newer.json") { $0["build"] = .number(Double(current + 1)) }
@@ -1169,15 +1171,18 @@ final class CollectionsMergeStoreTests: XCTestCase {
     func testAppliedKeysOfAFixedDocumentAreWrittenOut() throws {
         let fixed = try jsonOf(#"""
         {"syncFormat":2,
-         "pockets":[{"id":"K","name":"K","songIds":["s1"],"albumIds":["a1"],"childPocketIds":["k2"],"notes":[{"id":"pn1","text":"x"}]}],
-         "playlists":[{"id":"P","name":"P","sequences":[{"nodeId":"c1","kind":"sequence","children":[
+         "pockets":[{"id":"K","name":"K","songIds":["s1"],"albumIds":["a1"],"childPocketIds":["k2"],"sourceSongIds":["s9"],"notes":[{"id":"pn1","text":"x"}]}],
+         "playlists":[{"id":"P","name":"P","createdAt":1,"updatedAt":1,"sourceSongIds":["s8"],"sequences":[{"nodeId":"c1","kind":"sequence","children":[
              {"kind":"song","nodeId":"n1","songId":"s2"},{"kind":"album","nodeId":"n2","albumId":"a2"},
-             {"kind":"pocket","nodeId":"n3","pocketId":"k1"},{"kind":"text","nodeId":"n4","text":"hi"}]}],
-           "notes":[{"id":"pn2","text":"y"}]}],
-         "setlists":[{"id":"S1","playlistId":"P","seed":"x","tracks":[{"songId":"s2"}]}],
+             {"kind":"pocket","nodeId":"n3","pocketId":"k1"},{"kind":"text","nodeId":"n4","text":"hi"},
+             {"kind":"song","nodeId":"n5","songId":"s2"}]}]}],
+         "setlists":[{"id":"S1","playlistId":"P","seed":"x","tracks":[{"songId":"s2","mixSuggestions":[{"songId":"s3","artist":"A","name":"N"}]}]}],
          "folders":[{"id":"F1","name":"F"}],
          "memberRecords":{}}
         """#)
+        let typed = try CollectionsCodec.decode(fixed.canonicalData)
+        XCTAssertEqual(typed.setlists.first?.tracks.first?.mixSuggestions?.count, 1, "the fixture decodes: one mix suggestion")
+        XCTAssertEqual(typed.playlists.first?.sourceSongIds, ["s8"], "the fixture decodes: the playlist's source songs")
         let set = CollectionsSyncMerge.appliedObject(of: fixed, device: "fixed")
         let actual = (set.objectValue?["scopes"]?.objectValue ?? [:]).mapValues { ($0.arrayValue ?? []).compactMap(\.stringValue) }
         let expected: [String: [String]] = [
@@ -1185,10 +1190,12 @@ final class CollectionsMergeStoreTests: XCTestCase {
             "pockets/K/albumIds": ["s:a1#0"],
             "pockets/K/childPocketIds": ["s:k2#0"],
             "pockets/K/notes": ["id:pn1#0"],
+            "pockets/K/sourceSongIds": ["s:s9#0"],
+            "playlists/P/sourceSongIds": ["s:s8#0"],
             "playlists/P/sequences": ["nodeId:c1#0"],
-            "playlists/P/sequences/nodeId:c1#0/children": ["albumId:a2#0", "nodeId:n4#0", "pocketId:k1#0", "songId:s2#0"],
-            "playlists/P/notes": ["id:pn2#0"],
+            "playlists/P/sequences/nodeId:c1#0/children": ["albumId:a2#0", "nodeId:n4#0", "pocketId:k1#0", "songId:s2#0", "songId:s2#1"],
             "setlists/S1/tracks": ["songId:s2#0"],
+            "setlists/S1/tracks/songId:s2#0/mixSuggestions": ["j:{\"artist\":\"A\",\"name\":\"N\",\"songId\":\"s3\"}#0"],
         ]
         XCTAssertEqual(actual, expected,
                        "if you meant to change how members are keyed, raise the applied-set format number (appliedSetFormatVersion in CollectionsSchema.swift)")
@@ -1219,10 +1226,10 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let x = makeStore(named: "unknown-remove.json")
         var base: SyncJSON? = nil
         var cloud: SyncJSON? = try jsonOf(playlistWithSongs)
-        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        _ = try devicePass(x, device: DeviceIdentity.current, base: &base, cloud: &cloud)
         x.removeSong("s1", fromPlaylist: "P")
-        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
-        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        _ = try devicePass(x, device: DeviceIdentity.current, base: &base, cloud: &cloud)
+        _ = try devicePass(x, device: DeviceIdentity.current, base: &base, cloud: &cloud)
         XCTAssertFalse(holdsNode(cloud, "n-s1"), "the song this device removed is removed in the cloud")
         XCTAssertTrue(holdsNode(cloud, "n-s2"))
     }
