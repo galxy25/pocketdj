@@ -287,6 +287,7 @@ struct DisplayLookTracker: Sendable {
     var hasPending: Bool { !firstSeen.isEmpty }
 
     /// The song changed: every open episode resolves (with its duration), and pending looks are forgotten.
+    @discardableResult
     mutating func reset(at now: Date = Date()) -> [DisplayResolvedLine] {
         let resolved = episodes.keys.sorted().compactMap { key -> DisplayResolvedLine? in
             guard let ep = episodes[key] else { return nil }
