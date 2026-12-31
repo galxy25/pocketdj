@@ -100,4 +100,72 @@ final class AlbumFileTimelineTests: XCTestCase {
                                               orderedSongIds: { _ in ["s1", "s2"] })
         XCTAssertEqual(skipped, .init())
     }
+
+    // MARK: Songs that carry their own end (an album whose segments don't pair with its titles)
+
+    private func side(_ titles: [String], _ segments: [(Int, Int)]) -> IndexAlbum {
+        IndexAlbum(id: "alb", artist: "A", name: "N", coverArt: nil, coverArtSources: nil, genre: nil, year: nil,
+                   country: nil, trackList: titles, fileType: nil,
+                   audioTracks: segments.enumerated().map { i, s in
+                       .init(trackNumber: i + 1, startMs: s.0, endMs: s.1, durationMs: nil, bpm: nil, key: nil, camelot: nil, keyStrength: nil)
+                   }, audioDurationSec: nil, appleMusicId: nil)
+    }
+
+    private func end(_ id: String, _ album: IndexAlbum, _ spans: [String: SegmentOverrides.SongSpan]) -> (ms: Int?, confirmed: Double?) {
+        let layout = SegmentOverrides.derive(albumEdits: [:], rawAlbum: { _ in nil }, orderedSongIds: { _ in [] },
+                                             effectiveAlbums: [album], songSpan: { spans[$0] })
+        let m = spans.mapValues { RipsStore.ManifestEntry(key: "rips/alb.mp3", source: "analog", startMs: $0.startMs) }
+        let tl = AlbumFileTimeline.forSong(id, manifest: m, layout: layout)
+        return (tl?.endMs(of: id), tl?.confirmedEndSeconds(of: id))
+    }
+
+    /// The real numbers: "Sir Duke" (Levi, 2026-12-31) and "True Believers".
+    func testAnUnpairedSideUsesTheSongsOwnConfirmedEnd() {
+        let duke = side(["intro", "duke", "wish"], [(1_025_393, 1_257_291), (1_312_090, 1_561_426)])
+        let r = end("duke", duke, ["duke": .init(startMs: 1_025_393, endMs: 1_257_291, lengthMs: 233_606),
+                                   "wish": .init(startMs: 1_312_090, endMs: 1_561_426, lengthMs: 252_000)])
+        XCTAssertEqual(r.ms, 1_257_291 + AlbumFileTimeline.fadeGraceMs, "not the next song's start, 1312090")
+        XCTAssertEqual(r.confirmed ?? 0, 231.898, accuracy: 0.001)
+
+        let tb = side(["tb", "next", "x"], [(1_155_982, 1_404_529), (1_460_982, 1_600_000)])
+        let t = end("tb", tb, ["tb": .init(startMs: 1_155_982, endMs: 1_404_529, lengthMs: 251_000),
+                               "next": .init(startMs: 1_460_982, endMs: 1_600_000, lengthMs: 140_000)])
+        XCTAssertEqual(t.ms, 1_404_529 + AlbumFileTimeline.fadeGraceMs)
+    }
+
+    /// An end far short of the known length is a gap inside the song: never cut there.
+    func testAnUnconfirmedEndNeverShortensASong() {
+        let a = side(["s1", "s2", "x"], [(0, 160_000), (310_000, 500_000)])
+        for length in [307_000, nil] as [Int?] {
+            let r = end("s1", a, ["s1": .init(startMs: 0, endMs: 160_000, lengthMs: length),
+                                  "s2": .init(startMs: 310_000, endMs: 500_000, lengthMs: 190_000)])
+            XCTAssertEqual(r.ms, 310_000)
+            XCTAssertNil(r.confirmed)
+        }
+    }
+
+    /// A segment no song owns sits behind the end: it may be the rest of this song.
+    func testASegmentNobodyOwnsKeepsTheOldEnd() {
+        let a = side(["s1", "s2"], [(0, 160_000), (170_000, 300_000), (310_000, 500_000)])
+        XCTAssertEqual(end("s1", a, ["s1": .init(startMs: 0, endMs: 160_000, lengthMs: 160_000),
+                                     "s2": .init(startMs: 310_000, endMs: 500_000, lengthMs: 190_000)]).ms, 310_000)
+    }
+
+    /// Gapless: the next song's start still caps the end.
+    func testAGaplessPairIsCappedAtTheNextStart() {
+        let a = side(["s1", "s2", "x"], [(0, 200_000), (200_000, 400_000)])
+        XCTAssertEqual(end("s1", a, ["s1": .init(startMs: 0, endMs: 200_000, lengthMs: 200_000),
+                                     "s2": .init(startMs: 200_000, endMs: 400_000, lengthMs: 200_000)]).ms, 200_000)
+    }
+
+    /// Paired sides keep their ends; a confirmed one may also end the song at its quiet.
+    func testPairedSidesConfirmTheirEndsByLength() {
+        let a = side(["s1", "s2"], [(0, 200_000), (230_000, 400_000)])
+        let spans: [String: SegmentOverrides.SongSpan] = ["s1": .init(startMs: 0, endMs: 200_000, lengthMs: 203_000),
+                                                          "s2": .init(startMs: 230_000, endMs: 400_000, lengthMs: 240_000)]
+        XCTAssertEqual(end("s1", a, spans).ms, 215_000)
+        XCTAssertEqual(end("s1", a, spans).confirmed, 200)
+        XCTAssertEqual(end("s2", a, spans).ms, 415_000)
+        XCTAssertNil(end("s2", a, spans).confirmed)
+    }
 }

@@ -349,7 +349,8 @@ final class LoudnessCache {
            let body = try? JSONDecoder().decode(FileBody.self, from: data) {
             for e in body.entries {
                 table[Key(songId: e.songId, byteSize: e.byteSize, segment: e.segment)] = .some(e.lufs)
-                if e.spanKnown == true {
+                // (a span from before the quiet stretches is measured once more)
+                if e.spanKnown == true, e.span == nil || e.span?.quietFrom != nil {
                     spans[Key(songId: e.songId, byteSize: e.byteSize, segment: e.segment)] = .some(e.span)
                 }
             }

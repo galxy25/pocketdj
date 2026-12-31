@@ -4719,7 +4719,9 @@ final class SetlistPlayer {
         }
         let it = queue[index]
         let seg = djCurrentSegment(it)
-        let end = djSpan(it.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs)?.djEndSeconds
+        let end = djSpan(it.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs)?
+            .djEndSeconds(knownEnd: seg.startMs == nil ? nil
+                : albumTimeline(forSong: it.id)?.confirmedEndSeconds(of: SongVariant.baseId(it.id)))
         guard end != dsp.djSoundEnd else { return }
         dsp.djSoundEnd = end
         if let end, end < dsp.duration {

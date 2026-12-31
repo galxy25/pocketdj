@@ -1543,7 +1543,11 @@ final class AppModel {
             albumEdits: edits?.doc.albums ?? [:],
             rawAlbum: { rawById[$0] },
             orderedSongIds: { rawById[$0]?.trackList ?? [] },
-            effectiveAlbums: e.albums))
+            effectiveAlbums: e.albums,
+            songSpan: { id in
+                guard let s = e.songsById[id], let a = s.pointer?.startMs, let b = s.pointer?.endMs else { return nil }
+                return .init(startMs: a, endMs: b, lengthMs: s.length)
+            }))
     }
 
     /// Rebuild the effective catalog by overlaying local edits onto the raw index. Called after an

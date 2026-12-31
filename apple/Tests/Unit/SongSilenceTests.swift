@@ -103,6 +103,30 @@ final class SongSilenceTests: XCTestCase {
         XCTAssertNil(detect(level(-14, 10) + level(-200, 60)), "10 s of sound isn't a song to trust")
     }
 
+    // MARK: A known end on a record
+
+    /// Groove noise, then the needle / the next song's opening: only the known end tells.
+    func testAKnownEndStopsAtTheFirstQuietBehindIt() throws {
+        for after in [level(-30, 5, wobble: 4), level(-14, 5, wobble: 3)] {
+            let s = try XCTUnwrap(detect(level(-16, 60, wobble: 3) + level(-51, 10, wobble: 4) + after, song: -16, side: true))
+            XCTAssertNil(s.djEndSeconds, "the old answer: sound to the very end")
+            XCTAssertEqual(try XCTUnwrap(s.djEndSeconds(knownEnd: 59.8)), 60.3, accuracy: 0.6)
+            XCTAssertNil(s.djEndSeconds(knownEnd: nil))
+        }
+    }
+
+    /// A gapless or live side has no quiet behind the end, and a fade plays out.
+    func testAKnownEndNeverCutsSound() throws {
+        let gapless = try XCTUnwrap(detect(level(-14, 75, wobble: 3), side: true))
+        XCTAssertNil(gapless.djEndSeconds(knownEnd: 60))
+        let applause = try XCTUnwrap(detect(level(-14, 60, wobble: 3) + level(-34, 15, wobble: 3), side: true))
+        XCTAssertNil(applause.djEndSeconds(knownEnd: 60))
+        let fade = try XCTUnwrap(detect(level(-14, 60, wobble: 3) + ramp(-14, -40, 10) + level(-52, 5, wobble: 3), side: true))
+        XCTAssertGreaterThan(try XCTUnwrap(fade.djEndSeconds(knownEnd: 60)), 69)
+        let rest = try XCTUnwrap(detect(level(-14, 40, wobble: 3) + level(-60, 4) + level(-14, 26, wobble: 3), side: true))
+        XCTAssertNil(rest.djEndSeconds(knownEnd: 55), "a rest before the known end is part of the song")
+    }
+
     // MARK: Real audio
 
     /// A mono 11 kHz WAV: `parts` of (seconds, sine peak, noise peak).
@@ -171,6 +195,19 @@ final class SongSilenceTests: XCTestCase {
         guard case .measured = out else { return XCTFail("expected a measurement, got \(out)") }
         XCTAssertEqual(try XCTUnwrap(old.span(for: key)?.djEndSeconds), 25.3, accuracy: 0.2)
         XCTAssertTrue(old.isSettledOrRunning(key))
+
+        // A span from the build before the quiet stretches is measured once more too.
+        doc = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        entries = try XCTUnwrap(doc["entries"] as? [[String: Any]])
+        var span = try XCTUnwrap(entries[0]["span"] as? [String: Any])
+        XCTAssertNotNil(span["quietFrom"])
+        span["quietFrom"] = nil
+        entries[0]["span"] = span
+        doc["entries"] = entries
+        let previous = file.appendingPathExtension("previous")
+        addTeardownBlock { try? FileManager.default.removeItem(at: previous) }
+        try JSONSerialization.data(withJSONObject: doc).write(to: previous)
+        XCTAssertFalse(LoudnessCache(fileURL: previous).isSettledOrRunning(key))
 
         let reloaded = LoudnessCache(fileURL: file)
         XCTAssertEqual(reloaded.span(for: key), old.span(for: key))

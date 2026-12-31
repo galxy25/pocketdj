@@ -30,8 +30,10 @@ struct AlbumFileTimeline: Equatable {
     /// Per-song ends known from the catalog: `exact` (a user edit) or detected (+ grace).
     let exactEndMs: [String: Int]
     let detectedEndMs: [String: Int]
+    let confirmedEnds: Set<String>
 
-    init(key: String, segments: [Segment], exactEndMs: [String: Int] = [:], detectedEndMs: [String: Int] = [:]) {
+    init(key: String, segments: [Segment], exactEndMs: [String: Int] = [:], detectedEndMs: [String: Int] = [:],
+         confirmedEnds: Set<String> = []) {
         self.key = key
         var out: [Segment] = []
         for s in segments.sorted(by: { ($0.startMs, $0.songId) < ($1.startMs, $1.songId) })
@@ -41,6 +43,7 @@ struct AlbumFileTimeline: Equatable {
         self.segments = out
         self.exactEndMs = exactEndMs
         self.detectedEndMs = detectedEndMs
+        self.confirmedEnds = confirmedEnds
     }
 
     /// The timeline of the shared file `songId` plays from, or nil when the song isn't a slice
@@ -66,7 +69,7 @@ struct AlbumFileTimeline: Equatable {
         }
         guard !segs.isEmpty else { return nil }
         return AlbumFileTimeline(key: key, segments: segs, exactEndMs: layout.endMs,
-                                 detectedEndMs: layout.detectedEndMs)
+                                 detectedEndMs: layout.detectedEndMs, confirmedEnds: layout.confirmedEnds)
     }
 
     func segment(for songId: String) -> Segment? { segments.first { $0.songId == songId } }
@@ -99,6 +102,15 @@ struct AlbumFileTimeline: Equatable {
         return nextStart.map { min(own, $0) } ?? own
     }
 
+    /// Where the indexer heard `songId` end, in seconds from its start, WITHOUT the fade grace;
+    /// nil when unknown, when the song's length doesn't confirm it, or when the listener set the
+    /// end by hand (that one is exact).
+    func confirmedEndSeconds(of songId: String) -> Double? {
+        guard exactEndMs[songId] == nil, confirmedEnds.contains(songId), let seg = segment(for: songId),
+              let e = detectedEndMs[songId], e > seg.startMs else { return nil }
+        return Double(e - seg.startMs) / 1000
+    }
+
     /// The song playing at absolute file position `ms` (a position before the first song's
     /// start — the lead-in groove — belongs to the first song).
     func segment(atMs ms: Int) -> Segment? {
@@ -125,8 +137,24 @@ final class SegmentOverrides {
         /// The indexer's detected song ends (edits applied), for albums whose segments pair 1:1
         /// with their track list.
         var detectedEndMs: [String: Int] = [:]
+        /// The detected ends the song's known length agrees with: safe to end the song at.
+        var confirmedEnds: Set<String> = []
         var albumOfSong: [String: String] = [:]
         var albumTracks: [String: Set<String>] = [:]
+    }
+
+    /// A song's own place on its side (`pointer`) and its length from the catalog.
+    struct SongSpan: Equatable, Sendable {
+        var startMs: Int
+        var endMs: Int
+        var lengthMs: Int?
+        /// The detected end can be this much short of the known length (pressings differ).
+        static let slackMs = 10_000
+        /// An end well short of the known length is a gap INSIDE the song; no length = no proof.
+        var endIsConfirmed: Bool {
+            guard endMs > startMs, let lengthMs, lengthMs > 0 else { return false }
+            return endMs - startMs + Self.slackMs >= lengthMs
+        }
     }
 
     private(set) var snapshot = Snapshot()
@@ -145,14 +173,34 @@ final class SegmentOverrides {
     nonisolated static func derive(albumEdits: [String: AlbumEdit],
                                    rawAlbum: (String) -> IndexAlbum?,
                                    orderedSongIds: (String) -> [String],
-                                   effectiveAlbums: [IndexAlbum] = []) -> Snapshot {
+                                   effectiveAlbums: [IndexAlbum] = [],
+                                   songSpan: (String) -> SongSpan? = { _ in nil }) -> Snapshot {
         var out = Snapshot()
         for album in effectiveAlbums {
-            guard let segs = album.audioTracks, !segs.isEmpty, segs.count == album.trackList.count else { continue }
+            guard let segs = album.audioTracks, !segs.isEmpty else { continue }
+            guard segs.count == album.trackList.count else {
+                // The segments can't be paired by position, but a song that carries its OWN
+                // detected end needs no pairing. Without it the song ran to the next song's
+                // start: 48 s of groove after "Sir Duke" (20 segments, 21 titles). Only an end
+                // the song's known length agrees with, and only when the next segment on the
+                // side is the next song: on a badly split side the rest of the song may follow.
+                let spans = album.trackList.compactMap { id in songSpan(id).map { (id, $0) } }
+                let starts = Set(spans.map(\.1.startMs))
+                for (id, s) in spans where s.endIsConfirmed {
+                    let following = segs.compactMap(\.startMs).filter { $0 > s.startMs }.min()
+                    if let following, !starts.contains(following) { continue }
+                    out.detectedEndMs[id] = s.endMs
+                    out.confirmedEnds.insert(id)
+                }
+                continue
+            }
             out.albumTracks[album.id] = Set(album.trackList)
             for (i, id) in album.trackList.enumerated() {
                 out.albumOfSong[id] = album.id
-                if let e = segs[i].endMs { out.detectedEndMs[id] = e }
+                if let e = segs[i].endMs {
+                    out.detectedEndMs[id] = e
+                    if let s = songSpan(id), s.endMs == e, s.endIsConfirmed { out.confirmedEnds.insert(id) }
+                }
             }
         }
         for (albumId, edit) in albumEdits {
