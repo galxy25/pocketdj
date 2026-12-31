@@ -156,7 +156,11 @@ final class SetlistPlayer {
     /// hook calls it on every track start; a linear scan of 26k rows per start adds up).
     @ObservationIgnored private var queueIdsMemo: Set<String>?
     /// Index into `queue` (NOT track.id — a song can repeat in a setlist).
-    private(set) var index = 0
+    /// Every index change settles the play in flight first, so the play closes at the position it reached
+    /// on the row it was playing (not at the last 2 s tick, and not at the new row's position).
+    private(set) var index = 0 {
+        willSet { performanceSettle() }
+    }
     private(set) var isRunning = false
     // Now Playing single (docs/design/now-playing-single.md): a song started outside the set plays over it.
     // Set only by `playSingle` (phase 1c-ii). While set, every automatic start and advance is ignored.
@@ -1004,10 +1008,10 @@ final class SetlistPlayer {
     private func wirePerformanceHooks() {
         guard performance != nil else { return }
         dsp?.onListenerMove = { [weak self] m in self?.performanceListenerMove(m) }
-        dsp?.onWillSeek = { [weak self] from, to in self?.performanceSeek(engineFromMs: from, engineToMs: to) }
+        dsp?.onWillSeek = { [weak self] _, to in self?.performanceSeek(engineToMs: to) }
         dsp?.onAutomationChanged = { [weak self] _ in self?.performanceSettle() }
         dsp?.onStemsOnAirChanged = { [weak self] in self?.performanceSettle() }
-        player.onWillSeek = { [weak self] from, to in self?.performanceSeek(engineFromMs: from, engineToMs: to) }
+        player.onWillSeek = { [weak self] _, to in self?.performanceSeek(engineToMs: to) }
     }
 
     /// The listener's settings as they stand. Neutral unless the DSP is engaged.
@@ -1096,12 +1100,31 @@ final class SetlistPlayer {
         performanceBegin(it, songMs: atMs, settings: performanceSettings(), automated: performanceAutomated())
     }
 
-    private func performanceSeek(engineFromMs: Int, engineToMs: Int) {
+    /// The engine's coordinate is the file's on the AVPlayer path (a vinyl side starts at `startMs`) and the
+    /// song's on the DSP path, so the target is mapped by the offset the playhead uses (`performanceFileOffsetMs`).
+    /// The playhead is not used as the mapping base: it is clamped to 0 while a side is still loading.
+    func performanceSeek(engineToMs: Int) {
         guard performance != nil, performanceIsCurrent() else { return }
         let songFrom = performanceSongMs()
-        let shift = songFrom - engineFromMs
-        perf.seek(from: songFrom, to: engineToMs + shift, settings: performanceSettings(),
+        perf.seek(from: songFrom, to: max(0, engineToMs - performanceFileOffsetMs()), settings: performanceSettings(),
                   automated: performanceAutomated(), carried: perfCarried)
+    }
+
+    /// The file offset of the engine's clock: the DSP clock is song-relative, Apple Music and YouTube report
+    /// song time, and the AVPlayer clock is the file's (a shared album side starts at the row's `startMs`).
+    private func performanceFileOffsetMs() -> Int {
+        if mixEngaged, dsp != nil { return 0 }
+        if coordinator.activeBackend == .appleMusic || coordinator.activeBackend == .youtube { return 0 }
+        return rips.nowPlaying?.startMs ?? 0
+    }
+
+    /// Drop the play in flight without storing it (Erase everything, account deletion). Nothing of it may
+    /// reach the log after it is cleared, so a stop that follows does not record it either.
+    func discardOpenPerformance() {
+        stopPerformanceTick()
+        perf = PerformanceAccumulator(clock: { PerformanceClock.now() })
+        perfCarried = false
+        perfLastSongId = nil
     }
 
     private func performanceListenerMove(_ m: ListenerMove) {
@@ -1164,7 +1187,8 @@ final class SetlistPlayer {
     }
 
     private func logTrackStart(_ it: Item, backend: String, resumeAtMs: Int?) {
-        performanceBegin(it)
+        // A resume starts the play at the position it resumes from (song time), not at the clamped load position.
+        performanceBegin(it, songMs: resumeAtMs)
         // Once per play (PlayCountLedger): a return to a play that already started is the same start, not a second one.
         if PlayCountLedger.shared.shouldLog(songId: it.id) {
             DeadAirMeter.shared.trackStarting(backend: backend)
@@ -8068,9 +8092,15 @@ extension SetlistPlayer {
 
     private func noteTransition(_ cause: TransitionCause) {
         let c: TransitionCause = remoteApplyDepth > 0 ? .remote : cause
+        // The row the transition lands on (the index has already moved). Not for a set that ended in place.
+        let next: Item? = index < queue.count ? queue[index] : nil
+        let to: Item? = next?.id == perf.openBaseSongId ? nil : next
+        let facts = to.flatMap { djFacts($0) }
         switch c {
-        case .user, .remote: performanceClose(.skipped, transition: .skip)   // a Remote advance is the listener's skip
-        case .naturalEnd: performanceClose(.ended, transition: .natural)
+        case .user, .remote:   // a Remote advance is the listener's skip
+            performanceClose(.skipped, transition: .skip, toSongId: to?.resolveId, toBpm: facts?.bpm, toCamelot: facts?.camelot)
+        case .naturalEnd:
+            performanceClose(.ended, transition: .natural, toSongId: to?.resolveId, toBpm: facts?.bpm, toCamelot: facts?.camelot)
         default: performanceClose(.skipped, transition: nil)
         }
         transitionSeq &+= 1
