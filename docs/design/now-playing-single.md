@@ -1,0 +1,272 @@
+# Now Playing single
+
+Status: design, no code. Awaiting APPROVED TO BUILD from review-display and team-lead. Supersedes the
+detection-only approach on `fix/now-playing-single` (`692ed891`, `70386c3d`). Line numbers are from
+`70386c3d` (`SP` = `apple/PocketDJ/Playback/SetlistPlayer.swift`); re-grep before implementing.
+
+## Problem
+
+A single is a song started outside the running set (Browse, Discover, YouTube search, collection rows,
+Studio preview). Today `PlaybackCoordinator.play` starts it and `SP` finds out afterwards in
+`observeNowPlaying` → `adoptNowPlayingIfJumped` (`SP:5369`), which sets `interruptingSingle`
+(`SP:5430`, `:5437`). Detection has to be patched into every reader of `queue[index]`, and the three
+backends report at different times. The result is the findings below.
+
+## Design: one entry point, `playSingle`
+
+Every single caller calls `SetlistPlayer.playSingle(_ item: Item, startMs: Int?)`. It runs in this order,
+and every await inside it re-checks the token (see "Token and task").
+
+1. **Capture the row first, before anything is cancelled.** Record the row's `uid`, its position, whether
+   it was playing, paused, or held (`isHeldForResume`), and the listener's intent (`isStartPending` /
+   `listenerIntent` and `startingAtMs`). A row that was still starting therefore comes back playing.
+   Keep the first capture across successive singles, so a second single does not overwrite what the set
+   should return to.
+2. **Exit the hold.** Call `exitHoldIfNeeded()`. The captured row remembers it was held: when the single
+   ends, the set comes back paused on its row and does not start by itself. A paused set is captured the same way.
+3. **Cancel the row's pending work, the way `cancelStartAndSilence` does** (`SP:7071`): `startQueued = false`,
+   the stall tasks, `playTask`, `playGeneration`, and `coordinator.supersedePendingPlay()`. The row's own late
+   cloud resolve can then not land over the single.
+4. **Silence every lane, whatever `activeBackend` says.** Two helpers, so the engine is only stopped when a
+   single needs it:
+   - `stopNonEngineLanes()` (the overlap fix's `silenceStreamingLanesForLocalPlay`, renamed): stops Apple Music
+     and YouTube when they are sounding, clearing `activeBackend` first. It never touches the engine, the rip
+     backend, or Mix. Every local-row start calls it (burned, studio, profile, prefetched cut, growing file), so
+     the hand-over between two local rows does not stop the engine.
+   - `silenceAllLanes()`: calls `stopNonEngineLanes()`, then `player.stop()` and `endMixEngagement()` (because
+     `player.stop()` does not touch the DSP engine). Only the single's load and the clears use it.
+   Never call `coordinator.stop()` after the single's load:
+   `RipServerPlaybackProvider.stop()` stops the engine and would kill a burned single. The helper marks its own
+   stops so the ended callbacks they trigger do not reach `handleEnded` / `handleAppleMusicEnded` /
+   `handleYouTubeEnded` and advance the set. Check per lane (reading, then the test) which stop fires which callback.
+5. **Record the single** with `interruptingSingle = item` and a new `singleToken`. Set `singleTask` to the load.
+6. **Hand the card to the single**: `handOffCardToAppleMusic` (`SP:5498`) for Apple Music singles, the
+   engine card for local ones.
+7. **Load** via `coordinator.play(...)` or `playLocalFile(...)`. Only now.
+
+The token is stored with the engine load, so an end event for a burned single of the row's own song can
+be told apart from the row's own end.
+
+### Clearing a single
+
+Every clear of a single does the same three things before the row loads: cancel `singleTask`, call
+`coordinator.supersedePendingPlay()`, and call `silenceAllLanes()`. This covers the single's own end,
+a user start, and the failure rules below.
+
+### Automatic start entry points
+
+Three entry points start the current row on their own: `player.onIdlePlay` (`SP:476–488`),
+`reclaimFromStrayMusicKit` (`SP:577`) and `NowPlayingPanel:266`. While a single is set, all three act on the
+single: they resume it, or restart its load. None of them calls `startCurrent`.
+
+### Token and task
+
+- `singleToken` covers callbacks: an end, failure or backend callback whose token is not current is ignored.
+- `playSingle` owns `singleTask`. Next, previous, row taps, a new single, `play()`, `stop()` and pause cancel
+  it and call `coordinator.supersedePendingPlay()`.
+- Re-check the token after every `await` and before any load. Local rows (`BrowseView:411`,
+  `BrowseDiscover:469`: `rips.play` then `player.load`) are included.
+- Pausing a loading single keeps it paused. Play resumes the single, never the row.
+- `play()` while a single is set resumes the single (see "Automatic start entry points").
+- Two singles in quick succession: the second wins; the first's task is cancelled and its late callbacks
+  are ignored by token.
+
+### Empty and held queues
+
+- **No queue at all** (empty, not running): `playSingle` plays the song as a one-song set through the normal
+  set path, so every surface shows it.
+- **A held or paused queue** is not "no queue". It gets a single over it, and the captured row is what resumes.
+
+## Callers
+
+Single callers (move to `playSingle`):
+
+| File:line | Surface | Note |
+|---|---|---|
+| `Views/BrowseView.swift:391–392`, `:405`, `:411` | Browse ▶ / ⌘P (`playSingleSong`) | local rows call `rips.play` + `player.load` |
+| `Views/BrowseDiscover.swift:469` | Discover play | `rips.play` + `player.load` |
+| `Views/RootView.swift:433` | auto-id play | |
+| `Views/CollectionSongRow.swift:812`, `:826` | collection row play | |
+| `Views/YouTubeSearchView.swift:122`, `:124` | YouTube search | `:122` is `sequencer.playNow` when a set runs (set path, not a single); `:124` is `coordinator.play` without a set, which becomes `playSingle`, with no queue meaning a one-song set |
+
+Set path (replace the set; unchanged, leave as is):
+`IntentServices.playSong` (`Intents/IntentServices.swift:263`) and its callers `CarPlay/CarPlayScene.swift:906`
+(through `CarPlayModel.playSong`), `Intents/AudioSchema27.swift:481`, `Services/CLI/CLIControlBackendLive.swift:164`.
+Also on the set path: `SP:6299`, `Jukebox/JukeboxStore.swift:500`, `Games/Friends/MusicWithFriendsStore.swift:513`,
+`Views/ForYouView.swift:485`, `Views/SetlistDetailView.swift:110`, `CarPlay/CarPlayForYou.swift:249`.
+
+### Studio preview
+
+Not a single. It uses a **preview flag** (`StudioCuesView.swift:397`, `:410`, `:414`): the set pauses and keeps
+its row and position. Adopt and the three ended handlers (`SP:5518`, `:5574`, `:5613`) honour the flag and
+do nothing. When the preview ends, nothing starts by itself; play resumes the captured row, reloading it.
+No auto-advance.
+
+## Rules that automatic callers obey
+
+Only user starts clear a single: jumps (`jumpToUpcoming` `SP:2200`, `playNow` `SP:2231`, `jumpToPlayed` `SP:2265`),
+previous, `startCurrent`, `resumeFromHold`, and the single's own end. Everything else returns while a single
+is set:
+
+- `watchdogHeal` (`SP:1042`)
+- `supervisorRetryInPlace` (`SP:1025`)
+- `handleMediaServicesReset` (`SP:5055`, the row reload at `SP:5080`)
+- `growingFallBack` (`SP:4717`)
+- filter re-apply (`SP:1451` / `:1470`, from review; re-grep)
+- stall hops
+
+This replaces the earlier idea of clearing `interruptingSingle` at the top of `startPlayCurrent` (`SP:6020`).
+That clear let watchdog and retry restarts kill singles.
+
+A single that never starts still needs its own timeout, since the watchdog now stays out of it. On timeout it
+counts as "failed before sound".
+
+## Failed before sound
+
+Three signals, each resumes the captured row (at its saved position; playing stays playing, paused stays paused):
+
+1. **Rip failure.** Today only `coordinator.lastErrorMessage` reports it. It needs a real result from `rips.play`.
+2. **Apple Music `.neverStarted`** (`AppleMusicPlaybackProvider.EndReason`, handled at `SP:5574`).
+3. **YouTube `.failed(code)`** (`YouTubePlaybackProvider.EndReason`, handled at `SP:5613`).
+
+A single that fails midway ends like its natural end (next row, per the rules below). The single's own
+never-starts timeout counts as signal 1, 2 or 3 in the table above, whichever lane it was on.
+
+## Findings
+
+Each is closed by the design; each has a test in the list below.
+
+1. **Adopt erases a loading single** (`SP:5387–5397`, `:5415–5447`). Adopt now ignores the row's stale stamp
+   and the single's own id while a single is set. Only a user start clears it. This also covers the AM row
+   plus local single case: the old code left `activeBackend == .appleMusic` (`SP:5430`); the silence helper
+   now sets it to nil before load.
+2. **Single lands over a newer choice.** Fixed by the task cancel and the supersede call (Token and task).
+3. **Row keeps playing during a cloud single; stalls when it ends** (`SP:5520`). Step 3 silences the row first,
+   on every lane.
+4. **Automatic callers take over a single** (the list above). Fixed by the rule that only user starts clear it.
+5. **Position saved against the row** (`positionTick`, `SP:6817`, sample at `SP:6823`). Fix: skip position
+   sampling while a single is set, and have `persistSession` write the captured row position. Not the single's id.
+6. **Readers of `currentSongId` / `currentRecTarget`.** Moved to what sounds (`nowShowing`) or to the interrupted row
+   for the queue:
+   - `SetlistPlayer.currentSongId` (`SP:179`) returns the row.
+   - `CarPlay/CarPlayModel.swift:198` (`currentSongId()`).
+   - `Playback/WidgetSync.swift:139` (`currentRecTarget`); `WidgetSync.swift:202` (`_ = setlist.currentSongId`) does not observe
+     `interruptingSingle` and must.
+   - `Playback/SkipTracker` must not record the interrupted row.
+   - `Intents/IntentServices.swift:568`.
+   - `Services/CLI/CLIControlBackendLive.swift:117`.
+7. **`handleFailed`** (`SP:5556`) ignores the single. Fixed by "Failed before sound".
+8. **WidgetSync** does not observe the single (see 6).
+9. **`handleMediaServicesReset`** reloads the row over a single (`SP:5055`, `:5080`). Fixed: while a single is set,
+   it does not reload the row.
+10. **Relaunch** (below).
+
+## Next during a single
+
+Decided: remote Next during a single is enabled for any row, including the last. It ends the single and moves on
+exactly as the single's natural end would. After the last row the set finishes normally, or wraps on repeat-all.
+
+The refusal is `Services/Remote/RemoteCommandExecutor.swift:58`
+(`guard p.index + 1 < p.queue.count || p.repeatMode == .all else { throw … "this is the last song" }`).
+Change it so the guard passes when `p.interruptingSingle != nil`.
+
+**Over a paused or held set, the three exits differ.** A single's natural end returns the set paused on its
+row (the captured state). Next is the listener asking for music, so it starts the row after the interrupted
+one, playing. Previous ends the single and plays the interrupted row from its saved position, playing.
+Tests: one for each over a paused set (natural end stays paused; Next plays the next row; Previous plays
+the interrupted row at its saved position).
+
+**Superseded Apple Music play.** When `activeBackend` is nil but Apple Music is still sounding (a superseded
+Apple Music play that the coordinator no longer tracks), `silenceAllLanes()` stops Apple Music anyway, because
+it checks the provider's playback state, not `activeBackend`. `stopNonEngineLanes()` keeps the `activeBackend`
+rule, so ordinary Apple Music to saved-song changes are unchanged.
+
+## Relaunch
+
+The single is dropped on relaunch. The set returns held on the interrupted row at the saved position
+(`isHeldForResume`). No single is restored from a snapshot.
+
+## Relation to other branches
+
+- `fix/carplay-upnext` (`d8c4916a`) refreshes Up Next on the visible rows. When merged with this branch it must
+  also observe `interruptingSingle`, because the sounding index changes when a single starts or ends.
+- `feat/display-telemetry` (`ffdf016d`) logs `adopt-exit notInQueue` (`SP:5430`), has the single-aware playing
+  rule, and reports each confirmed mismatch once (`still-mismatched` and `resolved` lines in between), so the
+  single path can be checked in the field.
+
+## A separate issue in today's shipped app (not a single): done as its own fix
+
+Branch `fix/youtube-overlap` (from `origin/release/tf-black-only`): test `a930d15b` (`YouTubeOverlapTests`),
+fix `717a80a8`, then the late-load and growing-file fix (`759b1cf5`). The fix adds
+`PlaybackCoordinator.silenceStreamingLanesForLocalPlay`, which the local-row starts call (`SetlistPlayer.swift:6043`,
+`:6063`, `:6093`, `:6127`, `:6142`, and the growing-file start at `:4578`). It clears `activeBackend` first, then
+stops the active streaming lane. The single design renames it to `stopNonEngineLanes()` (see step 4), so there is
+one helper, and `silenceAllLanes()` adds the engine stop on top. Other-direction checks (read, not run):
+- Burned row, then YouTube row: `SP:6173` stops the engine before the YouTube resolve; the YouTube start returns at `SP:6257–6262`.
+- Stream rip after YouTube: `SP:6173` stops the engine; `coordinator.play` stops YouTube because `activeBackend`
+  (.youtube) is not the rip backend (`PlaybackCoordinator.swift:292–293`). YouTube's stop fires no end callback
+  (`YouTubePlaybackProvider` `receive`: guarded by `isActive`).
+
+The watch-side edge (a stale `.youtube` backend read as YouTube for a burned song) is fixed on `feat/display-telemetry`
+by `DisplayPlayback.owner` (`0a5001ae`).
+
+## Tests
+
+Each test must fail without the change and pass with it.
+
+- **Matrix:** every pairing of {burned, rip, Apple Music, YouTube} single over the same four kinds of row (16 cases).
+  Assert that only the single's lane sounds; after the single's end, only the next row's lane sounds.
+- **Cloud jump:** single over a row, then `jumpToUpcoming` to a cloud row. The single is cancelled; its late load and
+  end are ignored.
+- **Apple Music card:** an AM single over an AM row, and over a burned row. The card's title and songId are the
+  single's, through `handOffCardToAppleMusic` (`SP:5498`).
+- **Widget:** the widget observes the single (`WidgetSync.swift:202`).
+- **Readers:** `currentSongId` and `currentRecTarget` return what sounds, and the interrupted row for the queue.
+- **One test per finding 1–9 above,** and per "Failed before sound" signal (rip, AM `.neverStarted`, YouTube `.failed`),
+  and the single's own timeout.
+- **Two singles in quick succession:** the second wins; the first's late callbacks are ignored.
+- **Single fails midway:** ends like its natural end.
+- **Next during a single,** including the last row: the single ends, the set finishes (no refusal); with repeat-all it wraps.
+- **Paused set exits:** natural end of a single over a paused set returns paused; Next plays the row after the
+  interrupted one; Previous plays the interrupted row from its saved position (one test each).
+- **Superseded Apple Music:** `activeBackend` nil with Apple Music sounding: `silenceAllLanes()` stops it.
+- **Engine not stopped by a local hand-over:** a burned row followed by a burned row never calls `player.stop()` in `stopNonEngineLanes()`.
+- **Relaunch:** the single is dropped; the set returns held on the interrupted row.
+- **Gates:** `testDJAndMixDoNotEngageOverASingle` passes without the gates because `dsp` is nil. Replace it with a
+  `gateRefusals` counter in `engageMix` (`SP:2331`), `applyLocksOnTrackStart` (`SP:2676`), `applyDJOnTrackStart` (`SP:3575`)
+  and `handOffCurrentToLocal` (`SP:3137`). Assert the counter, not DSP state.
+- **Regression (`70386c3d`):** Up Next tap, Play Now, or Rewind over a single: the row plays with Stem Lock, FX Lock and DJ
+  applied to it (the interrupted row or the next row, whichever starts).
+- **Studio preview:** pause keeps row and position; ending the preview resumes the captured row, reloaded, with no auto-advance.
+- **Held queue:** `play()` on a held queue with a single: the single plays; when it ends, the set is paused on its row and does not start by itself.
+- **Engine play during a loading cloud single:** `onIdlePlay` / `NowPlayingPanel` act on the single, never `startCurrent`.
+- **Next from a YouTube single to a burned row:** the YouTube lane is silenced, the burned row starts, the set advances once.
+- **Single over a Mix-engaged row:** `endMixEngagement()` runs before the single loads; the Mix gate refuses to engage over the single.
+- **Media services reset during a single:** no row reload.
+- **Position:** `persistSession` writes the captured row position while a single sounds.
+
+## Build phases
+
+Each phase is its own commit (or commits) with its tests. Review (review-display READY) before the next phase.
+Phases run on branch `feat/play-single` (from `integ-yt-b2`). `fix/now-playing-single` is kept as it was.
+
+1. **Core, no caller moved.** `playSingle(_:startMs:)` with capture, exit hold, cancel, `silenceAllLanes()`
+   (folds `stopNonEngineLanes()` in), `singleTask` and `singleToken`, the start timeout, the end and the three
+   failure signals, clearing a single, Next / previous / pause / play while one is set, `onIdlePlay` /
+   `reclaimFromStrayMusicKit` / `NowPlayingPanel:266`, automatic callers returning early, and adopt ignoring a
+   single that `playSingle` set. Tests for all of it, including the 16 pairings. Adopt's own detection stays as
+   it is, so the app behaves as before until phase 2.
+2. **Move the callers** in the Callers table to `playSingle`. Adopt's detection becomes the logged safety net
+   and no longer creates a single for those callers. Studio preview flag.
+3. **Remaining readers:** Siri like, `currentSongId` / `currentRecTarget`, the command line, the widget, CarPlay
+   Up Next's observer and snapshot (including `interruptingSingle`), and the Apple Music card.
+4. **Position capture** in `persistSession`, and relaunch.
+
+`playNow` (`SP:2231`) is the set's own path and stays as it is. If it creates a single in some case, that is a
+finding to show the lead before any change.
+
+## Checks still needed (after the code)
+
+- Real-app repro: jump onto a cloud row while a single plays (the cloud-jump test is the unit version).
+- Device check: an AM single over a set row, lock screen shows the single's title, artwork and elapsed time; the row's card is gone.
+- Repro for the YouTube → burned overlap before its separate fix.
