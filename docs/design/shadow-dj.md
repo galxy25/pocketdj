@@ -1,0 +1,169 @@
+# Shadow DJ: learn from the listener's own moves
+
+Requested by Levi, 2026-12-30. In his words:
+- Record what I do in Now Playing "like we do in the mix mode": training data for auto DJ, and a
+  preset the next time I play the song, "focusing on the settings that were left on the longest,
+  no averages".
+- "we want to be able to create dynamic effects and transitions for different parts of the song"
+- "but learn from me"
+- "I want a shadow dj based off my changes"
+
+## 1. What it is
+
+A DJ that does what THIS listener would do. It watches every move made by hand, remembers where in
+the song it was made, and plays those moves back. For a song the listener has never touched, it
+borrows a real move they made in the most similar moment of another song.
+
+**Rule: never average.** Every value it applies is a value the listener actually set. Between
+candidates it picks one; it never blends them.
+
+Everything stays on the device. Nothing is uploaded. Remote logs carry counts and song ids only.
+
+## 2. Stages (each ships alone, in this order)
+
+| Stage | What | Changes the sound? |
+|---|---|---|
+| A. Record | Log listener moves and transitions in Now Playing | No |
+| B. Parts | Split each local song into parts (on device) | No |
+| C. Replay | Same song again: the longest-held setting for each part | Yes |
+| D. Shadow | New songs: borrow the closest real move; same for transitions | Yes |
+
+Stage A goes first because training data only accumulates once it is running.
+
+## 3. Stage A: recording
+
+`Playback/PerformanceLog.swift`: `PerformanceStore`, its own file
+`pocketdj-performance.json` in Application Support. NOT `MixSessionStore`: that has one "current
+session" that belongs to the Mix tab, a rename/reset UI, a 100,000-event document rewritten whole
+on every discrete event, and cloud sync. Reuse its `MixEventKind` and `MixSessionEvent` types so
+both sources train the same model.
+
+One **play** = one song start to its end in Now Playing:
+
+    struct PerformancePlay: Codable {
+      id, songId (the played edition), baseSongId, startedAt (epoch ms), sessionId
+      bpm?, camelot?, genre?, lengthMs?          // context known at the start
+      prevSongId?, endReason                     // ended / skipped / mixed / stopped
+      events: [MixSessionEvent]                  // deck nil, posMs always set
+      heard: [HeardSpan]                         // see 3.2
+      transition: TransitionRecord?              // how the listener left this song
+      preset: PresetRef?                         // what stage C/D applied, for scoring
+    }
+
+A play with no listener event AND no manual transition is not stored (most plays).
+Limits: newest 5,000 plays; 2,000 events per play. The oldest plays go first.
+Saves are debounced 2 s, atomic, off the main actor, and flushed on background / stop.
+A file that fails to decode is renamed aside, never overwritten. Decoding is forward-tolerant
+(missing keys take defaults, unknown event kinds round-trip).
+
+### 3.1 The seam
+
+`NowPlayingDSP` gets one callback, `onListenerMove: ((ListenerMove) -> Void)?`, fired from the
+public setters only: setRate, setPitch, setVolume, setEffect, setEffectStrength, setStemMode,
+toggleStemMute, setStemVolume. Every UI and Siri path already goes through them.
+
+It must NOT fire for: `applyCarriedEffects`, `applyCarriedStemControls`, `resetControls`,
+`applyStemMode` called by a lock, DJ glides / textures (`djRateMul`, `djPitchAdd`, `djTexture`),
+leveling, the ripple of a new song's reset, or stage C/D applying a preset. A setter called with
+the value already in force logs nothing.
+
+`SetlistPlayer` owns the play: opens it on a track start (`applyLocksOnTrackStart` and the DJ fade
+advance), closes it on advance / skip / stop. A handover of the same song (stream to local file,
+Apple Music to local) keeps the same play. A crossfade closes the outgoing play and opens the
+incoming one at the fade start.
+
+Continuous moves coalesce to one event per 120 ms, and the LAST value of a drag is always kept.
+
+### 3.2 What was heard, and for how long
+
+"Left on the longest" is measured in **song time actually heard**, not wall time:
+
+    struct HeardSpan { fromMs, toMs, settings: Settings }   // song milliseconds
+
+`Settings` = rate, pitch, volume, effects [name: on + strength], stemMode, muted stems, stem
+volumes. A span closes when a setting changes, on seek, pause, or the end. Paused time, seeks and
+buffering add nothing. Moving through a value during a drag adds only the milliseconds it was
+heard. Spans where DJ automation was altering the sound are marked `automated` and never count.
+
+Untouched stretches are recorded too (neutral settings), because "the listener left it alone" is
+also a choice: if neutral was held longest, the answer is neutral.
+
+### 3.3 Transitions
+
+    struct TransitionRecord { kind (natural / skip / djSkip / djMix), atMs, secondsLeft, fadeMs?,
+                              texture?, toSongId, toBpm?, toCamelot?, settingsAtExit }
+
+A ⏭ within the first 20 s, or two within 5 s, is browsing: recorded as `browsing`, never learned.
+
+## 4. Stage B: parts of a song
+
+`Playback/SongParts.swift`, pure, over decoded audio, run by `AudioAnalysisScheduler` after the full
+pass of a COMPLETE local file (a song on a shared album side uses its own slice only).
+
+Per half-second: loudness, low-band energy, and a 12-bin chroma vector. Novelty over an 8 s
+checkerboard; peaks snap to the beat grid's 4-bar lines when the BPM is confident. Parts are at
+least 12 s, at most 12 of them. Each part gets a label from what is measurable, never a guess at
+"verse" or "chorus": `opening`, `low`, `mid`, `high`, `drop` (a high part right after a low one),
+`closing`, plus `repeatOf` when its chroma matches an earlier part.
+
+Stored as `[SongPart { startMs, endMs, label, energy 0...1, repeatOf? }]`, versioned by algorithm
+number, keyed like the loudness cache. No confident boundaries: one part for the whole song.
+
+## 5. Stage C: replay on the same song
+
+For each part, for each setting on its own (tempo, pitch, each effect, stems): total the heard
+milliseconds per distinct value over the song's plays, and take the value with the most. Values
+closer than one control step (rate 0.01, pitch 0.5 st, strength 0.05) are one group; the value
+used is the one in the group held longest, not the group's middle. Ties go to the newest play.
+
+- Less than 8 s heard in a part: that part has no opinion and keeps the previous part's setting.
+- Neutral longest: neutral.
+- Volume is recorded but NEVER replayed (it fights leveling and the headphones; see the 12-30
+  loudness jump).
+- A part change ramps over one bar (2 s without a BPM). Tempo and pitch change only at a part
+  boundary, at most 2 % / 1 st per bar.
+- Needs a local file. Songs still streaming play as they are and the preset starts at the next
+  part once the file lands (rip-ahead makes this rare).
+
+**Who wins**, highest first: the listener's hand (that setting stays theirs until the song ends) >
+FX Lock / Stem Lock > a DJ transition in progress > the preset > neutral. The hand's change is
+recorded as a **correction** against the preset.
+
+Vinyl album runs are left alone (they never leave the record).
+
+## 6. Stage D: the shadow
+
+Nearest real moment, no training run. A **moment** = one part of one play with its context: label,
+energy, step in energy from the last part, position in the song, BPM, Camelot, genre, time of day.
+For a new song's part, rank past moments by weighted distance and copy the settings of the closest
+one. No close moment (distance over the threshold): do nothing. At most one new effect per part.
+
+Transitions work the same way: from the listener's own skips and mixes, copy the closest one's exit
+point (snapped to a part boundary), fade length and texture. `AutoTransition` still does the beat
+and key math, and its choices stay the fallback.
+
+**Earn it first.** Before it touches a sound, the shadow predicts silently: at each part it writes
+down what it would do, then compares with what the listener did. The panel shows the running score
+("Agrees with you 7 of 10"). It takes the controls only when the listener turns Shadow on. After
+that every correction counts as the newest evidence, and a move corrected twice in the same kind of
+moment is dropped.
+
+Backfill: Mix tab sessions (`MixSessionStore`) seed it. Use a session only between
+`autoPause` / `autoResume`, or when it has no `.glide` events, so the machine never learns from
+itself. A deck event counts only while that deck could be heard.
+
+## 7. Controls
+
+In the Mix panel, one row, "Shadow DJ": Off / My presets / Shadow. Default **My presets** once
+stage C ships, because Levi asked for replay by default. Under it: what is applied now ("Your
+reverb, this part"), and "Forget this song". Settings ▸ Mixing: "Forget everything it learned".
+A row in the on-screen effects shows a small mark while the value came from the shadow.
+
+## 8. Tests
+
+Stage A: every setter logs once and every machine path logs nothing (table-driven); a drag keeps its
+last value; pause and seek add no heard time; heard spans sum to the song time played; handover
+keeps one play; crossfade splits plays; untouched play not stored; corrupt file kept aside; limits.
+Stage C: two values held 60 s and 30 s pick the 60 s one and never 40-something; neutral longest gives
+neutral; hand beats preset for the rest of the song; locks beat preset; volume never replayed.
+Stage D: the applied settings always equal some recorded settings exactly (property test).
