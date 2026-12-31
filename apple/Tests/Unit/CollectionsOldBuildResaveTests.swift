@@ -27,11 +27,13 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         return .object(o)
     }
 
-    private func doc(_ playlists: [SyncJSON], tombstones: [String: Double]? = nil) -> SyncJSON {
+    /// `marked: false` is a copy an OLDER build wrote (no writer marker, so its removals are not trusted).
+    private func doc(_ playlists: [SyncJSON], tombstones: [String: Double]? = nil, marked: Bool = true) -> SyncJSON {
         var o: [String: SyncJSON] = [
             "schemaVersion": .number(7), "pockets": .array([]), "playlists": .array(playlists),
             "setlists": .array([]), "folders": .array([]),
         ]
+        if marked { o["syncFormat"] = .number(2) }
         if let tombstones {
             o["tombstones"] = .object(["playlists": .object(tombstones.mapValues { .number($0) })])
         }
@@ -157,5 +159,57 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         let p = out?.objectValue?["playlists"]?.arrayValue?.first?.objectValue
         XCTAssertEqual(p?["newField"]?.stringValue, "keep")
         XCTAssertEqual(p?["sequences"]?.arrayValue?.first?.objectValue?["kind"]?.stringValue, "hologram")
+    }
+
+    // MARK: Members of a playlist merge, and an unmarked copy never removes one
+
+    private func songsPlaylist(_ id: String, _ songs: [String], name: String = "Mix", updatedAt: Double = 100) -> SyncJSON {
+        let children = songs.map { SyncJSON.object(["nodeId": .string("n_\($0)"), "kind": .string("song"), "songId": .string($0)]) }
+        let seq = SyncJSON.object(["nodeId": .string("seq_\(id)"), "kind": .string("sequence"), "children": .array(children)])
+        return .object(["id": .string(id), "name": .string(name), "updatedAt": .number(updatedAt), "createdAt": .number(10),
+                        "sequences": .array([seq])])
+    }
+
+    private func songIds(_ d: SyncJSON, _ id: String) -> [String] {
+        (entry(d, id)?["sequences"]?.arrayValue ?? []).flatMap { $0.objectValue?["children"]?.arrayValue ?? [] }
+            .compactMap { $0.objectValue?["songId"]?.stringValue }
+    }
+
+    func testUnmarkedCopyDroppingAMemberKeepsIt() {
+        // An old build re-saved p1 without s2 (it dropped the node). The copy has the same updatedAt as the
+        // base, so it is not stale. Its missing member is not a removal, so s2 stays.
+        let base = doc([songsPlaylist("p1", ["s1", "s2"])])
+        let local = doc([songsPlaylist("p1", ["s1", "s2"])])
+        let cloud = doc([songsPlaylist("p1", ["s1"])], marked: false)
+        let merged = M.merge(base: base, local: local, cloud: cloud, context: ctx("NewMac", "OldTV"))
+        XCTAssertEqual(songIds(merged.document, "p1"), ["s1", "s2"])
+    }
+
+    func testMarkedRemovalOfAMemberIsApplied() {
+        // The same copy written by a current build: the removal is intended and applies.
+        let base = doc([songsPlaylist("p1", ["s1", "s2"])])
+        let local = doc([songsPlaylist("p1", ["s1", "s2"])])
+        let cloud = doc([songsPlaylist("p1", ["s1"], updatedAt: 300)])
+        let merged = M.merge(base: base, local: local, cloud: cloud, context: ctx("NewMac", "NewTV"))
+        XCTAssertEqual(songIds(merged.document, "p1"), ["s1"])
+    }
+
+    func testBothSidesAddMembersAndNothingConflicts() {
+        let base = doc([songsPlaylist("p1", ["s1"])])
+        let local = doc([songsPlaylist("p1", ["s1", "s2"], updatedAt: 200)])
+        let cloud = doc([songsPlaylist("p1", ["s1", "s3"], updatedAt: 300)])
+        let merged = M.merge(base: base, local: local, cloud: cloud, context: ctx("NewMac", "NewTV"))
+        XCTAssertEqual(Set(songIds(merged.document, "p1")), ["s1", "s2", "s3"])
+        XCTAssertEqual(conflictCount(merged.document), 0, "additions from both sides are not a conflict")
+    }
+
+    func testRenameOnOneSideAndMemberEditOnTheOtherIsNotAConflict() {
+        let base = doc([songsPlaylist("p1", ["s1"], name: "Mix")])
+        let local = doc([songsPlaylist("p1", ["s1"], name: "Mix 2", updatedAt: 200)])
+        let cloud = doc([songsPlaylist("p1", ["s1", "s2"], name: "Mix", updatedAt: 300)])
+        let merged = M.merge(base: base, local: local, cloud: cloud, context: ctx("NewMac", "NewTV"))
+        XCTAssertEqual(entry(merged.document, "p1")?["name"]?.stringValue, "Mix 2")
+        XCTAssertEqual(songIds(merged.document, "p1"), ["s1", "s2"])
+        XCTAssertEqual(conflictCount(merged.document), 0, "different fields changed on each side is not a clash")
     }
 }

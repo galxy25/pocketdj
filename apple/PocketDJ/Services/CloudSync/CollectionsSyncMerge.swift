@@ -89,6 +89,17 @@ enum CollectionsSyncMerge {
     /// The subset of bookkeeping that is merged as a maximum (updatedAt is only a tie-break).
     static let maxedKeys = ["lastPlayedAt", "sourceSyncedAt"]
 
+    /// Whether each side's copy carries the writer marker (see writerMarkerKey). Removals are only trusted
+    /// from a marked copy.
+    struct Trust: Sendable {
+        var local: Bool
+        var cloud: Bool
+    }
+
+    /// Top-level writer marker. Written by this merge; an older build drops it when it re-saves the document.
+    static let writerMarkerKey = "syncFormat"
+    static let writerFormat = 2
+
     /// How long a tombstone is kept before it is pruned. A device offline for longer than this
     /// could in principle see a deleted playlist come back; the design accepts that trade-off.
     static let tombstoneRetentionMs: Double = 180 * 24 * 60 * 60 * 1000
@@ -130,6 +141,11 @@ enum CollectionsSyncMerge {
         let baseObj = base?.objectValue
         var localObj = local.objectValue ?? [:]
         var cloudObj = cloud?.objectValue ?? [:]
+        // A copy written by a build that knows the writer marker carries it. An OLDER build re-saves the
+        // whole document through its typed model and drops the marker, so an unmarked copy may be a stale
+        // re-save: its removals are not trusted (see merge3). Trust is a property of each copy, so A-merging-B
+        // and B-merging-A agree.
+        let trust = Trust(local: localObj[writerMarkerKey] != nil, cloud: cloudObj[writerMarkerKey] != nil)
         // Now Playing is device-local playback state. Its playlist and setlist are stripped from both sides,
         // so a copy that carries them can never put them into the cloud document.
         localObj = withoutNowPlaying(localObj)
@@ -155,6 +171,7 @@ enum CollectionsSyncMerge {
         for (k, v) in cloudObj where !ownedTopLevelKeys.contains(k) { out[k] = v }
         for (k, v) in localObj where !ownedTopLevelKeys.contains(k) { out[k] = v }
 
+        out[writerMarkerKey] = .number(Double(writerFormat))
         out["schemaVersion"] = .number(max(numberOf(localObj["schemaVersion"]) ?? 0,
                                            numberOf(cloudObj["schemaVersion"]) ?? 0))
 
@@ -207,21 +224,19 @@ enum CollectionsSyncMerge {
 
                 case (let x?, let y?):
                     mergedTombs[id] = nil
-                    let (winner, loser, loserDevice) = resolveBoth(
+                    let (merged, loser, loserDevice) = resolveBoth(
                         base: b, local: x, cloud: y, localDevice: context.localDevice,
-                        cloudDevice: context.cloudDevice)
-                    if let winner {
-                        keep = withMaxedBookkeeping(winner, x, y)
-                        if let loser, let loserDevice {
-                            // The losing version is not discarded — it becomes a conflict entry,
-                            // unless an identical one is already recorded.
-                            let entry = conflictEntry(kind: kind, id: id, device: loserDevice,
-                                                      payload: loser)
-                            let key = conflictKey(entry)
-                            if !conflicts.contains(where: { conflictKey($0) == key }) {
-                                conflicts.append(entry)
-                                newConflicts += 1
-                            }
+                        cloudDevice: context.cloudDevice, trust: trust)
+                    keep = withMaxedBookkeeping(merged, x, y)
+                    if let loser, let loserDevice {
+                        // The losing version is not discarded — it becomes a conflict entry,
+                        // unless an identical one is already recorded.
+                        let entry = conflictEntry(kind: kind, id: id, device: loserDevice,
+                                                  payload: loser)
+                        let key = conflictKey(entry)
+                        if !conflicts.contains(where: { conflictKey($0) == key }) {
+                            conflicts.append(entry)
+                            newConflicts += 1
                         }
                     }
                 }
@@ -305,38 +320,159 @@ enum CollectionsSyncMerge {
 
     // MARK: - Per-entity resolution
 
-    /// Both sides have the id. Returns the in-place winner (nil only if nothing to keep), the
-    /// losing version when the two genuinely conflict, and the device that wrote the loser.
+    /// Both sides have the id. Returns the merged version, and the losing version when two different
+    /// scalar values clashed (then the loser is recorded as a conflict, nothing is discarded).
     private static func resolveBoth(base: SyncJSON?, local: SyncJSON, cloud: SyncJSON,
-                                    localDevice: String, cloudDevice: String)
-        -> (winner: SyncJSON?, loser: SyncJSON?, loserDevice: String?) {
-        let lk = contentKey(local), ck = contentKey(cloud)
-        // Same content (bookkeeping may differ): keep the newer stamp, so both sides agree.
-        if lk == ck { return (isNewer(local, than: cloud) ? local : cloud, nil, nil) }
-
-        if let base {
-            let bk = contentKey(base)
-            let localChanged = lk != bk, cloudChanged = ck != bk
-            // A copy OLDER than the base cannot be a newer edit: it is a stale re-save (an old build
-            // that never saw the base's edit). The base-side version stays, and the stale copy is kept as a
-            // conflict rather than dropped, so nothing is lost even if a device clock is wrong.
-            if localChanged && !cloudChanged {
-                if updatedAt(local) < updatedAt(base) { return (cloud, local, localDevice) }
-                return (local, nil, nil)
-            }
-            if cloudChanged && !localChanged {
-                if updatedAt(cloud) < updatedAt(base) { return (local, cloud, cloudDevice) }
-                return (cloud, nil, nil)
-            }
+                                    localDevice: String, cloudDevice: String, trust: Trust)
+        -> (merged: SyncJSON, loser: SyncJSON?, loserDevice: String?) {
+        if contentEqual(local, cloud) {
+            return (isNewer(local, than: cloud) ? local : cloud, nil, nil)
         }
-        // Both changed (or no base to tell): conflict. The newer version stays in place; ties
-        // are broken by canonical content so both devices choose the same one.
         let localWins = isNewer(local, than: cloud)
-        if localWins {
-            return (local, cloud, cloudDevice)
-        } else {
-            return (cloud, local, localDevice)
+        if let base {
+            let localChanged = !contentEqual(local, base), cloudChanged = !contentEqual(cloud, base)
+            // A copy OLDER than the base cannot be a newer edit: it is a stale re-save (an old build that
+            // never saw the base's edit). The base-side version stays, and the stale copy is kept as a
+            // conflict rather than dropped, so nothing is lost even if a device clock is wrong.
+            // Only when exactly one side is stale: if both are older than the base, neither is the newer
+            // edit and the ordinary rule (newer updatedAt, then bytes) decides, the same way on both devices.
+            let cloudStale = cloudChanged && updatedAt(cloud) < updatedAt(base)
+            let localStale = localChanged && updatedAt(local) < updatedAt(base)
+            if cloudStale && !localStale { return (local, cloud, cloudDevice) }
+            if localStale && !cloudStale { return (cloud, local, localDevice) }
         }
+        // Three-way merge of the members and fields. Only a real scalar clash (both sides changed the same
+        // field to different values) is a conflict; additions from both sides always stay.
+        let (fields, clash) = mergeObjects(base: base?.objectValue, local: local.objectValue ?? [:],
+                                           cloud: cloud.objectValue ?? [:], localWins: localWins,
+                                           trust: trust)
+        let merged = SyncJSON.object(fields)
+        if clash {
+            return (merged, localWins ? cloud : local, localWins ? cloudDevice : localDevice)
+        }
+        return (merged, nil, nil)
+    }
+
+    /// Content equality: the two values differ only in bookkeeping fields (updatedAt etc.) or not at all.
+    private static func contentEqual(_ a: SyncJSON, _ b: SyncJSON) -> Bool {
+        guard case .object(var x) = a, case .object(var y) = b else { return a == b }
+        for k in bookkeepingKeys { x[k] = nil; y[k] = nil }
+        return x == y
+    }
+
+    /// Three-way merge of two objects against an optional base. Returns the merged fields and whether a
+    /// scalar field clashed (both sides changed it to different values). Bookkeeping fields merge as a
+    /// maximum and never clash.
+    private static func mergeObjects(base: [String: SyncJSON]?, local: [String: SyncJSON],
+                                     cloud: [String: SyncJSON], localWins: Bool,
+                                     trust: Trust) -> ([String: SyncJSON], Bool) {
+        var keys = Set(local.keys).union(cloud.keys)
+        if let base { keys.formUnion(base.keys) }
+        var out: [String: SyncJSON] = [:]
+        var clash = false
+        for k in keys {
+            if bookkeepingKeys.contains(k) {
+                if let m = [local[k], cloud[k]].compactMap({ $0?.numberValue }).max() { out[k] = .number(m) }
+                continue
+            }
+            let (value, c) = merge3(base: base?[k], local: local[k], cloud: cloud[k],
+                                    localWins: localWins, trust: trust)
+            if let value { out[k] = value }
+            clash = clash || c
+        }
+        return (out, clash)
+    }
+
+    /// Three-way merge of one value. A side whose copy is unmarked (`trust` false) never removes a value:
+    /// a value it lacks is kept from the other side.
+    private static func merge3(base: SyncJSON?, local: SyncJSON?, cloud: SyncJSON?,
+                               localWins: Bool, trust: Trust) -> (value: SyncJSON?, clash: Bool) {
+        switch (local, cloud) {
+        case (nil, nil):
+            return (nil, false)
+        case let (l?, nil):
+            guard let base else { return (l, false) }          // added here
+            if !trust.cloud || l != base { return (l, false) }  // removed there, but not trusted or edited here
+            return (nil, false)                                 // removed there, unchanged here
+        case let (nil, c?):
+            guard let base else { return (c, false) }          // added there
+            if !trust.local || c != base { return (c, false) } // removed here but not trusted, or edited there
+            return (nil, false)                                // removed here, unchanged there
+        case let (l?, c?):
+            if l == c { return (l, false) }
+            if case .object(let lo) = l, case .object(let co) = c {
+                let (fields, clash) = mergeObjects(base: base?.objectValue, local: lo, cloud: co,
+                                                   localWins: localWins, trust: trust)
+                return (.object(fields), clash)
+            }
+            if case .array(let la) = l, case .array(let ca) = c {
+                let (items, clash) = mergeArrays(base: base?.arrayValue, local: la, cloud: ca,
+                                                 localWins: localWins, trust: trust)
+                return (.array(items), clash)
+            }
+            if let base {
+                if l == base { return (c, false) }             // changed there only
+                if c == base { return (l, false) }             // changed here only
+            }
+            return (localWins ? l : c, true)                   // both changed to different values
+        }
+    }
+
+    /// Three-way merge of two arrays. Items match by identity (nodeId, id, songId, albumId, else their
+    /// canonical value), with an occurrence index so duplicates survive. Order follows the newer side;
+    /// the other side's additions go after their nearest surviving neighbour.
+    private static func mergeArrays(base: [SyncJSON]?, local: [SyncJSON], cloud: [SyncJSON],
+                                    localWins: Bool, trust: Trust) -> (items: [SyncJSON], clash: Bool) {
+        let lk = keyedItems(local), ck = keyedItems(cloud), bk = keyedItems(base ?? [])
+        let lmap = Dictionary(lk, uniquingKeysWith: { a, _ in a })
+        let cmap = Dictionary(ck, uniquingKeysWith: { a, _ in a })
+        let bmap = Dictionary(bk, uniquingKeysWith: { a, _ in a })
+        var keep: [String: SyncJSON] = [:]
+        var clash = false
+        var keys = Set(lmap.keys).union(cmap.keys)
+        keys.formUnion(bmap.keys)
+        for k in keys {
+            let l = lmap[k], c = cmap[k]
+            let b = bmap[k]
+            let (value, cl) = merge3(base: b, local: l, cloud: c, localWins: localWins, trust: trust)
+            if let value { keep[k] = value }
+            clash = clash || cl
+        }
+        let winnerOrder = (localWins ? lk : ck).map(\.key)
+        let otherOrder = (localWins ? ck : lk).map(\.key)
+        var order = winnerOrder.filter { keep[$0] != nil }
+        var placed = Set(order)
+        for (i, k) in otherOrder.enumerated() where keep[k] != nil && !placed.contains(k) {
+            var anchor = 0
+            for j in stride(from: i - 1, through: 0, by: -1) where placed.contains(otherOrder[j]) {
+                if let at = order.firstIndex(of: otherOrder[j]) { anchor = at + 1 }
+                break
+            }
+            order.insert(k, at: anchor)
+            placed.insert(k)
+        }
+        return (order.compactMap { keep[$0] }, clash)
+    }
+
+    /// Items paired with a stable identity key. Repeated identities get an occurrence suffix.
+    private static func keyedItems(_ items: [SyncJSON]) -> [(key: String, value: SyncJSON)] {
+        var seen: [String: Int] = [:]
+        return items.map { item in
+            let id = identity(item)
+            let n = seen[id, default: 0]
+            seen[id] = n + 1
+            return (key: "\(id)#\(n)", value: item)
+        }
+    }
+
+    private static func identity(_ v: SyncJSON) -> String {
+        if case .object(let o) = v {
+            for field in ["nodeId", "id", "songId", "albumId", "childPocketId"] {
+                if let s = o[field]?.stringValue { return "\(field):\(s)" }
+            }
+        }
+        if let s = v.stringValue { return "s:\(s)" }
+        return "j:" + String(decoding: v.canonicalData, as: UTF8.self)
     }
 
     /// Total order on two versions of one entity: newer updatedAt wins, then canonical bytes.

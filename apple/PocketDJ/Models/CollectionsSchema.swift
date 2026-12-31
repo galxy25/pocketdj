@@ -695,6 +695,9 @@ struct CollectionsDocument: Codable, Sendable {
     /// in-place version lives in its collection; each entry here is the other version, as written
     /// (`{kind, id, device, at, payload}`), so a later screen can let the person pick. Additive-optional.
     var conflicts: [SyncJSON]?
+    /// Writer marker (see CollectionsSyncMerge.writerMarkerKey). Set by every encode of this build. An OLDER
+    /// build re-saves the document without it, so an unmarked copy is one whose removals are not trusted.
+    var syncFormat: Int?
 
     init(schemaVersion: Int = collectionsSchemaVersion,
          pockets: [Pocket] = [], playlists: [Playlist] = [], setlists: [Setlist] = [],
@@ -714,7 +717,7 @@ struct CollectionsDocument: Codable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case schemaVersion, pockets, playlists, setlists, folders, lastAddTarget, recentAddTargets
-        case tombstones, conflicts
+        case tombstones, conflicts, syncFormat
     }
 
     init(from decoder: Decoder) throws {
@@ -734,6 +737,7 @@ struct CollectionsDocument: Codable, Sendable {
         // Additive-optional sync metadata (see the property docs): absent ⇒ nil, malformed ⇒ nil.
         tombstones = try? c.decode([String: [String: Double]].self, forKey: .tombstones)
         conflicts = try? c.decode([SyncJSON].self, forKey: .conflicts)
+        syncFormat = try? c.decode(Int.self, forKey: .syncFormat)
     }
 }
 
@@ -750,7 +754,9 @@ enum CollectionsCodec {
         // cloud sync is whole-document last-writer-wins and compares serialized bytes, so a
         // stable key order is load-bearing; indentation never was.
         let e = JSONEncoder(); e.outputFormatting = [.sortedKeys]
-        return try e.encode(doc)
+        var stamped = doc
+        stamped.syncFormat = CollectionsSyncMerge.writerFormat
+        return try e.encode(stamped)
     }
 }
 

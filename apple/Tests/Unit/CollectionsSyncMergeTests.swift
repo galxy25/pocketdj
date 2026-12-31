@@ -22,11 +22,12 @@ final class CollectionsSyncMergeTests: XCTestCase {
     }
 
     private func doc(playlists: [SyncJSON] = [], pockets: [SyncJSON] = [], tombstones: [String: [String: Double]] = [:],
-                     conflicts: [SyncJSON]? = nil, unknown: [String: SyncJSON] = [:]) -> SyncJSON {
+                     conflicts: [SyncJSON]? = nil, unknown: [String: SyncJSON] = [:], marked: Bool = true) -> SyncJSON {
         var o: [String: SyncJSON] = [
             "schemaVersion": .number(7), "pockets": .array(pockets), "playlists": .array(playlists),
             "setlists": .array([]), "folders": .array([])
         ]
+        if marked { o["syncFormat"] = .number(2) }
         if !tombstones.isEmpty {
             o["tombstones"] = .object(tombstones.mapValues { ids in .object(ids.mapValues { .number($0) }) })
         }
