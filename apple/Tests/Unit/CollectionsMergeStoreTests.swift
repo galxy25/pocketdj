@@ -262,16 +262,20 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertEqual(CollectionsSyncMerge.memberKeys(kind: "playlists", playlist ?? .null).count, 2)
     }
 
-    /// Restoring a 160 x 200 library adds well under 50 KB to the document: no per-member records.
+    /// Restoring a 160 x 200 library after 200 past removals adds well under 50 KB: one present record per item, and one per
+    /// restored member that already has a removal record. Nothing for the others.
     func testRestoreOfALargeLibraryAddsLessThan50KB() throws {
         let store = makeStore()
         var ids: [String] = []
         for i in 0..<160 {
-            let pl = store.createPlaylist("P\(i)", songIds: (0..<200).map { "s\(i)-\($0)" })
-            ids.append(pl.id)
+            ids.append(store.createPlaylist("P\(i)", songIds: (0..<200).map { "s\(i)-\($0)" }).id)
         }
         store.flushDocumentNow()
         let backup = try Data(contentsOf: store.syncFileURL)
+        var cloud = try SyncJSON.parse(backup)
+        for i in 0..<200 { store.removeSong("s\(i % 160)-\(i / 160)", fromPlaylist: ids[i % 160]) }
+        cloud = try syncPass(store, cloud: cloud, base: cloud)
+        store.applyCloudDocument(cloud.canonicalData)
         for id in ids { store.deletePlaylist(id) }
         store.flushDocumentNow()
         let before = try Data(contentsOf: store.syncFileURL).count
@@ -279,5 +283,36 @@ final class CollectionsMergeStoreTests: XCTestCase {
         store.flushDocumentNow()
         let after = try Data(contentsOf: store.syncFileURL).count
         XCTAssertLessThan(after - before, 50_000, "the restore's ledger growth stays small")
+    }
+
+    /// Two devices restore the same backup while each has the same removals behind it: both restored songs survive the merge.
+    func testTwoConcurrentRestoresOnDifferentDevicesKeepBothSongs() throws {
+        let store = makeStore()
+        let pl = store.createPlaylist("Shared", songIds: ["x", "y"])
+        store.flushDocumentNow()
+        let backup = try Data(contentsOf: store.syncFileURL)
+        let synced = try SyncJSON.parse(backup)
+        store.removeSong("x", fromPlaylist: pl.id)
+        store.removeSong("y", fromPlaylist: pl.id)
+        let removed = try syncPass(store, cloud: synced, base: synced)
+        store.applyCloudDocument(removed.canonicalData)
+        store.deletePlaylist(pl.id)
+        let deleted = try syncPass(store, cloud: removed, base: removed)
+        store.applyCloudDocument(deleted.canonicalData)
+
+        // Device A restores and syncs first.
+        try store.importCollection(data: backup)
+        let merged = try syncPass(store, cloud: deleted, base: deleted)
+
+        // Device B holds the same pre-restore state, restores the same backup, then syncs against A's result.
+        let other = makeStore(named: "other.json")
+        try (try deleted.canonicalData).write(to: other.syncFileURL, options: .atomic)
+        let deviceB = makeStore(named: "other.json")
+        try deviceB.importCollection(data: backup)
+        let mergedB = try syncPass(deviceB, cloud: merged, base: deleted)
+
+        let playlist = (mergedB.objectValue?["playlists"]?.arrayValue ?? []).first { $0.objectValue?["id"]?.stringValue == pl.id }
+        XCTAssertEqual(CollectionsSyncMerge.memberKeys(kind: "playlists", playlist ?? .null).count, 2,
+                       "both restored songs survive the second device's merge")
     }
 }
