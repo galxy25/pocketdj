@@ -447,8 +447,11 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
         if byListener { listenerEndedSingleSeq += 1 }
         singleEdgeSeq += 1
         if let index, queue.indices.contains(index) { currentIndex = index }
-        if userMove || singleReturnsHeld { transition(.user) }   // the held landing is a user transition, as the real one is
-        if singleReturnsHeld {
+        // The listener's own jump / new set / Stop never lands held: the real player goes through `clearSingleIfActive`,
+        // which runs neither `applySingleOutcome` nor its didLand hook. Only the single's own exits do.
+        let landsHeld = singleReturnsHeld && !byListener
+        if userMove || landsHeld { transition(.user) }   // the held landing is a user transition, as the real one is
+        if landsHeld {
             // The held landing: nothing loads; the set waits on the interrupted row, not playing.
             isPlaying = false
             isTransitioning = false

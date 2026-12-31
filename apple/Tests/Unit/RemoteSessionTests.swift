@@ -488,11 +488,11 @@ final class RemoteSessionTests: XCTestCase {
         let before = b.target.log.count
         b.controller.tick()
         let after = Array(b.target.log.dropFirst(before))
-        XCTAssertEqual(after.filter { $0 == "seek" }.count, 1, "one reconcile to the session's position")
-        XCTAssertEqual(after.count, 1, "nothing else was applied on the return")
+        // The single lands HELD (not playing), so the one reconcile sets the position and then starts the row.
+        XCTAssertEqual(after, ["seek", "resume"], "one reconcile: the session's position, then play")
         XCTAssertEqual(commandsSent(b), 0, "the return is never sent as a listener action")
         b.controller.tick()
-        XCTAssertEqual(b.target.log.count, before + 1, "no second move once in sync")
+        XCTAssertEqual(b.target.log.count, before + 2, "no second move once in sync")
     }
 
     /// The host's heartbeat position is the session model's, never the single's position on the host's own player.
@@ -530,7 +530,8 @@ final class RemoteSessionTests: XCTestCase {
         await barrier(b, a)
         XCTAssertEqual(commandsSent(b), 0, "a natural end is never sent as a listener action")
         let after = Array(b.target.log.dropFirst(before))
-        XCTAssertFalse(after.contains("pause") || after.contains("resume") || after.contains("jump"))
+        XCTAssertFalse(after.contains { $0 == "pause" || $0.hasPrefix("jump") }, "\(after)")
+        XCTAssertEqual(after.filter { $0 == "resume" }.count, 1, "the held landing is started once, by the reconcile")
         XCTAssertLessThanOrEqual(after.filter { $0 == "seek" }.count, 1, "at most one reconcile seek")
     }
 
@@ -695,6 +696,7 @@ final class RemoteSessionTests: XCTestCase {
         b.controller.tick()
         a.controller.send(.skipNext)
         await RemoteTestSupport.waitUntil { a.controller.model.currentRow?.songId == "s2" }
+        await barrier(a, b)                  // B has the session's new row before it looks
         for _ in 0..<3 { advance(500); b.controller.tick() }
         XCTAssertEqual(b.currentId, "s2", "a load that never lands does not strand the device")
     }
