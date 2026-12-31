@@ -381,6 +381,55 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
         XCTAssertEqual(songs(store.playlist(library.id)).filter { $0 == songId(1) }.count, 1)
     }
 
+    /// Item B: a song the file moved to another chapter is one song, and the file's note and larger repeat count stay on
+    /// the library's node. Fails if the skipped copy's note and repeat are dropped.
+    func testAMovedChapterKeepsTheOtherCopysNoteAndRepeat() async {
+        let store = CollectionsStore(fileURL: tempURL("moved-note"))
+        let library = store.createPlaylist("Mix", songIds: [songId(1)])
+        var base = store.playlist(library.id)!
+        base.sequences = [
+            PlaylistNode(nodeId: "ca", kind: .sequence, name: "Main", children: []),
+            PlaylistNode(nodeId: "cb", kind: .sequence, name: "Encore",
+                         children: [PlaylistNode(nodeId: "sb", kind: .song, songId: songId(1))]),
+        ]
+        _ = store.replaceContents(kind: .playlist, id: library.id, with: VersionContent(playlist: base), at: now - 4000)
+        var moved = PlaylistNode(nodeId: "fs", kind: .song, songId: songId(1))
+        moved.note = "moved note"
+        moved.repeatCount = 2
+        var file = filePlaylist(nodes: [])
+        file.sequences = [PlaylistNode(nodeId: "fa", kind: .sequence, name: "Main", children: [moved])]
+        let outcome = await store.resolve(group(store, library.id, file: file), .merge(baseVersion: "library", putBackRemoved: false))
+        guard case .done = outcome else { return XCTFail("expected done, got \(outcome)") }
+        let nodes = (store.playlist(library.id)?.sequences ?? []).flatMap { $0.children ?? [] }.filter { $0.songId == songId(1) }
+        XCTAssertEqual(nodes.count, 1, "one song, not two")
+        XCTAssertEqual(nodes.first?.note, "moved note")
+        XCTAssertEqual(nodes.first?.repeatCount, 2)
+    }
+
+    /// Item B: the base holds a song once, in Encore; the file holds it in Main and in Encore. Same-chapter matches are
+    /// spent first, so the file keeps two copies whatever the chapter order. Fails if Main's copy takes the one budget.
+    func testAMemberInTwoChaptersOfTheFileStaysTwo() async {
+        let store = CollectionsStore(fileURL: tempURL("two-chapters"))
+        let library = store.createPlaylist("Mix", songIds: [songId(1)])
+        var base = store.playlist(library.id)!
+        base.sequences = [
+            PlaylistNode(nodeId: "ca", kind: .sequence, name: "Main", children: []),
+            PlaylistNode(nodeId: "cb", kind: .sequence, name: "Encore",
+                         children: [PlaylistNode(nodeId: "sb", kind: .song, songId: songId(1))]),
+        ]
+        _ = store.replaceContents(kind: .playlist, id: library.id, with: VersionContent(playlist: base), at: now - 4000)
+        var file = filePlaylist(nodes: [])
+        file.sequences = [
+            PlaylistNode(nodeId: "fa", kind: .sequence, name: "Main",
+                         children: [PlaylistNode(nodeId: "fs1", kind: .song, songId: songId(1))]),
+            PlaylistNode(nodeId: "fb", kind: .sequence, name: "Encore",
+                         children: [PlaylistNode(nodeId: "fs2", kind: .song, songId: songId(1))]),
+        ]
+        let outcome = await store.resolve(group(store, library.id, file: file), .merge(baseVersion: "library", putBackRemoved: false))
+        guard case .done = outcome else { return XCTFail("expected done, got \(outcome)") }
+        XCTAssertEqual(songs(store.playlist(library.id)).filter { $0 == songId(1) }.count, 2)
+    }
+
     /// Item 5: a child pocket written by a replace is stamped with the write's time (so a sync does not take the old one).
     func testAChangedChildPocketIsStampedWhenItIsWritten() {
         let store = CollectionsStore(fileURL: tempURL("child-stamp"))
