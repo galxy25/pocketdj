@@ -259,3 +259,20 @@ Stage D, habit 1: with moves recorded on high-voiced slow songs (pitch down) and
 (pitch up), a new song gets a real pair from the matching side. Habit 2: drops recorded before
 chorus-like parts are proposed before a chorus-like part in a new song and nowhere else.
 Stage D: the applied settings always equal some recorded settings exactly (property test).
+
+## Naming an edit (Levi, 12-30)
+
+While a song plays with the listener's own edit applied (stage C replay or stage D shadow), its shown
+title ends with the DJ's name in brackets: `After Midnight [DJ Sky High Edit]`.
+
+- **When:** only while an edit is really changing the sound. It goes away if the listener turns the
+  edit off, or if nothing could be applied (for example, effects need a local file). Volume leveling,
+  Smart Shuffle and a plain DJ blend are not edits.
+- **Name:** a "DJ name" setting on the device. Levi's is "DJ Sky High". With no name set, show `[My Edit]`.
+- **Where:** every place that shows the playing song: Now Playing, lock screen, CarPlay, widgets,
+  the remote and Present. All of them read one `displayTitle`, so they cannot disagree.
+- **Display only:** the suffix is never saved into the song's title or used for matching, cover and
+  lyrics lookup, rips, Apple Music, collections or exports. History keeps the real title plus an
+  "edit" flag, and shows the suffix from that flag.
+- **Tests:** suffix appears with an edit, disappears when it is switched off, is absent when nothing
+  was applied, and never reaches a lookup or a saved title.
