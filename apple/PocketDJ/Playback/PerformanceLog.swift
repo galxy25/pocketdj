@@ -443,10 +443,20 @@ struct PerformanceAccumulator {
     /// a new one. Call it when a setting changes, the play state changes, or the playhead is sampled.
     mutating func settle(songMs: Int, settings: PerformanceSettings, automated: Bool, carried: Bool = false) {
         guard var o = open else { return }
-        closeSpan(&o, at: songMs)
+        // A playhead behind the open stretch is not a move: MusicKit resets it at the end of a track. Only a
+        // seek moves the stretch back (`seek`), so a reset never records a false exit.
+        if songMs >= o.spanFromMs { closeSpan(&o, at: songMs) }
         o.settings = settings
         o.automated = automated
         o.carried = carried
+        open = o
+    }
+
+    /// The settle at a track change: closes the stretch in progress at `songMs` and keeps the settings the
+    /// last settle recorded. The playhead may already belong to the next row or be reset, so it reads no settings.
+    mutating func settlePosition(songMs: Int) {
+        guard var o = open, songMs >= o.spanFromMs else { return }
+        closeSpan(&o, at: songMs)
         open = o
     }
 

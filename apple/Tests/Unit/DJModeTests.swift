@@ -1767,6 +1767,26 @@ extension DJModeTests {
 
     /// Drives a real DJ fade on the rig and returns the stored plays. Uses the real clock and the real
     /// playhead, so the spans are measured the way the app measures them.
+    /// A DSP song that ends on its own keeps the listener's tempo as the exit settings. The disengage that
+    /// follows must not replace them with the neutral settings of the idle player.
+    func testDSPNaturalEndKeepsTheTempoAtExit() async throws {
+        let r = try rig(["d1", "d2"], seconds: 10)
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-dsp-end-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let store = PerformanceStore(directory: dir)
+        store.loadNow()
+        r.seq.performance = store
+        try await startDJ(r, ["d1", "d2"])
+        r.dsp.setRate(1.1)
+        let end = try XCTUnwrap(r.dsp.onReachedEnd, "the DSP reports its end to the set")
+        end()
+        await waitUntil("advanced past d1") { r.seq.index == 1 }
+        r.seq.stop()
+        let first = try XCTUnwrap(store.plays.first { $0.songId == "d1" }, "the ended song's play is stored")
+        XCTAssertEqual(try XCTUnwrap(first.transition).settingsAtExit.rate, 1.1, accuracy: 1e-3)
+    }
+
     private func runDJFadeAndStore(_ r: Rig, ids: [String], afterFadeSeconds: Double = 2.5)
         async throws -> [PerformancePlay] {
         let dir = FileManager.default.temporaryDirectory
