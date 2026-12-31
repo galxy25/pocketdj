@@ -259,15 +259,15 @@ struct DuplicateCompareView: View {
 
     @ViewBuilder
     private var buttonSet: some View {
-        Button("Keep both") { model.keepBoth() }
+        Button("Keep both") { Task { await model.keepBoth() } }
             .buttonStyle(.bordered)
             .disabled(!model.canAct)
             .accessibilityLabel("Keep both: add the file as its own playlist")
-        Button("Keep this") { model.keepSelected() }
+        Button("Keep this") { Task { await model.keepSelected() } }
             .buttonStyle(.bordered)
             .disabled(!model.canAct || model.isMergedTab)
             .accessibilityLabel("Keep this version as it is")
-        Button("Merge unique") { model.mergeUnique() }
+        Button("Merge unique") { Task { await model.mergeUnique() } }
             .buttonStyle(.borderedProminent)
             .keyboardShortcut(.return, modifiers: .command)
             .disabled(!model.canAct)

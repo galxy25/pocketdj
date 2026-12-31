@@ -20,8 +20,8 @@ struct DuplicateLiveSong: Equatable, Sendable {
 /// What the Compare screen reaches in the store. `CollectionsStore` conforms in `CollectionsStore+DuplicateScreens.swift`.
 @MainActor
 protocol DuplicateCompareStore: AnyObject {
-    func resolve(_ group: DuplicateGroup, _ action: DuplicateAction) -> DuplicateOutcome
-    @discardableResult func undoVersion(_ key: String) -> Bool
+    func resolve(_ group: DuplicateGroup, _ action: DuplicateAction) async -> DuplicateOutcome
+    @discardableResult func undoVersion(_ key: String) -> [String]?
     func removedMemberKeys(kind: CollectionImportKind, id: String) -> Set<String>
     func libraryVersion(kind: CollectionImportKind, id: String) -> CollectionVersion?
     func liveSong(_ id: String) -> DuplicateLiveSong?
@@ -258,23 +258,24 @@ final class DuplicateCompareModel {
     // MARK: Reading
 
     var canAct: Bool {
-        actionsEnabled && !keptBoth && group.versions.count == 2
-            && group.versions.allSatisfy { $0.readable && versionKey($0) != nil }
+        actionsEnabled && !keptBoth && group.versions.count == 2 && group.versions.allSatisfy(\.readable)
     }
 
-    /// The version a button refers to, by the names the resolver knows: "library" or "file".
-    func versionKey(_ version: CollectionVersion) -> String? {
-        switch version.origin {
-        case .library: return CollectionsStore.libraryVersionId
-        case .importedFile: return CollectionsStore.fileVersionId
-        case .conflict, .removals: return nil
-        }
+    /// The id the resolver takes for a version: "library" for the survivor, "file" for an imported file, and each
+    /// other version's own id.
+    func versionKey(_ version: CollectionVersion) -> String {
+        version.id
     }
 
+    /// Plain words for a version. Two library copies (same name) are told apart by what they hold, not by "This library" twice.
     func label(_ index: Int) -> String {
         guard group.versions.indices.contains(index) else { return "" }
-        switch group.versions[index].origin {
-        case .library: return "This library"
+        let version = group.versions[index]
+        switch version.origin {
+        case .library:
+            if version.id == CollectionsStore.libraryVersionId { return "This library" }
+            let songs = DuplicateCompareRows.songCount(version.content)
+            return "Other copy, \(songs == 1 ? "1 song" : "\(songs) songs")"
         case .importedFile: return "Imported file"
         case .conflict: return "Stored version"
         case .removals: return "Before songs were removed"
@@ -378,25 +379,25 @@ final class DuplicateCompareModel {
     // MARK: Acting
 
     /// Merge unique, as shown on the Merged tab. Nothing is written when the versions moved on.
-    func mergeUnique() {
-        guard canAct, let key = versionKey(group.versions[mergeBaseIndex]) else { return }
-        apply(.merge(baseVersion: key, putBackRemoved: putBackRemoved))
+    func mergeUnique() async {
+        guard canAct else { return }
+        await apply(.merge(baseVersion: versionKey(group.versions[mergeBaseIndex]), putBackRemoved: putBackRemoved))
     }
 
     /// Keep the version on screen, as it is. Not offered on the Merged tab.
-    func keepSelected() {
-        guard canAct, tab == .versions, let key = versionKey(group.versions[selected]) else { return }
-        apply(.keep(version: key))
+    func keepSelected() async {
+        guard canAct, tab == .versions else { return }
+        await apply(.keep(version: versionKey(group.versions[selected])))
     }
 
-    func keepBoth() {
+    func keepBoth() async {
         guard canAct else { return }
-        apply(.keepAll)
+        await apply(.keepAll)
     }
 
     func undo() {
         guard let key = undoKey else { return }
-        if store.undoVersion(key) {
+        if store.undoVersion(key) != nil {
             message = "Undone."
             undoKey = nil
             refreshLibrary()
@@ -405,8 +406,8 @@ final class DuplicateCompareModel {
         }
     }
 
-    private func apply(_ action: DuplicateAction) {
-        let outcome = store.resolve(group, action)
+    private func apply(_ action: DuplicateAction) async {
+        let outcome = await store.resolve(group, action)
         switch outcome {
         case .done(_, let added, let removed, let leftOut, _, let settingsKept, let undo):
             undoKey = undo
@@ -490,9 +491,9 @@ final class DuplicateCompareModel {
 
     /// Plain words for what Keep this does. Keep on the library copy changes nothing in it; keep on the file replaces it.
     private func makeKeepLine() -> String {
-        guard group.versions.count == 2, let key = versionKey(group.versions[selected]) else { return "" }
+        guard group.versions.count == 2 else { return "" }
         var lines: [String] = []
-        if key == CollectionsStore.libraryVersionId {
+        if group.versions[selected].id == CollectionsStore.libraryVersionId {
             lines.append("Nothing in your copy changes. The file's version is stored for 180 days.")
         } else {
             lines.append("Your copy takes the file's contents: \(onlyHereCount) added, \(missingHereCount) removed. "

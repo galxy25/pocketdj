@@ -134,7 +134,7 @@ final class DuplicateCompareModelTests: XCTestCase {
 
     // MARK: The gate and the actions
 
-    func testWithTheGateOffTheModelRefusesToAct() {
+    func testWithTheGateOffTheModelRefusesToAct() async {
         let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
         let file = playlist("pl_file", "Mix", chapters: [("Main", [2])])
         let store = FakeDuplicateStore()
@@ -142,12 +142,12 @@ final class DuplicateCompareModelTests: XCTestCase {
         let model = model(group(library: lib, file: file), store: store, enabled: false)
 
         XCTAssertFalse(model.canAct)
-        model.mergeUnique()
-        model.keepBoth()
+        await model.mergeUnique()
+        await model.keepBoth()
         XCTAssertTrue(store.actions.isEmpty, "no store write while the gate is off")
     }
 
-    func testMergeUniqueSendsTheLibraryAsBaseAndSaysWhatWasAdded() {
+    func testMergeUniqueSendsTheLibraryAsBaseAndSaysWhatWasAdded() async {
         let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
         let file = playlist("pl_file", "Mix", chapters: [("Main", [1, 2])])
         let store = FakeDuplicateStore()
@@ -157,7 +157,7 @@ final class DuplicateCompareModelTests: XCTestCase {
         let model = model(group(library: lib, file: file), store: store)
 
         XCTAssertTrue(model.canAct)
-        model.mergeUnique()
+        await model.mergeUnique()
 
         XCTAssertEqual(store.actions, [.merge(baseVersion: "library", putBackRemoved: false)])
         XCTAssertEqual(model.message, "Merged. 1 song added.")
@@ -169,7 +169,7 @@ final class DuplicateCompareModelTests: XCTestCase {
         XCTAssertNil(model.undoKey)
     }
 
-    func testAChangedVersionWritesNothingAndRefreshesTheCopyOnScreen() {
+    func testAChangedVersionWritesNothingAndRefreshesTheCopyOnScreen() async {
         let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
         let file = playlist("pl_file", "Mix", chapters: [("Main", [2])])
         let store = FakeDuplicateStore()
@@ -179,13 +179,13 @@ final class DuplicateCompareModelTests: XCTestCase {
                                           content: VersionContent(playlist: renamed))
         let model = model(group(library: lib, file: file), store: store)
 
-        model.keepBoth()
+        await model.keepBoth()
 
         XCTAssertEqual(model.message, "This playlist changed while you were comparing. Have another look.")
         XCTAssertEqual(model.group.versions[0].content.playlist?.name, "Renamed while open")
     }
 
-    func testKeepThisIsNotOfferedOnTheMergedTab() {
+    func testKeepThisIsNotOfferedOnTheMergedTab() async {
         let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
         let file = playlist("pl_file", "Mix", chapters: [("Main", [2])])
         let store = FakeDuplicateStore()
@@ -193,7 +193,7 @@ final class DuplicateCompareModelTests: XCTestCase {
         let model = model(group(library: lib, file: file), store: store)
 
         model.showTab(.merged)
-        model.keepSelected()
+        await model.keepSelected()
 
         XCTAssertTrue(store.actions.isEmpty)
     }
@@ -233,14 +233,14 @@ final class FakeDuplicateStore: DuplicateCompareStore {
     private(set) var actions: [DuplicateAction] = []
     private(set) var undone: [String] = []
 
-    func resolve(_ group: DuplicateGroup, _ action: DuplicateAction) -> DuplicateOutcome {
+    func resolve(_ group: DuplicateGroup, _ action: DuplicateAction) async -> DuplicateOutcome {
         actions.append(action)
         return outcome
     }
 
-    func undoVersion(_ key: String) -> Bool {
+    func undoVersion(_ key: String) -> [String]? {
         undone.append(key)
-        return true
+        return [key]
     }
 
     func removedMemberKeys(kind: CollectionImportKind, id: String) -> Set<String> { removed }
