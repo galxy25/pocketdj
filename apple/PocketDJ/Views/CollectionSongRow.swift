@@ -781,7 +781,6 @@ struct RowTransport: View {
     }
 
     private func doPlay() {
-        PlayCountLedger.shared.foreignPlay()   // a collection row is its own play, not the set's (burned or not)
         // Now-playing row: toggle the ACTIVE backend (pause / resume) — don't replay. Apple
         // Music pauses/resumes via the coordinator; everything else (a rip stream AND a BURNED
         // local file) toggles the shared `PlayerEngine` directly. A burned file has NO
@@ -795,6 +794,7 @@ struct RowTransport: View {
         // loading waits (bounded) and then decides. Same single-song gate as Browse ▶.
         guard sequencer.singleSongMayPlay(song.id, collectionBlack: blackOnlyCollection,
                                           proceed: { doPlay() }) else { return }
+        PlayCountLedger.shared.foreignPlay()   // a collection row is its own play, not the set's (burned or cloud)
         // The EDITION this tap should play — the SAME `EditionPolicy` decision the Play-All
         // sequencer stamps, so a single tap and Play-All can never play different cuts of the
         // same song. `cleanOnlyCollection` is rule 1's input (set by the collection detail

@@ -401,7 +401,7 @@ What `playCurrent` does per start, and what a single loader would miss if it did
   state. The ADOPT jump passes `alreadyCounted: true`: the manual member play was counted on the surface that started it,
   before the set observed it (rips/coordinator onPlay). Retarget and DJ arrival count after the move, so they pass nothing. The growing-file start runs only inside `playCurrent`, so `startPlayCurrent` covers it.
   Other surfaces: `PlayCountLedger.foreignPlay()` (clears the set's play) is called at the top of each non-set play entry,
-  before any burned or rip branch: `StudioCuesView.startPlayback` (audition), `CollectionSongRow.doPlay` (collection row),
+  before any burned or rip branch: `StudioCuesView.startPlayback` (audition), `CollectionSongRow.doPlay` (collection row, after its now-playing toggle and black-only gate, so a pause or refused tap leaves the ledger alone),
   `BrowseView.playSingleSong` (after the same-song toggle; Browse plays burned files and rips directly, not through
   `playSingle`), `BrowseDiscover.play` (Discover, after its black-only gate), and `YouTubeSearchView.play` (its no-set
   branch, `:124`; its set branch is `playNow`). The hook sits at the callers rather than in
