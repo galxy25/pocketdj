@@ -539,6 +539,11 @@ function recordOutcome(job, phase) {
 const jobs = new Map();         // jobId -> job
 const inflight = new Map();      // resourceKey -> jobId
 const queue = [];
+// Monotonic order stamp for queued jobs: resumePending re-enqueues in createdAt, then seq, so a playlist
+// queued in one request keeps its requested order even when two jobs share a millisecond.
+let queueSeq = 0;
+// Last time a NOW Apple Music request was accepted: the iMac holds back AHEAD captures for a quiet window after it.
+let lastNowAmAcceptAt = 0;
 // CAPTURE SLOTS. The local Mac is one slot; each enabled remote host (the Air) is another. A slot runs
 // ONE job at a time, so a host is never asked for two captures. Remote slots take only Apple Music
 // real-time captures (runDigitalJob); analog/vinyl always stays on the iMac. Per-capture state (the
@@ -839,6 +844,7 @@ const findSongOrVariant = (id) => songById.get(id) || resolveVariantRow(id);
 // AUTO PIPELINE stems(→lyrics) chase for this job (and, for an analog album rip, for every song
 // it cuts). Persisted with the job so retries + restart-resume keep it. Explicit /stemify still works.
 function acceptRip(songId, ripFromCloud = false, adhoc = null, opts = {}) {
+  // opts.ahead: a playlist rip in advance (lane 'ahead'). A plain request is lane 'now' (someone is waiting).
   let song = songId && findSongOrVariant(songId);
   // AD-HOC rip: a freshly-recognized Apple Music track (PocketDJ recognizer "add to
   // Apple Music + burn") that isn't in any indexed source yet. The digital worker
@@ -879,9 +885,19 @@ function acceptRip(songId, ripFromCloud = false, adhoc = null, opts = {}) {
     // internal rip-first call: a one-song /stemify mid-album is already served by kickWantedStem at
     // album completion, and upgrading would auto-stem (and bill) every song on the album.
     if (job.noAutoStem && opts.userRip && !opts.noAutoStem) { job.noAutoStem = false; persistQueue(job); }
+    // Someone now waits for a song the playlist queued in advance: promote it to the now lane.
+    if (!opts.ahead && job.lane === 'ahead') {
+      job.lane = 'now';
+      persistQueue(job);
+      if (isAmCapture(job)) lastNowAmAcceptAt = Date.now();
+      pump();
+    }
     return { job, status: 'inflight', url: job.url || null };
   }
-  const job = { jobId: randomUUID(), songId, resourceKey, preferCloud: wantCloud, phase: 'queued', createdAt: Date.now(), attempt: 1, adhoc: adhocDesc, noAutoStem: !!opts.noAutoStem };
+  const lane = opts.ahead ? 'ahead' : 'now';
+  const job = { jobId: randomUUID(), songId, resourceKey, preferCloud: wantCloud, phase: 'queued', createdAt: Date.now(), attempt: 1, adhoc: adhocDesc, noAutoStem: !!opts.noAutoStem,
+    lane, aheadWanted: !!opts.ahead, seq: ++queueSeq };
+  if (lane === 'now' && isAmCapture(job)) lastNowAmAcceptAt = Date.now();
   jobs.set(job.jobId, job);
   inflight.set(resourceKey, job.jobId);
   persistQueue(job); // durable: survives a restart (retry budget included)
@@ -897,7 +913,7 @@ function acceptRip(songId, ripFromCloud = false, adhoc = null, opts = {}) {
 // an analog cloud rip) OR by albumId (the analog vinyl path covers the whole album), so we
 // probe inflight by BOTH candidate keys. canceledAlbums collects albumIds we canceled this
 // request so /rip-cancel can fill 'canceled' for batch siblings of an analog album.
-function cancelOne(songId, canceledAlbums) {
+function cancelOne(songId, canceledAlbums, opts = {}) {
   const song = songId && songById.get(songId);
   if (!song) return 'notFound';
   if (manifest[songId]) return 'alreadyDone'; // already ripped (mirrors acceptRip 171)
@@ -912,6 +928,16 @@ function cancelOne(songId, canceledAlbums) {
   for (const k of keys) { const id = inflight.get(k); if (id && jobs.has(id)) { jobId = id; break; } }
   if (!jobId) return 'notFound';
   const job = jobs.get(jobId);
+
+  // A playlist's ahead job (aheadWanted) is DEMOTED back to the ahead lane instead of deleted when a
+  // now request is removed. A running one is never killed: it finishes, demoted. opts.ahead (the
+  // playlist's own cancel) really cancels, and clears aheadWanted first.
+  if (job.aheadWanted && !opts.ahead) {
+    job.lane = 'ahead';
+    persistQueue(job);
+    return 'demoted';
+  }
+  if (opts.ahead) job.aheadWanted = false;
 
   // remember the album so batch siblings of an analog album also report canceled.
   if (job.resourceKey === song.albumId && song.albumId) canceledAlbums.add(song.albumId);
@@ -956,7 +982,8 @@ function cancelOne(songId, canceledAlbums) {
 // On startup any leftover files are re-enqueued (idempotent — skipped if already ripped).
 const queueFile = (songId) => join(QUEUE_DIR, `${songId}.json`);
 function persistQueue(job) {
-  try { writeFileSync(queueFile(job.songId), JSON.stringify({ songId: job.songId, jobId: job.jobId, resourceKey: job.resourceKey, preferCloud: !!job.preferCloud, createdAt: job.createdAt, attempt: job.attempt || 1, adhoc: job.adhoc || null, noAutoStem: !!job.noAutoStem, hostRequeues: job.hostRequeues || 0, crossTried: !!job.crossTried })); } catch { /* ignore */ }
+  try { writeFileSync(queueFile(job.songId), JSON.stringify({ songId: job.songId, jobId: job.jobId, resourceKey: job.resourceKey, preferCloud: !!job.preferCloud, createdAt: job.createdAt, attempt: job.attempt || 1, adhoc: job.adhoc || null, noAutoStem: !!job.noAutoStem, hostRequeues: job.hostRequeues || 0, crossTried: !!job.crossTried,
+    lane: job.lane === 'ahead' ? 'ahead' : 'now', aheadWanted: !!job.aheadWanted, seq: job.seq || 0 })); } catch { /* ignore */ }
 }
 function clearQueue(songId) { try { rmSync(queueFile(songId)); } catch { /* not present */ } }
 
@@ -1012,6 +1039,7 @@ function scheduleRetry(job, prevMsg) {
     adhoc: job.adhoc || null,  // carry the ad-hoc descriptor so a restart mid-retry can resume it
     noAutoStem: !!job.noAutoStem,  // audio-only bulk rip stays audio-only across retries
     hostRequeues: job.hostRequeues || 0, crossTried: !!job.crossTried, // host-failover budget survives retries
+    lane: job.lane || 'now', aheadWanted: !!job.aheadWanted, seq: job.seq || 0, // the lane and order survive retries
   };
   jobs.set(retry.jobId, retry);
   // keep single-flight: this resource stays inflight (pointing at the retry job) across the gap.
@@ -1059,10 +1087,16 @@ function slotAccepts(slot, job) {
   return false;
 }
 // Start every job that has a free slot. Local is preferred (it is first in captureSlots).
+// A slot takes the first acceptable NOW job, else the first acceptable AHEAD job.
+function pickJobFor(slot) {
+  const now = queue.findIndex((j) => j.lane !== 'ahead' && slotAccepts(slot, j));
+  if (now >= 0) return now;
+  return queue.findIndex((j) => j.lane === 'ahead' && slotAccepts(slot, j));
+}
 function pump() {
   for (const slot of captureSlots) {
     if (slot.busy) continue;
-    const i = queue.findIndex((j) => slotAccepts(slot, j));
+    const i = pickJobFor(slot);
     if (i < 0) continue;
     const [job] = queue.splice(i, 1);
     if (slot.host) console.error(`  dispatch ${job.songId} → host ${slot.id}`);
@@ -1277,8 +1311,11 @@ function resumePending() {
   let resumed = 0;
   let files = [];
   try { files = readdirSync(QUEUE_DIR).filter((f) => f.endsWith('.json')); } catch { return; }
-  for (const f of files) {
-    let rec; try { rec = JSON.parse(readFileSync(join(QUEUE_DIR, f), 'utf8')); } catch { continue; }
+  // Re-enqueue in the order they were asked for: createdAt, then the persisted seq (a playlist keeps its order).
+  const recs = [];
+  for (const f of files) { try { recs.push({ f, rec: JSON.parse(readFileSync(join(QUEUE_DIR, f), 'utf8')) }); } catch { /* unreadable: skipped below */ } }
+  recs.sort((a, b) => ((a.rec?.createdAt || 0) - (b.rec?.createdAt || 0)) || ((a.rec?.seq || 0) - (b.rec?.seq || 0)));
+  for (const { f, rec } of recs) {
     const songId = rec?.songId;
     let song = songId && songById.get(songId);
     // Ad-hoc recognizer rip: the synthesized row is in-memory only and gone after a
@@ -1299,7 +1336,9 @@ function resumePending() {
     const perSong = preferCloud || song.sourceType !== 'analog';
     const resourceKey = perSong ? songId : song.albumId;
     if (inflight.has(resourceKey)) continue;
-    const job = { jobId: randomUUID(), songId, resourceKey, preferCloud, phase: 'queued', createdAt: rec.createdAt || Date.now(), attempt: rec.attempt || 1, adhoc: rec.adhoc || null, noAutoStem: !!rec.noAutoStem, hostRequeues: rec.hostRequeues || 0, crossTried: !!rec.crossTried };
+    const job = { jobId: randomUUID(), songId, resourceKey, preferCloud, phase: 'queued', createdAt: rec.createdAt || Date.now(), attempt: rec.attempt || 1, adhoc: rec.adhoc || null, noAutoStem: !!rec.noAutoStem, hostRequeues: rec.hostRequeues || 0, crossTried: !!rec.crossTried,
+      lane: rec.lane === 'ahead' ? 'ahead' : 'now', aheadWanted: !!rec.aheadWanted, seq: Number(rec.seq) || 0 };
+    queueSeq = Math.max(queueSeq, job.seq);
     jobs.set(job.jobId, job);
     inflight.set(resourceKey, job.jobId);
     setPhase(job, 'queued');
@@ -3424,7 +3463,7 @@ const server = http.createServer(async (req, res) => {
   // above — public when no token is configured). No length limit: it is async and the
   // durable queue scales out as needed.
   if (path === '/rip-collection' && req.method === 'POST') {
-    const { songIds, ripFromCloud, noAutoStem } = await readJson(req);
+    const { songIds, ripFromCloud, noAutoStem, ahead } = await readJson(req);
     const all = Array.isArray(songIds) ? [...new Set(songIds)] : [];
     // Studio artifacts are device-local — SKIP them (with a logged reason) and continue,
     // so one studio row in a mixed collection never fails the whole batch (see STUDIO_ID).
@@ -3432,7 +3471,7 @@ const server = http.createServer(async (req, res) => {
     if (studio.length) console.error(`  rip-collection: skipped ${studio.length} studio id(s) (device-local artifacts): ${studio.join(', ')}`);
     const ids = all.filter((id) => !isStudioId(id));
     const results = ids.map((id) => {
-      const r = acceptRip(id, ripFromCloud, null, { noAutoStem: !!noAutoStem, userRip: !noAutoStem });
+      const r = acceptRip(id, ripFromCloud, null, { noAutoStem: !!noAutoStem, userRip: !noAutoStem, ahead: !!ahead });
       return { songId: id, status: r.status, jobId: r.job ? r.job.jobId : null, url: r.url || (r.job && r.job.url) || null };
     });
     const counts = results.reduce((c, r) => { c[r.status] = (c[r.status] || 0) + 1; c.total++; return c; },
@@ -3657,10 +3696,10 @@ const server = http.createServer(async (req, res) => {
   // canceled (a single analog job covers every song of its album; the first sibling's
   // cancel removes the shared inflight entry, so subsequent siblings would otherwise miss).
   if (path === '/rip-cancel' && req.method === 'POST') {
-    const { songIds } = await readJson(req);
+    const { songIds, ahead } = await readJson(req);
     const ids = Array.isArray(songIds) ? [...new Set(songIds)] : [];
     const canceledAlbums = new Set(); // albumIds whose analog job we canceled this request
-    const status = ids.map((songId) => cancelOne(songId, canceledAlbums));
+    const status = ids.map((songId) => cancelOne(songId, canceledAlbums, { ahead: !!ahead }));
     const results = ids.map((songId, i) => {
       let s = status[i];
       // Album-first fill: a sibling that missed its own lookup but whose album was canceled
@@ -3674,7 +3713,7 @@ const server = http.createServer(async (req, res) => {
       return { songId, status: s };
     });
     const counts = results.reduce((c, r) => { c[r.status] = (c[r.status] || 0) + 1; c.total++; return c; },
-      { canceled: 0, notFound: 0, alreadyDone: 0, total: 0 });
+      { canceled: 0, demoted: 0, notFound: 0, alreadyDone: 0, total: 0 });
     return send(res, 200, { results, counts });
   }
   // POST /rip-repair {songIds?, apply?:false, all?:false, force?:false} — ADMIN. Repair captures
