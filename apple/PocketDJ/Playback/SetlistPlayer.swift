@@ -1677,6 +1677,14 @@ final class SetlistPlayer {
 
     static let blackOnlyNotListedNotice = "Black-artist list not loaded"
     static let blackOnlyRefusedNotice = "Skipped: not a researched Black artist (Black artists only)"
+    /// The Clean rule's refusal (np-filters §4.5, "A tapped song is left out (Clean)").
+    static let cleanOnlyRefusedNotice = "Left out: this song has no clean version."
+
+    /// Does the running queue's Clean chip refuse this song (an explicit song with no clean cut)? Singles follow it.
+    private func singleCleanRefused(_ songId: String) -> Bool {
+        guard isRunning, cleanOnlyActive(sourceSetlistId: sourceSetlistId) else { return false }
+        return cleanOnlyDrop?(songId) ?? false
+    }
     /// Is the credit list loaded now? nil ⇒ no store wired (treated as loaded).
     @ObservationIgnored var blackCreditsLoaded: (() -> Bool)?
     /// Bounded async wait for the list (cache first, then network). true iff it landed in time.
@@ -1705,6 +1713,11 @@ final class SetlistPlayer {
     /// Never blocks the caller. Fails closed on timeout.
     func singleSongMayPlay(_ songId: String, collectionBlack: Bool = false,
                            proceed: @escaping @MainActor () -> Void) -> Bool {
+        // Clean chip (W1): a row with no clean cut is refused with its own notice; the Black rule is checked after.
+        if singleCleanRefused(songId) {
+            postBlackOnlyNotice(Self.cleanOnlyRefusedNotice)
+            return false
+        }
         guard blackOnlyActive(sourceSetlistId: nil) || collectionBlack else { return true }
         if isBlind {
             postBlackOnlyNotice(Self.blackOnlyNotListedNotice)
@@ -1721,6 +1734,14 @@ final class SetlistPlayer {
             return false
         }
         return true
+    }
+
+    /// W2: the notice for a Previously Played tap the running queue's chips refuse. nil ⇒ it may play.
+    private func playedRefusalNotice(_ songId: String) -> String? {
+        if singleCleanRefused(songId) { return Self.cleanOnlyRefusedNotice }
+        guard let keep = blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) else { return nil }
+        if isBlind { return Self.blackOnlyNotListedNotice }
+        return keep(songId) ? nil : Self.blackOnlyRefusedNotice
     }
 
     /// The keep test for a single direct play: the SAME predicate the runs use. Fail closed without one.
@@ -1772,7 +1793,13 @@ final class SetlistPlayer {
         if isBlind, blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil {
             postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return true
         }
-        guard rowPlayable(i) else { postBlackOnlyNotice(Self.blackOnlyRefusedNotice); return true }
+        guard rowPlayable(i) else {
+            // The notice names the rule that refused the row (np-filters W3): Black first, then Clean.
+            let id = queue[i].id
+            let blackRefused = blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId).map { !$0(id) } ?? false
+            postBlackOnlyNotice(blackRefused ? Self.blackOnlyRefusedNotice : Self.cleanOnlyRefusedNotice)
+            return true
+        }
         return false
     }
 
@@ -2859,6 +2886,9 @@ final class SetlistPlayer {
         singleFailure = nil                 // the listener's next start clears the last single's failure
         callerSetSongId = nil
         guard isRunning else { return }
+        // np-filters W2: a Previously Played tap the running queue's chips refuse is left out with its notice; the
+        // current song keeps playing (no cut, no splice).
+        if let notice = playedRefusalNotice(raw.id) { postBlackOnlyNotice(notice); return }
         // Stamped before a Backseat redirect, so the clean-only lock travels on the wire.
         let item = stampListenerRows([raw]).first ?? raw
         if redirectedToRemote(.playNow(item)) { return }
@@ -6418,9 +6448,8 @@ final class SetlistPlayer {
     func playSingle(_ raw: Item, startMs: Int? = nil, notify: Bool = false, decided: Bool = false) {
         // Over a clean-only set an undecided song (Browse, Discover) gets the lock Play Now gives it. Before the
         // redirect, so the lock travels. With no set running the last set's rule does not apply.
-        // The single plays as tapped: it takes only its collection's Clean rule, not the running queue's chip.
-        let it = isRunning && !decided
-            ? (stampListenerRows([raw], cleanRule: cleanOnlyOrigin?(sourceSetlistId) ?? false).first ?? raw) : raw
+        // A single over a running queue follows that queue's Clean chip (np-filters W1): the clean cut, or a refusal.
+        let it = isRunning && !decided ? (stampListenerRows([raw]).first ?? raw) : raw
         if redirectedToRemote(.playNow(it)) { return }   // a controller hands the single to the session, as playNow does
         // A single over a RUNNING queue keeps that queue's session: its chips, set-aside rows and stamps stay as they are
         // (np-filters §3.1). With nothing running, the one-song set below is a new Play and resets in `play`.
