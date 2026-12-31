@@ -196,12 +196,43 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
     }
 
     func testMarkedRemovalOfAMemberIsApplied() {
-        // The same copy written by a current build: the removal is intended and applies.
+        // A current build removes s2 on its own device. Its merge writes a removal record, and the cloud copy
+        // carries that record, so the removal applies on the other device.
         let base = doc([songsPlaylist("p1", ["s1", "s2"])])
-        let local = doc([songsPlaylist("p1", ["s1", "s2"])])
-        let cloud = doc([songsPlaylist("p1", ["s1"], updatedAt: 300)])
-        let merged = M.merge(base: base, local: local, cloud: cloud, context: ctx("NewMac", "NewTV"))
+        let removedHere = doc([songsPlaylist("p1", ["s1"], updatedAt: 300)])
+        let cloud = M.merge(base: base, local: removedHere, cloud: base, context: ctx("NewMac", "NewTV")).document
+        let merged = M.merge(base: base, local: base, cloud: cloud, context: ctx("NewTV", "NewMac"))
         XCTAssertEqual(songIds(merged.document, "p1"), ["s1"])
+    }
+
+    func testMarkedCopyWithoutARemovalRecordDoesNotRemoveAMember() {
+        // A stale copy an older build wrote (without s2), then re-marked by a new build, carries no removal record.
+        // A missing member is never a removal on its own, so this device's s2 stays (decision b).
+        let base = doc([songsPlaylist("p1", ["s1", "s2"], updatedAt: 100)])
+        let local = doc([songsPlaylist("p1", ["s1", "s2"], updatedAt: 100)])
+        let cloud = doc([songsPlaylist("p1", ["s1"], updatedAt: 100)])
+        let merged = M.merge(base: base, local: local, cloud: cloud, context: ctx("NewMac", "NewTV"))
+        XCTAssertEqual(songIds(merged.document, "p1"), ["s1", "s2"])
+    }
+
+    func testRemovalMadeOnANewBuildStaysRemovedWhenAStaleCopyComesBack() {
+        // This device removed s2 and its merge wrote the record. A stale copy that still holds s2 must not bring it back.
+        let base = doc([songsPlaylist("p1", ["s1", "s2"], updatedAt: 100)])
+        let removedHere = doc([songsPlaylist("p1", ["s1"], updatedAt: 300)])
+        let afterRemoval = M.merge(base: base, local: removedHere, cloud: base, context: ctx("NewMac", "NewTV")).document
+        let stale = doc([songsPlaylist("p1", ["s1", "s2"], updatedAt: 100)], marked: false)
+        let merged = M.merge(base: afterRemoval, local: afterRemoval, cloud: stale, context: ctx("NewMac", "OldTV"))
+        XCTAssertEqual(songIds(merged.document, "p1"), ["s1"])
+    }
+
+    func testStaleOldCopyKeepsItsRealAdditionAsAMember() {
+        // The old build added s9 on its own copy while its clock was older than the base. The addition is a member,
+        // so it is merged in (not only kept as a conflict), and the newer local change is kept too.
+        let base = doc([songsPlaylist("p1", ["s1"], updatedAt: 200)])
+        let local = doc([songsPlaylist("p1", ["s1", "s3"], updatedAt: 300)])
+        let cloud = doc([songsPlaylist("p1", ["s1", "s9"], updatedAt: 100)], marked: false)
+        let merged = M.merge(base: base, local: local, cloud: cloud, context: ctx("NewMac", "OldTV"))
+        XCTAssertEqual(songIds(merged.document, "p1").sorted(), ["s1", "s3", "s9"])
     }
 
     func testBothSidesAddMembersAndNothingConflicts() {

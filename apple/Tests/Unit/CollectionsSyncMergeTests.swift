@@ -441,6 +441,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
         guard case .object(var o) = d else { return d }
         o["syncFormat"] = nil
         o["tombstones"] = nil
+        o["memberRecords"] = nil     // an older build's typed model does not know the records
         return .object(o)
     }
 
@@ -469,7 +470,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
     }
 
     func testRandomizedDevicesNeverLoseAMemberAndSettle() {
-        for seed in 1...150 {
+        for seed in 1...500 {
             runSimulation(seed: UInt64(seed))
         }
     }
@@ -478,11 +479,6 @@ final class CollectionsSyncMergeTests: XCTestCase {
         var rng = SimRng(state: seed &* 2654435761 &+ 1)
         var cloud: SyncJSON?
         let oldIndex = seed % 2 == 0 ? 2 : -1
-        // KNOWN GAP (see docs/design/playlist-sync-merge.md, "Mixed builds"): an old build's unmarked overwrite
-        // can drop a member a new build never saw; the new build then stamps the marker on the copy at push, so a
-        // later merge reads the missing member as a trusted removal. Member-loss assertions therefore run only on
-        // all-new-build seeds. Settling is asserted for every seed.
-        let mixedBuilds = oldIndex >= 0
         let devices = (0..<3).map { i in
             SimDevice(name: ["A", "B", "C"][i], isOld: i == oldIndex,
                       clockOffset: Double(rng.next(2 * 86_400_000)) - 86_400_000)   // up to a day of skew
@@ -490,6 +486,13 @@ final class CollectionsSyncMergeTests: XCTestCase {
         var now = 1_800_000_000_000.0
         var nextId = 0
         var added = Set<String>(), removed = Set<String>()
+        // Removals made by a NEW build (they write a removal record); an old build's removal is ignored by design.
+        var removedByNewBuild = Set<String>()
+        // Members a restore put back (a re-add): a removal they had is undone on purpose.
+        var reAdded = Set<String>()
+        // Members of a playlist a NEW build deleted. A deletion is a whole-playlist decision: if the other side edited
+        // the playlist meanwhile it survives with its members (the tombstone rule), so these are not checked.
+        var deletedByNewBuild = Set<String>()
         func pairKey(_ pl: String, _ song: String) -> String { pl + "|" + song }
 
         func checkNewDeviceKeepsMembers(_ d: SimDevice, before: SyncJSON, after: SyncJSON?) {
@@ -531,6 +534,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
                     let pick = rng.next(d.playlists[id]!.members.count)
                     let m = d.playlists[id]!.members.remove(at: pick)
                     removed.insert(pairKey(id, m.song))
+                    if !d.isOld { removedByNewBuild.insert(pairKey(id, m.song)) }
                     d.playlists[id]?.updatedAt = stamp
                 }
             case 5:
@@ -541,19 +545,32 @@ final class CollectionsSyncMergeTests: XCTestCase {
                     if let p = d.playlists.removeValue(forKey: id) {
                         d.backup[id] = p
                         d.tombstones[id] = stamp
-                        for m in p.members { removed.insert(pairKey(id, m.song)) }
+                        // A deleted playlist is a whole-playlist decision (the tombstone rule): if the other side edited it
+                        // meanwhile, the playlist and its members survive by design. So its members are not a member removal.
+                        for m in p.members {
+                            removed.insert(pairKey(id, m.song))
+                            if !d.isOld { deletedByNewBuild.insert(pairKey(id, m.song)) }
+                        }
                     }
                 }
             case 7:
                 if let id = d.backup.keys.sorted().first, let p = d.backup.removeValue(forKey: id) {
+                    // The restored copy lacks the members this device last saw in its base and that the backup does not
+                    // hold: against its base, its own copy removed them, so they are removals made on a new build.
+                    let seen = d.base.map { simDecode($0).playlists[id]?.members.map { $0.song } ?? [] } ?? []
+                    for song in seen where !p.members.contains(where: { $0.song == song }) {
+                        removed.insert(pairKey(id, song))
+                        if !d.isOld { removedByNewBuild.insert(pairKey(id, song)) }
+                    }
                     d.playlists[id] = SimPlaylist(name: p.name, updatedAt: stamp, lastPlayedAt: nil, members: p.members)
                     d.tombstones[id] = nil
+                    for m in p.members { reAdded.insert(pairKey(id, m.song)) }
                 }
             default:
                 let before = simEncode(d.playlists, d.isOld ? [:] : d.tombstones, marked: !d.isOld)
                 let cloudBefore = cloud
                 simSync(d, cloud: &cloud, now: stamp) { _, _ in }
-                if !d.isOld && !mixedBuilds { checkNewDeviceKeepsMembers(d, before: before, after: cloudBefore == nil ? nil : cloud) }
+                if !d.isOld { checkNewDeviceKeepsMembers(d, before: before, after: cloudBefore == nil ? nil : cloud) }
             }
         }
 
@@ -567,10 +584,18 @@ final class CollectionsSyncMergeTests: XCTestCase {
 
         // Every member that was added and never removed survives in the settled copy, unless its playlist is gone.
         let finalPairs = simDecode(cloud ?? .object([:])).playlists
-        for key in added where !removed.contains(key) && !mixedBuilds {
+        for key in added where !removed.contains(key) {
             let parts = key.split(separator: "|").map(String.init)
             guard let pl = finalPairs[parts[0]] else { continue }
             XCTAssertTrue(pl.members.contains { $0.song == parts[1] }, "seed \(seed): \(parts[1]) lost from \(parts[0])")
+        }
+
+        // The other direction: a member removed on a new build stays removed once the new builds have synced, unless
+        // a restore re-added it. The only exception is a removal made on an old build, which is ignored (by design).
+        for key in removedByNewBuild where !reAdded.contains(key) && !deletedByNewBuild.contains(key) {
+            let parts = key.split(separator: "|").map(String.init)
+            guard let pl = finalPairs[parts[0]] else { continue }
+            XCTAssertFalse(pl.members.contains { $0.song == parts[1] }, "seed \(seed): \(parts[1]) came back to \(parts[0]) after a new-build removal")
         }
     }
 }
