@@ -486,13 +486,13 @@ final class CollectionsStore {
         save()
     }
 
-    /// A restore or import of an existing or deleted item writes ONE item-level revision: the highest revision known for the
-    /// item or anything inside it, plus one, as the item's present record. A removal inside the item at or below that revision
-    /// is undone (the restored copy holds the member); removals made after it apply (the ledger writes them above it). Removal
-    /// records for things the restored copy does NOT hold are re-stamped above the restore, so a stale device cannot bring them
-    /// back. Nothing is written per member. Fresh ids (insertImported) never call this: they have no ledger entries.
-    /// Accepted cost: a removal made on another device that has not seen this restore yet can come back once. An id the ledger
-    /// has never seen writes nothing.
+    /// A restore or import of an id the ledger knows (existing or deleted) writes:
+    /// - the item's own present record at its highest known revision + 1 (a delete record above it is superseded);
+    /// - a present record, at the member's highest revision + 1, for each restored member, chapter, chapter member and note
+    ///   that ALREADY HAS a removal record (present == false). Members with no removal record need nothing: they are present.
+    /// Nothing is re-stamped, and nothing is written for an id the ledger has never seen (fresh ids from insertImported).
+    /// Concurrent restores on two devices both survive (each writes present above the other's untouched removal).
+    /// Known gap, documented: a removal made on another device and not yet pulled can still beat this restore.
     private func reviveInSyncLedger<T: Encodable>(_ kind: String, _ id: String, _ item: T) {
         guard let data = try? JSONEncoder().encode(item), let json = try? SyncJSON.parse(data) else { return }
         let t = Date().timeIntervalSince1970 * 1000
@@ -504,15 +504,12 @@ final class CollectionsStore {
         }
         // The ledger has never seen this id (a fresh id, or a copy with no deletes or removals behind it): nothing to restore.
         guard known else { return }
-        let rev = highest + 1
         syncTombstones[kind]?[id] = nil
-        syncMemberRecords[kind, default: [:]][id] = MemberRecord(rev: rev, present: true, at: t, seenMembers: nil, unfinished: nil)
-        let held = Set(CollectionsSyncMerge.memberScopes(kind: kind, id: id, json).map { "\($0.scope)\u{1}\($0.key)" })
-        for scope in syncMemberRecords.keys where scope.hasPrefix(prefix) {
-            for (key, rec) in syncMemberRecords[scope] ?? [:] where !rec.present && !held.contains("\(scope)\u{1}\(key)") {
-                syncMemberRecords[scope]?[key] = MemberRecord(rev: rev + 1, present: false, at: t,
-                                                              seenMembers: rec.seenMembers, unfinished: rec.unfinished)
-            }
+        syncMemberRecords[kind, default: [:]][id] = MemberRecord(rev: highest + 1, present: true, at: t,
+                                                                 seenMembers: nil, unfinished: nil)
+        for (scope, key) in CollectionsSyncMerge.memberScopes(kind: kind, id: id, json) {
+            guard let rec = syncMemberRecords[scope]?[key], !rec.present else { continue }
+            syncMemberRecords[scope]?[key] = MemberRecord(rev: rec.rev + 1, present: true, at: t, seenMembers: nil, unfinished: nil)
         }
     }
 

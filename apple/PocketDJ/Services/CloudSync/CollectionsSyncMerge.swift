@@ -173,25 +173,12 @@ enum CollectionsSyncMerge {
 
         /// Writes a record for a member at the next revision (highest seen + 1). Never derived from a clock.
         func write(_ scope: String, _ id: String, present: Bool) {
-            // A removal lands above the restore revision of its item, so a restore can always be undone by a later removal.
-            let base = present ? (record(scope, id)?.rev ?? 0) : max(record(scope, id)?.rev ?? 0, restoredRev(scope))
-            records[scope, default: [:]][id] = Record(rev: base + 1, present: present, at: nowMs)
+            let rev = (record(scope, id)?.rev ?? 0) + 1
+            records[scope, default: [:]][id] = Record(rev: rev, present: present, at: nowMs)
         }
 
-        /// The restore revision of the item a scope belongs to ("playlists/<id>/...", or "pockets/<id>/..."): its kind record's
-        /// revision while the item is present, 0 otherwise. A restore writes that record at the highest known revision + 1.
-        func restoredRev(_ scope: String) -> Int {
-            let parts = scope.split(separator: "/", maxSplits: 2, omittingEmptySubsequences: false)
-            guard parts.count >= 2, let r = record(String(parts[0]), String(parts[1])), r.present else { return 0 }
-            return r.rev
-        }
-
-        /// A member removed at this scope, and not undone by the restore of its item (a removal at or below the restore revision
-        /// is undone: the restored copy holds the member).
-        func isRemoved(_ scope: String, _ key: String) -> Bool {
-            guard let r = record(scope, key), !r.present else { return false }
-            return r.rev > restoredRev(scope)
-        }
+        /// A member whose removal record says it is gone (a present record at a higher revision undoes it).
+        func isRemoved(_ scope: String, _ key: String) -> Bool { record(scope, key)?.present == false }
 
         func prune(before cutoff: Double) {
             for scope in Array(records.keys) {
@@ -977,7 +964,7 @@ enum CollectionsSyncMerge {
                 if let b = baseById[id] {
                     seen.formUnion(memberKeys(kind: kind, b))
                     for removal in unsyncedRemovals(kind: kind, id: id, base: b, recorded: recorded) {
-                        let r = max(ledger.record(removal.scope, removal.key)?.rev ?? 0, ledger.restoredRev(removal.scope)) + 1
+                        let r = (ledger.record(removal.scope, removal.key)?.rev ?? 0) + 1
                         ledger.put(removal.scope, removal.key, present: false, rev: r, at: localRecords.nowMs)
                     }
                 }
