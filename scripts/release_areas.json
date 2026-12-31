@@ -31,7 +31,11 @@
     "Apple Music sync": "Apple Music: open Settings, then Apple Music, and run a sync.",
     "For You and recommendations": "For You: open For You and check the New and recommended rows.",
     "Games": "Games: open Games and play one round.",
-    "CarPlay, widgets and Siri": "CarPlay: connect CarPlay (or the CarPlay simulator) and open the library and Now Playing. Widgets: add the widget to the Home Screen. Siri: say a phrase from the Shortcuts list.",
+    "CarPlay, widgets and Siri": [
+    {"platforms": ["ios"], "text": "CarPlay: connect CarPlay (or the CarPlay simulator) and open the library and Now Playing."},
+    {"platforms": ["ios"], "text": "Widgets: add the widget to the Home Screen."},
+    {"platforms": ["ios", "macos"], "text": "Siri: say a phrase from the Shortcuts list."}
+  ],
     "Browse and search": "Browse: open Browse, search for a song and play it.",
     "Settings, storage and onboarding": "Settings: open Settings and the screen named in the change.",
     "Other": "Other: no separate step beyond the areas above.",

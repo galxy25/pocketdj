@@ -271,9 +271,9 @@ def file_kind(f: str) -> str:
     return "nonapp"
 
 
-def match_area(title: str, files: list[str], areas: dict) -> str | None:
+def match_area(title: str, files: list[str], areas: dict, allow_fix: bool = True) -> str | None:
     t = title.lower()
-    if re.search(areas["fix_title_regex"], t):
+    if allow_fix and re.search(areas["fix_title_regex"], t):
         return "Fixes"
     for r in areas["areas"]:
         if any(re.search(r"\b" + re.escape(k.lower()), t) for k in r["titles"]):
@@ -505,10 +505,18 @@ def pending_records() -> list[dict]:
     return [json.loads(p.read_text()) for p in paths]
 
 
-def find_base(repo, platform: str, channel: str, target: str) -> dict | None:
+def find_base(repo, platform: str, channel: str, target: str, build: str | None = None) -> dict | None:
+    """The base for the next notes. Records of the SAME build are ignored, so re-running notes for a shipped build
+    still diffs from the build before it (not from itself, which would report no changes)."""
+    st = load_state(repo)
+    if build:
+        chans = (st.get("platforms", {}).get(platform) or {})
+        for c in [c for c, v in chans.items() if v and str(v.get("build")) == str(build)]:
+            del chans[c]
     extra = [{"last_commit": r["commit"], "build": r.get("build"), "date": r.get("date"), "channel": r.get("channel")}
-             for r in pending_records() if r.get("platform") == platform and r.get("commit")]
-    return pick_base(load_state(repo), platform, channel, extra, repo, target)
+             for r in pending_records()
+             if r.get("platform") == platform and r.get("commit") and str(r.get("build")) != str(build)]
+    return pick_base(st, platform, channel, extra, repo, target)
 
 
 def record_ship(repo, state: dict, platform: str, channel: str, rec: dict):
@@ -550,7 +558,8 @@ def app_id() -> str:
 def read_version(repo, platform: str) -> str:
     try:
         if platform == "android":
-            m = re.search(r'versionName\s*=?\s*"([^"]+)"', (Path(repo) / "android/app/build.gradle.kts").read_text())
+            text = (Path(repo) / "android/app/build.gradle.kts").read_text()
+            m = re.search(r'versionName\b[^\n]*?\?:\s*"([^"]+)"', text) or re.search(r'versionName\s*=\s*"([^"]+)"', text)
         else:
             m = re.search(r"MARKETING_VERSION:\s*\"?([\d.]+)", (Path(repo) / "apple/project.yml").read_text())
         return m.group(1) if m else ""
@@ -585,7 +594,9 @@ def change_entry(e: dict, cl: dict, areas: dict, platform: str | None) -> dict:
     return {"ref": e["ref"], "title": e["title"], "area": cl["area"], "platforms": cl["platforms"], "tags": cl["tags"],
             "server": cl["kind"] == "server", "body_lead": body_lead(e.get("body", "")), "tested": parse_tested(e.get("body", "")),
             "compile_only": compile_only, "gaps": parse_gaps(e["title"], e.get("body", ""), areas, platform),
-            "commits": e.get("commits", []), "where": where_summary(scope), "files_n": len(files), "files_platform_n": len(scope)}
+            "commits": e.get("commits", []), "where": where_summary(scope), "files_n": len(files), "files_platform_n": len(scope),
+            # the area a tester should read about: matched by title words and paths, never by the "Fix" rule
+            "tester_area": match_area(e["title"], files, areas, allow_fix=False)}
 
 
 def gather(repo, platform: str, target_ref: str, since: str | None = None, channel: str = "testflight",
@@ -596,7 +607,7 @@ def gather(repo, platform: str, target_ref: str, since: str | None = None, chann
     target = rev(repo, target_ref)
     if env_since is None:
         env_since = os.environ.get("RELEASE_NOTES_SINCE") or None
-    base_rec = find_base(repo, platform, channel, target)
+    base_rec = find_base(repo, platform, channel, target, build)
     if since:
         base = rev(repo, since)
     elif base_rec:
@@ -688,18 +699,21 @@ def headline_of(d: dict) -> list[str]:
     return [re.sub(r"\s*\([^)]*\)", "", short_title(e["title"])).split(":")[0].strip() or short_title(e["title"]) for e in cands]
 
 
+def _howto_for(h, platform: str) -> list[str]:
+    """A how-to hint is a string (every platform) or a list of {"platforms": [...], "text": ...} steps."""
+    if isinstance(h, str):
+        return [h]
+    return [x["text"] for x in h if not x.get("platforms") or platform in x["platforms"]]
+
+
 def howto_lines(d: dict, areas: dict) -> list[str]:
-    seen, out = set(), []
-    for e in d["changes"]:
-        a = e["area"]
-        if a in seen:
-            continue
-        seen.add(a)
-        h = areas["howto"].get(a)
+    out: list[str] = []
+    for name in _tester_areas(d):
+        h = areas["howto"].get(name)
         if h:
-            if d["platform"] == "tvos":
-                h = h.rstrip(".") + ". Use the Siri Remote: select, back, play/pause."
-            out.append(f"- {h}")
+            out += [f"- {t}" for t in _howto_for(h, d["platform"])]
+    if out and d["platform"] == "tvos":
+        out.append("- On Apple TV, use the Siri Remote: select, back, play/pause.")
     return out
 
 
@@ -753,19 +767,33 @@ def build_appstore(d: dict, areas: dict) -> str:
     return "Bug fixes and improvements.\n\n" + "\n".join(lines)
 
 
-def _areas_touched(d: dict) -> list[str]:
+BUG_SMALL = "Bug fixes and smaller changes"
+_NOT_FOR_TESTERS = ("Fixes", "Other", "Server-only", "Tests/infra")
+
+
+def _tester_areas(d: dict) -> list[str]:
+    """Areas a tester reads about. Fixes and Other are not areas for testers; when no area is left but there are app
+    changes, the build is described as bug fixes and smaller changes."""
     seen: list[str] = []
     for e in d["changes"]:
-        if e["area"] not in seen:
-            seen.append(e["area"])
+        a = e.get("tester_area")
+        if a and a not in seen and a not in _NOT_FOR_TESTERS:
+            seen.append(a)
+    if not seen and d["changes"]:
+        return [BUG_SMALL]
     return seen
 
 
 def safe_testflight(d: dict, areas: dict) -> str:
     """Tester text from fixed strings only: the areas touched, their how-to hints, the build number. No commit titles, bodies,
     refs or gaps (those stay in the full template and CHANGELOG). Used whenever no model wrote the notes."""
-    names = _areas_touched(d)
-    L = ["What's new:", f"- Updated areas: {', '.join(names)}" if names else "- No app changes since the previous build."]
+    names = _tester_areas(d)
+    if names == [BUG_SMALL]:
+        L = ["What's new:", f"- {BUG_SMALL}"]
+    elif names:
+        L = ["What's new:", f"- Updated areas: {'; '.join(names)}"]
+    else:
+        L = ["What's new:", "- No app changes since the previous build."]
     hl = howto_lines(d, areas)
     if hl:
         L += ["", "How to test:"] + hl
@@ -777,8 +805,10 @@ def safe_testflight(d: dict, areas: dict) -> str:
 
 def safe_play(d: dict) -> str:
     """Play text from fixed strings only: the areas touched. Commit titles never reach Play from the template."""
-    names = _areas_touched(d)
-    return f"Updated areas: {', '.join(names)}." if names else "Bug fixes and improvements."
+    names = _tester_areas(d)
+    if names == [BUG_SMALL]:
+        return f"{BUG_SMALL}."
+    return f"Updated areas: {'; '.join(names)}." if names else "Bug fixes and improvements."
 
 
 def build_changelog_md(d: dict, areas: dict) -> str:
@@ -1346,7 +1376,12 @@ def cmd_flush(a):
     repo = Path(a.repo or REPO_DEFAULT)
     day = dt.datetime.now(pt_tz()).strftime("%Y-%m-%d-%H%M%S")
     branch = f"release-notes-{day}-{uuid.uuid4().hex[:6]}"   # unique even when two flushes share a second
-    start = unmerged_flush_branch(repo, a.base_ref) or a.base_ref
+    stacked = None if getattr(a, "fresh", False) else unmerged_flush_branch(repo, a.base_ref)
+    start = stacked or a.base_ref
+    if stacked:
+        print(f"flush: WARNING: stacking on unmerged branch {stacked}. If it was squash-merged or abandoned, delete it "
+              f"(git branch -D {stacked}) and run flush again, or run flush --fresh to start from {a.base_ref}. "
+              f"Use --fresh only once that branch's records are in {a.base_ref}.")
     wt = Path(tempfile.mkdtemp(prefix="pdj-relnotes-")) / "wt"
     git(repo, "worktree", "add", "--detach", str(wt), start)
     try:
@@ -1547,8 +1582,9 @@ def cmd_base(a):
     elif env:
         print(f"release notes: no recorded base for {label}; the first run uses RELEASE_NOTES_SINCE={env[:12]}")
     else:
-        print(f"WARNING: release notes: no recorded base for {label}. No notes are written until one is recorded: "
-              "run gather once with --since <sha>, or set RELEASE_NOTES_SINCE to a commit for the first run.")
+        print(f"WARNING: release notes: no recorded base for {label}. No notes are written until one is recorded. Record the "
+              f"last shipped build: python3 scripts/release_notes.py record --platform {a.platform} --build <last shipped build> "
+              f"--commit <sha> --channel {a.channel}  (or set RELEASE_NOTES_SINCE to a commit for the first run).")
     return 0
 
 
@@ -1596,7 +1632,9 @@ def build_parser():
     s = sub.add_parser("base", help="print the base the next notes diff from (warns when none is recorded)")
     s.add_argument("--platform", required=True, choices=P); s.add_argument("--channel", default="testflight", choices=CH); s.set_defaults(fn=cmd_base)
 
-    s = sub.add_parser("flush"); s.add_argument("--base-ref", default="origin/main"); s.set_defaults(fn=cmd_flush)
+    s = sub.add_parser("flush"); s.add_argument("--base-ref", default="origin/main")
+    s.add_argument("--fresh", action="store_true", help="start from --base-ref even if an unmerged release-notes branch exists")
+    s.set_defaults(fn=cmd_flush)
 
     s = sub.add_parser("app-id", help="print the App Store Connect app id for com.levi.pocketdj (read-only lookup)"); s.set_defaults(fn=cmd_app_id)
     return p
