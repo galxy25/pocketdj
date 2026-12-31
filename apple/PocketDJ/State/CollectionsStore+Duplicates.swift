@@ -175,7 +175,7 @@ extension CollectionsStore {
             guard let again = libraryVersion(kind: group.kind, id: survivorId),
                   again.contentKey == stored.contentKey,
                   currentContent(of: other, kind: group.kind)?.contentKey == other.contentKey else { return .changed }
-            let (carried, carriedNames) = isClash
+            let (carried, carriedNames): (VersionContent, [String]) = isClash
                 ? (raw.content, [])
                 : VersionMerge.carryLibrarySwitches(raw.content, library: libraryContent)
             let after = withPockets(carried, pool: pool)
@@ -223,7 +223,7 @@ extension CollectionsStore {
             }
             // Keep the library copy. The other version is stored (or folded) so it can be brought back. A switch on in the
             // other and off here is turned on here, and the outcome says so (rule 8), except for a clashing version.
-            let (carried, carriedNames) = isClash
+            let (carried, carriedNames): (VersionContent, [String]) = isClash
                 ? (libraryContent, [])
                 : VersionMerge.carryLibrarySwitches(libraryContent, library: otherAligned)
             // Undo of this decision is the library's own state before its switches changed, never the other version.

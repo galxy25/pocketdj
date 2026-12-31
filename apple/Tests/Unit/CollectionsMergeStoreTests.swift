@@ -1939,6 +1939,53 @@ extension CollectionsSyncMerge {
         XCTAssertEqual(resolvedSongs(y.playlist(lib.id)), [dupSong1, dupSong3], "device Y takes the replace")
     }
 
+    /// A same-name fold reaches the other device, and the undo of it brings the second copy back on both devices.
+    /// Fails without the fold's delete record (Y would keep the second copy) or without the undo's revive (X and Y
+    /// would delete it again at the next pass).
+    func testAFoldReachesTheOtherDeviceAndItsUndoBringsTheCopyBack() async throws {
+        let x = makeStore(named: "fold-x.json")
+        let a = x.createPlaylist("Shared", songIds: [dupSong1])
+        let b = x.createPlaylist("Shared", songIds: [dupSong2])
+        x.flushDocumentNow()
+        var base: SyncJSON? = nil
+        var cloud: SyncJSON? = nil
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        let pre = try XCTUnwrap(base, "the first pass pushes the pre-fold document")
+
+        let group = DuplicateGroup(id: "same", kind: .playlist, reason: .sameName, survivorId: a.id,
+                                   versions: [x.libraryVersion(kind: .playlist, id: a.id)!,
+                                              x.libraryCopyVersion(kind: .playlist, id: b.id)!],
+                                   importedFile: nil)
+        let outcome = await x.resolve(group, .merge(baseVersion: "library", putBackRemoved: false))
+        guard case .done(_, _, _, _, _, _, let undo) = outcome, let undoKey = undo else {
+            return XCTFail("expected done with an undo, got \(outcome)")
+        }
+        base = pre
+        cloud = pre
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        XCTAssertNil(x.playlist(b.id), "X keeps the fold after its own pass")
+
+        let yPre = makeStore(named: "fold-y.json")
+        try pre.canonicalData.write(to: yPre.syncFileURL, options: .atomic)
+        let y = makeStore(named: "fold-y.json")
+        var yBase: SyncJSON? = pre
+        var yCloud: SyncJSON? = cloud
+        _ = try devicePass(y, device: "y", base: &yBase, cloud: &yCloud)
+        XCTAssertNil(y.playlist(b.id), "device Y follows the fold")
+        XCTAssertEqual(resolvedSongs(y.playlist(a.id)), [dupSong1, dupSong2])
+
+        // Undo on X, then both devices pass.
+        XCTAssertEqual(x.undoVersion(undoKey), [])
+        x.flushDocumentNow()
+        _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
+        XCTAssertNotNil(x.playlist(b.id), "X keeps the restored copy after its pass")
+        yCloud = cloud
+        _ = try devicePass(y, device: "y", base: &yBase, cloud: &yCloud)
+        XCTAssertNotNil(y.playlist(b.id), "device Y takes the undo: the second copy is back")
+        XCTAssertEqual(resolvedSongs(y.playlist(b.id)), [dupSong2])
+        XCTAssertEqual(resolvedSongs(y.playlist(a.id)), [dupSong1], "the survivor is back as it was on Y")
+    }
+
     /// The songs a playlist holds, direct song nodes only (the fixture has no pockets).
     private func resolvedSongs(_ pl: Playlist?) -> Set<String> {
         Set((pl?.sequences ?? []).flatMap { $0.children ?? [] }.compactMap(\.songId))
