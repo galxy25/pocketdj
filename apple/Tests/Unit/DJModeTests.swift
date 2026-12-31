@@ -1565,10 +1565,14 @@ extension DJModeTests {
         try storeSpan(r, "y2", 8, 30, of: 30)
         try storeSpan(r, "y3", 2, 30, of: 30)
         try await startDJ(r, ["y1", "y2", "y3"])
+        await waitUntil("y1 is really playing") { r.dsp.currentTime > 0.3 }
         r.seq.skipNext()
         await waitUntil("y2 engaged") { r.dsp.loadedSongId == "y2" && r.seq.mixEngaged }
         XCTAssertEqual(r.seq.djTransitionCount, 0)
-        await waitUntil("y2 at its music") { r.dsp.currentTime >= 7.4 && r.dsp.currentTime < 11 }
+        XCTAssertGreaterThanOrEqual(r.dsp.currentTime, 7.4, "engaged at the music, not at the top")
+        // (a skip within a few ms of the last one can be undone by the now-playing adoption)
+        await waitUntil("y2 is really playing") { r.dsp.currentTime > 7.8 }
+        XCTAssertLessThan(r.dsp.currentTime, 11)
         r.seq.skipNext()
         await waitUntil("y3 engaged") { r.dsp.loadedSongId == "y3" && r.seq.mixEngaged }
         XCTAssertLessThan(r.dsp.currentTime, 2, "2 s of silence plays as it is")
