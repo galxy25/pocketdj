@@ -186,7 +186,8 @@ which covers the common case.
   device is updated, every merge pass on it defers for the same reason (computeMerge). `applyCloudDocument` and the
   seam's `applyMerged` return whether they applied; a merge pass that cannot apply its own result stops before the push.
 - **Deferred pass is reported.** A deferred pass changes nothing on either side. `CloudSyncService` now lists it in
-  the sync summary as "Playlists not synced yet. Update PocketDJ on all your devices. Nothing was changed." Before, a deferred pass was not counted, so the summary said "Everything in sync".
+  the sync summary as "Playlists not synced yet. Update PocketDJ on all your devices." (or "...PocketDJ will try again soon.").
+  The notice never says whether anything changed; it is only a claim about the copy it names. Before, a deferred pass was not counted, so the summary said "Everything in sync".
 - **Stale copy.** A side that changed an entity but whose `updatedAt` is older than the base's cannot be
   the newer edit. Its scalar changes and removals are ignored and its additions kept. This does not
   depend on the marker and is symmetric in local and cloud.
@@ -367,13 +368,22 @@ Done in code, with tests written first where the rule is new:
   system migration, not an edit, and both devices make the same change; a stale-clock conflict on it is possible but unmeasured.
   A stale side is judged only when it and the base both carry updatedAt, so a shipped build's copy (which drops the field) is
   never judged stale; its edits merge as they did before the stamp.
-- Erase cancels a merge pass in flight: `eraseCount` on the store, read by `MergeSeam.eraseCount`; a pass that started before
-  an erase applies, uploads and records nothing after it. The check runs after the merge, before the upload, and again after
-  the upload returns, before the base is written (`testEraseDuringUploadWritesNoBase`). An upload already in flight cannot be
-  recalled: that copy is in the cloud, and the next pass on this device starts with no base and merges as a first run.
-- Deferred wording by reason: `unsupported` ("Nothing was changed") or `busy` ("PocketDJ will try again soon"), naming
-  playlists, imported songs or both. `applyPull` returns a `PullOutcome` (applied, unreadable, writeFailed): an unreadable copy is
-  never written, so "Nothing was changed" is true on the restore path too; a failed local write is `busy`, not `unsupported`.
+- Erase stops sync first. `AccountDeletionService` calls `CloudSyncService.pauseForErase()` before its cloud delete: no pass
+  or push starts while erasing, and a running pass is waited for (bounded at 10 s); a `defer` resumes on every exit. The
+  erase counter (`eraseCount`) stays as the second check: a pass checks it after the merge, before the upload, and after the
+  upload returns, before the base is written (`testEraseDuringUploadWritesNoBase`). Tests: `testErasePausesPassesAndWaitsForARunningOne`
+  (a save in flight), `testErasePausesAPassAtItsMetadataFetch` (the first await). Limits, stated plainly: an upload already
+  in flight cannot be recalled, so that copy stays in the cloud; if a pass outlives the 10 s wait, a save can still land
+  between the cloud delete and the local clear, and the counter stops it applying anything on this device. Not covered yet:
+  an erase that never gets to run its defer (a crash) leaves the next launch to run a normal pass.
+- Deferred wording by reason, one sentence per reason, naming playlists, imported songs or both. `unsupported` ("Update
+  PocketDJ on all your devices.") is only for a cloud copy this build cannot read; `busy` ("PocketDJ will try again soon.")
+  covers a corrupt local file, a failed local write, an edit or an erase. The phrase "Nothing was changed" is gone: no
+  sentence claims anything about the state of the store. A failed write is reported as false by `applyCloudDocument` and
+  `ImportedSongsStore.applyMergedDocument`. `applyPull` returns a `PullOutcome` (applied, unreadable, writeFailed): an
+  unreadable copy is never written.
+- Setlist stamp: an edit stamps `max(now, previous stamp + 1)`, so a slow clock still stamps after the earlier edit
+  (`testALaterEditOnASlowClockStampsAfterTheEarlierOne`).
 
 Known limits, stated plainly:
 
@@ -390,7 +400,8 @@ breakage script with seed counts, and CPU.
 
 Review fixes since `3630c55c` (test faults, not behaviour): store passes run as `DeviceIdentity.current`, the device the store
 stamps into the applied set; fixtures carry `createdAt`/`updatedAt` and chapter `kind`; the fixed-key test also covers
-`sourceSongIds`, a duplicate song (`#1`), and a mix suggestion with no id (the value fallback), and runs the typed decode first;
+`sourceSongIds`, a duplicate song (`#1`), a mix suggestion keyed by its songId, and a pocket note with no id (the value
+fallback, `j:` keys), and runs the typed decode first;
 the trust test has a paired same-build positive; the sim checks that stickers added on a new build survive.
 
 Decisions to keep:
@@ -403,7 +414,9 @@ Expected to fail on the first compile run (not yet seen): `testAppliedKeysOfAFix
 from the list in the test; `testAppliedSetTrustOnReopen` if the same-build positive does not follow the removal;
 `testRemovalOfAnAppliedSongIsFollowed`; `testRenamingASetlistStampsItsUpdatedAt`; `testAStaleSetlistRenameDoesNotRevertANewerOne`;
 `testEraseDuringMergeCancelsThePassAndWritesNothing`; `testEraseDuringUploadWritesNoBase`;
-`testShippedSetlistEditsSurviveAStampedCopy`; `testDeferralWordingIsByReason`. The sim may fail on sticker survival if a
+`testShippedSetlistEditsSurviveAStampedCopy`; `testALaterEditOnASlowClockStampsAfterTheEarlierOne`;
+`testAFailedLocalWriteIsReportedAsFailure`; `testAFailedImportedSongsWriteIsReportedAsFailure`; `testErasePausesPassesAndWaitsForARunningOne`;
+`testErasePausesAPassAtItsMetadataFetch`; `testDeferralWordingIsByReason`. The sim may fail on sticker survival if a
 new-build sticker is lost; that would be a real finding, not a test fault.
 
 Deliberately not done yet (listed so they are not mistaken for finished): the simulation uses the app's own codec, `computeMerge`
