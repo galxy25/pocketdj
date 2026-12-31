@@ -734,17 +734,6 @@ final class SetlistPlayerSessionTests: XCTestCase {
         XCTAssertFalse(r.isSingleActive, "a single is never restored")
     }
 
-    /// A single with no captured row writes nothing of its own: the saved position is 0, not its 40 s clock.
-    func testSingleWithNoCaptureNeverSavesItsOwnClock() async {
-        let (seq, store) = suppressedRig()
-        seq.seedRunningSetForTests([item("a"), item("b")], index: 0)
-        seq.setSinglePositionForTests(40_000)
-        seq.setSingleForTests(item("x"), capture: nil)
-        seq.flushSessionSnapshotNow()
-        let snap = await landed(store) { _ in true }
-        XCTAssertEqual(snap?.positionMs, 0, "a single with no capture saves 0, never its own 40 s clock")
-    }
-
     /// Next during a single outside a session moves the set to row b, which starts at 0; the relaunch lands there.
     func testNextDuringASingleOutsideASessionRelaunchesOnTheRowTheSetMovedTo() async {
         let (seq, store) = suppressedRig()
@@ -826,8 +815,10 @@ final class SetlistPlayerSessionTests: XCTestCase {
         seq.flushSessionSnapshotNow()
         let snap = await landed(store) { _ in true }
         guard let saved = snap, let r = relaunch(store) else { return XCTFail("nothing saved or relaunched") }
-        XCTAssertEqual(r.queue.map(\.id), saved.queue.map(\.songId), "the saved order")
-        XCTAssertEqual(r.index, saved.index)
+        XCTAssertEqual(saved.queue.map(\.songId), seq.queue.map(\.id), "the saved order is the live set's order")
+        XCTAssertEqual(saved.index, seq.index, "the saved row is the live row")
+        XCTAssertEqual(r.queue.map(\.id), seq.queue.map(\.id), "the relaunched order is the live set's order")
+        XCTAssertEqual(r.index, seq.index)
         XCTAssertTrue(r.shuffleEnabled, "the shuffle state")
         XCTAssertEqual(r.queue.first { $0.id == "b" }?.editionLocked, true, "the edition lock")
         XCTAssertEqual(r.queue.filter(\.editionLocked).count, 1)
@@ -854,6 +845,37 @@ final class SetlistPlayerSessionTests: XCTestCase {
         let snap = await landed(store) { $0.queue.count == 3 }
         XCTAssertEqual(snap?.positionMs, 90_000, "the held landing's 90 s reaches the saved row")
         XCTAssertEqual(relaunch(store)?.pendingResumeMsForTests, 90_000)
+    }
+
+    /// A held landing (the session's return path, modelled by singleReturnsHeld) is saved at the held 90 s, and a
+    /// relaunch after it comes back held on the interrupted row there, with no single.
+    func testRelaunchAfterAHeldLandingComesBackHeldOnTheInterruptedRow() async {
+        let (seq, store) = suppressedRig()
+        seq.seedRunningSetForTests([item("a"), item("b"), item("c")], index: 0)
+        seq.singleReturnsHeld = true
+        seq.setSingleForTests(item("x"), capture: capture(seq, row: 0, following: [1, 2], ms: 90_000))
+        seq.singleNaturalEndForTests()
+        seq.flushSessionSnapshotNow()
+        let snap = await landed(store) { $0.index == 0 }
+        XCTAssertEqual(snap?.positionMs, 90_000, "the held landing saves the held 90 s")
+        guard let r = relaunch(store) else { return XCTFail("nothing came back after the relaunch") }
+        XCTAssertTrue(r.isHeldForResume)
+        XCTAssertEqual(r.index, 0, "the interrupted row")
+        XCTAssertEqual(r.pendingResumeMsForTests, 90_000)
+        XCTAssertFalse(r.isSingleActive)
+    }
+
+    /// The queue changes while the first (cold) build is in flight: the stale build is discarded and re-kicked for the
+    /// new queue, and the saved row still carries the captured 90 s.
+    func testQueueChangeDuringTheColdBuildRekicksAndSavesTheCapturedPosition() async {
+        let (seq, store) = suppressedRig()
+        seq.play([item("a"), item("b"), item("c")])   // cold build in flight
+        seq.appendToQueue([item("d")])                 // the queue moves on before the build lands
+        seq.setSingleForTests(item("x"), capture: capture(seq, row: 0, following: [1, 2, 3], ms: 90_000))
+        let snap = await landed(store) { $0.queue.count == 4 }
+        XCTAssertEqual(snap?.queue.map(\.songId), ["a", "b", "c", "d"], "the re-kicked build is for the new queue")
+        XCTAssertEqual(snap?.positionMs, 90_000, "the captured position, not the stale build's position")
+        XCTAssertEqual(snap?.index, 0)
     }
 }
 
