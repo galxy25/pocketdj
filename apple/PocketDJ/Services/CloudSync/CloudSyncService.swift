@@ -365,7 +365,7 @@ final class CloudSyncService {
                     case .unreadable:
                         let step: MergeStep
                         if let seam = entry.merge {
-                            step = await showReadablePart(entry.key, seam: seam, payload: doc.payload)
+                            step = await showReadablePart(entry.key, seam: seam, payload: doc.payload, stillValid: { !erasing })
                         } else {
                             step = .deferred(.unsupported)
                         }
@@ -592,7 +592,7 @@ final class CloudSyncService {
             guard cloudMs != nil, let doc = try await database.fetch(key) else { return .idle }
             switch try applyPull(doc, to: entry) {
             case .applied: return .pulled
-            case .unreadable: return await showReadablePart(key, seam: seam, payload: doc.payload)
+            case .unreadable: return await showReadablePart(key, seam: seam, payload: doc.payload, stillValid: { !erasing })
             case .writeFailed: return .deferred(.busy)
             }
         }
@@ -628,7 +628,7 @@ final class CloudSyncService {
             guard let localData = try? Data(contentsOf: entry.fileURL) else { return .deferred(.busy) }
             // Only onto a store with nothing in it and no base: a partial apply replaces the whole local copy.
             if let cloud, !baseExists, !Self.pullReadable(seam, cloud.payload), seam.holdsNothing?(localData) == true {
-                return await showReadablePart(key, seam: seam, payload: cloud.payload)
+                return await showReadablePart(key, seam: seam, payload: cloud.payload, stillValid: { !erasedSinceStart() })
             }
             let nowMs = Date().timeIntervalSince1970 * 1000
             let context = CollectionsSyncMerge.Context(
@@ -715,10 +715,12 @@ final class CloudSyncService {
     /// through the store, so the applied set comes from the typed document and the unread items are never read as removals.
     /// No base is written and no cloud record is kept, so the next pass fetches the cloud copy again and merges it once it reads
     /// whole. A copy with nothing readable writes nothing and defers.
-    private func showReadablePart(_ key: String, seam: MergeSeam, payload: Data) async -> MergeStep {
+    /// `stillValid` is checked after the hop off the main actor: an erase that started while it ran must not be applied over.
+    private func showReadablePart(_ key: String, seam: MergeSeam, payload: Data, stillValid: () -> Bool) async -> MergeStep {
         guard let apply = seam.applyPartial, let readable = seam.readablePart else { return .deferred(.unsupported) }
         // The readable part decodes and re-encodes the whole copy item by item: computed off the main actor.
         let part = await Task.detached(priority: .utility) { readable(payload) }.value
+        guard stillValid() else { return .deferred(.busy) }
         guard let part else { return .deferred(.unsupported) }
         guard apply(part) else { return .deferred(.busy) }
         knownCloudMs[key] = nil
