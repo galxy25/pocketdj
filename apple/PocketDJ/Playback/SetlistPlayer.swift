@@ -3884,26 +3884,37 @@ final class SetlistPlayer {
     /// as) its own slice `[startMs, startMs + lengthMs)`, never the whole side.
     private func djLoudnessKey(_ songId: String, url: URL, startMs: Int?, lengthMs: Int?) -> LoudnessCache.Key? {
         let length = startMs == nil ? nil : lengthMs
-        if let key = readLoudnessKey(songId, url, startMs, length) { return key }
+        let slot = "\(songId)|\(url.path)|\(startMs ?? -1)|\(length ?? -1)"
+        if let key = readLoudnessKey(songId, url, startMs, length) { djKeyMemo[slot] = key; return key }
         // A burn in a listener-picked folder is unreadable once nobody holds the folder open, and
-        // nobody does while the DSP plays it (the AVPlayer released it at the hand-over).
-        guard let hold = djHoldBurnFolder(songId, url: url) else { return nil }
-        defer { hold.release?() }
-        return readLoudnessKey(songId, url, startMs, length)
+        // nobody does while the DSP plays it (the AVPlayer released it at the hand-over). Read it
+        // once with the folder open, then remember it: opening resolves a bookmark.
+        if let key = djKeyMemo[slot] { return key }
+        guard let release = holdBurnFolder(songId, url) else { return nil }
+        defer { release() }
+        let key = readLoudnessKey(songId, url, startMs, length)
+        if let key { djKeyMemo[slot] = key }
+        return key
     }
 
-    /// SEAM (tests stand in for a folder iOS won't let us read).
+    @ObservationIgnored private var djKeyMemo: [String: LoudnessCache.Key] = [:]
+    /// SEAMS (tests stand in for a folder iOS won't let us read, and for opening it).
     @ObservationIgnored var readLoudnessKey: (String, URL, Int?, Int?) -> LoudnessCache.Key? = {
         LoudnessCache.key(songId: $0, url: $1, startMs: $2, lengthMs: $3)
     }
+    @ObservationIgnored lazy var holdBurnFolder: (String, URL) -> (() -> Void)? = { [weak self] in
+        self?.djHoldBurnFolder($0, url: $1)
+    }
 
-    /// Open the folder `url` (a burn of a queued song) lives in. The caller releases it. nil when
-    /// `url` isn't that song's burn.
-    private func djHoldBurnFolder(_ songId: String, url: URL) -> (release: (() -> Void)?, url: URL)? {
+    /// Open the picked folder `url` lives in, through the queued song's burn; the caller releases
+    /// it. The folder is what counts: the file playing may be another edition than the burn found.
+    private func djHoldBurnFolder(_ songId: String, url: URL) -> (() -> Void)? {
         guard let it = queue.first(where: { $0.id == songId }),
-              let hit = burns.localURLForPlayback(forSong: it.id, decision: it.editionDecision) else { return nil }
-        guard hit.url.standardizedFileURL == url.standardizedFileURL else { hit.release?(); return nil }
-        return (hit.release, hit.url)
+              let hit = burns.localURLForPlayback(forSong: it.id, decision: it.editionDecision),
+              let release = hit.release else { return nil }
+        func folder(_ u: URL) -> String { u.deletingLastPathComponent().standardizedFileURL.path }
+        guard folder(url).hasPrefix(folder(hit.url)) else { release(); return nil }
+        return release
     }
 
     /// The leveling gain for a local file (0 dB when unknown — the analysis is kicked ONCE:
@@ -3954,6 +3965,7 @@ final class SetlistPlayer {
             // Keep the gain this song already has: falling back to 0 dB made a leveled song jump
             // up by its whole cut in the listener's ears.
             DJMode.log("level song=\(it.id) file unreadable — gain stays at \(String(format: "%+.1f", dsp.levelTargetDb))dB")
+            if dsp.levelTargetDb == 0 { dsp.setLevelingStatus(.unavailable) }
             return
         }
         dsp.setLevelingStatus(djLevelingStatus(it.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs))
@@ -3978,7 +3990,7 @@ final class SetlistPlayer {
     private func djAnalyze(_ key: LoudnessCache.Key, url: URL, release: (() -> Void)? = nil) {
         let cache = loudnessCache ?? .shared
         // The playing song comes without a hold on its folder: take one for the read.
-        let release = release ?? djHoldBurnFolder(key.songId, url: url)?.release
+        let release = release ?? (FileManager.default.isReadableFile(atPath: url.path) ? nil : holdBurnFolder(key.songId, url))
         Task { @MainActor [weak self] in
             let outcome = await cache.analyze(key, url: url)
             release?()
@@ -4027,7 +4039,7 @@ final class SetlistPlayer {
         if let url = rips.nowPlaying?.url, url.isFileURL, queue[index].matches(rips.nowPlaying?.songId ?? "") {
             let seg = djCurrentSegment(cur)
             if let key = djLoudnessKey(cur.id, url: url, startMs: seg.startMs, lengthMs: seg.lengthMs) {
-                sched.enqueue(.init(key: key, open: { [weak self] in (url, self?.djHoldBurnFolder(cur.id, url: url)?.release) },
+                sched.enqueue(.init(key: key, open: { [weak self] in (url, self?.holdBurnFolder(cur.id, url)) },
                                     sliceStartSeconds: Double(seg.startMs ?? 0) / 1000,
                                     durationSeconds: (seg.lengthMs ?? cur.lengthMs).map { Double($0) / 1000 },
                                     complete: !(dsp?.isStreamingMain ?? false), priority: .current))
