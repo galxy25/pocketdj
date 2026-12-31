@@ -659,7 +659,7 @@ final class CloudSyncService {
         if !pushed.isEmpty { parts.append("pushed \(pushed.joined(separator: ", "))") }
         // A deferred pass changed nothing on either side. Say so: never "Everything in sync" over a copy this build cannot read.
         if !deferred.isEmpty {
-            parts.append("not synced: \(deferred.joined(separator: ", ")) (PocketDJ cannot read a copy of it; it may hold data from a newer version, so update PocketDJ on every device). Nothing was changed.")
+            parts.append("Playlists not synced yet. Update PocketDJ on all your devices. Nothing was changed.")
         }
         if parts.isEmpty { return "Everything in sync" }
         return parts.joined(separator: " · ").capitalizedFirst

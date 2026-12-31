@@ -164,8 +164,7 @@ which covers the common case.
   1.77 MB): about 0.31 s of that is parsing the re-encoded bytes into `SyncJSON`, and `JSONDecoder` is no faster.
   It runs inside the detached merge computation (see section 5), so the main actor does not wait for it.
 - **Deferred pass is reported.** A deferred pass changes nothing on either side. `CloudSyncService` now lists it in
-  the sync summary as "not synced: … PocketDJ cannot read a copy of it; … update PocketDJ on every device.
-  Nothing was changed." Before, a deferred pass was not counted, so the summary said "Everything in sync".
+  the sync summary as "Playlists not synced yet. Update PocketDJ on all your devices. Nothing was changed." Before, a deferred pass was not counted, so the summary said "Everything in sync".
 - **Stale copy.** A side that changed an entity but whose `updatedAt` is older than the base's cannot be
   the newer edit. Its scalar changes and removals are ignored and its additions kept. This does not
   depend on the marker and is symmetric in local and cloud.
