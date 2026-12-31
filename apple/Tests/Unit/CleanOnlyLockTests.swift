@@ -374,4 +374,88 @@ final class CleanOnlyLockTests: XCTestCase {
                                                                          appleMusicId: nil))
         XCTAssertEqual(resolver.resolve(row, allowFuzzy: false), RemoteSongResolver.Resolution.unavailable)
     }
+
+    // MARK: Follower: a clean-only lock finds the follower's own clean cut
+
+    private struct FollowerCatalog: CatalogLoading {
+        func loadIndex() async throws -> IndexJSON {
+            let json = """
+            { "manifest": { "sourceName": "Follower", "counts": { "albums": 1, "songs": 1 } },
+              "albums": [ { "id": "alb_1", "artist": "Aria", "name": "Night Drive", "genre": "Electronic",
+                            "year": 2020, "country": "US", "trackList": ["sng_e"], "fileType": "mp3" } ],
+              "songs": [
+                { "id": "sng_e", "albumId": "alb_1", "artist": "Aria", "name": "Explicit Cut", "length": 201000,
+                  "explicit": true, "appleMusicId": "E2", "appleMusicIdClean": "C2" }
+              ] }
+            """
+            return try JSONDecoder().decode(IndexJSON.self, from: Data(json.utf8))
+        }
+    }
+
+    private func cleanLockRow(store: String?, locked: Bool) -> RemoteRow {
+        RemoteRow(rid: "r-clean", row: PlaybackSessionStore.Row(songId: "sng_leader", title: "T", artist: "A",
+                                                                lengthMs: nil, repeatCount: nil, variant: nil,
+                                                                editionLocked: locked ? true : nil,
+                                                                appleMusicId: store))
+    }
+
+    /// (a) The leader sends its clean id C1; the follower owns the song under another id (primary E1, clean C1).
+    func testLockedCleanRowResolvesToTheFollowersOwnCleanCut() {
+        var resolver = RemoteSongResolver(catalogItem: { _ in nil })
+        resolver.appleMusicAvailable = { true }
+        let own = SetlistPlayer.Item(id: "sng_own", title: "T", artist: "A")
+        resolver.catalogItemForCleanAppleMusicId = { $0 == "C1" ? own : nil }
+        guard case .catalog(let hit)? = resolver.resolve(cleanLockRow(store: "C1", locked: true), allowFuzzy: false) else {
+            return XCTFail("a locked row whose clean id the follower owns must resolve to its own song")
+        }
+        XCTAssertEqual(hit.id, "sng_own")
+        XCTAssertEqual(hit.editionLocked, true, "the clean-only lock carries onto the follower's copy")
+    }
+
+    /// (b) An UNLOCKED row whose id is a song's clean id never uses the clean index (it would play that song's
+    /// explicit base); it goes to the Apple Music step as before.
+    func testUnlockedRowNeverUsesTheCleanIndex() {
+        var resolver = RemoteSongResolver(catalogItem: { _ in nil })
+        resolver.appleMusicAvailable = { true }
+        var consulted = false
+        resolver.catalogItemForCleanAppleMusicId = { _ in
+            consulted = true
+            return SetlistPlayer.Item(id: "sng_own", title: "T", artist: "A")
+        }
+        guard case .appleMusic? = resolver.resolve(cleanLockRow(store: "C1", locked: false), allowFuzzy: false) else {
+            return XCTFail("an unlocked row with no primary hit goes to the Apple Music step")
+        }
+        XCTAssertFalse(consulted, "the clean index is consulted only for a clean-only lock")
+    }
+
+    /// (c) A primary match wins over a clean match on the same id.
+    func testPrimaryMatchWinsOverCleanMatch() {
+        var resolver = RemoteSongResolver(catalogItem: { _ in nil })
+        resolver.appleMusicAvailable = { true }
+        resolver.catalogItemForAppleMusicId = { $0 == "E1" ? SetlistPlayer.Item(id: "sng_primary", title: "T", artist: "A") : nil }
+        resolver.catalogItemForCleanAppleMusicId = { $0 == "E1" ? SetlistPlayer.Item(id: "sng_clean", title: "T", artist: "A") : nil }
+        guard case .catalog(let hit)? = resolver.resolve(cleanLockRow(store: "E1", locked: true), allowFuzzy: false) else {
+            return XCTFail("the row must resolve to a catalog song")
+        }
+        XCTAssertEqual(hit.id, "sng_primary")
+    }
+
+    /// (d) The live wiring: a locked explicit song sends its CLEAN id, and the live resolver finds the song by it.
+    /// `RemoteCatalogIndex` holds its app weakly, so the local `app` is kept alive to the end of the test.
+    func testLiveResolverSendsAndFindsTheCleanIdOfALockedExplicitSong() async {
+        let app = AppModel(loader: FollowerCatalog())
+        await app.loadIfNeeded()
+        let live = RemoteSongResolver.live(app: app)
+        var locked = SetlistPlayer.Item(id: "sng_e", title: "Explicit Cut", artist: "Aria")
+        locked.editionLocked = true
+        XCTAssertEqual(live.appleMusicIdForItem(locked), "C2", "a clean-only lock sends the clean id, not E2")
+        var unlocked = locked
+        unlocked.editionLocked = false
+        XCTAssertEqual(live.appleMusicIdForItem(unlocked), "E2", "an unlocked row sends its primary id as before")
+        guard case .catalog(let hit)? = live.resolve(cleanLockRow(store: "C2", locked: true), allowFuzzy: false) else {
+            return XCTFail("the live resolver must find the follower's song by its clean id")
+        }
+        XCTAssertEqual(hit.id, "sng_e")
+        withExtendedLifetime(app) {}
+    }
 }

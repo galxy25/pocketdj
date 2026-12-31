@@ -31,6 +31,9 @@ struct RemoteSongResolver {
     var catalogItem: (String) -> SetlistPlayer.Item?
     /// Apple Music store id → a catalog item carrying that id.
     var catalogItemForAppleMusicId: (String) -> SetlistPlayer.Item? = { _ in nil }
+    /// A clean-only lock's store id → a catalog item whose CLEAN id is that id. Consulted only for a clean-only
+    /// lock, after the primary lookup misses. Kept apart from the primary index so an unlocked row never reaches it.
+    var catalogItemForCleanAppleMusicId: (String) -> SetlistPlayer.Item? = { _ in nil }
     /// Normalized title + artist → a catalog item (an O(1) exact-key lookup).
     var matchTitleArtist: (String, String) -> SetlistPlayer.Item? = { _, _ in nil }
     /// The containment-tolerant matcher — a catalog scan per call. nil ⇒ none (tests).
@@ -100,6 +103,10 @@ struct RemoteSongResolver {
         let amId = r.appleMusicId ?? Self.storeId(fromNamespaced: r.songId)
         if let amId, !amId.isEmpty {
             if let hit = catalogItemForAppleMusicId(amId) { return .catalog(stamped(hit)) }
+            // A clean-only lock names a CLEAN store id: the follower's own song whose clean cut it is.
+            if Self.wantsCleanOnlyLock(row), let hit = catalogItemForCleanAppleMusicId(amId) {
+                return .catalog(stamped(hit))
+            }
             if appleMusicAvailable() {
                 var am = SetlistPlayer.Item(id: AppleMusicCatalog.namespacedSongID(amId),
                                             title: r.title, artist: r.artist, lengthMs: r.lengthMs)
@@ -139,6 +146,7 @@ extension RemoteSongResolver {
         return RemoteSongResolver(
             catalogItem: { id in app.songsById[id].map(item) },
             catalogItemForAppleMusicId: { am in index.byAppleMusicId()[am].flatMap { app.songsById[$0] }.map(item) },
+            catalogItemForCleanAppleMusicId: { am in index.byAppleMusicCleanId()[am].flatMap { app.songsById[$0] }.map(item) },
             matchTitleArtist: { title, artist in
                 index.byTitleArtist()[RemoteCatalogIndex.key(title, artist)]
                     .flatMap { app.songsById[$0] }.map(item)
@@ -163,6 +171,8 @@ extension RemoteSongResolver {
 final class RemoteCatalogIndex {
     struct Tables: Sendable {
         var byAppleMusicId: [String: String] = [:]
+        /// Clean Apple Music id → song (first song wins, as for the primary index). A separate table on purpose.
+        var byAppleMusicCleanId: [String: String] = [:]
         var byTitleArtist: [String: String] = [:]
     }
 
@@ -201,6 +211,9 @@ final class RemoteCatalogIndex {
         var t = Tables()
         for s in songs {
             if let am = s.appleMusicId, !am.isEmpty, t.byAppleMusicId[am] == nil { t.byAppleMusicId[am] = s.id }
+            if let clean = s.appleMusicIdClean, !clean.isEmpty, t.byAppleMusicCleanId[clean] == nil {
+                t.byAppleMusicCleanId[clean] = s.id
+            }
             let k = key(s.name, s.artist)
             if t.byTitleArtist[k] == nil { t.byTitleArtist[k] = s.id }
         }
@@ -241,6 +254,7 @@ final class RemoteCatalogIndex {
     }
 
     func byAppleMusicId() -> [String: String] { refresh(allowSync: true); return tables?.byAppleMusicId ?? [:] }
+    func byAppleMusicCleanId() -> [String: String] { refresh(allowSync: true); return tables?.byAppleMusicCleanId ?? [:] }
     func byTitleArtist() -> [String: String] { refresh(allowSync: true); return tables?.byTitleArtist ?? [:] }
 
     func fuzzyExact(title: String, artist: String) -> IndexSong? {
