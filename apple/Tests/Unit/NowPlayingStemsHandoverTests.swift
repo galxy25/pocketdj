@@ -47,7 +47,7 @@ final class NowPlayingStemsHandoverTests: XCTestCase {
     private func engage(_ r: Rig, _ songId: String, play: Bool = true) async throws {
         let url = try StemAudioProbe.tempMP3(try noiseMix, tag: songId)
         addTeardownBlock { try? FileManager.default.removeItem(at: url) }
-        r.dsp.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: songId, play: play)
+        r.dsp.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: songId, play: play, stemKey: songId)
         try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
         if play {
             await StemAudioProbe.wait { r.dsp.currentTime > 0.3 }
@@ -270,7 +270,7 @@ final class NowPlayingStemsHandoverTests: XCTestCase {
         r.dsp.resetControls()
         let next = try StemAudioProbe.tempMP3(try noiseMix, tag: "np6b")
         addTeardownBlock { try? FileManager.default.removeItem(at: next) }
-        r.dsp.engage(url: next, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "np6b", play: true)
+        r.dsp.engage(url: next, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "np6b", play: true, stemKey: "np6b")
         r.dsp.onReachedEnd = { ends += 1 }
         try burnStems(r, "np6a")
         try burnStems(r, "np6b")

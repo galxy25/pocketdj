@@ -174,7 +174,7 @@ final class NowPlayingDSPTests: XCTestCase {
         let d = makeDSP()
         let url = try makeSineWAV(seconds: 2)
         defer { try? FileManager.default.removeItem(at: url) }
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "x", play: true)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "x", play: true, stemKey: "x")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         XCTAssertTrue(d.isEngaged)
         XCTAssertEqual(d.duration, 2.0, accuracy: 0.1)
@@ -188,7 +188,7 @@ final class NowPlayingDSPTests: XCTestCase {
         let d = makeDSP()
         let url = try makeSineWAV(seconds: 2)
         defer { try? FileManager.default.removeItem(at: url) }
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "x", play: false)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "x", play: false, stemKey: "x")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         d.setRate(1.5)
         XCTAssertEqual(d.timePitchRate, 1.5, accuracy: 1e-5)
@@ -201,7 +201,7 @@ final class NowPlayingDSPTests: XCTestCase {
         let d = makeDSP()
         let url = try makeSineWAV(seconds: 2)
         defer { try? FileManager.default.removeItem(at: url) }
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "x", play: false)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "x", play: false, stemKey: "x")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         d.setVolume(1.0)
         XCTAssertEqual(d.eqGlobalGain, 0, accuracy: 1e-4, "unity ⇒ 0 dB boost")
@@ -214,7 +214,7 @@ final class NowPlayingDSPTests: XCTestCase {
         let d = makeDSP()
         let url = try makeSineWAV(seconds: 2)
         defer { try? FileManager.default.removeItem(at: url) }
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "x", play: false)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "x", play: false, stemKey: "x")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         d.setEffect(.reverb, enabled: true)
         d.setEffectStrength(.reverb, 0.8)
@@ -226,7 +226,7 @@ final class NowPlayingDSPTests: XCTestCase {
         let d = makeDSP()
         let url = try makeSineWAV(seconds: 2)
         defer { try? FileManager.default.removeItem(at: url) }
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "no-stems", play: false)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "no-stems", play: false, stemKey: "no-stems")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         XCTAssertFalse(d.stemsAvailable)
         XCTAssertFalse(d.setStemMode(true), "no local stems → refuse stem mode")
@@ -241,7 +241,7 @@ final class NowPlayingDSPTests: XCTestCase {
         let d = makeDSP()
         let url = try makeSineWAV(seconds: 3)
         defer { try? FileManager.default.removeItem(at: url) }
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "x", play: true)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "x", play: true, stemKey: "x")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         try await Task.sleep(nanoseconds: 300_000_000)
         let live = d.currentTime
@@ -255,7 +255,7 @@ final class NowPlayingDSPTests: XCTestCase {
         let d = makeDSP()
         let url = try makeSineWAV(seconds: 2)
         defer { try? FileManager.default.removeItem(at: url) }
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "x", play: false)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "x", play: false, stemKey: "x")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         d.setRate(1.6); d.setPitch(5); d.setVolume(2.0)
         d.resetControls()
@@ -409,7 +409,7 @@ final class NowPlayingDSPTests: XCTestCase {
         let d = makeDSP()
         let url = try makeSineWAV(seconds: 6)
         defer { try? FileManager.default.removeItem(at: url) }
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "x", play: true)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "x", play: true, stemKey: "x")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         d.setRate(2.0)
         XCTAssertEqual(d.timePitchRate, 2.0, accuracy: 1e-5)
@@ -514,7 +514,7 @@ final class NowPlayingDSPTests: XCTestCase {
         let d = try makeStemmedDSP(songId: "pdj_stx1", stemSeconds: 3)
         let url = try makeSineWAV(seconds: 3)
         defer { try? FileManager.default.removeItem(at: url) }
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "pdj_stx1", play: true)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "pdj_stx1", play: true, stemKey: "pdj_stx1")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         var ends = 0
         d.onReachedEnd = { ends += 1 }
@@ -536,7 +536,7 @@ final class NowPlayingDSPTests: XCTestCase {
         let d = try makeStemmedDSP(songId: "pdj_stx2", stemSeconds: 3)
         let url = try makeSineWAV(seconds: 3)
         defer { try? FileManager.default.removeItem(at: url) }
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "pdj_stx2", play: true)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "pdj_stx2", play: true, stemKey: "pdj_stx2")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         var ends = 0
         d.onReachedEnd = { ends += 1 }
@@ -555,7 +555,7 @@ final class NowPlayingDSPTests: XCTestCase {
         let d = try makeStemmedDSP(songId: "pdj_stx3", stemSeconds: 3)
         let url = try makeSineWAV(seconds: 3)
         defer { try? FileManager.default.removeItem(at: url) }
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 1.0, songId: "pdj_stx3", play: false)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 1.0, songId: "pdj_stx3", play: false, stemKey: "pdj_stx3")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         var ends = 0
         d.onReachedEnd = { ends += 1 }
@@ -580,7 +580,7 @@ final class NowPlayingDSPTests: XCTestCase {
         let d = try makeStemmedDSP(songId: "pdj_stx9", stemSeconds: 3)
         let url = try makeSineWAV(seconds: 3)
         defer { try? FileManager.default.removeItem(at: url) }
-        d.engage(url: url, startMs: nil, lengthMs: 1_000, atSeconds: 0, songId: "pdj_stx9", play: true)
+        d.engage(url: url, startMs: nil, lengthMs: 1_000, atSeconds: 0, songId: "pdj_stx9", play: true, stemKey: "pdj_stx9")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         XCTAssertEqual(d.duration, 1.0, accuracy: 0.01, "lengthMs bounds the slice to 1 s")
         var ends = 0
@@ -606,7 +606,7 @@ final class NowPlayingDSPTests: XCTestCase {
         let d = try makeStemmedDSP(songId: "pdj_stx4", stemSeconds: 0.3)
         let url = try makeSineWAV(seconds: 0.3)
         defer { try? FileManager.default.removeItem(at: url) }
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "pdj_stx4", play: true)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "pdj_stx4", play: true, stemKey: "pdj_stx4")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         var ends = 0
         d.onReachedEnd = { ends += 1 }
@@ -623,7 +623,7 @@ final class NowPlayingDSPTests: XCTestCase {
         let d = makeDSP()   // no stems burned for this song
         let url = try makeSineWAV(seconds: 0.3)
         defer { try? FileManager.default.removeItem(at: url) }
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "np_stx5", play: true)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "np_stx5", play: true, stemKey: "np_stx5")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         var ends = 0
         d.onReachedEnd = { ends += 1 }
@@ -641,7 +641,7 @@ final class NowPlayingDSPTests: XCTestCase {
         let d = try makeStemmedDSP(songId: "pdj_stx7", stemSeconds: 3)
         let url = try makeSineWAV(seconds: 3)
         defer { try? FileManager.default.removeItem(at: url) }
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "pdj_stx7", play: true)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "pdj_stx7", play: true, stemKey: "pdj_stx7")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         var ends = 0
         d.onReachedEnd = { ends += 1 }
@@ -664,7 +664,7 @@ final class NowPlayingDSPTests: XCTestCase {
         let d = try makeStemmedDSP(songId: "pdj_stx8", stemSeconds: 3)
         let url = try makeSineWAV(seconds: 3)
         defer { try? FileManager.default.removeItem(at: url) }
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0.5, songId: "pdj_stx8", play: true)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0.5, songId: "pdj_stx8", play: true, stemKey: "pdj_stx8")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         var ends = 0
         d.onReachedEnd = { ends += 1 }

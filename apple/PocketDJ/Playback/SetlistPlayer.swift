@@ -170,6 +170,8 @@ final class SetlistPlayer {
     private(set) var sourceSetlistId: String?
     /// The song id of the track the sequencer is currently on, or nil when idle.
     var currentSongId: String? { isRunning && index < queue.count ? queue[index].id : nil }
+    /// The current row's stem key: the id its stems are stored and loaded under.
+    var currentStemKey: String? { isRunning && index < queue.count ? queue[index].stemKey : nil }
     /// True when `songId` is a member of the RUNNING queue. The Play-History hook uses this (not
     /// `currentSongId ==`) to attribute a play to the set: tapping a member row to jump ahead
     /// fires the play BEFORE the deferred `adoptNowPlayingIfJumped` moves the index, so a
@@ -2860,7 +2862,8 @@ final class SetlistPlayer {
         guard ok else { return }
         switch step {
         case let .stem(songId, _):
-            guard mixEngaged, currentSongId == songId else { return }
+            // A stem step is keyed by the row's STEM key (`<base>_clean` for a locked clean row).
+            guard mixEngaged, index < queue.count, queue[index].stemKey == songId else { return }
             dsp?.stemPartsLanded(songId)
         case let .song(id, _, _):
             if djMode.enabled { djAnalyzeUpcoming() }   // a next row landed: measure it before its mix
@@ -3702,6 +3705,14 @@ final class SetlistPlayer {
         return nil
     }
 
+    /// The DJ incoming for a row. The row's STEM KEY rides with it: a locked clean-only explicit song
+    /// engages (and loads stems) under `<base>_clean`, never the base song's stems.
+    static func djIncoming(_ next: Item, source src: (url: URL, release: (() -> Void)?, startMs: Int?, lengthMs: Int?),
+                           beat: AutoTransition.BeatRef, levelDb: Double) -> NowPlayingDSP.DJIncoming {
+        NowPlayingDSP.DJIncoming(songId: next.id, stemKey: next.stemKey, url: src.url, startMs: src.startMs,
+                                 lengthMs: src.lengthMs, release: src.release, beat: beat, levelDb: levelDb)
+    }
+
     /// The FX texture for this transition — the same one held for 3–5 transitions, then re-rolled
     /// (`AutoTransition.rollTexture`, deterministic from the session seed).
     private func nextDJTexture() -> (effect: MixEngine.Effect, peak: Double) {
@@ -3758,8 +3769,7 @@ final class SetlistPlayer {
                                               glideSeconds: t.glide, fxGlide: cfg.effectSweeps, mixGlide: mixGlide)
         }
         let level = cfg.volumeLeveling ? (djLevelDb(next.id, url: src.url, startMs: src.startMs, lengthMs: src.lengthMs) ?? 0) : 0
-        let incoming = NowPlayingDSP.DJIncoming(songId: next.id, url: src.url, startMs: src.startMs,
-                                                lengthMs: src.lengthMs, release: src.release, beat: bb, levelDb: level)
+        let incoming = Self.djIncoming(next, source: src, beat: bb, levelDb: level)
         return NowPlayingDSP.DJTransition(plan: plan, outRate: g.outRate, outPitch: g.outPitch,
                                           inRate: g.inRate, inPitch: g.inPitch,
                                           texture: cfg.effectSweeps ? nextDJTexture() : nil,

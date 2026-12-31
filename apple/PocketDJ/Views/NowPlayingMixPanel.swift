@@ -59,7 +59,7 @@ struct NowPlayingMixPanel: View {
     /// the Stems toggle is enabled BEFORE the swap (the DSP only learns `stemsAvailable` once
     /// engaged).
     private var stemsObtainable: Bool {
-        guard expanded, let id = sequencer.currentSongId else { return false }
+        guard expanded, let id = sequencer.currentStemKey else { return false }
         return burns.stemsBurned(forSong: id)
             || (ProfileSourceStore.isProfileSongId(id) && profileSource?.stemURLs(id: id) != nil)
             || burns.stemsRemote(forSong: id)

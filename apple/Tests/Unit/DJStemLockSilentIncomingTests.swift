@@ -75,7 +75,7 @@ final class DJStemLockSilentIncomingTests: XCTestCase {
         let d = NowPlayingDSP(burns: makeBurns())
         d.profileStemResolve = { $0 == song ? stems : nil }
         addTeardownBlock { @MainActor in d.disengage() }
-        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: 0, songId: song, play: true)
+        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: 0, songId: song, play: true, stemKey: song ?? "")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         if stemsLocked {
             XCTAssertTrue(d.applyStemMode(true))
@@ -251,10 +251,10 @@ final class DJStemLockSilentIncomingTests: XCTestCase {
         let c = try wav(6, hz: 660, sampleRate: 44_100)
         let d = NowPlayingDSP(burns: makeBurns())
         addTeardownBlock { @MainActor in d.disengage() }
-        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "pdj_first", play: true)
+        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "pdj_first", play: true, stemKey: "pdj_first")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         await waitUntil("the first song a while in", timeout: 14) { d.currentTime > 8 }
-        d.engage(url: b, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "pdj_second", play: true)
+        d.engage(url: b, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "pdj_second", play: true, stemKey: "pdj_second")
         await waitUntil("the 48 kHz song under way") { d.currentTime > 3 }
         d.onDJFadeStart = { _ in true }
         let before = d.currentTime

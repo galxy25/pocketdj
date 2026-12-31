@@ -34,6 +34,29 @@ final class CleanOnlyStemKeyTests: XCTestCase {
         XCTAssertEqual(item("sng_2", variant: .explicit, locked: false).stemKey, "sng_2")
     }
 
+    // MARK: DJ incoming (the mix hand-over)
+
+    /// A DJ incoming carries the row's stem key: a locked clean row's incoming engages under its clean
+    /// key, so Stem Lock can never load the base song's stems on the way in.
+    func testDJIncomingForLockedCleanRowCarriesTheCleanStemKey() {
+        let next = item("sng_2", variant: .clean, locked: true)
+        let src: (url: URL, release: (() -> Void)?, startMs: Int?, lengthMs: Int?) =
+            (URL(fileURLWithPath: "sng_2_clean.m4a"), nil, nil, 200_000)
+        let inc = SetlistPlayer.djIncoming(next, source: src,
+                                           beat: AutoTransition.BeatRef(bpm: 120, firstDownbeatMs: 0), levelDb: 0)
+        XCTAssertEqual(inc.songId, "sng_2")
+        XCTAssertEqual(inc.stemKey, "sng_2_clean")
+    }
+
+    func testDJIncomingForUnlockedRowKeepsTheBaseStemKey() {
+        let next = item("sng_2", variant: .clean, locked: false)
+        let src: (url: URL, release: (() -> Void)?, startMs: Int?, lengthMs: Int?) =
+            (URL(fileURLWithPath: "sng_2.m4a"), nil, nil, 200_000)
+        let inc = SetlistPlayer.djIncoming(next, source: src,
+                                           beat: AutoTransition.BeatRef(bpm: 120, firstDownbeatMs: 0), levelDb: 0)
+        XCTAssertEqual(inc.stemKey, "sng_2")
+    }
+
     // MARK: Prefetch (the stem planner)
 
     private func track(songId: String, mayRequestSeparation: Bool, stemsRemote: Bool) -> NowPlayingPrefetcher.Track {
@@ -94,7 +117,7 @@ final class CleanOnlyStemKeyTests: XCTestCase {
         let d = try makeDSP()
         let url = try writeCAF(seconds: 1)
         defer { try? FileManager.default.removeItem(at: url) }
-        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "sng_1", play: false)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "sng_1", play: false, stemKey: "sng_1")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         XCTAssertEqual(d.stemSongId, "sng_1")
         d.disengage()
