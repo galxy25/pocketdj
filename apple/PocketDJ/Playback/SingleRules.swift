@@ -11,8 +11,9 @@ enum SetPlayState: Equatable {
 }
 
 /// The row the set was on, with its saved position. The first capture is kept across successive singles.
+/// The row is identified by its uid, not its index: rows can be removed, moved or inserted during a single.
 struct SingleCapture: Equatable {
-    let rowIndex: Int
+    let rowUid: String
     let positionMs: Int
     let state: SetPlayState
 
@@ -37,6 +38,7 @@ enum SingleTarget: Equatable {
     case followingRow                      // the row after the interrupted one
     case wrapToFirstRow                    // after the last row, on repeat-all
     case finish                            // after the last row, without repeat-all: the set finishes
+    case noRow                             // the interrupted row is no longer in the queue: nothing is resumed (logged)
 }
 
 struct SingleOutcome: Equatable {
@@ -46,11 +48,20 @@ struct SingleOutcome: Equatable {
 
 enum SingleRules {
     /// The outcome of a single's exit.
-    /// - `hasNextRow`: the interrupted row has a row after it in the set.
+    /// Resolved at exit time, never stored: the caller looks the uid up in the queue then.
+    /// - `rowStillInQueue`: the captured row's uid is still in the queue.
+    /// - `hasNextRow`: the row after the interrupted one exists (only meaningful when the row is still there).
     /// - `repeatAll`: the set wraps to the first row after its last row.
-    static func outcome(for exit: SingleExit, captured: SingleCapture,
+    static func outcome(for exit: SingleExit, captured: SingleCapture, rowStillInQueue: Bool,
                         hasNextRow: Bool, repeatAll: Bool) -> SingleOutcome {
         let after: SingleTarget = hasNextRow ? .followingRow : (repeatAll ? .wrapToFirstRow : .finish)
+        // The interrupted row is gone: the set cannot return to it. Next and a natural end over a playing set still
+        // move on; anything that would return to the row becomes `.noRow` (the caller logs it and stops the set).
+        if !rowStillInQueue {
+            let movesOn = exit == .next || ((exit == .naturalEnd || exit == .failedMidway) && captured.state == .playing)
+            return movesOn ? SingleOutcome(target: after, state: .playing)
+                           : SingleOutcome(target: .noRow, state: captured.state)
+        }
         switch exit {
         case .naturalEnd, .failedMidway:
             // Over a playing set: move on to the next row, playing. Over a paused or held set: come back
