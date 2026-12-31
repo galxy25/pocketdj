@@ -6095,6 +6095,8 @@ final class SetlistPlayer {
 
     /// Test seam: the single's sampled position, as the ticker would record it.
     func setSinglePositionForTests(_ ms: Int?) { singleLastPositionMs = ms }
+    /// Test seam: the single is still loading (its start has not landed).
+    func setSingleLoadingForTests(_ on: Bool) { singleLoading = on }
     func singleLastPositionForTests() -> Int? { singleLastPositionMs }
     /// Test seam: is the single's load still running.
     var singleLoadingForTests: Bool { singleLoading }

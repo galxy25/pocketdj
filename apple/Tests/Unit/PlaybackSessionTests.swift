@@ -673,6 +673,188 @@ final class SetlistPlayerSessionTests: XCTestCase {
         seq.stop()
         cleanBurnedFiles(["ps_h2.mp3", "ps_h2.txt"])
     }
+
+    // MARK: Phase 4 — position and relaunch (a single is never saved; the set comes back HELD)
+
+    private func item(_ id: String, locked: Bool = false) -> SetlistPlayer.Item {
+        var it = SetlistPlayer.Item(id: id, title: id, artist: "A")
+        it.editionLocked = locked
+        return it
+    }
+
+    private func capture(_ seq: SetlistPlayer, row: Int, following: [Int], ms: Int,
+                         state: SetPlayState = .playing) -> SingleCapture {
+        SingleCapture(rowUid: seq.queue[row].uid, followingUids: following.map { seq.queue[$0].uid },
+                      positionMs: ms, state: state)
+    }
+
+    /// A suppressed-start rig over one store (no audio, real SetlistPlayer, real session store).
+    private func suppressedRig() -> (SetlistPlayer, PlaybackSessionStore) {
+        let rips = makeRips(); let burns = makeBurns(rips); let store = makeStore()
+        let (seq, _) = makeSequencer(rips: rips, burns: burns, player: PlayerEngine(), store: store)
+        seq.suppressStartsForTests = true
+        return (seq, store)
+    }
+
+    /// The app killed and relaunched: a new SetlistPlayer over the same store restores what was saved.
+    private func relaunch(_ store: PlaybackSessionStore) -> SetlistPlayer? {
+        guard let snap = store.load() else { return nil }
+        let rips = makeRips(); let burns = makeBurns(rips)
+        let (seq, _) = makeSequencer(rips: rips, burns: burns, player: PlayerEngine(), store: store)
+        seq.restore(from: snap)
+        return seq
+    }
+
+    /// Lands the store's async writes, then returns the snapshot once it satisfies `ok` (a cold queue build lands later).
+    private func landed(_ store: PlaybackSessionStore,
+                        _ ok: (PlaybackSessionStore.Snapshot) -> Bool) async -> PlaybackSessionStore.Snapshot? {
+        for _ in 0..<400 {
+            store.flush()
+            if let snap = store.load(), ok(snap) { return snap }
+            try? await Task.sleep(nanoseconds: 5_000_000)
+        }
+        return nil
+    }
+
+    /// The single sounds over row b of a set (its own clock at 40 s, the set's captured position 90 s). The saved row
+    /// is b at 90 s, never the single's 40 s; the relaunch comes back HELD on b at 90 s, with no single.
+    func testSingleOverRowBSavesTheCapturedPositionAndRelaunchesHeldThere() async {
+        let (seq, store) = suppressedRig()
+        seq.seedRunningSetForTests([item("a"), item("b"), item("c")], index: 1)
+        seq.setSinglePositionForTests(40_000)
+        seq.setSingleForTests(item("x"), capture: capture(seq, row: 1, following: [2], ms: 90_000))
+        seq.flushSessionSnapshotNow()
+        let snap = await landed(store) { $0.index == 1 }
+        XCTAssertEqual(snap?.positionMs, 90_000, "the saved row keeps the captured 90 s, not the single's 40 s")
+        XCTAssertEqual(snap?.queue.map(\.songId), ["a", "b", "c"])
+        guard let r = relaunch(store) else { return XCTFail("nothing came back after the relaunch") }
+        XCTAssertTrue(r.isHeldForResume)
+        XCTAssertEqual(r.index, 1, "the interrupted row b")
+        XCTAssertEqual(r.pendingResumeMsForTests, 90_000, "held at the captured 90 s")
+        XCTAssertFalse(r.isSingleActive, "a single is never restored")
+    }
+
+    /// A single with no captured row writes nothing of its own: the saved position is 0, not its 40 s clock.
+    func testSingleWithNoCaptureNeverSavesItsOwnClock() async {
+        let (seq, store) = suppressedRig()
+        seq.seedRunningSetForTests([item("a"), item("b")], index: 0)
+        seq.setSinglePositionForTests(40_000)
+        seq.setSingleForTests(item("x"), capture: nil)
+        seq.flushSessionSnapshotNow()
+        let snap = await landed(store) { _ in true }
+        XCTAssertEqual(snap?.positionMs, 0, "a single with no capture saves 0, never its own 40 s clock")
+    }
+
+    /// Next during a single outside a session moves the set to row b, which starts at 0; the relaunch lands there.
+    func testNextDuringASingleOutsideASessionRelaunchesOnTheRowTheSetMovedTo() async {
+        let (seq, store) = suppressedRig()
+        seq.seedRunningSetForTests([item("a"), item("b"), item("c")], index: 0)
+        seq.setSinglePositionForTests(40_000)
+        seq.setSingleForTests(item("x"), capture: capture(seq, row: 0, following: [1, 2], ms: 40_000))
+        seq.skipNextForTests()
+        seq.flushSessionSnapshotNow()
+        let snap = await landed(store) { $0.index == 1 }
+        XCTAssertEqual(snap?.positionMs, 0, "the set moved to row b, which starts at 0")
+        guard let r = relaunch(store) else { return XCTFail("nothing came back after the relaunch") }
+        XCTAssertEqual(r.index, 1)
+        XCTAssertTrue(r.isHeldForResume)
+        XCTAssertNil(r.pendingResumeMsForTests, "row b starts from the top")
+    }
+
+    /// The app is killed while the single is paused: the set comes back held on the captured row at 90 s.
+    func testKilledWhileThePausedSingleSoundsRelaunchesHeldOnTheCapturedRow() async {
+        let (seq, store) = suppressedRig()
+        seq.seedRunningSetForTests([item("a"), item("b"), item("c")], index: 0)
+        seq.setSingleForTests(item("x"), capture: capture(seq, row: 0, following: [1, 2], ms: 90_000, state: .paused))
+        seq.noteSingleListenerPausedForTests()
+        seq.flushSessionSnapshotNow()
+        let snap = await landed(store) { _ in true }
+        XCTAssertEqual(snap?.positionMs, 90_000)
+        guard let r = relaunch(store) else { return XCTFail("nothing came back after the relaunch") }
+        XCTAssertTrue(r.isHeldForResume)
+        XCTAssertEqual(r.index, 0)
+        XCTAssertEqual(r.pendingResumeMsForTests, 90_000)
+    }
+
+    /// The app is killed while the single is still loading: the set comes back held on the captured row at 90 s.
+    func testKilledWhileTheSingleIsStillLoadingRelaunchesHeldOnTheCapturedRow() async {
+        let (seq, store) = suppressedRig()
+        seq.seedRunningSetForTests([item("a"), item("b"), item("c")], index: 0)
+        seq.setSingleForTests(item("x"), capture: capture(seq, row: 0, following: [1, 2], ms: 90_000))
+        seq.setSingleLoadingForTests(true)
+        seq.flushSessionSnapshotNow()
+        let snap = await landed(store) { _ in true }
+        XCTAssertEqual(snap?.positionMs, 90_000)
+        guard let r = relaunch(store) else { return XCTFail("nothing came back after the relaunch") }
+        XCTAssertTrue(r.isHeldForResume)
+        XCTAssertEqual(r.index, 0)
+        XCTAssertEqual(r.pendingResumeMsForTests, 90_000)
+    }
+
+    /// The app is killed just after the single ends (outside a session the set moves on to row c): the relaunch
+    /// is held on c at its start, and no single comes back.
+    func testKilledJustAfterTheSingleEndsRelaunchesOnTheRowAfterIt() async {
+        let (seq, store) = suppressedRig()
+        seq.seedRunningSetForTests([item("a"), item("b"), item("c")], index: 1)
+        seq.setSingleForTests(item("x"), capture: capture(seq, row: 1, following: [2], ms: 90_000))
+        seq.singleNaturalEndForTests()
+        seq.flushSessionSnapshotNow()
+        let snap = await landed(store) { $0.index == 2 }
+        XCTAssertEqual(snap?.positionMs, 0)
+        guard let r = relaunch(store) else { return XCTFail("nothing came back after the relaunch") }
+        XCTAssertEqual(r.index, 2)
+        XCTAssertTrue(r.isHeldForResume)
+        XCTAssertFalse(r.isSingleActive)
+    }
+
+    /// A single with no set: nothing is saved, so nothing comes back as a set.
+    func testASingleWithNoSetWritesNothingAndRelaunchFindsNoSet() {
+        let (seq, store) = suppressedRig()
+        seq.setSingleForTests(item("x"), capture: SingleCapture(rowUid: UUID(), followingUids: [],
+                                                               positionMs: 90_000, state: .playing))
+        seq.flushSessionSnapshotNow()
+        store.flush()
+        XCTAssertNil(store.load(), "no set, no snapshot")
+        XCTAssertNil(relaunch(store), "nothing comes back as a set")
+    }
+
+    /// The relaunched queue keeps the saved order, the current row, the shuffle state and the edition lock.
+    func testRelaunchKeepsTheSavedOrderShuffleAndEditionLocks() async {
+        let (seq, store) = suppressedRig()
+        seq.seedRunningSetForTests([item("a"), item("b", locked: true), item("c"), item("d")], index: 1)
+        seq.setShuffle(true, smartOK: false)
+        seq.flushSessionSnapshotNow()
+        let snap = await landed(store) { _ in true }
+        guard let saved = snap, let r = relaunch(store) else { return XCTFail("nothing saved or relaunched") }
+        XCTAssertEqual(r.queue.map(\.id), saved.queue.map(\.songId), "the saved order")
+        XCTAssertEqual(r.index, saved.index)
+        XCTAssertTrue(r.shuffleEnabled, "the shuffle state")
+        XCTAssertEqual(r.queue.first { $0.id == "b" }?.editionLocked, true, "the edition lock")
+        XCTAssertEqual(r.queue.filter(\.editionLocked).count, 1)
+    }
+
+    /// A single starts while the set's first (cold) snapshot is still being built: the saved row is the captured one.
+    func testSingleStartingDuringTheColdBuildSavesTheCapturedPosition() async {
+        let (seq, store) = suppressedRig()
+        seq.play([item("a"), item("b"), item("c")])   // cold: the row projection runs detached
+        seq.setSingleForTests(item("x"), capture: capture(seq, row: 0, following: [1, 2], ms: 90_000))
+        let snap = await landed(store) { $0.queue.count == 3 }
+        XCTAssertEqual(snap?.index, 0)
+        XCTAssertEqual(snap?.positionMs, 90_000, "the captured position, not the single's clock")
+    }
+
+    /// A held single ends (inside a session) while the first snapshot is still being built: the saved position is the
+    /// held 90 s, and a relaunch comes back held there.
+    func testSingleEndingDuringTheColdBuildSavesTheHeldPosition() async {
+        let (seq, store) = suppressedRig()
+        seq.play([item("a"), item("b"), item("c")])   // cold
+        seq.singleReturnsHeld = true
+        seq.setSingleForTests(item("x"), capture: capture(seq, row: 0, following: [1, 2], ms: 90_000))
+        seq.singleNaturalEndForTests()
+        let snap = await landed(store) { $0.queue.count == 3 }
+        XCTAssertEqual(snap?.positionMs, 90_000, "the held landing's 90 s reaches the saved row")
+        XCTAssertEqual(relaunch(store)?.pendingResumeMsForTests, 90_000)
+    }
 }
 
 /// Minimal `URLProtocol` serving HTTP 200 + a fixed body (mirrors `SetlistStubURLProtocol` —
