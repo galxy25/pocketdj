@@ -159,7 +159,7 @@ final class SetlistPlayer {
     /// Every index change settles the play in flight first, so the play closes at the position it reached
     /// on the row it was playing (not at the last 2 s tick, and not at the new row's position).
     private(set) var index = 0 {
-        willSet { performanceSettle() }
+        willSet { performanceSettlePosition() }
     }
     private(set) var isRunning = false
     // Now Playing single (docs/design/now-playing-single.md): a song started outside the set plays over it.
@@ -1078,6 +1078,12 @@ final class SetlistPlayer {
         stopPerformanceTick()
         perfLastSongId = songId ?? perfLastSongId
         if let play { performanceStored(play) }
+    }
+
+    /// Settle the position at a track change (before `index` moves). Settings stay as the last settle left them.
+    private func performanceSettlePosition() {
+        guard performance != nil, performanceIsCurrent() else { return }
+        perf.settlePosition(songMs: performanceSongMs())
     }
 
     /// Settle the open stretch at the current position (pause, resume, an engage, a seek, a DJ change).
@@ -8093,7 +8099,9 @@ extension SetlistPlayer {
     private func noteTransition(_ cause: TransitionCause) {
         let c: TransitionCause = remoteApplyDepth > 0 ? .remote : cause
         // The row the transition lands on (the index has already moved). Not for a set that ended in place.
-        let next: Item? = index < queue.count ? queue[index] : nil
+        // A Next past the last row under Repeat-all lands on the top row (`advanceToNext` wraps after this).
+        let landing: Int? = index < queue.count ? index : (effectiveRepeatMode == .all && !queue.isEmpty ? 0 : nil)
+        let next: Item? = landing.map { queue[$0] }
         let to: Item? = next?.id == perf.openBaseSongId ? nil : next
         let facts = to.flatMap { djFacts($0) }
         switch c {

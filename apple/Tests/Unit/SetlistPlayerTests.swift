@@ -1857,6 +1857,89 @@ final class SetlistPlayerTests: XCTestCase {
         XCTAssertEqual(first?.transition?.toSongId, "sng_0000000000a2")
     }
 
+    /// MusicKit resets its playhead at the end of a track. The reset must not become the exit position: a
+    /// skip after the reset still stores the 3:00 the play reached. (A natural end with no listener event is
+    /// not stored at all, so its exit is covered through the same settle, not by a stored play.)
+    func testPlayheadResetBeforeASkipKeepsTheExitPosition() async {
+        let rips = makeRips(); let burns = makeBurns(rips)
+        await burn(rips, burns, songId: "sng_0000000000a1")
+        await burn(rips, burns, songId: "sng_0000000000a2")
+        let player = PlayerEngine()
+        let coord = makeCoordinator(rips: rips, player: player)
+        let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
+        let clock = installPerfClock()
+        let store = PerformanceStore(directory: makePerformanceDir())
+        store.loadNow()
+        seq.performance = store
+        seq.play([.init(id: "sng_0000000000a1", title: "One", artist: "A"),
+                  .init(id: "sng_0000000000a2", title: "Two", artist: "A")])
+        await waitUntil("track 0 playing") { rips.nowPlaying?.songId == "sng_0000000000a1" }
+        clock.advance(180_000)
+        seq.performanceWillBackground()     // the last tick: the playhead is sampled at 3:00
+        clock.song = 0                      // then MusicKit resets it
+        seq.playNow(.init(id: "sng_0000000000a2", title: "Two", artist: "A"))
+        await waitUntil("track 1 playing") { rips.nowPlaying?.songId == "sng_0000000000a2" }
+        let first = store.plays.first
+        XCTAssertEqual(first?.transition?.atMs, 180_000, "the reset is not the exit")
+        XCTAssertEqual(first?.heard.map { [$0.fromMs, $0.toMs] }, [[0, 180_000]])
+        seq.stop()
+        cleanBurnedFiles(["sng_0000000000a1.mp3", "sng_0000000000a1.txt", "sng_0000000000a2.mp3", "sng_0000000000a2.txt"])
+    }
+
+    /// A seek back is a real move: a skip after it stores the later, smaller position.
+    func testSeekBackThenSkipStoresTheLaterPosition() async {
+        let rips = makeRips(); let burns = makeBurns(rips)
+        await burn(rips, burns, songId: "sng_0000000000a1")
+        await burn(rips, burns, songId: "sng_0000000000a2")
+        let player = PlayerEngine()
+        let coord = makeCoordinator(rips: rips, player: player)
+        let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
+        let clock = installPerfClock()
+        let store = PerformanceStore(directory: makePerformanceDir())
+        store.loadNow()
+        seq.performance = store
+        seq.play([.init(id: "sng_0000000000a1", title: "One", artist: "A"),
+                  .init(id: "sng_0000000000a2", title: "Two", artist: "A")])
+        await waitUntil("track 0 playing") { rips.nowPlaying?.songId == "sng_0000000000a1" }
+        clock.advance(180_000)
+        seq.performanceSeek(engineToMs: 60_000)   // a seek back to 1:00
+        clock.song = 60_000
+        clock.advance(30_000)                     // 1:30
+        seq.playNow(.init(id: "sng_0000000000a2", title: "Two", artist: "A"))
+        await waitUntil("track 1 playing") { rips.nowPlaying?.songId == "sng_0000000000a2" }
+        XCTAssertEqual(store.plays.first?.transition?.atMs, 90_000, "the later, smaller position is the exit")
+        XCTAssertEqual(store.plays.first?.heard.last.map { [$0.fromMs, $0.toMs] }, [60_000, 90_000])
+        seq.stop()
+        cleanBurnedFiles(["sng_0000000000a1.mp3", "sng_0000000000a1.txt", "sng_0000000000a2.mp3", "sng_0000000000a2.txt"])
+    }
+
+    /// Next on the last row under Repeat-all wraps to the top row, and the play names that row as its target.
+    func testRepeatAllWrapStoresTheTopRowAsTheTarget() async {
+        let rips = makeRips(); let burns = makeBurns(rips)
+        await burn(rips, burns, songId: "sng_0000000000a1")
+        await burn(rips, burns, songId: "sng_0000000000a2")
+        let player = PlayerEngine()
+        let coord = makeCoordinator(rips: rips, player: player)
+        let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
+        let clock = installPerfClock()
+        let store = PerformanceStore(directory: makePerformanceDir())
+        store.loadNow()
+        seq.performance = store
+        seq.setRepeatMode(.all)
+        seq.play([.init(id: "sng_0000000000a1", title: "One", artist: "A"),
+                  .init(id: "sng_0000000000a2", title: "Two", artist: "A")])
+        await waitUntil("track 0 playing") { rips.nowPlaying?.songId == "sng_0000000000a1" }
+        seq.playNow(.init(id: "sng_0000000000a2", title: "Two", artist: "A"))
+        await waitUntil("track 1 playing") { rips.nowPlaying?.songId == "sng_0000000000a2" }
+        clock.advance(60_000)
+        seq.skipNext()
+        await waitUntil("wrapped to the top") { rips.nowPlaying?.songId == "sng_0000000000a1" }
+        let last = store.plays.first { $0.songId == "sng_0000000000a2" }
+        XCTAssertEqual(last?.transition?.toSongId, "sng_0000000000a1")
+        seq.stop()
+        cleanBurnedFiles(["sng_0000000000a1.mp3", "sng_0000000000a1.txt", "sng_0000000000a2.mp3", "sng_0000000000a2.txt"])
+    }
+
     /// Natural end on the engine's finite-item callback: the outgoing play closes as `ended`.
     func testNaturalEndClosesThePlayAsEnded() async {
         let rips = makeRips(); let burns = makeBurns(rips)
