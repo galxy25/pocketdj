@@ -1185,6 +1185,8 @@ final class CollectionsMergeStoreTests: XCTestCase {
                                        "key": .string("songId:s1#0"), "after": .null])
         guard case .object(var o) = conflictDoc(songs: [], present: true, rev: 2, restoredAt: nil, at: stamp) else { return XCTFail("shape") }
         o["conflicts"] = .array([entry])
+        // A tombstone of the same age: merge prunes it at the same edge, so it must not make B upload either.
+        o["tombstones"] = .object(["playlists": .object(["T": .number(stamp)])])
         func context(_ device: String, at now: Double) -> CollectionsSyncMerge.Context {
             CollectionsSyncMerge.Context(localDevice: device, cloudDevice: "other", localModifiedAtMs: 1,
                                          cloudModifiedAtMs: 1, nowMs: now, deviceId: device)
@@ -1200,6 +1202,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertEqual(conflictEntries(late.document).count, 0, "an hour past the edge is pruned")
         XCTAssertFalse(early.differsFromCloud, "A uploads nothing; first difference: \(firstDifference(early.outgoingDocument, doc) ?? "none")")
         XCTAssertFalse(late.differsFromCloud, "B uploads nothing for the prune alone; first difference: \(firstDifference(late.outgoingDocument, doc) ?? "none")")
+        XCTAssertNil(late.outgoingDocument.objectValue?["tombstones"], "the same-age tombstone is pruned from B's outgoing copy")
     }
 
     /// The same five removals cost the same bytes in a 20-song playlist and a 200-song playlist.

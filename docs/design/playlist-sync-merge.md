@@ -297,8 +297,8 @@ A chapter delete that beats a restore keeps the chapter's own entry and one entr
 chapter's unseen members move to the previous chapter, and their entries come from `reseatUnseenChapterMembers`.
 Removal and delete entries are pruned at 180 days by this device's clock against the record's stamp
 (`settleConflicts`, `isExpired`). A member the merged result holds again drops its entry. The upload decision compares
-the document with expired entries counted as absent (`CollectionsSyncMerge.comparable`), so pruning alone never
-pushes. Tests in `CollectionsMergeStoreTests`: `testRemovalConflictIsOnlyTheLostMember`,
+the document with everything merge prunes by age counted as absent (`CollectionsSyncMerge.comparable`): expired entries,
+member records older than 180 days and tombstones older than 180 days (one `keepsStamp` rule), so pruning alone never pushes. Tests in `CollectionsMergeStoreTests`: `testRemovalConflictIsOnlyTheLostMember`,
 `testSameRemovalPulledOnTwoDevicesIsOneEntry`, `testRemovalConflictIsPrunedAfter180Days`,
 `testReAddedMemberDropsItsConflict`, `testRemovedNoteIsAConflict`,
 `testTwoDevicesPullingDifferentHalvesMergeToIdenticalBytes`, `testChapterDeleteAgainstARestoreKeepsRecoveryEntries`,
