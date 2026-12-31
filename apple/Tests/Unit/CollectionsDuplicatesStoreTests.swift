@@ -461,6 +461,52 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
         XCTAssertTrue(kept, "the pocket's edited content is stored before it is overwritten")
     }
 
+    /// Item D(1): a playlist that holds both pockets (the survivor's and the folded copy's) ends with one node for the survivor.
+    /// Fails if the re-point leaves two nodes.
+    func testAPlaylistHoldingBothPocketsEndsWithOneNode() async {
+        let store = CollectionsStore(fileURL: tempURL("fold-both-nodes"))
+        let a = store.createPocket("Dance", songIds: [songId(2)])
+        let b = store.createPocket("Dance", songIds: [songId(2)])
+        let playlist = store.createPlaylist("Mix", songIds: [songId(1)])
+        var pl = store.playlist(playlist.id)!
+        pl.sequences[0].children = (pl.sequences[0].children ?? []) + [
+            PlaylistNode(nodeId: "na", kind: .pocket, pocketId: a.id),
+            PlaylistNode(nodeId: "nb", kind: .pocket, pocketId: b.id),
+        ]
+        _ = store.replaceContents(kind: .playlist, id: playlist.id, with: VersionContent(playlist: pl), at: now)
+        let group = DuplicateGroup(id: "pk", kind: .pocket, reason: .sameName, survivorId: a.id,
+                                   versions: [store.libraryVersion(kind: .pocket, id: a.id)!,
+                                              store.libraryCopyVersion(kind: .pocket, id: b.id)!],
+                                   importedFile: nil)
+        let outcome = await store.resolve(group, .merge(baseVersion: "library", putBackRemoved: false))
+        guard case .done = outcome else { return XCTFail("expected done, got \(outcome)") }
+        let pocketNodes = (store.playlist(playlist.id)?.sequences ?? []).flatMap { $0.children ?? [] }.filter { $0.kind == .pocket }
+        XCTAssertEqual(pocketNodes.map(\.pocketId), [a.id], "one node for the survivor")
+    }
+
+    /// Item D(2)+(3): the survivor's own child list names neither itself nor the folded copy after the fold, and the undo
+    /// restores the survivor's link to the folded copy. Fails if the survivor's list is not cleaned or not stored first.
+    func testAPocketFoldCleansTheSurvivorsChildListAndUndoRestoresTheLink() async {
+        let store = CollectionsStore(fileURL: tempURL("fold-children"))
+        let a = store.createPocket("Dance", songIds: [songId(2)])
+        let b = store.createPocket("Dance", songIds: [songId(2)])
+        var survivor = store.pocket(a.id)!
+        survivor.childPocketIds = [b.id, a.id]
+        _ = store.replaceContents(kind: .pocket, id: a.id, with: VersionContent(pocket: survivor), at: now)
+        let group = DuplicateGroup(id: "pk", kind: .pocket, reason: .sameName, survivorId: a.id,
+                                   versions: [store.libraryVersion(kind: .pocket, id: a.id)!,
+                                              store.libraryCopyVersion(kind: .pocket, id: b.id)!],
+                                   importedFile: nil)
+        let outcome = await store.resolve(group, .merge(baseVersion: "library", putBackRemoved: false))
+        guard case .done(_, _, _, _, _, _, let undo) = outcome, let undoKey = undo else {
+            return XCTFail("expected done with an undo, got \(outcome)")
+        }
+        XCTAssertEqual(store.pocket(a.id)?.childPocketIds, [], "no self link, no link to the folded copy")
+        XCTAssertEqual(store.undoVersion(undoKey), [])
+        XCTAssertEqual(store.pocket(a.id)?.childPocketIds, [b.id],
+                       "undo restores the survivor's link to the folded copy")
+    }
+
     /// Item 5: a child pocket written by a replace is stamped with the write's time (so a sync does not take the old one).
     func testAChangedChildPocketIsStampedWhenItIsWritten() {
         let store = CollectionsStore(fileURL: tempURL("child-stamp"))
