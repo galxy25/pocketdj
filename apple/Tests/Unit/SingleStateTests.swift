@@ -846,6 +846,119 @@ final class SingleStateTests: XCTestCase {
         XCTAssertTrue(PlayCountLedger.shared.shouldCount(songId: "elsewhere"), "no set play: every play counts")
     }
 
+    // MARK: Caller feedback and the caller policy (phase 2)
+
+    func testAFailedSingleIsReportedAndTheNextStartClearsIt() async {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 1)
+        rig.seq.singleCloudLoadStubForTests = { _ in false }
+        rig.seq.playSingle(item("x"))
+        for _ in 0..<200 where rig.seq.singleFailure == nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertEqual(rig.seq.singleFailure?.songId, "x", "the failed single is reported for its own song")
+        XCTAssertNotNil(rig.seq.singleFailure?.reason)
+        rig.seq.playSingle(item("y"))
+        XCTAssertNil(rig.seq.singleFailure, "the next start clears the last failure")
+        rig.seq.stop()
+    }
+
+    func testATimedOutSingleIsReported() async {
+        let rig = makeRig()
+        rig.seq.singleStartTimeoutOverrideForTests = 50_000_000
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 1)
+        rig.seq.singleCloudLoadStubForTests = { _ in try? await Task.sleep(nanoseconds: 30_000_000_000); return true }
+        rig.seq.playSingle(item("x"))
+        for _ in 0..<200 where rig.seq.singleFailure == nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertEqual(rig.seq.singleFailure, SetlistPlayer.SingleFailure(songId: "x", reason: "Timed out starting this song."))
+        rig.seq.stop()
+    }
+
+    func testASupersededSingleRaisesNothingWhenItsLateLoadFails() async {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2"), item("s3")], index: 1)
+        let gate = LateLoadGate()
+        rig.seq.singleCloudLoadStubForTests = { it in
+            if it.id == "x" { return await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in gate.continuation = c } }
+            return true
+        }
+        rig.seq.playSingle(item("x"))
+        for _ in 0..<100 where gate.continuation == nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+        rig.seq.playSingle(item("y"))                        // supersedes x; y wins
+        for _ in 0..<200 where rig.seq.singleLoadingSongId != nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+        gate.continuation?.resume(returning: false)          // x's late failure
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertNil(rig.seq.singleFailure, "a superseded single's late failure raises nothing")
+        rig.seq.stop()
+    }
+
+    func testACancelledSingleRaisesNothingWhenItsLateLoadFails() async {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2"), item("s3")], index: 1)
+        let gate = LateLoadGate()
+        rig.seq.singleCloudLoadStubForTests = { _ in await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in gate.continuation = c } }
+        rig.seq.playSingle(item("x"))
+        for _ in 0..<100 where gate.continuation == nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+        rig.seq.skipNextForTests()                           // Next cancels the single
+        gate.continuation?.resume(returning: false)
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertNil(rig.seq.singleFailure, "a cancelled single raises nothing")
+    }
+
+    func testTheCallerPolicyStartsTheSongWithAndWithoutASet() {
+        // No set running: both policies play the song as a one-song set (playNow needs a running set).
+        for keep in [true, false] {
+            let rig = makeRig()
+            rig.seq.suppressStartsForTests = true
+            rig.seq.startFromCaller(item("x"), keepsQueue: keep, feedback: .row)
+            XCTAssertTrue(rig.seq.isRunning, "keepsQueue \(keep), no set: the song starts")
+            XCTAssertTrue(rig.seq.queue.contains { $0.id == "x" }, "keepsQueue \(keep), no set: the song is the set's queue")
+        }
+        // A set running, policy false: the song replaces the set.
+        let replace = makeRig()
+        replace.seq.suppressStartsForTests = true
+        replace.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 0)
+        replace.seq.startFromCaller(item("x"), keepsQueue: false, feedback: .row)
+        XCTAssertTrue(replace.seq.queue.contains { $0.id == "x" }, "keepsQueue false: the song replaces the set")
+        // A set running, policy true: a single over the set, and the queue is kept.
+        let keep = makeRig()
+        keep.seq.suppressStartsForTests = true
+        keep.seq.singleCloudLoadStubForTests = { _ in true }
+        keep.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 0)
+        keep.seq.startFromCaller(item("x"), keepsQueue: true, feedback: .row)
+        XCTAssertFalse(keep.seq.queue.contains { $0.id == "x" }, "keepsQueue true: the set keeps its queue")
+        XCTAssertTrue(keep.seq.isSingleActive, "keepsQueue true: the song is a single")
+        keep.seq.stop()
+    }
+
+    func testACallerStartOfABurnedSongStillPlaysTheBurnedFile() async {
+        // Browse and Discover keep burned-then-rip: a burned file wins over the cloud chain for a caller's song.
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [SingleStubURLProtocol.self]
+        let rips = RipsStore(ripsBase: URL(string: "https://rips.test")!, session: URLSession(configuration: config))
+        let settings = SettingsStore(defaults: UserDefaults(suiteName: "test.\(UUID().uuidString)")!)
+        settings.ripServerURL = "https://imac.test"
+        settings.ripToken = ""
+        rips.settings = settings
+        let burnURL = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-caller-burned-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: burnURL) }
+        let burns = BurnStore(rips: rips, fileURL: burnURL)
+        rips.setManifest(["lr_1": .init(key: "rips/lr_1.mp3", source: "digital"),
+                          "lr_x": .init(key: "rips/lr_x.mp3", source: "digital")])
+        SingleStubURLProtocol.body = Data("BURNT-MP3".utf8)
+        _ = await burns.burn([(id: "lr_1", title: "lr_1", artist: "A"), (id: "lr_x", title: "lr_x", artist: "A")])
+        XCTAssertNotNil(burns.localURL(forSong: "lr_x"), "precondition: the caller's song is burned")
+        let player = PlayerEngine()
+        let coord = PlaybackCoordinator(
+            ripProvider: RipServerPlaybackProvider(rips: rips, player: player),
+            appleMusic: AppleMusicPlaybackProvider(provider: AppleMusicProvider()))
+        let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
+        seq.seedRunningSetForTests([item("lr_1"), item("lr_2")], index: 0)
+        seq.startFromCaller(item("lr_x"), feedback: .notice)
+        for _ in 0..<400 where !seq.laneCallLogForTests.contains("start:single") { try? await Task.sleep(nanoseconds: 5_000_000) }
+        let loadedLocally = rips.nowPlaying.map { $0.songId == "lr_x" && $0.url.isFileURL } ?? false
+        seq.stop()
+        XCTAssertTrue(loadedLocally, "the caller's burned song plays from its burned file")
+    }
+
     // MARK: The stale win (a superseded play that already started audio)
 
     func testAStaleWinIsSettledByWhatTheLaneAndTheNewestPlayAreDoing() {

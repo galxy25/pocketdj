@@ -156,7 +156,15 @@ final class SetlistPlayer {
     /// The single's load, cancelled on every clear.
     @ObservationIgnored private var singleTask: Task<Void, Never>?
     /// True from the single's start until its load wins, fails or is cleared (▶ never restarts a load in flight).
-    @ObservationIgnored private var singleLoading = false
+    private var singleLoading = false
+    /// The song whose single is loading now (nil when none). The collection row shows its spinner from this.
+    var singleLoadingSongId: String? { singleLoading ? interruptingSingle?.id : nil }
+    /// The last single that failed before sound (one-shot feedback for the caller: a row alert, or the deck notice).
+    /// The next start clears it; a superseded or cancelled single never sets it.
+    struct SingleFailure: Equatable { let songId: String; let reason: String }
+    private(set) var singleFailure: SingleFailure?
+    /// The current single's caller asked for a deck notice on failure (Browse, Discover, YouTube search).
+    @ObservationIgnored private var singleFailureNotices = false
     /// True once the single has sounded (its first audio). A failure before this is "failed before sound".
     @ObservationIgnored private var singleSounded = false
     /// The first start outcome has been decided for the current token (the load's result or its timeout).
@@ -1156,6 +1164,7 @@ final class SetlistPlayer {
     func play(_ items: [Item], sourceSetlistId: String? = nil, preStamped: Bool = false,
               startIndex: Int = 0, startPaused: Bool = false, startAtMs: Int? = nil,
               shuffleMode requestedShuffle: ShuffleMode = .off) {
+        singleFailure = nil                 // a set start is a start: it clears the last single's failure
         // "Black artists only" with the list not loaded: notice, bounded async wait, then decide. Never
         // blocks; plays only if the list lands in time, and then the normal gate runs.
         if !items.isEmpty, blackOnlyActive(sourceSetlistId: sourceSetlistId),
@@ -2270,6 +2279,7 @@ final class SetlistPlayer {
     /// The caller passes a fresh `Item` (a new uid): reusing the tapped row's would put a duplicate
     /// per-instance identity in the queue, which the uid-keyed live-queue edits rely on being unique.
     func playNow(_ item: Item) {
+        singleFailure = nil                 // the listener's next start clears the last single's failure
         guard isRunning else { return }
         if redirectedToRemote(.playNow(item)) { return }
         clearSingleIfActive()   // an accepted play-now ends a single (1c-i)
@@ -5613,7 +5623,7 @@ final class SetlistPlayer {
 
     /// Start a song over the running set as a single (design "Design" steps 1–7). A refused play changes nothing.
     /// With no set running, the song plays as a one-song set.
-    func playSingle(_ it: Item, startMs: Int? = nil) {
+    func playSingle(_ it: Item, startMs: Int? = nil, notify: Bool = false) {
         if redirectedToRemote(.playNow(it)) { return }   // a controller hands the single to the session, as playNow does
         // Refusals first: a refused play leaves the set and any single exactly as they were.
         if StudioFactory.isStudioId(it.id) || ProfileSourceStore.isProfileSongId(it.id) {
@@ -5622,9 +5632,11 @@ final class SetlistPlayer {
         }
         guard singleSongMayPlay(it.id, proceed: { [weak self] in
             guard let self else { return }
-            self.playSingle(it, startMs: startMs)
+            self.playSingle(it, startMs: startMs, notify: notify)
         }) else { return }
         guard isRunning else { play([it]); return }
+        singleFailure = nil                 // the next single start clears the last failure
+        singleFailureNotices = notify
         // Step 1: capture before anything is cancelled (the first capture is kept across successive singles).
         captureForSingle()
         PlayCountLedger.shared.beginSinglePlay(songId: it.id)   // the single is its own play; the row's play is set aside
@@ -5691,7 +5703,12 @@ final class SetlistPlayer {
         case .loaded:
             // It arrived while the listener held it or the route was gone: the lane goes silent; ▶ starts it.
             if singleHoldSilent { singleHoldSilent = false; logLane("hold:silent"); holdSingleLaneSilent() }
-        case .failed, .timedOut: singleFailedBeforeSound(token: token)
+        case .failed, .timedOut:
+            if let single = interruptingSingle {
+                recordSingleFailure(songId: single.id,
+                                    reason: result == .timedOut ? "Timed out starting this song." : coordinator.lastErrorMessage)
+            }
+            singleFailedBeforeSound(token: token)
         case .cancelled: break
         }
     }
@@ -5768,7 +5785,15 @@ final class SetlistPlayer {
         let song = coordinator.projectedSong(id: single.id, title: single.title, artist: single.artist, variant: single.variant)
         guard coordinator.providers(for: song).allSatisfy({ $0.backend == .ripServer }) else { return }
         DiagLog.shared.log("playback", "single rip failed — no fallback lane for the song; failing before sound")
+        recordSingleFailure(songId: single.id, reason: coordinator.lastErrorMessage)
         singleFailedBeforeSound(token: token)
+    }
+
+    /// One failure for the caller's feedback. The default text is for a failure with no message of its own.
+    private func recordSingleFailure(songId: String, reason: String?) {
+        let text = reason ?? "Couldn't play this song."
+        singleFailure = SingleFailure(songId: songId, reason: text)
+        if singleFailureNotices { postBlackOnlyNotice(text) }
     }
 
     /// A single that never started (or whose load failed) resumes the captured row, as "failed before sound" does.
@@ -5787,7 +5812,11 @@ final class SetlistPlayer {
     /// Before sound, a failure resumes the row. After sound, a failure or natural end moves on as a natural end does.
     private func singleLaneEnded(songId: String?, failedBeforeSound: Bool, skip: Bool) {
         guard let single = interruptingSingle, let songId, single.matches(songId) else { return }
-        if failedBeforeSound { singleFailedBeforeSound(token: singleToken.current); return }
+        if failedBeforeSound {
+            recordSingleFailure(songId: single.id, reason: coordinator.lastErrorMessage)
+            singleFailedBeforeSound(token: singleToken.current)
+            return
+        }
         _ = singleTransport(skip ? .next : .naturalEnd)
     }
 

@@ -256,14 +256,24 @@ final class PlayCountLedger {
 
 /// The one place the caller choice lives (phase 2). `callersKeepTheQueue` true: a caller's song is a single over the
 /// running set, and the set keeps its queue (the default, until Levi decides). false: the caller's song replaces the set
-/// through `playNow`, as the set's own ▶ does. Callers use `startFromCaller`, never `playSingle` or `playNow` directly.
+/// through `playNow`, as the set's own ▶ does, and with no set running it plays as a one-song set (`playNow` needs a set).
 enum CallerPolicy {
     static let callersKeepTheQueue = true
 }
 
+/// Where a caller's failure is shown. `row`: the caller shows it itself (a collection row's alert). `notice`: the deck
+/// notice (Browse, Discover, YouTube search).
+enum CallerFeedback { case row, notice }
+
 extension SetlistPlayer {
-    /// A song a caller starts (Browse, Discover, collection rows, YouTube search, Studio audition when it is a single).
-    func startFromCaller(_ it: Item, startMs: Int? = nil) {
-        if CallerPolicy.callersKeepTheQueue { playSingle(it, startMs: startMs) } else { playNow(it) }
+    /// A song a caller starts. `keepsQueue` and `feedback` default to the one place the choices live; tests pass them.
+    func startFromCaller(_ it: Item, startMs: Int? = nil,
+                         keepsQueue: Bool = CallerPolicy.callersKeepTheQueue,
+                         feedback: CallerFeedback = .notice) {
+        if keepsQueue || !isRunning {
+            playSingle(it, startMs: startMs, notify: feedback == .notice)
+        } else {
+            playNow(it)
+        }
     }
 }

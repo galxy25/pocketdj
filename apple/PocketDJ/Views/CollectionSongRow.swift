@@ -732,6 +732,10 @@ struct RowTransport: View {
         .alert("Couldn’t play", isPresented: Binding(get: { alertMessage != nil }, set: { if !$0 { alertMessage = nil } })) {
             Button("OK", role: .cancel) { alertMessage = nil }
         } message: { Text(alertMessage ?? "") }
+        // The single this row started failed before sound: the row shows why (one-shot; the next start clears it).
+        .onChange(of: sequencer.singleFailure) { _, failure in
+            if let failure, failure.songId == song.id { alertMessage = failure.reason }
+        }
     }
 
     /// Pure phase → label mapping (mirrors the PWA's `RipButtons` switch).
@@ -761,7 +765,7 @@ struct RowTransport: View {
     /// now-playing one → pause/play mirroring the ACTIVE backend (Apple Music streaming via
     /// the coordinator, else the rip `PlayerEngine`); otherwise the plain ▶.
     private var rowPlayIcon: String {
-        if busy == .play { return "ellipsis" }
+        if busy == .play || sequencer.singleLoadingSongId == song.id { return "ellipsis" }
         if isNowPlaying {
             let playing = isAppleMusic ? coordinator.isPlaying : player.isPlaying
             return playing ? "pause.fill" : "play.fill"
@@ -815,7 +819,7 @@ struct RowTransport: View {
         sequencer.startFromCaller(SetlistPlayer.Item(
             id: song.id, title: song.title, artist: song.artist,
             variant: decision.edition, editionLocked: decision.reason == .collectionCleanOnly,
-            editionCatalogId: decision.catalogId))
+            editionCatalogId: decision.catalogId), feedback: .row)
     }
 
     /// SAVE, don't prompt. This used to resolve the bytes and then present `.fileExporter`, so
