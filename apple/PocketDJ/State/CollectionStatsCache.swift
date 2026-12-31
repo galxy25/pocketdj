@@ -44,11 +44,11 @@ final class CollectionStatsCache {
         let dir = (try? FileManager.default.url(for: .applicationSupportDirectory,
                                                 in: .userDomainMask, appropriateFor: nil, create: true))
             ?? FileManager.default.temporaryDirectory
-        // v2: totals now count a vinyl song's side segment (`CollectionCatalog.knownLengthMs`).
-        // v1 files held runtimes that counted those songs as 0, so they are abandoned, not read:
-        // the new file starts empty and fills from the first real catalog resolve, instead of
-        // showing the old short totals until each collection happens to be re-resolved.
-        return dir.appendingPathComponent("pocketdj-collection-stats-v2.json")
+        // v3: totals now also count a song's `pointer` (startMs/endMs) before its side segment
+        // (`CollectionCatalog.knownLengthMs`). A v2 file written by a build before that rule holds
+        // short totals for pointer-only record songs, so it is abandoned, not read.
+        // v2 (side segments) and v1 (vinyl counted as 0) are abandoned for the same reason.
+        return dir.appendingPathComponent("pocketdj-collection-stats-v3.json")
     }
 
     /// The last-known stats for a collection, or nil if we've never resolved it.

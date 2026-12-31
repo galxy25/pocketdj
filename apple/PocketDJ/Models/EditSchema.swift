@@ -213,6 +213,7 @@ extension IndexSong {
                          length: length, fileType: fileType, lyricsStatus: lyricsStatus,
                          appleMusicId: appleMusicId,
                          appleMusicUrl: appleMusicUrl, spotifyUrl: spotifyUrl, youtubeUrl: youtubeUrl,
-                         appleMusicIdExplicit: appleMusicIdExplicit, appleMusicIdClean: appleMusicIdClean)
+                         appleMusicIdExplicit: appleMusicIdExplicit, appleMusicIdClean: appleMusicIdClean,
+                         pointer: pointer)
     }
 }

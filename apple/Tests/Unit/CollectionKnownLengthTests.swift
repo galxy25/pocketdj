@@ -160,7 +160,87 @@ final class CollectionKnownLengthTests: XCTestCase {
     }
 
     func testStatsCacheFileIsVersioned() {
-        // v1 files held totals that counted vinyl as 0; the new name abandons them.
-        XCTAssertEqual(CollectionStatsCache.defaultURL().lastPathComponent, "pocketdj-collection-stats-v2.json")
+        // v1 (vinyl as 0), v2 (side segments, no pointer) and v3 (pointer) are each abandoned by name.
+        XCTAssertEqual(CollectionStatsCache.defaultURL().lastPathComponent, "pocketdj-collection-stats-v3.json")
+    }
+
+    // MARK: pointer (display-only totals)
+
+    private func pointedSong(_ id: String, albumId: String?, length: Int?, pointer: Any?) throws -> IndexSong {
+        var obj: [String: Any] = ["id": id, "name": id, "artist": "A"]
+        if let albumId { obj["albumId"] = albumId }
+        if let length { obj["length"] = length }
+        if let pointer { obj["pointer"] = pointer }
+        let data = try JSONSerialization.data(withJSONObject: obj)
+        return try JSONDecoder().decode(IndexSong.self, from: data)
+    }
+
+    func testPointerGivesLengthWhenAlbumCountsMismatch() throws {
+        // 3 tracks but only 2 audio segments: the segment rule refuses to pair, the pointer does not.
+        let s = try pointedSong("v3", albumId: "alb", length: nil, pointer: ["startMs": 1_000, "endMs": 181_000])
+        let a = try album("alb", tracks: ["v1", "v2", "v3"], segments: [(0, 90_000), (90_000, 180_000)])
+        XCTAssertEqual(CollectionCatalog.knownLengthMs(of: s, album: a), 180_000)
+    }
+
+    func testPointerWithNullTimestampsIsIgnored() throws {
+        let s = try pointedSong("v1", albumId: nil, length: nil, pointer: ["startMs": NSNull(), "endMs": 5_000])
+        XCTAssertNil(s.pointer?.lengthMs)
+        XCTAssertNil(CollectionCatalog.knownLengthMs(of: s, album: nil))
+    }
+
+    func testMissingPointerIsIgnored() throws {
+        let s = try pointedSong("v1", albumId: nil, length: nil, pointer: nil)
+        XCTAssertNil(s.pointer)
+        XCTAssertNil(CollectionCatalog.knownLengthMs(of: s, album: nil))
+    }
+
+    func testPointerWithEndNotAfterStartIsIgnored() throws {
+        let s = try pointedSong("v1", albumId: nil, length: nil, pointer: ["startMs": 5_000, "endMs": 5_000])
+        XCTAssertNil(CollectionCatalog.knownLengthMs(of: s, album: nil))
+        let backwards = try pointedSong("v2", albumId: nil, length: nil, pointer: ["startMs": 9_000, "endMs": 1_000])
+        XCTAssertNil(CollectionCatalog.knownLengthMs(of: backwards, album: nil))
+    }
+
+    func testOwnLengthBeatsPointer() throws {
+        let s = try pointedSong("d1", albumId: nil, length: 200_000, pointer: ["startMs": 0, "endMs": 999_000])
+        XCTAssertEqual(CollectionCatalog.knownLengthMs(of: s, album: nil), 200_000)
+    }
+
+    func testPointerBeatsSegment() throws {
+        let s = try pointedSong("v1", albumId: "alb", length: nil, pointer: ["startMs": 0, "endMs": 120_000])
+        let a = try album("alb", tracks: ["v1"], segments: [(0, 300_000)])
+        XCTAssertEqual(CollectionCatalog.knownLengthMs(of: s, album: a), 120_000)
+    }
+
+    func testMalformedPointerNeverFailsTheSongDecode() throws {
+        let malformed: [Any] = ["junk", 42, [1, 2], ["startMs": "soon", "endMs": [1]] as [String: Any]]
+        for bad in malformed {
+            let s = try pointedSong("v1", albumId: nil, length: 100, pointer: bad)
+            XCTAssertEqual(s.id, "v1", "a malformed pointer must not fail the song")
+            XCTAssertEqual(s.length, 100)
+        }
+        // A fractional number is rounded (1.5 -> 2, 4000.4 -> 4000), not dropped.
+        let rounded = try pointedSong("v2", albumId: nil, length: nil, pointer: ["startMs": 1.5, "endMs": 4_000.4])
+        XCTAssertEqual(rounded.pointer?.lengthMs, 3_998)
+    }
+
+    func testApplyingCarriesThePointerThrough() throws {
+        let s = try pointedSong("v1", albumId: nil, length: nil, pointer: ["startMs": 0, "endMs": 60_000])
+        let edited = s.applying(try JSONDecoder().decode(SongEdit.self, from: Data(#"{"name":"Renamed"}"#.utf8)))
+        XCTAssertEqual(edited.name, "Renamed")
+        XCTAssertEqual(edited.pointer?.lengthMs, 60_000)
+        XCTAssertNil(edited.length, "the pointer never writes into `length`")
+    }
+
+    func testPlaybackNeverReadsThePointer() throws {
+        // A record song with only a pointer: totals count it, but the playback track keeps lengthMs nil,
+        // so the player keeps its own boundary rule. Display length carries the pointer length.
+        let s = try pointedSong("v1", albumId: nil, length: nil, pointer: ["startMs": 0, "endMs": 120_000])
+        let (tracks, total) = CollectionsStore.buildNowPlayingTracks(
+            songIds: ["v1"], songsById: ["v1": s], repeats: [:], variants: [:], studioInfo: [:],
+            studioArtist: "Studio", shuffle: false, albumsById: [:])
+        XCTAssertNil(tracks.first?.lengthMs)
+        XCTAssertEqual(tracks.first?.displayLengthMs, 120_000)
+        XCTAssertEqual(total, 120_000)
     }
 }

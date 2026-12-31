@@ -67,14 +67,15 @@ struct CollectionCatalog {
         stats.runtimeMs += knownLengthMs(of: song)
     }
 
-    /// The length a song is KNOWN to have, for TOTALS ONLY: its own `length` when > 0, else its
-    /// vinyl segment when the album's detected layout gives both ends with end > start, else nil.
-    /// A vinyl song has no `length`; its real length is the slice of its shared side it occupies.
-    /// The segment is paired to the song by track position, exactly as `AlbumFileTimeline.derive`
-    /// pairs it (`audioTracks[i]` ↔ `trackList[i]`, and only when the counts agree — otherwise the
-    /// pairing would be a guess). Never feeds playback: `SetlistTrack.lengthMs` keeps its own rule.
+    /// The length a song is KNOWN to have, for TOTALS ONLY, in this order: its own `length` when > 0;
+    /// else its `pointer` (startMs/endMs) when end > start; else its vinyl segment when the album's
+    /// layout gives both ends with end > start (paired by track position, only when the counts agree);
+    /// else nil. A vinyl song has no `length`; its real length is the slice of its shared side it
+    /// occupies. Never feeds playback: `SetlistTrack.lengthMs` keeps its own rule, and `pointer` is
+    /// read here and nowhere else.
     static func knownLengthMs(of song: IndexSong, album: IndexAlbum?) -> Int? {
         if let length = song.length, length > 0 { return length }
+        if let pointed = song.pointer?.lengthMs { return pointed }
         guard let album, let segs = album.audioTracks, !segs.isEmpty,
               segs.count == album.trackList.count,
               let i = album.trackList.firstIndex(of: song.id),
