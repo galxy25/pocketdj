@@ -127,8 +127,8 @@ minutes without a BPM) is a gesture; anything held longer is a setting.
 - **Automation is recorded as automated.** DJ fade, texture and glide changes fire
   `onAutomationChanged` (a didSet on the DSP's automation state). Spans heard under automation are
   `automated` and never counted. A DJ texture effect is not the listener's: a listener drag of its
-  strength is recorded as a texture change, and the span carries `carried` only when the value came
-  from a lock (`carried-in`) rather than the listener (`chosen-in`).
+  strength is recorded as a texture change. Carried-in versus chosen-in is set per span from the
+  lock state at the time (`carried`); the DJ texture drag path is only partly covered by tests.
 - **Seeks.** One seam, `onWillSeek(from, to)`, fires from `PlayerEngine.seek(to:)` and from the DSP's
   seek. Both report the same jump, and the accumulator is idempotent for a repeat report.
 - **Settle points.** A settle samples the playhead and the settings in force. Settles happen when a
@@ -151,7 +151,8 @@ minutes without a BPM) is a gesture; anything held longer is a setting.
   count) in `tally.json`, which is kept even when the play itself is not stored.
 - **Storage.** Total cap 50 MB across the monthly files. Over the cap, browsing-only plays go first,
   then the oldest. Spans under 400 ms merge into the next span. At the span cap, the SHORTEST span is
-  merged, never the latest. Only the months needed at launch are loaded.
+  merged, never the latest. Known gap: launch still loads every month, not only the ones needed (deviation
+  from the design; to fix in a later round).
 - **Corruption.** A file that cannot be read is moved aside as `corrupt-<ms>-<name>`, and nothing is
   written over an unreadable file. A read error (for example a permission failure) moves nothing and
   saves nothing.
