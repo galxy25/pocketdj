@@ -120,8 +120,41 @@ Known limit: the timestamps come from each device's clock. A device whose clock 
 lose a re-import to an older tombstone. `stamp` already floors a re-import past the tombstone it can see,
 which covers the common case.
 
+### 9. Rules added in the fix pass
+
+- **Writer marker.** Every saved document carries a top-level `syncFormat` (2). Old builds drop it when
+  they re-save. A copy without it is not trusted for absences (its missing members are not removals).
+- **Stale copy.** A side that changed an entity but whose `updatedAt` is older than the base's cannot be
+  the newer edit. Its scalar changes and removals are ignored and its additions kept. This does not
+  depend on the marker and is symmetric in local and cloud.
+- **Members.** Playlist children merge three-way against the base by `nodeId`. Apple Music source sync
+  gives the same song a random `nodeId` on each device, so unmatched items pair by `songId`/`albumId` in
+  occurrence order; a pair is one item (the winner's copy, no clash).
+- **Apple Music link (`amPlaylistId`).** Absence never removes it. A change on one side wins against the
+  base; two different changes are one conflict, the newer link kept.
+- **Folders.** After a merge, any playlist or pocket whose `folderId` names no live folder goes to the
+  top level. Folders have no parent link in the schema.
+- **Now Playing.** `set_now_playing` and `pls_now_playing` never enter the merged document or conflicts.
+  Nothing relies on the cloud copy: the store clears the reserved setlist on launch, Remote reads only
+  the local setlist name, and durable snapshots are local.
+- **Schema.** A copy whose `schemaVersion` is newer than this build's is not merged (`canonicalBytes`
+  returns nil), so it is never pushed over.
+- **Performance.** Content keys are computed once per merge and conflicts are deduplicated by a Set.
+  160 playlists × 200 songs with 320 existing conflicts: 23.3 s CPU before, 0.57 s after, identical output.
+
 ## Known limits
 
+- **Mixed builds can lose a member (open).** An old build's unmarked overwrite can drop a member a new
+  build never saw. The new build stamps the marker on the copy at push, so a later merge on another device
+  reads the absence as a trusted removal. Members have no per-member provenance, so the model cannot tell
+  "removed" from "never had it" here. The randomized simulation asserts member survival only for
+  all-new-build seeds; settling is asserted for all seeds. Fixing this needs per-member tombstones or
+  revisions (a design decision, not a patch).
+- **Clock skew on the stale rule.** A device whose clock is behind the base's can have its real removal
+  ignored until its clock catches up. This is the wording of decision 1 (stale = `updatedAt` older than the
+  base) and is accepted for now.
+- **Local apply drops unknown fields.** The merged document is merged raw, but the local apply goes through
+  the typed model, which drops fields this build does not know.
 - The store model drops fields it does not know when it re-encodes. A mixed-version device can
   therefore strip newer fields from an entity once it saves. Every device must update.
 - Tombstones are pruned after 180 days. A device offline for longer can see a deleted playlist
@@ -135,6 +168,10 @@ which covers the common case.
 
 Every device needs this build. An older build can still overwrite the cloud document (the case
 this change tolerates, but it cannot prevent). The release note must say so.
+
+Release note (pending the imported-songs revision work, decisions I1–I5): songs removed before this
+update may come back on the first sync after it. Removal is now ordered by a per-song revision, and
+tombstones from older builds carry no revision, so they cannot remove a song by themselves.
 
 ## Tests
 
