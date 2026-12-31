@@ -9,6 +9,7 @@ final class SingleStateTests: XCTestCase {
         let seq: SetlistPlayer
         let coord: PlaybackCoordinator
         let youtube: YouTubePlaybackProvider
+        let rips: RipsStore
     }
 
     private func makeRig() -> Rig {
@@ -28,7 +29,11 @@ final class SingleStateTests: XCTestCase {
         let youtube = YouTubePlaybackProvider()
         coord.youtube = youtube
         let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
-        return Rig(seq: seq, coord: coord, youtube: youtube)
+        return Rig(seq: seq, coord: coord, youtube: youtube, rips: rips)
+    }
+
+    private static func nowPlaying(_ id: String) -> RipsStore.NowPlaying {
+        RipsStore.NowPlaying(songId: id, title: id, artist: "A", url: URL(fileURLWithPath: "/tmp/\(id).mp3"), live: false)
     }
 
     private func item(_ id: String) -> SetlistPlayer.Item {
@@ -98,6 +103,7 @@ final class SingleStateTests: XCTestCase {
         rig.seq.seedRunningSetForTests(items, index: 0)
         rig.seq.setSingleForTests(item("single"), capture: rig.seq.captureForSingleForTests())
 
+        rig.rips.setNowPlaying(Self.nowPlaying("s1"), announce: false)   // the ownership guard would pass
         rig.seq.handleEndedForSingleTests()
         rig.seq.advanceForSingleTests()
 
@@ -222,5 +228,30 @@ final class SingleStateTests: XCTestCase {
         XCTAssertFalse(rig.seq.isSingleActive, "an accepted jump ends the single")
         XCTAssertFalse(rig.youtube.isActive, "the single's lane is silenced before the row starts")
         XCTAssertNil(rig.coord.activeBackend)
+    }
+
+    func testAForeignPlayIsAdoptedAfterTheSingleClears() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2"), item("s3")]
+        rig.seq.seedRunningSetForTests(items, index: 0)
+        rig.seq.setSingleForTests(item("single"), capture: rig.seq.captureForSingleForTests())
+        rig.seq.endSingleForTests()
+
+        rig.rips.setNowPlaying(Self.nowPlaying("s3"), announce: false)   // another row played by hand
+        rig.seq.adoptForSingleTests()
+
+        XCTAssertEqual(rig.seq.index, 2, "after the clear, adoption moves the set onto the row the listener played")
+    }
+
+    func testAnAdoptionDuringASingleIsIgnored() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2"), item("s3")]
+        rig.seq.seedRunningSetForTests(items, index: 0)
+        rig.seq.setSingleForTests(item("single"), capture: rig.seq.captureForSingleForTests())
+        rig.rips.setNowPlaying(Self.nowPlaying("s3"), announce: false)
+
+        rig.seq.adoptForSingleTests()
+
+        XCTAssertEqual(rig.seq.index, 0, "a single's own now-playing change does not move the set")
     }
 }

@@ -5354,9 +5354,8 @@ final class SetlistPlayer {
     /// keeps its natural end. (Duplicate occurrences: disambiguated by `nearestOccurrence`; an
     /// exact-tie jump to another occurrence of the CURRENT song stays put — see the guard.)
     private func adoptNowPlayingIfJumped() {
-        if isSingleActive { return }   // Now Playing single: the set does not move while a single plays (1c-i)
-
         observeNowPlaying()   // re-arm for the next change (always, even on the no-op paths)
+        if isSingleActive { return }   // Now Playing single: a single's own now-playing change is not a jump (1c-i)
         guard isRunning, index < queue.count else { return }
         // OUR OWN in-place re-stamp (a Mix Mode hand-off / media-reset hand-back moved the SAME
         // row onto another URL). This observer runs a turn later — if the index moved in that
@@ -5533,6 +5532,7 @@ final class SetlistPlayer {
     /// the row without starting it, so ▶ resumes it (`resumeFromHold`).
     private func applySingleOutcome(_ outcome: SingleOutcome, located: SingleLocation, capture: SingleCapture) {
         var positionMs = 0
+        var backToCaptured = false
         let target: Int?
         switch outcome.target {
         case .followingRow:
@@ -5540,6 +5540,7 @@ final class SetlistPlayer {
         case .interruptedRow(let ms):
             target = queue.firstIndex { $0.uid == capture.rowUid }
             positionMs = ms
+            backToCaptured = true
         case .wrapToFirstRow:
             target = queue.isEmpty ? nil : 0
         case .finish:
@@ -5549,9 +5550,13 @@ final class SetlistPlayer {
         index = i
         noteTransition(.user)
         persistSession(positionMs: positionMs)
+        // A row the set moves ONTO gets its own repeat count. The row it returns to keeps the count it had: a single
+        // neither spends nor resets it.
+        if !backToCaptured { currentPlaysRemaining = CollectionMembership.normalizedRepeat(queue[i].repeatCount) }
         switch outcome.state {
         case .playing:
-            startPlayCurrent(fresh: true, resumeAtMs: positionMs > 0 ? positionMs : nil)
+            exitHoldIfNeeded()   // a hold set during the single must not carry onto the row
+            startPlayCurrent(fresh: !backToCaptured, resumeAtMs: positionMs > 0 ? positionMs : nil)
         case .paused, .held:
             isHeldForResume = true
             pendingResumeMs = positionMs > 0 ? positionMs : nil
@@ -5589,6 +5594,9 @@ final class SetlistPlayer {
 
     /// Test seam: an automatic advance, as a stall or a dead source makes it.
     func advanceForSingleTests() { advanceToNext() }
+
+    /// Test seam: the now-playing adoption, as the now-playing observer runs it.
+    func adoptForSingleTests() { adoptNowPlayingIfJumped() }
 
     /// Test seam: apply a single's exit outcome to the set, as a single's end would.
     func applySingleOutcomeForTests(_ outcome: SingleOutcome, located: SingleLocation, capture: SingleCapture) {
