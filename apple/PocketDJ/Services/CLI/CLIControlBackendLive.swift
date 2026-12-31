@@ -275,6 +275,14 @@ final class CLIControlBackendLive: CLIControlBackend {
         return CollectionImportJSON.value(outcome)
     }
 
+    func undoCollection(key: String) throws -> CLIJSONValue {
+        try services.vetoDuringOnboarding()
+        guard let restored = services.collections.undoVersion(key) else {
+            return .object(["outcome": .string("nothing_to_undo")])
+        }
+        return .object(["outcome": .string("undone"), "kept": .array(restored.map { CLIJSONValue.string($0) })])
+    }
+
     func importCollection(data: Data, resolve: CollectionImportResolve) async throws -> CLIJSONValue {
         try services.vetoDuringOnboarding()
         await services.ensureReady()

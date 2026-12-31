@@ -102,10 +102,11 @@ enum CollectionImportJSON {
                 "settingsKept": .array(settingsKept.map { .string($0) }),
                 "unresolved": songList(unresolved, count: unresolvedCount),
             ]
-            if undo != nil {
-                // The stored version is kept for 180 days (playlist-duplicates.md §6).
+            if let undo {
+                // The stored version is kept for 180 days (playlist-duplicates.md §6). `undo` is the key `collections undo` takes.
                 let until = Date().addingTimeInterval(180 * 86_400)
                 out["undoUntil"] = .string(String(ISO8601DateFormatter().string(from: until).prefix(10)))
+                out["undo"] = .string(undo)
             }
             return .object(out)
         case .changed:
