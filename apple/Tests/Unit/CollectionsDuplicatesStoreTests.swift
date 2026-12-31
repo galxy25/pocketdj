@@ -515,12 +515,13 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
         original.amPlaylistId = "p.AMPOCKET"
         original.createdAt = 5
         let content = VersionContent(pocket: original)
-        guard let copyId = store.insertCopyRecords(kind: .pocket, content: content, name: "Dance (other version)", at: now) else {
+        let t = now
+        guard let copyId = store.insertCopyRecords(kind: .pocket, content: content, name: "Dance (other version)", at: t) else {
             return XCTFail("no copy")
         }
         let copy = store.pocket(copyId)
         XCTAssertNil(copy?.amPlaylistId, "the Apple Music link belongs to the original")
-        XCTAssertEqual(copy?.createdAt, now, "the copy is created now")
+        XCTAssertEqual(copy?.createdAt, t, "the copy is created now")
         XCTAssertEqual(copy?.songIds, [songId(1)])
     }
 
