@@ -80,3 +80,24 @@ in any line.
 **Reproduction attempt:** a simulator UI test that plays the fixture set, sends the app to the
 background across several song changes, comes back, and checks that the deck title matches; repeated
 with the expanded view open, with a details sheet open, and after a long stay in the background.
+
+## Status (code written, not yet compiled)
+Built in code, not yet compiled or run on a simulator:
+- Pure comparer, look tracker, timeline, redaction (`PocketDJ/Support/DisplayComparer.swift`, `DisplayTimeline.swift`), with unit tests in `Tests/Unit/DisplayComparerTests.swift`.
+- Title rule: `DisplayTitle.pick` is used by the deck header, the mini bar and the model layer, so a catalog name that differs from the queue title is not a mismatch. The mini bar now shows the catalog name too.
+- `.reportsShown` (`PocketDJ/Support/DisplayTelemetry.swift`), on the deck header (also used in the expanded view), the mini bar title, and the song details sheet.
+- Reports are recorded from the view's own commit: the modifier calls the store from `onAppear` and `onChange`. The compare reads only those committed reports (`DisplayTelemetry.compare`), never the model. A view that stops redrawing keeps its last report, so it is reported.
+- Watch: 2 s after a song change, 1 s after foreground, every 30 s while playing. A difference is confirmed only if a second look 3 s later still sees it. Writes a MISMATCH line and a `display-stale` incident.
+- Stall probe: `[hang] ms= phase= last=` when the main thread is late by over 1 s, while active only.
+- Report a problem: one item in the Now Playing record menu. Sends the current comparison and recent timeline as a `display-report` incident. Follows Remote telemetry, and says so plainly when nothing is sent.
+
+Waiting on the cover hook (cover-fix): `CoverImage` should report the album id actually drawn, and a result of drawn, blank, failed or loading, from its own commit. Until it lands, covers report `unknown` and are not compared.
+
+Not covered yet:
+- Apple TV (`TVRootView`): no reports.
+- CarPlay: no reports and no CarPlay connect or disconnect triggers.
+- Recovery: deliberately not wired. The cause is not known, and rebuilding the surface could hide it. Each mismatch is logged and sent before any correction, so the evidence stays.
+- MetricKit: not collected by the app; not added.
+- Widget artwork: not compared, because the widget publishes a cover version, not an album.
+- Report a problem sends no free-text note and no screenshot; it works only from TestFlight or debug builds with Remote telemetry on.
+- Offline retry: a report that cannot be sent is not queued for later.
