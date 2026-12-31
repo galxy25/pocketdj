@@ -208,6 +208,21 @@ final class AlbumArtworkStoreTests: XCTestCase {
         XCTAssertEqual(albumLookups, 1)
     }
 
+    /// An am: song's album came from its own catalog id, so its art is accepted without the title check;
+    /// the same track under a non-am id is not.
+    func testAmSongsAreExemptFromTheAlbumCheck() async {
+        let amStore = AlbumArtworkStore(ready: { true },
+                                        resolve: { _ in self.hit("https://am.jpg", album: "Greatest Hits") })
+        let amURL = await amStore.artworkURL(forAlbum: "a", candidates: [song("am:1")], tight: ours)
+        XCTAssertEqual(amURL, URL(string: "https://am.jpg"))
+
+        let localStore = AlbumArtworkStore(ready: { true },
+                                           resolve: { _ in self.hit("https://local.jpg", album: "Greatest Hits") },
+                                           albumSearch: { _, _ in nil })
+        let localURL = await localStore.artworkURL(forAlbum: "a", candidates: [song("sng_1")], tight: ours)
+        XCTAssertNil(localURL)
+    }
+
     /// Every track elsewhere and no album match: a real miss, memoized.
     func testAllFailIsAMissAndIsMemoized() async {
         var resolveCalls = 0

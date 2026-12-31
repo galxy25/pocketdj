@@ -175,6 +175,9 @@ enum ArtworkCertainty: Equatable {
     case ownCatalogId(catalogAlbumTitle: String?)
     /// Title and artist match strictly; the catalog album title must also match ours.
     case strictSongMatch(catalogAlbumTitle: String?)
+    /// The played song is an `am:` song: its album record came from that same catalog id, so the
+    /// album is exempt from the title check.
+    case amSong
     /// A loose first-search hit: it may be shown for that play, never saved.
     case loose
 
@@ -184,6 +187,8 @@ enum ArtworkCertainty: Equatable {
         case .ownCatalogId(let catalogAlbumTitle), .strictSongMatch(let catalogAlbumTitle):
             return TightCoverMatch.isSameAlbum(ourAlbumTitle: ourAlbumTitle,
                                                catalogAlbumTitle: catalogAlbumTitle)
+        case .amSong:
+            return true
         case .loose:
             return false
         }

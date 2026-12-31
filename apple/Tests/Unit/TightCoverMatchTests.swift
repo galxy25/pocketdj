@@ -90,11 +90,11 @@ final class TightCoverMatchTests: XCTestCase {
 final class CertainCatalogMatchTests: XCTestCase {
 
     @MainActor
-    private func certainty(ownID: String? = nil, playedID: String = "999",
+    private func certainty(songId: String = "sng_1", ownID: String? = nil, playedID: String = "999",
                            songTitle: String = "Song X", playedTitle: String = "Song X",
                            playedAlbum: String?) -> ArtworkCertainty {
         AppleMusicPlaybackProvider.artworkCertainty(
-            ownStoreID: ownID, playedStoreID: playedID,
+            songId: songId, ownStoreID: ownID, playedStoreID: playedID,
             songTitle: songTitle, songArtist: "Artist",
             playedTitle: playedTitle, playedArtist: "Artist",
             playedAlbumTitle: playedAlbum)
@@ -119,6 +119,14 @@ final class CertainCatalogMatchTests: XCTestCase {
         // "Song X" by the same artist, but the played track is from a compilation.
         let c = certainty(playedAlbum: "Greatest Hits")
         XCTAssertFalse(c.mayStoreAlbumCover(ourAlbumTitle: "Abbey Road"))
+    }
+
+    @MainActor
+    func testAmSongIsExemptFromTheAlbumCheck() {
+        // An am: song's album record came from its own catalog id, so "Greatest Hits" is saved.
+        let c = certainty(songId: "am:123", ownID: "123", playedID: "123", playedAlbum: "Greatest Hits")
+        XCTAssertEqual(c, .amSong)
+        XCTAssertTrue(c.mayStoreAlbumCover(ourAlbumTitle: "Abbey Road"))
     }
 
     @MainActor

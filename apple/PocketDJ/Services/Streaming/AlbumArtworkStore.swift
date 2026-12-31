@@ -136,7 +136,9 @@ final class AlbumArtworkStore {
                 for song in candidates.prefix(Self.maxCandidateTracks) {
                     do {
                         guard let hit = try await resolve(song) else { continue }
-                        if TightCoverMatch.isSameAlbum(ourAlbumTitle: tight.title, catalogAlbumTitle: hit.albumTitle) {
+                        // An am: song's album record came from its own catalog id: exempt from the title check.
+                        let amSong = song.id.hasPrefix("\(AppleMusicCatalog.idPrefix):")
+                        if amSong || TightCoverMatch.isSameAlbum(ourAlbumTitle: tight.title, catalogAlbumTitle: hit.albumTitle) {
                             return .hit(hit.url)
                         }
                     } catch {
