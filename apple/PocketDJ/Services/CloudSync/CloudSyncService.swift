@@ -365,7 +365,9 @@ final class CloudSyncService {
                     case .unreadable:
                         let step: MergeStep
                         if let seam = entry.merge {
-                            step = await showReadablePart(entry.key, seam: seam, payload: doc.payload, stillValid: { !erasing })
+                            let erasedBefore = seam.eraseCount?()
+                            step = await showReadablePart(entry.key, seam: seam, payload: doc.payload,
+                                                          stillValid: { !erasing && seam.eraseCount?() == erasedBefore })
                         } else {
                             step = .deferred(.unsupported)
                         }
@@ -592,7 +594,10 @@ final class CloudSyncService {
             guard cloudMs != nil, let doc = try await database.fetch(key) else { return .idle }
             switch try applyPull(doc, to: entry) {
             case .applied: return .pulled
-            case .unreadable: return await showReadablePart(key, seam: seam, payload: doc.payload, stillValid: { !erasing })
+            case .unreadable:
+                let erasedBefore = seam.eraseCount?()
+                return await showReadablePart(key, seam: seam, payload: doc.payload,
+                                              stillValid: { !erasing && seam.eraseCount?() == erasedBefore })
             case .writeFailed: return .deferred(.busy)
             }
         }
