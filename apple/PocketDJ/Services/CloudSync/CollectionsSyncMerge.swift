@@ -349,15 +349,25 @@ enum CollectionsSyncMerge {
         let localWins = isNewer(local, than: cloud)
         if let base {
             let localChanged = !contentEqual(local, base), cloudChanged = !contentEqual(cloud, base)
-            // A copy OLDER than the base cannot be a newer edit: it is a stale re-save (an old build that
-            // never saw the base's edit). The base-side version stays, and the stale copy is kept as a
-            // conflict rather than dropped, so nothing is lost even if a device clock is wrong.
-            // Only when exactly one side is stale: if both are older than the base, neither is the newer
-            // edit and the ordinary rule (newer updatedAt, then bytes) decides, the same way on both devices.
-            let cloudStale = cloudChanged && updatedAt(cloud) < updatedAt(base)
-            let localStale = localChanged && updatedAt(local) < updatedAt(base)
-            if cloudStale && !localStale { return (local, cloud, cloudDevice) }
-            if localStale && !cloudStale { return (cloud, local, localDevice) }
+            // A side that changed the entity but whose clock is older than the base's is stale: it cannot be the
+            // newer edit. Its scalar changes and removals are ignored, its additions are kept, and the copy is
+            // recorded as a conflict so nothing is lost. This does not depend on the writer marker: an old build's
+            // stale save, once a new build has re-marked it, must not turn its missing members into removals.
+            // It is symmetric in local and cloud, so A-merging-B and B-merging-A agree.
+            let staleCloud = cloudChanged && updatedAt(cloud) < updatedAt(base)
+            let staleLocal = localChanged && updatedAt(local) < updatedAt(base)
+            if staleCloud && !staleLocal {
+                let (fields, _) = mergeObjects(base: base.objectValue, local: local.objectValue ?? [:],
+                                               cloud: keepingBaseScalars(cloud, base: base).objectValue ?? [:],
+                                               localWins: true, trust: Trust(local: trust.local, cloud: false))
+                return (.object(fields), cloud, cloudDevice)
+            }
+            if staleLocal && !staleCloud {
+                let (fields, _) = mergeObjects(base: base.objectValue, local: keepingBaseScalars(local, base: base).objectValue ?? [:],
+                                               cloud: cloud.objectValue ?? [:],
+                                               localWins: false, trust: Trust(local: false, cloud: trust.cloud))
+                return (.object(fields), local, localDevice)
+            }
         }
         // Three-way merge of the members and fields. Only a real scalar clash (both sides changed the same
         // field to different values) is a conflict; additions from both sides always stay.
@@ -369,6 +379,19 @@ enum CollectionsSyncMerge {
             return (merged, localWins ? cloud : local, localWins ? cloudDevice : localDevice)
         }
         return (merged, nil, nil)
+    }
+
+    /// The side's entity with its top-level scalar fields set back to the base's values (its members and
+    /// bookkeeping are left alone). Used for a stale copy, whose field changes must not win.
+    private static func keepingBaseScalars(_ side: SyncJSON, base: SyncJSON) -> SyncJSON {
+        guard case .object(var o) = side, case .object(let b) = base else { return side }
+        for (k, v) in o where !bookkeepingKeys.contains(k) {
+            switch v {
+            case .array, .object: continue
+            default: if let bv = b[k] { o[k] = bv }
+            }
+        }
+        return .object(o)
     }
 
     /// Content equality: the two values differ only in bookkeeping fields (updatedAt etc.) or not at all.

@@ -185,6 +185,16 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         XCTAssertEqual(songIds(merged.document, "p1"), ["s1", "s2"])
     }
 
+    func testMarkedCopyOlderThanBaseDoesNotRemoveAMember() {
+        // An old build overwrote the shared copy with a stale p1 (no s2). A new build then re-marked that copy, so
+        // its marker is present. Its clock is older than the base's, so it cannot be a newer removal: s2 stays.
+        let base = doc([songsPlaylist("p1", ["s1", "s2"], updatedAt: 200)])
+        let local = doc([songsPlaylist("p1", ["s1", "s2"], name: "Mix2", updatedAt: 300)])
+        let cloud = doc([songsPlaylist("p1", ["s1"], updatedAt: 100)])
+        let merged = M.merge(base: base, local: local, cloud: cloud, context: ctx("NewMac", "NewTV"))
+        XCTAssertEqual(songIds(merged.document, "p1"), ["s1", "s2"])
+    }
+
     func testMarkedRemovalOfAMemberIsApplied() {
         // The same copy written by a current build: the removal is intended and applies.
         let base = doc([songsPlaylist("p1", ["s1", "s2"])])
