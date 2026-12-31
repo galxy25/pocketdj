@@ -56,6 +56,7 @@ extension IntentServices {
     func askDJ(_ text: String, now: Date = Date(), calendar: Calendar = .current) async throws -> DJPlayResult {
         try vetoDuringOnboarding()
         await ensureReady()
+        djOffered.removeAll()   // a new request owns its own offers; an old one is never confirmed later
         let parsed = DJRequestResolver.parse(text)
         let snapshot = djSnapshot()
         switch await resolveDJ(text, snapshot: snapshot, now: now, calendar: calendar) {
@@ -158,7 +159,7 @@ extension IntentServices {
             if ids.count == album.trackList.count { return try await playAlbum(id: id, shuffle: shuffle) }
             guard !ids.isEmpty else { throw DJRequestError.skippedByFilter }
             // A filtered album keeps its origin, so Play History still names the album.
-            return try await playSongIds(ids, name: album.name, shuffle: shuffle, source: .browser, originId: id)
+            return try await playSongIds(ids, name: album.name, shuffle: shuffle, source: .album, originId: id)
         case .song(let id):
             guard allowed(id) else { throw DJRequestError.skippedByFilter }
             return try await playSong(id: id)

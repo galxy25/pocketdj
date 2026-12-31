@@ -45,22 +45,18 @@ final class DJRequestFixesTests: XCTestCase {
         XCTAssertEqual(resolve("play the playlist Thriller", songs: songs), .none)
     }
 
-    /// G: a joined credit that exists as a whole artist is its own artist group; it does not fold into the lead.
-    func testWholeJoinedCreditIsItsOwnArtistGroup() {
-        let index = DJRequestResolver.Index(
-            albums: [DJRequestResolver.AlbumRow(id: "alb-sg", name: "Bridge", artist: "Simon and Garfunkel", songIds: [])],
-            songs: [DJRequestResolver.SongRow(id: "sng_1a2b3c4d5e6f", name: "Scarborough", artist: "Simon")])
-        XCTAssertEqual(index.groupKey("Simon and Garfunkel"), IntentSongMatcher.compact("Simon and Garfunkel"))
-        XCTAssertEqual(index.groupKey("Simon"), IntentSongMatcher.compact("Simon"))
-        XCTAssertEqual(index.artistGroups.count, 2)
+    /// "Drake" and "Drake & Future" are one artist: "play drake" plays the artist and does not ask between them.
+    func testDrakeAndDrakeAndFuturePlaysTheArtistWithoutAsking() {
+        let albums = [
+            DJRequestResolver.AlbumRow(id: "alb-d1", name: "Scorpion", artist: "Drake", songIds: []),
+            DJRequestResolver.AlbumRow(id: "alb-d2", name: "Collab", artist: "Drake & Future", songIds: []),
+        ]
+        XCTAssertEqual(resolve("play drake", albums: albums), .play(.artist(name: "Drake")))
     }
 
-    /// G: a joined credit with no whole match still splits to its lead, as before.
-    func testUnmatchedJoinedCreditStillGroupsUnderItsLead() {
-        let index = DJRequestResolver.Index(
-            albums: [DJRequestResolver.AlbumRow(id: "alb-d", name: "Collab", artist: "Drake and Future", songIds: [])],
-            songs: [DJRequestResolver.SongRow(id: "sng_1a2b3c4d5e6f", name: "Hotline", artist: "Drake")])
-        XCTAssertEqual(index.groupKey("Drake and Future"), IntentSongMatcher.compact("Drake"))
-        XCTAssertEqual(index.artistGroups.count, 1)
+    /// Saying "album" plays the album, even when its artist has only that one album.
+    func testSayingAlbumPlaysTheAlbumOfAOneAlbumArtist() {
+        let albums = [DJRequestResolver.AlbumRow(id: "alb-views", name: "Views", artist: "Drake", songIds: [])]
+        XCTAssertEqual(resolve("play the album views", albums: albums), .play(.album(id: "alb-views")))
     }
 }

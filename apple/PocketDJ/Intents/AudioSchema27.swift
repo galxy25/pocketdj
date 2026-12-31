@@ -211,19 +211,7 @@ extension AudioAlbumQuery: EntityStringQuery {
         await services.ensureReady()
         let needle = string.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !needle.isEmpty else { return [] }
-        // The resolver answers first. Only when it finds nothing does the old substring search offer
-        // candidates; those are choices, and PlayAudioIntent confirms a single one before it plays.
-        let resolved = await services.djAudioEntities(for: needle).compactMap { entity -> AudioAlbumEntity? in
-            if case let .album(album) = entity { return album }
-            return nil
-        }
-        if !resolved.isEmpty { return resolved }
-        let matches = services.app.albums
-            .filter { $0.name.localizedCaseInsensitiveContains(needle)
-                   || $0.artist.localizedCaseInsensitiveContains(needle) }
-            .prefix(AudioSchemaSearch.resultCap)
-        services.djRememberOffered(matches.map { .album(id: $0.id) })
-        return matches.map { AudioAlbumEntity(album: $0, app: services.app, loadRelations: false) }
+        return await services.djAlbumEntities(matching: needle)
     }
 }
 
@@ -558,23 +546,7 @@ extension PocketDJAudioEntity.AudioValueQuery: IntentValueQuery {
         await services.ensureReady()
         switch input.criteria {
         case .searchQuery(let query):
-            // Resolver answer first. With no resolver match, the old song search offers candidates (confirmed
-            // before play). Playlist name matches are always included.
-            var out = await services.djAudioEntities(for: query)
-            if out.isEmpty {
-                let songs = AudioSchemaSearch.songs(matching: query, app: services.app)
-                services.djRememberOffered(songs.map { .song(id: $0.id) })
-                out = songs.map { PocketDJAudioEntity.song(AudioSongEntity(song: $0, app: services.app)) }
-            }
-            // A playlist the resolver already answered with is not listed twice.
-            let listed = Set(out.compactMap { entity -> String? in
-                if case let .playlist(p) = entity { return p.id }
-                return nil
-            })
-            let named = AudioPlaylistEntity.all(in: services.collections)
-                .filter { $0.title.localizedCaseInsensitiveContains(query) && !listed.contains($0.id) }
-            services.djRememberOffered(named.map { .collection(id: $0.id) })
-            return out + named.map(PocketDJAudioEntity.playlist)
+            return await services.djSearchEntities(for: query)
         case .unspecified:
             // "Play something": offer the user's own collections (Siri ranks/picks).
             return AudioPlaylistEntity.all(in: services.collections).map(PocketDJAudioEntity.playlist)
@@ -589,6 +561,48 @@ extension IntentServices {
     /// Resolver-first answer for the schema queries: the one confident target, or the candidates
     /// when unsure (so Siri can ask). `[]` when nothing matched; `nil` when the only answer is a
     /// collection, which has no schema entity here.
+    /// The album search the Siri album query answers with: the resolver's albums first; the substring search only
+    /// when the resolver gives no album. Substring candidates are remembered so the intent confirms them.
+    @MainActor
+    func djAlbumEntities(matching needle: String) async -> [AudioAlbumEntity] {
+        await ensureReady()
+        djOffered.removeAll()
+        let resolved = await djAudioEntities(for: needle).compactMap { entity -> AudioAlbumEntity? in
+            if case let .album(album) = entity { return album }
+            return nil
+        }
+        if !resolved.isEmpty { return resolved }
+        let matches = app.albums
+            .filter { $0.name.localizedCaseInsensitiveContains(needle)
+                   || $0.artist.localizedCaseInsensitiveContains(needle) }
+            .prefix(AudioSchemaSearch.resultCap)
+        djRememberOffered(matches.map { .album(id: $0.id) })
+        return matches.map { AudioAlbumEntity(album: $0, app: app, loadRelations: false) }
+    }
+
+    /// The text search the Siri value query answers with: the resolver first; the word search for songs only when
+    /// the resolver gives nothing; playlist name matches always. Fallback candidates are remembered for confirmation.
+    @MainActor
+    func djSearchEntities(for query: String) async -> [PocketDJAudioEntity] {
+        await ensureReady()
+        djOffered.removeAll()
+        var out = await djAudioEntities(for: query)
+        if out.isEmpty {
+            let songs = AudioSchemaSearch.songs(matching: query, app: app)
+            djRememberOffered(songs.map { .song(id: $0.id) })
+            out = songs.map { PocketDJAudioEntity.song(AudioSongEntity(song: $0, app: app)) }
+        }
+        // A playlist the resolver already answered with is not listed twice.
+        let listed = Set(out.compactMap { entity -> String? in
+            if case let .playlist(p) = entity { return p.id }
+            return nil
+        })
+        let named = AudioPlaylistEntity.all(in: collections)
+            .filter { $0.title.localizedCaseInsensitiveContains(query) && !listed.contains($0.id) }
+        djRememberOffered(named.map { .collection(id: $0.id) })
+        return out + named.map(PocketDJAudioEntity.playlist)
+    }
+
     @MainActor
     func djAudioEntities(for text: String) async -> [PocketDJAudioEntity] {
         switch await resolveDJ(text, snapshot: djSnapshot()) {

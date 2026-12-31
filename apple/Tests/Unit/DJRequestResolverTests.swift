@@ -139,7 +139,8 @@ final class DJRequestResolverTests: XCTestCase {
 
     func testKaylieMinogueArtistNeverMatchesKMaestro() {
         // "Kaylee" is one strong edit-tier away from "Kylie"; K, Le Maestro is nowhere near.
-        XCTAssertEqual(resolve("play kaylee minogue"), .play(.album(id: "alb-kylie")))
+        // One album by the artist: the artist plays, and the album does not compete with it.
+        XCTAssertEqual(resolve("play kaylee minogue"), .play(.artist(name: "Kylie Minogue")))
     }
 
     func testTheMaestroNeverReachesKLeMaestro() {
