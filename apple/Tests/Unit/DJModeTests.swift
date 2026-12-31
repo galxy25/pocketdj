@@ -1762,4 +1762,111 @@ extension DJModeTests {
             r.seq.stop()
         }
     }
+
+    // MARK: - Shadow DJ, stage A: the performance log through a real DJ fade (docs/design/shadow-dj.md §3)
+
+    /// Drives a real DJ fade on the rig and returns the stored plays. Uses the real clock and the real
+    /// playhead, so the spans are measured the way the app measures them.
+    private func runDJFadeAndStore(_ r: Rig, ids: [String], afterFadeSeconds: Double = 2.5)
+        async throws -> [PerformancePlay] {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-dj-perf-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let store = PerformanceStore(directory: dir)
+        store.loadNow()
+        r.seq.performance = store
+        try await startDJ(r, ids)
+        r.dsp.seek(toSongSeconds: 4.8)                      // the lead window, then the fade starts
+        await waitUntil("the transition began") { r.dsp.djTransitioning }
+        await waitUntil("advanced at the fade start") { r.seq.index == 1 }
+        await waitUntil("transition done") { !r.dsp.djTransitioning }
+        await waitUntil("incoming has played on") { r.dsp.currentTime > afterFadeSeconds }
+        r.seq.stop()
+        return store.plays
+    }
+
+    /// The bug this guards: the mixed-into song was stored as automated end to end, which threw away
+    /// nearly all DJ Mode listening. Pre-roll is automated; once the fade, post-roll and ease are over,
+    /// with no listener move, the rest of the song is NOT automated.
+    func testDJFadeMarksOnlyTheMixAsAutomatedAndTheRestAsListened() async throws {
+        let r = try rig(["f1", "f2"], seconds: 10)
+        let plays = try await runDJFadeAndStore(r, ids: ["f1", "f2"])
+        let outgoing = try XCTUnwrap(plays.first { $0.songId == "f1" }, "the outgoing song's play is stored")
+        XCTAssertTrue(outgoing.heard.contains { $0.automated }, "the pre-roll under DJ automation is automated")
+        let incoming = try XCTUnwrap(plays.first { $0.songId == "f2" }, "the mixed-into song's play is stored")
+        let tail = try XCTUnwrap(incoming.heard.last, "the incoming song has heard spans")
+        XCTAssertFalse(tail.automated, "after the fade, post-roll and ease, the rest of the song is the listener's")
+        XCTAssertGreaterThan(tail.toMs, 1_000, "a real stretch of the song after the mix was heard")
+        XCTAssertTrue(incoming.heard.contains { !$0.automated }, "not everything is automated")
+    }
+
+    /// A crossfade is two plays: the outgoing play closes with a DJ mix at the fade start, and the
+    /// incoming opens there, so neither song's time is lost to the other.
+    func testCrossfadeSplitsIntoTwoPlays() async throws {
+        let r = try rig(["x1", "x2"], seconds: 10)
+        let plays = try await runDJFadeAndStore(r, ids: ["x1", "x2"])
+        let outgoing = try XCTUnwrap(plays.first { $0.songId == "x1" })
+        XCTAssertEqual(outgoing.transition?.kind, .djMix, "the outgoing play closes as a DJ mix")
+        XCTAssertEqual(outgoing.endReason, .mixed)
+        XCTAssertEqual(outgoing.transition?.toSongId, "x2", "the mix names the song it went into")
+        let incoming = try XCTUnwrap(plays.first { $0.songId == "x2" })
+        XCTAssertNotEqual(incoming.id, outgoing.id, "the incoming is its own play")
+    }
+
+    // MARK: - Shadow DJ: singles and remembered modes stay out of the record
+
+    /// A single is outside the set: the set's row stops being heard when the single starts, and the single
+    /// is not recorded against the row. Fails if the single's moves or spans are attributed to the row.
+    func testASingleIsNotRecordedAgainstTheSetRow() async throws {
+        final class Clock { var ms: Int64 = 1_000_000; var song = 0 }
+        let clk = Clock()
+        PerformanceClock.now = { clk.ms }
+        PerformanceClock.songMs = { clk.song }
+        addTeardownBlock { @MainActor in
+            PerformanceClock.now = { Int64(Date().timeIntervalSince1970 * 1000) }
+            PerformanceClock.songMs = nil
+        }
+        let r = try rig(["s1", "s2", "s3"])
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-single-perf-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let store = PerformanceStore(directory: dir)
+        store.loadNow()
+        r.seq.performance = store
+
+        r.seq.play([item("s1"), item("s2")])
+        await waitUntil("s1 playing") { r.rips.nowPlaying?.songId == "s1" }
+        clk.ms += 30_000; clk.song = 30_000
+        r.seq.playSingle(item("s3"))
+        await waitUntil("the single is on") { r.seq.isSingleActive }
+        clk.ms += 5_000; clk.song += 5_000
+        r.seq.stop()
+
+        // Untouched listening feeds the tally for every closed play, stored or not.
+        XCTAssertNil(store.tally[PerformanceFiles.tallyKey(songId: "s3", profileId: nil)],
+                     "the single is not recorded as a play of the set")
+        let row = try XCTUnwrap(store.tally[PerformanceFiles.tallyKey(songId: "s1", profileId: nil)],
+                                "the row's play closes when the single starts")
+        XCTAssertEqual(row.plays, 1)
+        XCTAssertEqual(row.untouchedMs, 30_000, "only the time before the single is heard")
+    }
+
+    /// A remembered DJ Mode is restored at the start of a run. That is not the listener's move, so a run
+    /// that the listener never touched stores nothing. Fails if the restore emits a move.
+    func testRestoredDJModeIsNotRecordedAsAMove() async throws {
+        let r = try rig(["m1"])
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-restore-perf-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let store = PerformanceStore(directory: dir)
+        store.loadNow()
+        r.seq.performance = store
+        r.seq.loadModeMemory = { NPModeMemory(mix: true, dj: true) }
+
+        r.seq.play([item("m1")])
+        await waitUntil("m1 playing") { r.rips.nowPlaying?.songId == "m1" }
+        XCTAssertTrue(r.seq.djMode.enabled, "precondition: the remembered DJ Mode is on")
+        r.seq.stop()
+        XCTAssertTrue(store.plays.isEmpty, "a restored mode is not a listener move, so nothing is stored")
+    }
 }

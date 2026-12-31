@@ -712,6 +712,10 @@ struct PocketDJApp: App {
         // position refresh into it, so the deck survives force-quit/restart. No disk I/O here.
         let playbackSession = PlaybackSessionStore(fileURL: PlaybackSessionStore.launchURL())
         setlistPlayer.sessionStore = playbackSession
+        // SHADOW DJ (stage A): the on-device performance log. Read off-main at launch; never synced.
+        let performance = PerformanceStore(directory: PerformanceStore.launchDirectory())
+        setlistPlayer.performance = performance
+        Task { await performance.loadInBackground() }
         _playbackSession = State(initialValue: playbackSession)
         _lyrics = State(initialValue: LyricsStore())
         _demux = State(initialValue: DemuxStore())
@@ -1860,6 +1864,7 @@ struct PocketDJApp: App {
         // request so a cloud-pulled name change — or a post-account-deletion fresh id — is
         // picked up immediately (weak so the id closures never retain the profile graph).
         rips.profileIdProvider = { [weak profile] in profile?.id ?? "" }
+        setlistPlayer.performanceProfileId = { [weak profile] in profile?.id ?? "" }   // shadow-DJ: stamped on plays
         musicSync.profileIdProvider = { [weak profile] in profile?.id ?? "" }
         // Jukebox calls now carry X-PocketDJ-Profile too (host + client). Load the persisted list of
         // JOINED jukeboxes so they show on the Jukebox home (no auto-poll / no auto-present — a panel
@@ -2904,6 +2909,7 @@ struct PocketDJApp: App {
                         DisplayStallProbe.shared.stop()
                         DiagLog.shared.flushOnBackground()
                         mixSessions.flush()    // persist the latest session state before suspension
+                        setlistPlayer.performanceWillBackground()   // shadow-DJ: checkpoint + flush, inline
                         studio.flush()         // studio document too — same suspension-race doctrine
                         puzzleDecisions.flush() // …and any coalesced gameplay decisions
                         recFeedback.flush()      // …and any coalesced 👍/👎 not yet on disk

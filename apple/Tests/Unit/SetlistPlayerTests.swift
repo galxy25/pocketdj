@@ -1707,6 +1707,194 @@ final class SetlistPlayerTests: XCTestCase {
         seq.stop()
         cleanBurnedFiles(["sng_after.mp3", "sng_after.txt"])
     }
+
+    // MARK: Shadow DJ, stage A: SetlistPlayer-level performance tests (docs/design/shadow-dj.md §3)
+
+    /// A test clock the performance log reads: wall time and song position move together unless a test
+    /// moves one of them on its own.
+    private final class PerfClock {
+        var ms: Int64 = 1_000_000
+        var song = 0
+        func advance(_ by: Int) { ms += Int64(by); song += by }
+    }
+
+    private func installPerfClock() -> PerfClock {
+        let c = PerfClock()
+        PerformanceClock.now = { c.ms }
+        PerformanceClock.songMs = { c.song }
+        addTeardownBlock { @MainActor in
+            PerformanceClock.now = { Int64(Date().timeIntervalSince1970 * 1000) }
+            PerformanceClock.songMs = nil
+        }
+        return c
+    }
+
+    private func makePerformanceDir() -> URL {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-perf-seq-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        return dir
+    }
+
+    /// Natural end on the engine's finite-item callback: the outgoing play closes as `ended`.
+    func testNaturalEndClosesThePlayAsEnded() async {
+        let rips = makeRips(); let burns = makeBurns(rips)
+        await burn(rips, burns, songId: "sng_1")
+        await burn(rips, burns, songId: "sng_2")
+        let player = PlayerEngine()
+        let coord = makeCoordinator(rips: rips, player: player)
+        let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
+        let clock = installPerfClock()
+        let dir = makePerformanceDir()
+        let store = PerformanceStore(directory: dir)
+        store.loadNow()
+        seq.performance = store
+
+        seq.play([.init(id: "sng_1", title: "One", artist: "A"),
+                  .init(id: "sng_2", title: "Two", artist: "A")])
+        await waitUntil("track 0 playing") { rips.nowPlaying?.songId == "sng_1" }
+        clock.advance(60_000)
+        player.onTrackEnded?()
+        await waitUntil("track 1 playing") { rips.nowPlaying?.songId == "sng_2" }
+
+        let first = store.plays.first
+        XCTAssertEqual(first?.songId, "sng_1")
+        XCTAssertEqual(first?.endReason, .ended)
+        XCTAssertEqual(first?.transition?.kind, .natural)
+        seq.stop()
+        cleanBurnedFiles(["sng_1.mp3", "sng_1.txt", "sng_2.mp3", "sng_2.txt"])
+    }
+
+    /// A seek while playing: the stretch before the seek is heard, the jump is not, and the stretch after
+    /// it is heard from the new position.
+    func testSeekWhilePlayingSplitsTheHeardSpans() async {
+        let rips = makeRips(); let burns = makeBurns(rips)
+        await burn(rips, burns, songId: "sng_1")
+        let player = PlayerEngine()
+        let coord = makeCoordinator(rips: rips, player: player)
+        let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
+        let clock = installPerfClock()
+        let store = PerformanceStore(directory: makePerformanceDir())
+        store.loadNow()
+        seq.performance = store
+
+        seq.play([.init(id: "sng_1", title: "One", artist: "A")])
+        await waitUntil("track playing") { rips.nowPlaying?.songId == "sng_1" }
+        clock.advance(40_000)
+        player.onWillSeek?(40_000, 90_000)
+        clock.song = 90_000
+        clock.advance(10_000)
+        seq.stop()
+
+        let heard = store.plays.first?.heard.map { [$0.fromMs, $0.toMs] } ?? []
+        XCTAssertEqual(heard, [[0, 40_000], [90_000, 100_000]], "the jump is not heard time")
+        cleanBurnedFiles(["sng_1.mp3", "sng_1.txt"])
+    }
+
+    /// Backgrounding checkpoints the open play; the next load recovers it as `recovered`, not lost.
+    func testBackgroundingCheckpointsAndNextLoadRecoversThePlay() async {
+        let rips = makeRips(); let burns = makeBurns(rips)
+        await burn(rips, burns, songId: "sng_1")
+        let player = PlayerEngine()
+        let coord = makeCoordinator(rips: rips, player: player)
+        let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
+        let clock = installPerfClock()
+        let dir = makePerformanceDir()
+        let store = PerformanceStore(directory: dir)
+        store.loadNow()
+        seq.performance = store
+
+        seq.play([.init(id: "sng_1", title: "One", artist: "A")])
+        await waitUntil("track playing") { rips.nowPlaying?.songId == "sng_1" }
+        clock.advance(60_000)
+        seq.performanceWillBackground()
+
+        let reloaded = PerformanceStore(directory: dir)
+        reloaded.loadNow()
+        XCTAssertTrue(reloaded.plays.contains { $0.songId == "sng_1" && $0.endReason == .recovered },
+                      "the open play survives a kill as a recovered play")
+        seq.stop()
+        cleanBurnedFiles(["sng_1.mp3", "sng_1.txt"])
+    }
+
+    /// A row play (the listener picks another track) closes the outgoing play at the position it reached.
+    func testRowPlayJumpClosesTheOutgoingPlayAtItsPosition() async {
+        let rips = makeRips(); let burns = makeBurns(rips)
+        await burn(rips, burns, songId: "sng_1")
+        await burn(rips, burns, songId: "sng_2")
+        let player = PlayerEngine()
+        let coord = makeCoordinator(rips: rips, player: player)
+        let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
+        let clock = installPerfClock()
+        let store = PerformanceStore(directory: makePerformanceDir())
+        store.loadNow()
+        seq.performance = store
+
+        seq.play([.init(id: "sng_1", title: "One", artist: "A"),
+                  .init(id: "sng_2", title: "Two", artist: "A")])
+        await waitUntil("track 0 playing") { rips.nowPlaying?.songId == "sng_1" }
+        clock.advance(60_000)
+        seq.playNow(.init(id: "sng_2", title: "Two", artist: "A"))
+        await waitUntil("track 1 playing") { rips.nowPlaying?.songId == "sng_2" }
+
+        let first = store.plays.first
+        XCTAssertEqual(first?.songId, "sng_1")
+        XCTAssertEqual(first?.endReason, .skipped)
+        XCTAssertEqual(first?.heard.map { [$0.fromMs, $0.toMs] }, [[0, 60_000]])
+        seq.stop()
+        cleanBurnedFiles(["sng_1.mp3", "sng_1.txt", "sng_2.mp3", "sng_2.txt"])
+    }
+
+    /// A seek while paused: the paused stretch adds no heard time, and the jump is not heard either.
+    func testSeekWhilePausedAddsNoHeardTime() async {
+        let rips = makeRips(); let burns = makeBurns(rips)
+        await burn(rips, burns, songId: "sng_1")
+        let player = PlayerEngine()
+        let coord = makeCoordinator(rips: rips, player: player)
+        let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
+        let clock = installPerfClock()
+        let store = PerformanceStore(directory: makePerformanceDir())
+        store.loadNow()
+        seq.performance = store
+
+        seq.play([.init(id: "sng_1", title: "One", artist: "A")])
+        await waitUntil("track playing") { rips.nowPlaying?.songId == "sng_1" }
+        clock.advance(40_000)
+        player.pause()
+        clock.ms += 30_000                       // paused: wall time moves, the playhead does not
+        player.onWillSeek?(40_000, 90_000)
+        clock.song = 90_000
+        clock.advance(10_000)
+        seq.stop()
+
+        let heard = store.plays.first?.heard.map { [$0.fromMs, $0.toMs] } ?? []
+        XCTAssertEqual(heard, [[0, 40_000], [90_000, 100_000]], "paused time and the jump are not heard time")
+        cleanBurnedFiles(["sng_1.mp3", "sng_1.txt"])
+    }
+
+    /// A refused play (an empty list is a no-op) leaves the play in flight open: it is not closed, and
+    /// its heard time is kept when it ends later.
+    func testRefusedPlayLeavesTheOpenPlayOpen() async {
+        let rips = makeRips(); let burns = makeBurns(rips)
+        await burn(rips, burns, songId: "sng_1")
+        let player = PlayerEngine()
+        let coord = makeCoordinator(rips: rips, player: player)
+        let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
+        let clock = installPerfClock()
+        let store = PerformanceStore(directory: makePerformanceDir())
+        store.loadNow()
+        seq.performance = store
+
+        seq.play([.init(id: "sng_1", title: "One", artist: "A")])
+        await waitUntil("track playing") { rips.nowPlaying?.songId == "sng_1" }
+        clock.advance(20_000)
+        seq.play([])
+        XCTAssertTrue(store.plays.isEmpty, "a refused play closes nothing")
+        clock.advance(40_000)
+        seq.stop()
+        XCTAssertEqual(store.plays.first?.heard.map { [$0.fromMs, $0.toMs] }, [[0, 60_000]])
+        cleanBurnedFiles(["sng_1.mp3", "sng_1.txt"])
+    }
 }
 
 /// The position-based END BOUNDARY (tweak 1): a track inside a shared album-rip mp3 must

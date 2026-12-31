@@ -667,6 +667,39 @@ final class NPMixModeTests: XCTestCase {
         XCTAssertEqual(r.seq.handOffCount, 1)
     }
 
+    /// Shadow DJ, stage A: the stream-to-local swap is the same song, so it keeps ONE performance play,
+    /// and the 60 s heard on the stream stays on it. Driven through the performance clock seam.
+    func testStreamToLocalHandoverKeepsOnePlayWithItsHeardTime() async throws {
+        final class Clock { var ms: Int64 = 1_000_000; var song = 0 }
+        let clk = Clock()
+        PerformanceClock.now = { clk.ms }
+        PerformanceClock.songMs = { clk.song }
+        addTeardownBlock { @MainActor in
+            PerformanceClock.now = { Int64(Date().timeIntervalSince1970 * 1000) }
+            PerformanceClock.songMs = nil
+        }
+        let r = try makeRig(manifest: digital(["a", "b"]))
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-handover-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let store = PerformanceStore(directory: dir)
+        store.loadNow()
+        r.seq.performance = store
+
+        await startStreaming(r, ["a", "b"])
+        r.seq.setMixMode(true)
+        clk.ms += 60_000; clk.song = 60_000                  // 60 s heard on the stream
+        land(r, "a")
+        XCTAssertTrue(r.seq.handOffCurrentToLocal(reason: "test"))
+        clk.ms += 5_000; clk.song += 5_000                   // and a little more on the local file
+        r.seq.stop()
+
+        let plays = store.plays.filter { $0.songId == "a" }
+        XCTAssertEqual(plays.count, 1, "the handover keeps one play")
+        XCTAssertEqual(plays.first?.heard.reduce(0) { $0 + $1.durationMs }, 65_000,
+                       "the 60 s heard on the stream stays on the play")
+    }
+
     /// End to end through the lane: the `.song(current)` step finishing IS the trigger.
     func testHandOffFiresWhenTheCurrentSongsBufferLands() async throws {
         let r = try makeRig(manifest: digital(["a", "b"]))

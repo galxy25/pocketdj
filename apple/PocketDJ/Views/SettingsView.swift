@@ -1089,6 +1089,7 @@ struct SettingsView: View {
                                 isPresented: $confirmingReset, titleVisibility: .visible) {
                 Button("Reset everything", role: .destructive) {
                     mix.ejectAll()   // stop any auto-DJ + eject both decks → durable session cleared
+                    Task { await accountDeletion.eraseListeningLog() }   // shadow-DJ: the performance log goes too
                     settings.resetEverything()
                     Task { await app.reload() }
                     nuking = true   // the nuclear option gets a nuclear send-off

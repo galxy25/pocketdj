@@ -17,6 +17,14 @@ import UIKit
 /// LIVE HLS track has no end event, so the sequencer surfaces a "Next" affordance
 /// (`waitingForLive`) rather than freezing. A dead/unplayable source (coordinator error or
 /// a purged burnt file) advances immediately. Stops at the end.
+/// The performance log's wall clock and song position. The app keeps wall time and the playhead; tests
+/// replace them to drive the log without audio or sleeps.
+enum PerformanceClock {
+    static var now: () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
+    /// Tests only: a song position that overrides the playhead. Nil in the app.
+    static var songMs: (() -> Int)?
+}
+
 @MainActor
 @Observable
 final class SetlistPlayer {
@@ -484,9 +492,22 @@ final class SetlistPlayer {
     @ObservationIgnored var dsp: NowPlayingDSP? {
         didSet {
             wireStemLockHooks()
+            wirePerformanceHooks()
             stampFXLockIfIdle()            // a session restored before the seam was wired
         }
     }
+
+    /// SHADOW DJ (stage A): where finished plays are stored (docs/design/shadow-dj.md §3). nil, the
+    /// default, records nothing and does no work; the app wires a store at launch.
+    @ObservationIgnored var performance: PerformanceStore? { didSet { wirePerformanceHooks() } }
+    /// SEAM: the active profile id (wired at app init), stamped on every play.
+    @ObservationIgnored var performanceProfileId: () -> String = { "" }
+    @ObservationIgnored private var perfTick: Task<Void, Never>?
+    @ObservationIgnored private var perfTickCount = 0
+    /// True while the values in force came from a lock (FX / stem) rather than the listener's own moves.
+    @ObservationIgnored private var perfCarried = false
+    @ObservationIgnored private var perf = PerformanceAccumulator(clock: { PerformanceClock.now() })
+    @ObservationIgnored private var perfLastSongId: String?
 
     /// F4 SEAM (wired at app init): reads whether a Mix-tab session (deck / Auto-DJ) is active —
     /// `MixEngine.isRunning || autoMixing`. A Mix session and the Now Playing mix panel are mutually
@@ -975,7 +996,178 @@ final class SetlistPlayer {
     var resolveStallArmedForTesting: Bool { resolveStallTask != nil }
     #endif
 
+    // MARK: Shadow DJ, stage A: the performance log (docs/design/shadow-dj.md §3)
+    // Every helper returns at once when no store is wired. Song time comes from `sessionPositionMs`,
+    // which reads the DSP clock when engaged. Settings are the listener's own; DJ overlays are
+    // flagged `automated` and never learned from.
+
+    /// Wires the seams that report what the moves alone do not carry: a seek (player or DSP), DJ
+    /// automation starting or ending, and the performance store itself. Called when the store, the
+    /// DSP, or the player is attached.
+    private func wirePerformanceHooks() {
+        guard performance != nil else { return }
+        dsp?.onListenerMove = { [weak self] m in self?.performanceListenerMove(m) }
+        dsp?.onWillSeek = { [weak self] from, to in self?.performanceSeek(engineFromMs: from, engineToMs: to) }
+        dsp?.onAutomationChanged = { [weak self] _ in self?.performanceSettle() }
+        dsp?.onStemsOnAirChanged = { [weak self] in self?.performanceSettle() }
+        player.onWillSeek = { [weak self] from, to in self?.performanceSeek(engineFromMs: from, engineToMs: to) }
+    }
+
+    /// The listener's settings as they stand. Neutral unless the DSP is engaged.
+    private func performanceSettings() -> PerformanceSettings {
+        guard mixEngaged, let dsp else { return .neutral }
+        var effects: [String: PerformanceEffectSetting] = [:]
+        for e in MixEngine.Effect.allCases where dsp.isEnabled(e) || dsp.strength(e) != 0.5 {
+            effects[e.rawValue] = PerformanceEffectSetting(on: dsp.isEnabled(e), strength: dsp.strength(e))
+        }
+        var vols: [String: Double] = [:]
+        for n in MixEngine.stemNames where dsp.stemVolume(n) != 1.0 { vols[n] = dsp.stemVolume(n) }
+        return PerformanceSettings(rate: dsp.rate, pitch: dsp.pitch, volume: dsp.volume, effects: effects,
+                                   stemMode: dsp.stemsOnAir, mutedStems: Array(dsp.mutedStems), stemVolumes: vols)
+    }
+
+    /// The song's playhead in ms: the DSP clock when engaged, else the owning backend's (the same
+    /// coordinate the session restore uses).
+    private func performanceSongMs() -> Int { PerformanceClock.songMs?() ?? sessionPositionMs() }
+
+    private func performanceAutomated() -> Bool { mixEngaged && (dsp?.performanceAutomated ?? false) }
+
+    /// True while the play in flight is the track that is playing. Every settle checks this first: once
+    /// the index has moved on, the playhead belongs to the NEW track and must not be read into the old play.
+    private func performanceIsCurrent() -> Bool {
+        guard perf.isOpen, index < queue.count else { return false }
+        return perf.openBaseSongId == queue[index].id
+    }
+
+    /// Open the play for `it`, or keep the open one when it is the same song (a handover). A different
+    /// song still open is closed at its last sampled position by the accumulator.
+    private func performanceBegin(_ it: Item, songMs: Int? = nil, settings: PerformanceSettings? = nil,
+                                  automated: Bool? = nil) {
+        guard performance != nil, !isSingleActive else { return }   // a single is outside the set's record
+        let facts = djFacts(it)
+        let newPlay = perf.openBaseSongId != it.id
+        if newPlay { perfCarried = fxLock.wantsFX || stemLock.wantsStems }
+        let ctx = PerformanceContext(sessionId: sessionId, bpm: facts?.bpm, camelot: facts?.camelot,
+                                     genre: facts?.genre, lengthMs: it.lengthMs, prevSongId: perfLastSongId,
+                                     profileId: (performanceProfileId().isEmpty ? nil : performanceProfileId()), djMode: djMode.enabled,
+                                     fxLock: fxLock.enabled, stemLock: stemLock.enabled)
+        if let closed = perf.begin(songId: it.resolveId, baseSongId: it.id, songMs: songMs ?? performanceSongMs(),
+                                   settings: settings ?? performanceSettings(),
+                                   automated: automated ?? performanceAutomated(),
+                                   carried: perfCarried, context: ctx) {
+            performanceStored(closed)
+        }
+        if perf.isOpen { startPerformanceTick() }
+    }
+
+    /// Close the play in flight. When the track is still the one playing, the close samples the playhead
+    /// now; otherwise it closes at the last sampled position and settings (the track has already moved on).
+    private func performanceClose(_ reason: PerformanceEndReason, transition: PerformanceTransitionKind?,
+                                  toSongId: String? = nil, toBpm: Double? = nil, toCamelot: String? = nil,
+                                  fadeMs: Int? = nil, texture: String? = nil) {
+        guard performance != nil, let open = perf.open else { return }
+        let live = performanceIsCurrent()
+        let songMs = live ? performanceSongMs() : open.spanFromMs
+        let settings = live ? performanceSettings() : open.settings
+        let automated = live ? performanceAutomated() : open.automated
+        let songId = perf.openBaseSongId
+        let play = perf.end(reason: reason, songMs: songMs, settings: settings, automated: automated,
+                            carried: perfCarried, transition: transition, toSongId: toSongId, toBpm: toBpm,
+                            toCamelot: toCamelot, fadeMs: fadeMs, texture: texture)
+        stopPerformanceTick()
+        perfLastSongId = songId ?? perfLastSongId
+        if let play { performanceStored(play) }
+    }
+
+    /// Settle the open stretch at the current position (pause, resume, an engage, a seek, a DJ change).
+    /// A no-op once the track has moved on.
+    private func performanceSettle() {
+        guard performance != nil, performanceIsCurrent() else { return }
+        perf.settle(songMs: performanceSongMs(), settings: performanceSettings(), automated: performanceAutomated(),
+                    carried: perfCarried)
+    }
+
+    /// A seek reported by the player or the DSP, in the engine's own coordinate. It is mapped onto the
+    /// song's coordinate by the offset the playhead has right now, so a shared-album side seeks correctly.
+    /// Reopen the set row's play when it is live again and no play is open for it (a held return after a
+    /// single). Never opens while the row is held, never for a single, and never a second play for a row
+    /// whose play is already open.
+    private func performanceReopenRow(atMs: Int) {
+        guard performance != nil, !perf.isOpen, isRunning, !isHeldForResume, !isSingleActive,
+              index < queue.count else { return }
+        let it = queue[index]
+        performanceBegin(it, songMs: atMs, settings: performanceSettings(), automated: performanceAutomated())
+    }
+
+    private func performanceSeek(engineFromMs: Int, engineToMs: Int) {
+        guard performance != nil, performanceIsCurrent() else { return }
+        let songFrom = performanceSongMs()
+        let shift = songFrom - engineFromMs
+        perf.seek(from: songFrom, to: engineToMs + shift, settings: performanceSettings(),
+                  automated: performanceAutomated(), carried: perfCarried)
+    }
+
+    private func performanceListenerMove(_ m: ListenerMove) {
+        guard performance != nil, performanceIsCurrent() else { return }
+        perfCarried = false   // the listener chose this, so the values are no longer carried in
+        perf.move(m, songMs: performanceSongMs(), settings: performanceSettings(), automated: performanceAutomated(),
+                  carried: perfCarried)
+    }
+
+    /// Store a finished play (and count it). Counts and song ids only reach the log line.
+    private func performanceStored(_ p: PerformancePlay) {
+        perfLastSongId = p.baseSongId
+        performance?.add(p)
+        DiagLog.shared.log("performance", "play stored song=\(p.baseSongId) end=\(p.endReason.rawValue) events=\(p.events.count) spans=\(p.heard.count) transition=\(p.transition?.kind.rawValue ?? "-")")
+    }
+
+    /// The 2 s sample while a play is open: settles the stretch heard so far (a paused or buffering playhead
+    /// does not move, so it adds nothing) and checkpoints about every 30 s, so a kill loses little.
+    private func startPerformanceTick() {
+        perfTick?.cancel()
+        perfTickCount = 0
+        perfTick = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                guard !Task.isCancelled, let self else { return }
+                self.performanceSettle()
+                self.perfTickCount += 1
+                if self.perfTickCount % 15 == 0 { self.performanceCheckpoint() }
+            }
+        }
+    }
+
+    private func stopPerformanceTick() {
+        perfTick?.cancel()
+        perfTick = nil
+    }
+
+    /// The audio is stopping: settle the open span at the position it stopped, and stop the tick.
+    private func performancePause() {
+        performanceSettle()
+        stopPerformanceTick()
+    }
+
+    private func performanceCheckpoint() {
+        guard let store = performance, performanceIsCurrent() else { return }
+        store.checkpoint(perf.snapshot(songMs: performanceSongMs(), settings: performanceSettings(),
+                                       automated: performanceAutomated(), carried: perfCarried))
+    }
+
+    /// The scene went to the background: settle, checkpoint the play in flight, and write what is pending,
+    /// all inline, because the process can be suspended right after this returns.
+    func performanceWillBackground() {
+        guard let store = performance else { return }
+        performanceSettle()
+        if performanceIsCurrent() {
+            store.checkpointSynchronously(perf.snapshot(songMs: performanceSongMs(), settings: performanceSettings(),
+                                                        automated: performanceAutomated(), carried: perfCarried))
+        }
+        store.flushSynchronously()
+    }
+
     private func logTrackStart(_ it: Item, backend: String, resumeAtMs: Int?) {
+        performanceBegin(it)
         // Once per play (PlayCountLedger): a return to a play that already started is the same start, not a second one.
         if PlayCountLedger.shared.shouldLog(songId: it.id) {
             DeadAirMeter.shared.trackStarting(backend: backend)
@@ -1179,6 +1371,7 @@ final class SetlistPlayer {
             Task { @MainActor in
                 guard let self else { return }
                 self.observePlayStateForSession()
+                self.performanceSettle()
                 guard self.isRunning, !self.isHeldForResume, !self.isSingleActive else { return }
                 self.sessionStore?.updatePosition(ms: self.sessionPositionMs(),
                                                   isPlaying: self.sessionIsPlaying())
@@ -1264,6 +1457,7 @@ final class SetlistPlayer {
         // now-playing source), so every play in this run is attributed to the right set.
         capturedHistoryContext = historyContextProvider?(sourceSetlistId)
         capturedOrigin = originProvider?(sourceSetlistId)
+        performanceClose(.stopped, transition: nil)   // shadow-DJ: a fresh set replaces what was playing (after the guards)
         queue = preStamped ? items : stampEditions(items, sourceSetlistId: sourceSetlistId)
         setAside = playAside
         index = startIndex
@@ -1971,6 +2165,7 @@ final class SetlistPlayer {
 
     /// Stop the sequence + clear now-playing; resets so the toolbar flips back to Play.
     func stop() {
+        performanceClose(.stopped, transition: nil)
         PlayCountLedger.shared.endSet()   // nothing is a play any longer once the set stops
         callerSetSongId = nil
         clearSingleIfActive()   // Stop ends the single too (1c-i)
@@ -2035,6 +2230,7 @@ final class SetlistPlayer {
         growingRefusedUid = nil
         growingStartPausedUid = nil
         sessionStore?.clear()
+        performance?.flush()
     }
 
     /// Acknowledge + clear the one-shot device-unplayable banner (the surface calls this
@@ -2654,6 +2850,7 @@ final class SetlistPlayer {
     /// AVPlayer — the Stem Lock engages in the SAME turn the AVPlayer was handed the new track,
     /// before its clock (or a resume seek) has moved and before it reports playing.
     private func engageMix(atSeconds at: Double?, play: Bool?) {
+        performanceSettle()
         guard isRunning, !isSingleActive, index < queue.count, !mixEngaged, let dsp, currentTrackMixable else { return }
         // Phase 4: the row plays from APPLE MUSIC and its local copy exists — the touch cuts over.
         if coordinator.activeBackend == .appleMusic { handOffFromAppleMusic(); return }
@@ -2775,6 +2972,7 @@ final class SetlistPlayer {
     /// the ephemeral control state. A no-op when not engaged.
     private func endMixEngagement() {
         guard mixEngaged else { return }
+        performanceSettle()
         dsp?.onReachedEnd = nil
         clearGrowingCallbacks(dsp)
         dsp?.disengage()
@@ -3505,6 +3703,7 @@ final class SetlistPlayer {
         guard mixMode.enabled, isRunning, !isSingleActive, !isHeldForResume, index < queue.count, !mixEngaged,
               mixSessionActive?() != true, !pausedByCascade else { return false }
         guard coordinator.activeBackend != .appleMusic, !player.isLive, resolvingGeneration == nil else { return false }
+        performanceSettle()   // shadow-DJ: the heard time up to the reload is settled before the playhead moves
         let it = queue[index]
         guard let np = rips.nowPlaying, it.matches(np.songId), !np.live, !np.url.isFileURL,
               player.hasLoadedItem, !player.trackEndAlreadySignaled else { return false }
@@ -4230,7 +4429,11 @@ final class SetlistPlayer {
         DiagLog.shared.log("playback", "advance from=\(from.id) index=\(index)/\(queue.count) via=\(isSkip ? "dj-skip" : "dj")")
         if isSkip { noteUserTransport() }
         waitingForLive = false
+        performanceSettle()   // shadow-DJ: sample the outgoing song at the fade start, while it is still the current track
         index += 1
+        let incomingFacts = djFacts(queue[index])
+        performanceClose(.mixed, transition: isSkip ? .djSkip : .djMix, toSongId: queue[index].resolveId,
+                         toBpm: incomingFacts?.bpm, toCamelot: incomingFacts?.camelot)
         noteTransition(isSkip ? .user : .naturalEnd)
         let it = queue[index]
         currentPlaysRemaining = CollectionMembership.normalizedRepeat(it.repeatCount)
@@ -4263,6 +4466,9 @@ final class SetlistPlayer {
             dsp.applyCarriedEffects(fxLock.effects)
             applyingFXLock = false
         }
+        // The incoming's play opens at the fade start: song time 0, neutral settings, and automated
+        // (its glide is the DJ's, not the listener's).
+        performanceBegin(it, songMs: 0, settings: .neutral, automated: true)
         return true
     }
 
@@ -5750,6 +5956,7 @@ final class SetlistPlayer {
     /// album there instead, via `cueNextStart`).
     @discardableResult
     func seekAlbumFile(toFileMs fileMs: Int) -> Bool {
+        performanceSettle()   // the heard time up to the seek is settled before the playhead moves
         guard isRunning, !isSingleActive, index < queue.count, !isHeldForResume, !player.isLive,
               coordinator.activeBackend != .appleMusic,
               let np = rips.nowPlaying, !np.live, np.startMs != nil, queue[index].matches(np.songId),
@@ -6123,6 +6330,9 @@ final class SetlistPlayer {
         singleFailureNotices = notify
         // Step 1: capture before anything is cancelled (the first capture is kept across successive singles).
         captureForSingle()
+        // Shadow DJ: the set's row stops being heard now. A single is not recorded against the row: the
+        // row's play closes here and a new one opens when the set returns (performanceBegin ignores singles).
+        performanceClose(.stopped, transition: nil)
         PlayCountLedger.shared.beginSinglePlay(songId: it.id)   // the single is its own play; the row's play is set aside
         // A cascade halt belongs to the set's own run: a single starting ends that halt.
         cascade.reset()
@@ -7622,6 +7832,10 @@ final class SetlistPlayer {
         lastHeldResumeMsForTests = at
         #endif
         pendingResumeMs = nil
+        // Shadow DJ: the set row is live again. A single's return by hold (or any hold) left its play closed:
+        // reopen it here, at the position the hold resumes from, as a new span of the same play. The playhead has
+        // not moved yet, so nothing is heard until it does.
+        performanceReopenRow(atMs: at ?? 0)
         // NOW the session is live on this device, so adopt it into the store — this is the write
         // `restore(from:)` deliberately no longer makes. It must happen here and not be left to
         // the position ticker: `updatePosition` no-ops while `current` is nil, so without this the
@@ -8048,6 +8262,11 @@ extension SetlistPlayer {
 
     private func noteTransition(_ cause: TransitionCause) {
         let c: TransitionCause = remoteApplyDepth > 0 ? .remote : cause
+        switch c {
+        case .user, .remote: performanceClose(.skipped, transition: .skip)   // a Remote advance is the listener's skip
+        case .naturalEnd: performanceClose(.ended, transition: .natural)
+        default: performanceClose(.skipped, transition: nil)
+        }
         transitionSeq &+= 1
         lastTransitionCause = c
         if c == .user { lastUserTransitionSeq = transitionSeq }
@@ -8180,6 +8399,7 @@ extension SetlistPlayer {
         DeadAirMeter.shared.transitionAbandoned(reason: reason)
         waitingForLive = false
         endMixEngagement()
+        performancePause()   // shadow-DJ: settle the span at the position it stopped
         if coordinator.activeBackend == .appleMusic { coordinator.appleMusic.pausePlayback() }
         if coordinator.activeBackend == .youtube, coordinator.youtube?.isPlaying == true { coordinator.youtube?.togglePlayPause() }
         player.pause()
@@ -8225,6 +8445,7 @@ extension SetlistPlayer {
         endStartWindow(reason: "cascade-halt")
         DeadAirMeter.shared.transitionAbandoned(reason: "cascade-halt")
         waitingForLive = false
+        performancePause()   // shadow-DJ: settle the span at the position it stopped
         if coordinator.activeBackend == .appleMusic { coordinator.appleMusic.pausePlayback() }
         if coordinator.activeBackend == .youtube, coordinator.youtube?.isPlaying == true { coordinator.youtube?.togglePlayPause() }
         player.pause()

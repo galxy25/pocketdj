@@ -205,6 +205,11 @@ final class AccountDeletionService {
         self.profile = profile
     }
 
+    /// Erase the listener's performance log (Settings "Reset everything" calls this too).
+    func eraseListeningLog() async {
+        await setlistPlayer.performance?.clear()
+    }
+
     /// Delete the account and every trace of the user's data. Idempotent-ish and total: safe to
     /// run to completion regardless of iCloud state, and every step runs even if an earlier one
     /// fails. See the type doc for the order rationale.
@@ -221,6 +226,8 @@ final class AccountDeletionService {
         setlistPlayer.stop()
         mix.ejectAll()
         cancelTransfers()
+        // Shadow DJ: the performance log is the listener's own data. Erase it with the account.
+        await setlistPlayer.performance?.clear()
 
         // ── 2) DELETE THE CLOUD COPIES (before the local wipe) ───────────────
         // Every private-CloudKit PDJDoc record. Best-effort: no account / iCloud offline
