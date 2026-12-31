@@ -412,6 +412,8 @@ breakage script with seed counts, and CPU.
 After the first compile, also: an erase generation counter in CloudSyncService, bumped by `pauseForErase` and checked after
 every fetch and before every local write, imported songs included. And: an account deletion interrupted by a crash does not
 resume on relaunch, and sync turns back on, the same as shipped.
+First after the build: the relaunch test for the partial restore (restore, relaunch, edit, pass; cloud bytes unchanged).
+Then: the cost of `readablePartBytes`, which round-trips the whole document once per item on the main thread.
 
 Review fixes since `3630c55c` (test faults, not behaviour): store passes run as `DeviceIdentity.current`, the device the store
 stamps into the applied set; fixtures carry `createdAt`/`updatedAt` and chapter `kind`; the fixed-key test also covers

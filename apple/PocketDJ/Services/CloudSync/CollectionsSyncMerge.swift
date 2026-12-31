@@ -602,6 +602,31 @@ enum CollectionsSyncMerge {
     /// recognize survive the merge. A typed decode/encode here would strip them.
     /// A document written by a NEWER schema returns nil: this build does not merge or push a shape it does not
     /// know, so the sync pass defers it.
+    /// True when a copy holds no collection content: every collection array is empty, the tombstones hold no deletion, and any
+    /// other array or object this build does not know counts as content (fail safe). Scalars and the derived keys (schema,
+    /// format, applied set, restore stamp) are not content. Unparseable bytes are not empty.
+    static func holdsNoCollections(_ payload: Data) -> Bool {
+        guard let root = try? SyncJSON.parse(payload), case .object(let doc) = root else { return false }
+        let derived: Set<String> = ["schemaVersion", "syncFormat", "appliedMembers", "restoredAt", "writerBuild"]
+        for (key, value) in doc where !derived.contains(key) {
+            switch value {
+            case .array(let items):
+                if !items.isEmpty { return false }
+            case .object(let members):
+                if key == "tombstones" {
+                    for kind in members.values {
+                        guard case .object(let deletions) = kind, deletions.isEmpty else { return false }
+                    }
+                } else if !members.isEmpty {
+                    return false
+                }
+            default:
+                continue
+            }
+        }
+        return true
+    }
+
     /// The items of a copy this build reads whole, as bytes: each playlist, pocket and setlist that its own typed round trip
     /// keeps exactly. An item a newer build wrote with a field this build drops is left out, so a partial restore never shows
     /// a copy that the next merge would reduce. Nil when no item is readable.

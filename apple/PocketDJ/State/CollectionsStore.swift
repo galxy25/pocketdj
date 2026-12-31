@@ -55,6 +55,12 @@ final class CollectionsStore {
     var holdsNoCollections: Bool {
         pockets.isEmpty && playlists.isEmpty && setlists.isEmpty && folders.isEmpty && syncTombstones.values.allSatisfy { $0.isEmpty }
     }
+    /// The partial apply, rechecked against the store's live state at the moment it writes: an edit made after the
+    /// merge read the file is never replaced. Refuses (false) when anything is held.
+    func applyPartialCloudDocument(_ data: Data) -> Bool {
+        guard holdsNoCollections else { return false }
+        return applyCloudDocument(data)
+    }
     /// Member removal/re-add records, kept from the last loaded or merged document so this device's own saves never
     /// drop them (the next merge needs them when an older build strips the shared copy). Scope "playlists" holds the
     /// playlist delete records, each with the member keys its deleter held (`MemberRecord.seenMembers`).

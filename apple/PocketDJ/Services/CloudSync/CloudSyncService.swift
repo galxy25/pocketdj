@@ -81,8 +81,10 @@ final class CloudSyncService {
         /// The readable part of a copy, as bytes: its items this build reads whole (nil when none is). Used only to restore a
         /// copy onto an empty device, so the unread items are not shown as removals and nothing is written over the cloud copy.
         var readablePart: ((Data) -> Data?)? = nil
-        /// Whether this device holds no collections yet. nil ⇒ never empty (no partial restore).
-        var isEmptyLocally: (() -> Bool)? = nil
+        /// Whether a copy holds no collection content (the file's bytes). nil ⇒ never empty (no partial restore).
+        var holdsNothing: ((Data) -> Bool)? = nil
+        /// Applies the readable part only if the store still holds nothing (rechecked at the write). nil ⇒ no partial restore.
+        var applyPartial: ((Data) -> Bool)? = nil
         /// Put merged bytes into the live store and onto disk, synchronously (the store's own
         /// writer is barriered first, so a queued older save cannot land on top). Must leave the
         /// document file holding the merged content when it returns. Returns false when nothing was applied.
@@ -138,6 +140,8 @@ final class CloudSyncService {
     /// whole copy is read and merged.
     private(set) var partialKeys: Set<String> = []
     var needsNewerVersion: Bool { !partialKeys.isEmpty }
+    /// Whether the last restore brought in a readable part of a copy with items this build cannot read (the card and the summary line).
+    private(set) var restoreShowedPartial = false
     private(set) var lastError: String?
     /// Last observed account availability (drives the Settings ▸ Profile status line).
     private(set) var accountAvailable: Bool?
@@ -330,6 +334,7 @@ final class CloudSyncService {
         syncing = true
         defer { syncing = false }
         lastError = nil
+        restoreShowedPartial = false
         lastPassAt = Date().timeIntervalSince1970 * 1000
         let available = await database.accountAvailable()
         accountAvailable = available
@@ -366,9 +371,16 @@ final class CloudSyncService {
                 }
             }
             lastSyncAt = Date()
-            var text = pulled.isEmpty ? "Nothing to restore" : "Restored \(pulled.joined(separator: ", "))"
+            // Nothing pulled while something was deferred is not "nothing to restore": the copy is there, this build cannot take it yet.
+            restoreShowedPartial = pulled.contains { partialKeys.contains($0) }
+            var text: String
+            if !pulled.isEmpty {
+                text = "Restored \(pulled.joined(separator: ", "))"
+            } else {
+                text = deferred.isEmpty ? "Nothing to restore" : "Nothing could be restored yet"
+            }
             if let notice = Self.deferredNotice(deferred) { text += ". " + notice }
-            if needsNewerVersion { text += ". Some items need a newer version of PocketDJ. Update PocketDJ on this device to see everything." }
+            if restoreShowedPartial { text += ". Some items need a newer version of PocketDJ. Update PocketDJ on this device to see everything." }
             lastSummary = text
             saveState()
             return pulled
@@ -605,7 +617,7 @@ final class CloudSyncService {
             let version = seam.version?()
             guard let localData = try? Data(contentsOf: entry.fileURL) else { return .deferred(.busy) }
             // Only onto a store with nothing in it and no base: a partial apply replaces the whole local copy.
-            if let cloud, !baseExists, !Self.pullReadable(seam, cloud.payload), seam.isEmptyLocally?() == true {
+            if let cloud, !baseExists, !Self.pullReadable(seam, cloud.payload), seam.holdsNothing?(localData) == true {
                 return showReadablePart(key, seam: seam, payload: cloud.payload)
             }
             let nowMs = Date().timeIntervalSince1970 * 1000
@@ -694,8 +706,8 @@ final class CloudSyncService {
     /// No base is written and no cloud record is kept, so the next pass fetches the cloud copy again and merges it once it reads
     /// whole. A copy with nothing readable writes nothing and defers.
     private func showReadablePart(_ key: String, seam: MergeSeam, payload: Data) -> MergeStep {
-        guard let part = seam.readablePart?(payload) else { return .deferred(.unsupported) }
-        guard seam.applyMerged(part) else { return .deferred(.busy) }
+        guard let apply = seam.applyPartial, let part = seam.readablePart?(payload) else { return .deferred(.unsupported) }
+        guard apply(part) else { return .deferred(.busy) }
         knownCloudMs[key] = nil
         knownTags[key] = nil
         pushedMtimeMs[key] = nil

@@ -101,11 +101,11 @@ final class CloudSyncMergeEngineTests: XCTestCase {
             baseURL: base,
             prepareLocal: flushFails ? { () -> Bool in false } : { () -> Bool in true },
             readablePart: checksLoss ? { CollectionsSyncMerge.readablePartBytes($0) } : nil,
-            isEmptyLocally: checksLoss ? { () -> Bool in
-                guard let data = try? Data(contentsOf: file), let typed = try? CollectionsCodec.decode(data) else { return true }
-                let tombstonesEmpty = (typed.tombstones ?? [:]).values.allSatisfy { $0.isEmpty }
-                return typed.playlists.isEmpty && typed.pockets.isEmpty && typed.setlists.isEmpty
-                    && typed.folders.isEmpty && tombstonesEmpty
+            holdsNothing: checksLoss ? { CollectionsSyncMerge.holdsNoCollections($0) } : nil,
+            applyPartial: checksLoss ? { data in
+                let now = (try? Data(contentsOf: file)) ?? Data("{}".utf8)
+                guard CollectionsSyncMerge.holdsNoCollections(now) else { return false }
+                return (try? data.write(to: file, options: .atomic)) != nil
             } : nil,
             applyMerged: { data in (try? data.write(to: file, options: .atomic)) != nil },
             version: { counter.value },
@@ -849,5 +849,67 @@ private func appendEdit(file: URL, id: String, mtimeMs: Double, counter: EditCou
         XCTAssertEqual(afterFlush, before, "nothing is pushed after a failed flush")
         XCTAssertEqual(try Data(contentsOf: dev.file), localBefore, "the unsaved local copy is not replaced")
         XCTAssertTrue(dev.svc.lastSummary?.contains("PocketDJ will try again soon") ?? false)
+    }
+
+    // MARK: - A partial restore never replaces content the device holds
+
+    /// The collection keys every local document carries, all empty, plus the extra content of the test.
+    private func rawDoc(_ extra: [String: SyncJSON]) -> SyncJSON {
+        var root: [String: SyncJSON] = ["schemaVersion": .number(7), "pockets": .array([]), "playlists": .array([]),
+                                        "setlists": .array([]), "folders": .array([])]
+        for (key, value) in extra { root[key] = value }
+        return .object(root)
+    }
+
+    /// A restore from an unreadable copy keeps the local content and pushes nothing, and says nothing was brought in.
+    private func assertKeepsLocalAndPushesNothing(_ dev: Device, _ cloud: SharedCloud, local: Data) async throws {
+        let before = await cloud.payload("collections")
+        _ = await dev.svc.restoreForOnboarding()
+        let after = await cloud.payload("collections")
+        XCTAssertEqual(after, before, "nothing is pushed over the cloud copy")
+        XCTAssertEqual(try Data(contentsOf: dev.file), local, "the local content is kept as it was")
+        XCTAssertFalse(dev.svc.restoreShowedPartial, "nothing was brought in, so no partial-restore notice")
+    }
+
+    func testDeviceHoldingOnlyASetlistKeepsItAndWritesNothing() async throws {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData, modifiedAtMs: clock, device: "newer")
+        let dev = device("setlistOnly", cloud: cloud, checksLoss: true)
+        let local = rawDoc(["setlists": .array([.object(["id": .string("s1"), "name": .string("Set")])])]).canonicalData
+        try local.write(to: dev.file, options: .atomic)
+        try await assertKeepsLocalAndPushesNothing(dev, cloud, local: local)
+    }
+
+    func testDeviceHoldingOnlyAFolderKeepsItAndWritesNothing() async throws {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData, modifiedAtMs: clock, device: "newer")
+        let dev = device("folderOnly", cloud: cloud, checksLoss: true)
+        let local = rawDoc(["folders": .array([.object(["id": .string("f1"), "name": .string("Folder")])])]).canonicalData
+        try local.write(to: dev.file, options: .atomic)
+        try await assertKeepsLocalAndPushesNothing(dev, cloud, local: local)
+    }
+
+    func testDeviceHoldingOnlyADeletionRecordKeepsItAndWritesNothing() async throws {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData, modifiedAtMs: clock, device: "newer")
+        let dev = device("tombstoneOnly", cloud: cloud, checksLoss: true)
+        let local = rawDoc(["tombstones": .object(["playlists": .object(["gone": .number(5)])])]).canonicalData
+        try local.write(to: dev.file, options: .atomic)
+        try await assertKeepsLocalAndPushesNothing(dev, cloud, local: local)
+    }
+
+    /// The device is empty when the restore starts, and an edit lands while the restore is fetching. The edit is kept.
+    func testAnEditMadeDuringTheFetchIsKeptAndNothingIsReplaced() async throws {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData, modifiedAtMs: clock, device: "newer")
+        let dev = device("fetchEdit", cloud: cloud, checksLoss: true)
+        try rawDoc([:]).canonicalData.write(to: dev.file, options: .atomic)
+        let file = dev.file
+        let at = clock
+        let edited = doc([playlist("e", name: "Typed meanwhile", updatedAt: at)]).canonicalData
+        await cloud.setFetchMetaRacer {
+            try? edited.write(to: file, options: .atomic)
+        }
+        try await assertKeepsLocalAndPushesNothing(dev, cloud, local: edited)
     }
 }

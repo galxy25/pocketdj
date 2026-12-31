@@ -265,7 +265,7 @@ private struct OnboardingProfileStage: View {
         // store re-decoded from the pulled file, so the name shows up everywhere.
         if await cloudSync.restoreForOnboarding() != nil {
             name = profile.name
-            if cloudSync.needsNewerVersion { phase = .restoredPartly } else { onboarding.advance() }
+            if cloudSync.restoreShowedPartial { phase = .restoredPartly } else { onboarding.advance() }
         } else {
             phase = .restoreFailed
         }
