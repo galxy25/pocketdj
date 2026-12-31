@@ -861,6 +861,27 @@ final class SingleStateTests: XCTestCase {
         rig.seq.stop()
     }
 
+    func testAFailedCallerSingleWithNoticeShowsTheDeckNotice() async {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 1)
+        rig.seq.singleCloudLoadStubForTests = { _ in false }
+        rig.seq.startFromCaller(item("x"), feedback: .notice)
+        for _ in 0..<200 where rig.seq.singleFailure == nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertNotNil(rig.seq.playbackNotice, "a caller that asked for a notice gets the deck notice on failure")
+        rig.seq.stop()
+    }
+
+    func testAFailedRowSingleShowsNoDeckNotice() async {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 1)
+        rig.seq.singleCloudLoadStubForTests = { _ in false }
+        rig.seq.startFromCaller(item("x"), feedback: .row)
+        for _ in 0..<200 where rig.seq.singleFailure == nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertNil(rig.seq.playbackNotice, "a row shows its own alert, not the deck notice")
+        XCTAssertEqual(rig.seq.singleFailure?.songId, "x")
+        rig.seq.stop()
+    }
+
     func testATimedOutSingleIsReported() async {
         let rig = makeRig()
         rig.seq.singleStartTimeoutOverrideForTests = 50_000_000
