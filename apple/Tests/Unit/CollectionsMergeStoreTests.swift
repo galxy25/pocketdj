@@ -523,7 +523,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
 
     private func removalRecord(rev: Int = 1, at: Double? = nil) -> SyncJSON {
         let at = at ?? nowMs
-        .object(["rev": .number(Double(rev)), "present": .bool(false), "at": .number(at)])
+        return .object(["rev": .number(Double(rev)), "present": .bool(false), "at": .number(at)])
     }
 
     private func conflictEntries(_ doc: SyncJSON) -> [SyncJSON] { doc.objectValue?["conflicts"]?.arrayValue ?? [] }
@@ -1035,7 +1035,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
             return Int((state >> 33) % UInt64(n))
         }
         func randomRecord() -> CollectionsSyncMerge.MemberLedger.Record {
-            let seen: [String]? = next(3) == 0 ? nil : (0..<next(3)).map { "k\(next(4))" }
+            let seen: [String]? = next(3) == 0 ? nil : (0..<next(3)).map { _ in "k\(next(4))" }
             return .init(rev: next(2), present: next(2) == 0, at: Double(next(3)), seen: seen,
                          unfinished: next(2) == 0, restoredAt: next(3) == 0 ? nil : Double(next(3)))
         }

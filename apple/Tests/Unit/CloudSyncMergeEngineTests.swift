@@ -435,7 +435,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
             // The user saves an edit while A's upload is in flight. The short wait gives the edit a
             // file time strictly later than the upload's watermark.
             try? await Task.sleep(nanoseconds: 20_000_000)
-            self.importPlaylist(a, "LATE")
+            await self.importPlaylist(a, "LATE")
         }
         await sync(a)
         await sync(a); await sync(b)
