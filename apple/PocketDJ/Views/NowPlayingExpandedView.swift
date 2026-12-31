@@ -136,8 +136,7 @@ struct NowPlayingExpandedView: View {
     /// per-instance identity, and a duplicate would confuse every uid-keyed queue op.
     /// Same doctrine as the docked panel's `replay(_:)`.
     private func replay(_ item: SetlistPlayer.Item) -> SetlistPlayer.Item {
-        .init(id: item.id, title: item.title, artist: item.artist,
-              lengthMs: item.lengthMs, repeatCount: item.repeatCount)
+        PlayedRowActions.replayCopy(item)
     }
 
     /// Drop target for a "previously played" row dragged onto Up Next: `dropIndex` is the
@@ -160,10 +159,9 @@ struct NowPlayingExpandedView: View {
 
     // MARK: - Flanks
 
-    /// "Previously played" (newest first) — no tap/context menu of its own (the docked
-    /// panel's ⟲ section keeps that full menu); the one interaction this flank offers is
-    /// dragging a row across into Up Next, which requeues a FRESH copy right where it
-    /// lands. Empty state stays blank on purpose (a flank is padding first, content
+    /// "Previously played" (newest first). Each row carries the SAME menu and VoiceOver actions
+    /// as the docked panel's ⟲ section (`PlayedRowActions`), and dragging a row across into Up
+    /// Next still requeues a FRESH copy right where it lands. Empty state stays blank on purpose (a flank is padding first, content
     /// second).
     private var playedFlank: some View {
         let played = Array(sequencer.played.reversed())
@@ -179,6 +177,8 @@ struct NowPlayingExpandedView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
                         .draggable(item.uid.uuidString)
+                        .playedRowActions(item, sequencer: sequencer,
+                                          openDetail: { openSongDetail(for: $0) })
                         .listRowBackground(Theme.bg)
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("np-x-played-\(offset)")
