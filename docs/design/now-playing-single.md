@@ -27,10 +27,15 @@ and every await inside it re-checks the token (see "Token and task").
 3. **Cancel the row's pending work, the way `cancelStartAndSilence` does** (`SP:7071`): `startQueued = false`,
    the stall tasks, `playTask`, `playGeneration`, and `coordinator.supersedePendingPlay()`. The row's own late
    cloud resolve can then not land over the single.
-4. **Silence every lane, whatever `activeBackend` says.** One helper, `silenceLanes(engine:)`: stops
-   Apple Music and YouTube when they are sounding (clearing `activeBackend` first), and with `engine: true`
-   also `player.stop()` and `endMixEngagement()` (because `player.stop()` does not touch the DSP engine).
-   Local-row starts call it with `engine: false`. Never call `coordinator.stop()` after the single's load:
+4. **Silence every lane, whatever `activeBackend` says.** Two helpers, so the engine is only stopped when a
+   single needs it:
+   - `stopNonEngineLanes()` (the overlap fix's `silenceStreamingLanesForLocalPlay`, renamed): stops Apple Music
+     and YouTube when they are sounding, clearing `activeBackend` first. It never touches the engine, the rip
+     backend, or Mix. Every local-row start calls it (burned, studio, profile, prefetched cut, growing file), so
+     the hand-over between two local rows does not stop the engine.
+   - `silenceAllLanes()`: calls `stopNonEngineLanes()`, then `player.stop()` and `endMixEngagement()` (because
+     `player.stop()` does not touch the DSP engine). Only the single's load and the clears use it.
+   Never call `coordinator.stop()` after the single's load:
    `RipServerPlaybackProvider.stop()` stops the engine and would kill a burned single. The helper marks its own
    stops so the ended callbacks they trigger do not reach `handleEnded` / `handleAppleMusicEnded` /
    `handleYouTubeEnded` and advance the set. Check per lane (reading, then the test) which stop fires which callback.
@@ -45,7 +50,7 @@ be told apart from the row's own end.
 ### Clearing a single
 
 Every clear of a single does the same three things before the row loads: cancel `singleTask`, call
-`coordinator.supersedePendingPlay()`, and call `silenceLanes(engine: true)`. This covers the single's own end,
+`coordinator.supersedePendingPlay()`, and call `silenceAllLanes()`. This covers the single's own end,
 a user start, and the failure rules below.
 
 ### Automatic start entry points
@@ -165,6 +170,17 @@ The refusal is `Services/Remote/RemoteCommandExecutor.swift:58`
 (`guard p.index + 1 < p.queue.count || p.repeatMode == .all else { throw … "this is the last song" }`).
 Change it so the guard passes when `p.interruptingSingle != nil`.
 
+**Over a paused or held set, the three exits differ.** A single's natural end returns the set paused on its
+row (the captured state). Next is the listener asking for music, so it starts the row after the interrupted
+one, playing. Previous ends the single and plays the interrupted row from its saved position, playing.
+Tests: one for each over a paused set (natural end stays paused; Next plays the next row; Previous plays
+the interrupted row at its saved position).
+
+**Superseded Apple Music play.** When `activeBackend` is nil but Apple Music is still sounding (a superseded
+Apple Music play that the coordinator no longer tracks), `silenceAllLanes()` stops Apple Music anyway, because
+it checks the provider's playback state, not `activeBackend`. `stopNonEngineLanes()` keeps the `activeBackend`
+rule, so ordinary Apple Music to saved-song changes are unchanged.
+
 ## Relaunch
 
 The single is dropped on relaunch. The set returns held on the interrupted row at the saved position
@@ -181,10 +197,11 @@ The single is dropped on relaunch. The set returns held on the interrupted row a
 ## A separate issue in today's shipped app (not a single): done as its own fix
 
 Branch `fix/youtube-overlap` (from `origin/release/tf-black-only`): test `a930d15b` (`YouTubeOverlapTests`),
-fix `717a80a8`. The fix adds `PlaybackCoordinator.silenceStreamingLanesForLocalPlay`, which the five local-row
-starts call (`SetlistPlayer.swift:6043`, `:6063`, `:6093`, `:6127`, `:6142`). It clears `activeBackend` first,
-then stops the active streaming lane. The single design renames it into `silenceLanes(engine:)`, so there is one
-helper. Other-direction checks (read, not run):
+fix `717a80a8`, then the late-load and growing-file fix (`759b1cf5`). The fix adds
+`PlaybackCoordinator.silenceStreamingLanesForLocalPlay`, which the local-row starts call (`SetlistPlayer.swift:6043`,
+`:6063`, `:6093`, `:6127`, `:6142`, and the growing-file start at `:4578`). It clears `activeBackend` first, then
+stops the active streaming lane. The single design renames it to `stopNonEngineLanes()` (see step 4), so there is
+one helper, and `silenceAllLanes()` adds the engine stop on top. Other-direction checks (read, not run):
 - Burned row, then YouTube row: `SP:6173` stops the engine before the YouTube resolve; the YouTube start returns at `SP:6257–6262`.
 - Stream rip after YouTube: `SP:6173` stops the engine; `coordinator.play` stops YouTube because `activeBackend`
   (.youtube) is not the rip backend (`PlaybackCoordinator.swift:292–293`). YouTube's stop fires no end callback
@@ -210,6 +227,10 @@ Each test must fail without the change and pass with it.
 - **Two singles in quick succession:** the second wins; the first's late callbacks are ignored.
 - **Single fails midway:** ends like its natural end.
 - **Next during a single,** including the last row: the single ends, the set finishes (no refusal); with repeat-all it wraps.
+- **Paused set exits:** natural end of a single over a paused set returns paused; Next plays the row after the
+  interrupted one; Previous plays the interrupted row from its saved position (one test each).
+- **Superseded Apple Music:** `activeBackend` nil with Apple Music sounding: `silenceAllLanes()` stops it.
+- **Engine not stopped by a local hand-over:** a burned row followed by a burned row never calls `player.stop()` in `stopNonEngineLanes()`.
 - **Relaunch:** the single is dropped; the set returns held on the interrupted row.
 - **Gates:** `testDJAndMixDoNotEngageOverASingle` passes without the gates because `dsp` is nil. Replace it with a
   `gateRefusals` counter in `engageMix` (`SP:2331`), `applyLocksOnTrackStart` (`SP:2676`), `applyDJOnTrackStart` (`SP:3575`)
