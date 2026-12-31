@@ -599,6 +599,12 @@ final class CloudSyncService {
             if erasedSinceStart() { return .deferred(.busy) }
             switch try await database.saveIfUnchanged(outgoing) {
             case .saved(let tag):
+                // Erased while the upload was in flight: the copy is already in the cloud and cannot be recalled, but this
+                // device must not record a base or a watermark after its erase. The next pass starts from no base.
+                if erasedSinceStart() {
+                    DiagLog.shared.log("sync", "erase during upload on \(key), base not written")
+                    return .deferred(.busy)
+                }
                 writeBase(outcome.pushBytes, to: seam)
                 knownCloudMs[key] = stamp
                 knownTags[key] = tag

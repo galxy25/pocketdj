@@ -541,15 +541,36 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         let savesBefore = await cloud.count()
         let cloudBefore = await cloud.payload("collections")
         let file = a.file
+        let fileBefore = try? Data(contentsOf: file)
         hook.set {
-            erase.bump()                                           // what clear() does: the counter moves, the file goes
-            try? FileManager.default.removeItem(at: file)
+            erase.bump()                                           // what clear() does: the counter moves; nothing else changes
             hook.set(nil)
         }
         await sync(a)
-        XCTAssertEqual(await cloud.count(), savesBefore, "an erased pass uploads nothing")
-        XCTAssertEqual(await cloud.payload("collections"), cloudBefore, "the cloud copy is untouched")
-        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "the erased pass writes no file back")
+        let savesAfter = await cloud.count()
+        let cloudAfter = await cloud.payload("collections")
+        XCTAssertEqual(savesAfter, savesBefore, "an erased pass uploads nothing")
+        XCTAssertEqual(cloudAfter, cloudBefore, "the cloud copy is untouched")
+        XCTAssertEqual(try? Data(contentsOf: file), fileBefore, "the erased pass writes nothing to the file")
+    }
+
+    /// An erase while the upload is in flight: the upload cannot be recalled, but the pass must not write the base afterwards
+    /// (clearLocalSyncState has removed it, and a base written now would bring the erased state back).
+    func testEraseDuringUploadWritesNoBase() async {
+        let cloud = SharedCloud()
+        let erase = EditCounter()
+        let a = device("A", cloud: cloud, eraseCounter: erase)
+        writeDoc(a, doc([playlist("X", name: "X")]))
+        await sync(a)                                              // the first pass pushes X and writes the base
+        importPlaylist(a, "P")                                     // a local change for the next pass to push
+        let base = a.file.deletingLastPathComponent().appendingPathComponent("collections.json.sync-base")
+        let baseURL = base
+        await cloud.setRacer {
+            erase.bump()                                           // the erase lands while the save is in flight
+            try? FileManager.default.removeItem(at: baseURL)       // clearLocalSyncState removes the base
+        }
+        await sync(a)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: base.path), "an erase during the upload leaves no base behind")
     }
 
     /// The deferral wording names what was deferred, and says "Nothing was changed" only for a copy this build cannot read.
