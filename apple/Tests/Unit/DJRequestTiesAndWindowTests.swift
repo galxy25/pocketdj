@@ -48,7 +48,8 @@ final class DJRequestTiesAndWindowTests: XCTestCase {
     func testTwoAlbumsAddedTheSameDayInWindowAskNotPlay() {
         let albums = [
             album("alb_sunset", "Sunset", "Ren Vale", ["sng_1a2b3c4d5e6f"]),
-            album("alb_park", "Sunset Park", "Ren Vale", ["sng_2b3c4d5e6f70"]),
+            // Same title, a different credit: a real tie. ("Sunset Park" was a strong prefix match, not a tie.)
+            album("alb_park", "Sunset", "Ren Vale feat. Lio", ["sng_2b3c4d5e6f70"]),
         ]
         let dates = ["sng_1a2b3c4d5e6f": ms(daysAgo: 20), "sng_2b3c4d5e6f70": ms(daysAgo: 20)]
         let o = resolve("play sunset by ren vale i added a few weeks ago", albums: albums, dates: dates)

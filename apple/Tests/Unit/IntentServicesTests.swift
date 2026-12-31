@@ -591,6 +591,8 @@ final class IntentServicesTests: XCTestCase {
         XCTAssertEqual(first, .played("Night Drive"))
         let queueBefore = services.setlistPlayer.queue.map(\.id)
         let originBefore = services.setlistPlayer.sourceSetlistId
+        // The switch keeps the running set's songs (Night Drive) and refuses Red Clay's, so turning it on changes nothing.
+        services.setlistPlayer.blackOnlyKeep = { id in !["sng_6", "sng_7"].contains(id) }
         services.setlistPlayer.setBlackOnlySession(true)
         do {
             _ = try await services.askDJ("play red clay by cobalt")
@@ -609,6 +611,8 @@ final class IntentServicesTests: XCTestCase {
     /// playDJTarget. It guards the end result (the queue), not that one filter.
     func testAskDJBlackOnlyPlaysOnlyTheAllowedTracks() async throws {
         let (services, _, _) = await makeServices()
+        // The switch only changes a RUNNING set (setBlackOnlySession is a no-op when idle), so start one first.
+        _ = try await services.askDJ("play night drive by aria")
         services.setlistPlayer.blackOnlyKeep = { id in id == "sng_6" }
         services.setlistPlayer.setBlackOnlySession(true)
         let result = try await services.askDJ("play red clay by cobalt")
