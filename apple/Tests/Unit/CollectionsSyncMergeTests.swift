@@ -614,7 +614,9 @@ final class CollectionsSyncMergeTests: XCTestCase {
         if d.isOld {
             if d.oldDirty || cloud == nil {
                 // A failed push leaves the file dirty: the device pushes on a later pass, and does not pull over its own save.
-                if pushFails { return }
+                if pushFails { simHits["failed push", default: 0] += 1; return }
+                // An old build's write over a cloud copy that holds something else: counted, so the run shows it happens.
+                if let c = cloud, c.canonicalData != local.canonicalData { simHits["old build write over cloud", default: 0] += 1 }
                 cloud = local
                 d.oldDirty = false
                 // An old build's write strips every delete record: a delete made before this write has lost its record.
@@ -648,8 +650,12 @@ final class CollectionsSyncMergeTests: XCTestCase {
         // The save: the file holds the merged copy with the set. Then the push (the pushed copy leaves without the set).
         let mergedBytes = merged.canonicalData
         d.file = mergedBytes
+        let outgoing = CollectionsSyncMerge.outgoing(merged)
+        // A push was wanted when the shared copy does not already hold what this device would upload.
+        if pushFails, cloud.map({ $0.canonicalData != outgoing.canonicalData }) ?? true {
+            simHits["failed push", default: 0] += 1
+        }
         if !pushFails {
-            let outgoing = CollectionsSyncMerge.outgoing(merged)
             cloud = outgoing
             d.base = outgoing
         }
@@ -665,9 +671,11 @@ final class CollectionsSyncMergeTests: XCTestCase {
             runSimulation(seed: UInt64(seed))
         }
         // A rule no seed reaches tests nothing. Every operation and each rule below must be reached in at least 50 steps
-        // across the 500 seeds; the counts are printed so a run records them.
+        // across the 500 seeds; the counts are printed so a run records them. An operation counts only when it changed something,
+        // a failed push only when a push was wanted, and an old build's write only when it replaced a different cloud copy.
         print("SIM_HITS \(simHits.sorted { $0.key < $1.key })")
-        let rules = (0...10).map { "op \($0)" } + ["failed push", "removal by new build", "delete by new build"]
+        let rules = (0...10).map { "op \($0)" } + ["failed push", "removal by new build", "delete by new build",
+                                                     "old build write over cloud"]
         for rule in rules {
             XCTAssertGreaterThanOrEqual(simHits[rule] ?? 0, 50, "the simulation reaches \(rule) in at least 50 steps")
         }
@@ -727,13 +735,15 @@ final class CollectionsSyncMergeTests: XCTestCase {
             let stamp = now + d.clockOffset
             let ids = d.playlists.keys.sorted()
             let op = rng.next(11)
-            simHits["op \(op)", default: 0] += 1
+            // An operation counts only when it changed something (a no-op pick, such as a removal from an empty playlist, does not).
+            var changed = false
             // An old build's local edit (cases 0-8) saves its typed model, so its next pass pushes the file.
             if d.isOld && op <= 8 { d.oldDirty = true }
             switch op {
             case 0, 1:
                 if let id = ids.first(where: { _ in true }).map({ _ in ids[rng.next(ids.count)] }) {
                     d.playlists[id]?.name = "name\(rng.next(5))"; d.playlists[id]?.updatedAt = stamp
+                    changed = true
                 }
             case 2, 3:
                 if ids.isEmpty || rng.next(4) == 0 {
@@ -746,6 +756,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
                     d.playlists[id]?.members.append((node: "n\(nextId)", song: song))
                     d.playlists[id]?.updatedAt = stamp
                     added.insert(pairKey(id, song))
+                    changed = true
                 }
             case 4:
                 if let id = ids.first, !(d.playlists[id]?.members.isEmpty ?? true) {
@@ -757,13 +768,15 @@ final class CollectionsSyncMergeTests: XCTestCase {
                         simHits["removal by new build", default: 0] += 1
                     }
                     d.playlists[id]?.updatedAt = stamp
+                    changed = true
                 }
             case 5:
-                if !ids.isEmpty { d.playlists[ids[rng.next(ids.count)]]?.lastPlayedAt = stamp }
+                if !ids.isEmpty { d.playlists[ids[rng.next(ids.count)]]?.lastPlayedAt = stamp; changed = true }
             case 6:
                 if !ids.isEmpty {
                     let id = ids[rng.next(ids.count)]
                     if let p = d.playlists.removeValue(forKey: id) {
+                        changed = true
                         d.backup[id] = p
                         d.tombstones[id] = stamp
                         // The deleter writes a delete record at its highest known revision + 1, with the members in its local
@@ -793,6 +806,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
                 // Backup import: the backup's playlist comes back under a FRESH id (the app's import never reuses an id).
                 // It is a new playlist: nothing about the deleted one is restored or derived.
                 if let id = d.backup.keys.sorted().first, let p = d.backup[id] {
+                    changed = true
                     nextId += 1
                     let fresh = "pi\(nextId)"
                     d.playlists[fresh] = SimPlaylist(name: p.name, updatedAt: stamp, lastPlayedAt: nil,
@@ -806,6 +820,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
                 let pids = d.pockets.keys.sorted()
                 switch rng.next(6) {
                 case 0:
+                    changed = true
                     nextId += 1
                     d.pockets["k\(nextId)"] = SimPocket(name: "K\(nextId)", updatedAt: stamp, songs: [])
                 case 1, 2:
@@ -816,6 +831,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
                         d.pockets[pid]?.songs.append(song)
                         d.pockets[pid]?.updatedAt = stamp
                         added.insert(pairKey(pid, song))
+                        changed = true
                     }
                 case 3:
                     if !pids.isEmpty {
@@ -825,6 +841,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
                             removed.insert(pairKey(pid, song))
                             if !d.isOld { removedByNewBuild.insert(pairKey(pid, song)); removedAt[pairKey(pid, song)] = opNo }
                             d.pockets[pid]?.updatedAt = stamp
+                            changed = true
                         }
                     }
                 case 4:
@@ -834,6 +851,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
                     if !choices.isEmpty {
                         let pid = choices[rng.next(choices.count)]
                         if let k = d.pockets.removeValue(forKey: pid) {
+                            changed = true
                             d.pocketBackup[pid] = k
                             d.pocketTombstones[pid] = stamp
                             if !d.isOld {
@@ -852,6 +870,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
                     }
                 default:
                     if let pid = d.pocketBackup.keys.sorted().first, let k = d.pocketBackup[pid] {
+                        changed = true
                         nextId += 1
                         let fresh = "ki\(nextId)"
                         d.pockets[fresh] = SimPocket(name: k.name, updatedAt: stamp, songs: k.songs)
@@ -863,6 +882,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
                 // The new build's own node kind and field (the shipped build cannot read either; see oldBuildRead).
                 if !d.isOld, !ids.isEmpty {
                     let id = ids[rng.next(ids.count)]
+                    changed = true
                     if rng.next(2) == 0 {
                         nextId += 1
                         d.playlists[id]?.stickers.append("st\(nextId)")
@@ -876,10 +896,12 @@ final class CollectionsSyncMergeTests: XCTestCase {
                 let before = simEncode(d.playlists, d.isOld ? [:] : d.tombstones, marked: !d.isOld,
                                        pockets: d.pockets, pocketTombstones: d.isOld ? [:] : d.pocketTombstones)
                 let cloudBefore = cloud
+                let fileBefore = d.file
                 // One sync in four fails to push (or is killed between the save and the push).
                 let failPush = rng.next(4) == 0
-                if failPush { simHits["failed push", default: 0] += 1 }
                 simSync(d, cloud: &cloud, now: stamp, pushFails: failPush) { _, _ in }
+                // A sync changed something when the shared copy or this device's file moved.
+                changed = (cloud?.canonicalData ?? Data()) != (cloudBefore?.canonicalData ?? Data()) || d.file != fileBefore
                 if !d.isOld {
                     // A device whose push failed holds its members in its merged copy, not yet in the cloud: check that copy.
                     if failPush {
@@ -890,6 +912,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
                     }
                 }
             }
+            if changed { simHits["op \(op)", default: 0] += 1 }
         }
 
         // Settle: every device syncs until the shared copy stops changing. Then one more round must push nothing.

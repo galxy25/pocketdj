@@ -675,6 +675,9 @@ final class CollectionsMergeStoreTests: XCTestCase {
 
     /// The merge pass at 160 playlists x 200 songs (the largest library the size tests use) runs under 0.3 s on this machine. The
     /// elapsed time is printed so a run records it. The budget is the one the design doc gives for the pass off the main actor.
+    /// The whole real pass (computeMerge: parse of the three copies, merge, typed-model check, output bytes) at 160 x 200 with the
+    /// applied set present is under 0.3 s. The parts are printed by name. The applied-set assertion reads computeMerge's own
+    /// output; the count and typed-model assertions check the part-by-part merge, which runs the same calls.
     func testMergeOf160PlaylistsBy200SongsTakesUnder300Ms() {
         func song(_ i: Int, _ j: Int) -> SyncJSON {
             .object(["kind": .string("song"), "nodeId": .string("n-\(i)-\(j)"), "songId": .string("s\(i)-\(j)")])
@@ -695,12 +698,49 @@ final class CollectionsMergeStoreTests: XCTestCase {
             })
             local = .object(o)
         }
+        // A real pass, as CloudSyncService.computeMerge runs it through the collections seam: parse of the three copies, the merge,
+        // the typed-model check, and the output bytes. This device's applied set is present in its local copy, as it is in the app.
+        let withSet = localWithApplied(local, applied: doc, device: "timing")
+        let baseBytes = doc.canonicalData, cloudBytes = doc.canonicalData, localBytes = withSet.canonicalData
+        let seam = CloudSyncService.MergeSeam(
+            baseURL: FileManager.default.temporaryDirectory.appendingPathComponent("timing-unused.sync-base"),
+            applyMerged: { _ in true },
+            normalize: { CollectionsStore.canonicalCloudBytes($0) },
+            losesData: { CollectionsSyncMerge.typedRoundTripLoses($0) },
+            outgoing: { CollectionsSyncMerge.outgoing($0) },
+            comparable: { CollectionsSyncMerge.comparable($0, nowMs: $1) })
+        let context = CollectionsSyncMerge.Context(localDevice: "timing", cloudDevice: "other", localModifiedAtMs: 2,
+                                                   cloudModifiedAtMs: 1, nowMs: nowMs, deviceId: "timing")
+
+        // Each part of the pass, timed on its own (the same calls computeMerge makes), so a slow part shows by name.
+        var mark = Date()
+        func lap() -> Double { let ms = Date().timeIntervalSince(mark) * 1000; mark = Date(); return ms }
+        let baseJSON = seam.normalize(baseBytes).flatMap { try? SyncJSON.parse($0) }
+        let cloudJSON = seam.normalize(cloudBytes).flatMap { try? SyncJSON.parse($0) }
+        let localJSON = seam.normalize(localBytes).flatMap { try? SyncJSON.parse($0) }
+        let parseMs = lap()
+        let merged = CollectionsSyncMerge.merge(base: baseJSON, local: localJSON ?? .null, cloud: cloudJSON, context: context).document
+        let mergeMs = lap()
+        let loses = seam.losesData(merged)
+        let roundTripMs = lap()
+        let outgoing = seam.outgoing(merged)
+        _ = merged.canonicalData
+        _ = outgoing.canonicalData
+        _ = seam.comparable(outgoing, context.nowMs).canonicalData
+        let bytesMs = lap()
+        print("PASS_PARTS_MS parse \(Int(parseMs)) merge \(Int(mergeMs)) typedRoundTrip \(Int(roundTripMs)) outputBytes \(Int(bytesMs))")
+
+        // The whole pass, from bytes, through the seam's computeMerge.
         let start = Date()
-        let out = CollectionsSyncMerge.merge(base: doc, local: local, cloud: doc, context: racingContext)
+        let attempt = CloudSyncService.computeMerge(seam: seam, base: baseBytes, local: localBytes, cloud: cloudBytes, context: context)
         let elapsed = Date().timeIntervalSince(start)
-        print("MERGE_ELAPSED_MS \(Int(elapsed * 1000)) at 160 x 200")
-        XCTAssertEqual(out.document.objectValue?["playlists"]?.arrayValue?.count, 160, "every playlist is merged")
-        XCTAssertLessThan(elapsed, 0.3, "the merge pass takes \(Int(elapsed * 1000)) ms at 160 x 200")
+        print("PASS_TOTAL_MS \(Int(elapsed * 1000)) at 160 x 200 with the applied set")
+        guard case .merged(let outcome) = attempt else { return XCTFail("the pass deferred") }
+        XCTAssertFalse(loses, "the typed model keeps the merged copy")
+        XCTAssertEqual(merged.objectValue?["playlists"]?.arrayValue?.count, 160, "every playlist is merged")
+        XCTAssertNotNil(try? SyncJSON.parse(outcome.mergedBytes).objectValue?[CollectionsSyncMerge.appliedMembersKey],
+                        "the local copy keeps this device's applied set")
+        XCTAssertLessThan(elapsed, 0.3, "the whole pass takes \(Int(elapsed * 1000)) ms at 160 x 200 (parts printed above)")
     }
 
     /// The number of member and kind records in a document's memberRecords (each is an object with a rev and a present flag).
