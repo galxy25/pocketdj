@@ -7139,7 +7139,8 @@ final class SetlistPlayer {
                                                    originKind: capturedOrigin?.kind.rawValue,
                                                    originId: capturedOrigin?.id),
             queue: rows, index: index,
-            positionMs: positionMs ?? sessionPositionMs(),
+            // While a single is set, the set row's saved position is the captured one, never the single's clock.
+            positionMs: isSingleActive ? (singleCapture?.positionMs ?? 0) : (positionMs ?? sessionPositionMs()),
             isPlaying: sessionIsPlaying(),
             repeatMode: repeatMode.rawValue,
             shuffleEnabled: shuffleEnabled,
