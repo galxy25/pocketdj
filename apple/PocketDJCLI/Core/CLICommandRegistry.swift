@@ -101,6 +101,7 @@ struct CLICommandRegistry {
         CollectionsListCommand.self,
         CollectionsAddCommand.self,
         CollectionsImportCommand.self,
+        CollectionsUndoCommand.self,
         SettingsListCommand.self,
         SettingsGetCommand.self,
         SettingsSetCommand.self,

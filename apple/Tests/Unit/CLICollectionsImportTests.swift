@@ -30,6 +30,23 @@ final class CLICollectionsImportTests: XCTestCase {
         try? FileManager.default.removeItem(at: tmp)
     }
 
+    // MARK: collections undo (the user-facing subcommand)
+
+    func testCollectionsUndoIsRegisteredAndParsesItsKey() throws {
+        let type = try XCTUnwrap(CLICommandRegistry().resolve(["collections", "undo"])?.0)
+        XCTAssertTrue(type == CollectionsUndoCommand.self)
+        XCTAssertEqual(type.wireCommand, "collections.undo")
+        let r = try XCTUnwrap(try request(["collections", "undo", "0123456789ab"]))
+        XCTAssertEqual(r.command, "collections.undo")
+        XCTAssertEqual(r.args["undo"]?.stringValue, "0123456789ab")
+    }
+
+    func testCollectionsUndoRefusesAKeyThatIsNotTwelveHex() {
+        XCTAssertThrowsError(try request(["collections", "undo", "nope"]))
+        XCTAssertThrowsError(try request(["collections", "undo", "0123456789abcd"]))
+        XCTAssertThrowsError(try request(["collections", "undo"]))
+    }
+
     // MARK: Registry and wire
 
     func testCommandIsRegisteredAndNotReadOnly() throws {
