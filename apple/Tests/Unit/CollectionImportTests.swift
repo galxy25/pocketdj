@@ -75,21 +75,25 @@ final class CollectionImportTests: XCTestCase {
         XCTAssertEqual(store.playlists.count, 1)
         XCTAssertEqual(done.songCount, 3)
         store.flushDocumentNow()
-        let mtime = try documentModificationDate()
+        let stateAfterFirst = try documentState()
+        let revision = store.membershipRevision
 
         let second = try store.importCollectionFile(data: data)
         guard case .alreadyImported(let ref) = second else { return XCTFail("second import: \(second)") }
         XCTAssertEqual(ref.id, done.ref.id)
         XCTAssertEqual(store.playlists.count, 1, "the same file must not make a second playlist")
-        store.flushDocumentNow()
-        XCTAssertEqual(try documentModificationDate(), mtime, "an already-imported file must not rewrite the document")
+        // save() is the only thing that bumps the revision, and it is what writes the document. Asserting
+        // on the revision (not a second flush, which always rewrites) is what proves nothing was saved.
+        XCTAssertEqual(store.membershipRevision, revision, "an already-imported file must not save")
+        XCTAssertEqual(try documentState().modified, stateAfterFirst.modified)
     }
 
-    /// The modification date of the one document file in this test's temp directory (each test has its own).
-    private func documentModificationDate() throws -> Date? {
+    /// The document file's bytes and modification date in this test's temp directory.
+    private func documentState() throws -> (bytes: Data, modified: Date?) {
         let files = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])
         let doc = try XCTUnwrap(files.first { $0.pathExtension == "json" })
-        return try doc.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        let date = try doc.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        return (try Data(contentsOf: doc), date)
     }
 
     // MARK: 2. Changed file, conflict, keep-both
@@ -338,12 +342,69 @@ final class CollectionImportPlannerTests: XCTestCase {
         XCTAssertEqual(CollectionImportPlanner.plan(parsed(name: "Set", sourceId: "pls_a", songs: ["s1"]), in: lib), .create)
     }
 
-    func testUnstampedSameNameWithIdenticalSongsIsAlreadyImported() {
-        let lib = library([stamped(id: "pls_native", name: " set", songs: ["s1", "s2"], source: nil, fingerprint: nil)])
-        guard case .alreadyImported(let ref) = CollectionImportPlanner.plan(parsed(name: "SET", songs: ["s1", "s2"]), in: lib) else {
+    func testUnstampedSameNameWithIdenticalContentIsAlreadyImported() {
+        // A native (or older) collection whose CURRENT content is the file's content: same fingerprint.
+        let native = Playlist(id: "pls_native", name: "Set", sequences: [chapter(["s1", "s2"])], createdAt: 1, updatedAt: 1)
+        let file = parsed(name: "Set", fingerprint: CollectionFingerprint.playlist(native, pockets: []), songs: ["s1", "s2"])
+        guard case .alreadyImported(let ref) = CollectionImportPlanner.plan(file, in: library([native])) else {
             return XCTFail()
         }
         XCTAssertEqual(ref.id, "pls_native")
+    }
+
+    func testUnstampedSameSongsDifferentContentIsAConflictNotAMatch() {
+        // Same songs, but the native copy is in another order: the content differs, so it is a conflict.
+        let native = Playlist(id: "pls_native", name: "Set", sequences: [chapter(["s2", "s1"])], createdAt: 1, updatedAt: 1)
+        let file = parsed(name: "Set", fingerprint: CollectionFingerprint.playlist(
+            Playlist(id: "x", name: "Set", sequences: [chapter(["s1", "s2"])], createdAt: 1, updatedAt: 1), pockets: []),
+            songs: ["s1", "s2"])
+        guard case .conflict(let c) = CollectionImportPlanner.plan(file, in: library([native])) else { return XCTFail() }
+        XCTAssertEqual(c.reason, .differentContent)
+        XCTAssertTrue(c.onlyInFile.isEmpty && c.onlyInLibrary.isEmpty, "the songs are the same")
+        XCTAssertTrue(c.orderDiffers)
+    }
+
+    func testAnyCopyFromTheSameSourceMatchesNotOnlyTheFirst() {
+        // Import v1, keep both v2, then v2 again: the v2 copy is the match, even though v1 comes first.
+        let lib = library([
+            stamped(id: "pls_v1", songs: ["s1"], source: "pls_a", fingerprint: "fp1"),
+            stamped(id: "pls_v2", songs: ["s1", "s2"], source: "pls_a", fingerprint: "fp2"),
+        ])
+        guard case .alreadyImported(let ref) = CollectionImportPlanner.plan(parsed(fingerprint: "fp2", songs: ["s1", "s2"]), in: lib) else {
+            return XCTFail("the second copy matches its own fingerprint")
+        }
+        XCTAssertEqual(ref.id, "pls_v2")
+    }
+
+    func testSameSourceWithNoMatchingCopyIsAConflictAgainstTheFirst() {
+        let lib = library([
+            stamped(id: "pls_v1", songs: ["s1"], source: "pls_a", fingerprint: "fp1"),
+            stamped(id: "pls_v2", songs: ["s1", "s2"], source: "pls_a", fingerprint: "fp2"),
+        ])
+        guard case .conflict(let c) = CollectionImportPlanner.plan(parsed(fingerprint: "fp3", songs: ["s1", "s9"]), in: lib) else {
+            return XCTFail()
+        }
+        XCTAssertEqual(c.reason, .changedSinceImport)
+        XCTAssertEqual(c.existing.id, "pls_v1")
+    }
+
+    func testCurrentContentMatchesWhenTheStoredFingerprintIsStale() {
+        // The copy's stored fingerprint is old, but its content now fingerprints like the file (an edit
+        // was undone, or the stamp predates a change in how content is described). That is the same content.
+        let copy = Playlist(id: "pls_copy", name: "Set", sequences: [chapter(["s1"])], createdAt: 1, updatedAt: 1)
+        var stamp = copy
+        stamp.importSourceId = "pls_a"
+        stamp.importFingerprint = "stale"
+        let file = parsed(fingerprint: CollectionFingerprint.playlist(copy, pockets: []), songs: ["s1"])
+        guard case .alreadyImported(let ref) = CollectionImportPlanner.plan(file, in: library([stamp])) else {
+            return XCTFail()
+        }
+        XCTAssertEqual(ref.id, "pls_copy")
+    }
+
+    private func chapter(_ songIds: [String]) -> PlaylistNode {
+        PlaylistNode(nodeId: "seq-main", kind: .sequence, name: "Main",
+                     children: songIds.enumerated().map { PlaylistNode(nodeId: "n\($0.offset)", kind: .song, songId: $0.element) })
     }
 
     func testListsAreCappedButCountedInFull() {

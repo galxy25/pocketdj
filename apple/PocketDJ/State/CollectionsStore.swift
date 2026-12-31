@@ -2900,6 +2900,8 @@ final class CollectionsStore {
     /// the referenced item is part of the same import. Setlists are not imported.
     func importCollection(data: Data) throws {
         let doc = try CollectionsCodec.decode(data)
+        let signatureBefore = collectionsContentSignature()
+        let stateBefore = (pockets: pockets, playlists: playlists, folders: folders)
         // Match-by-id merge (same idempotent doctrine as mergeBackupCollections): ids are PRESERVED,
         // so an item that already exists is merged (members unioned, songs deduped) rather than
         // duplicated, and its intra-doc references (childPocketIds, pocket nodes, folderId, setlist
@@ -2908,6 +2910,11 @@ final class CollectionsStore {
         for p in doc.pockets { upsertPocket(p) }
         for pl in doc.playlists { upsertPlaylist(pl) }
         dropDanglingRefs()
+        // A merge that changes nothing writes nothing, and leaves updatedAt as it was (the upserts stamp it).
+        guard collectionsContentSignature() != signatureBefore else {
+            pockets = stateBefore.pockets; playlists = stateBefore.playlists; folders = stateBefore.folders
+            return
+        }
         save()
     }
 
@@ -3205,12 +3212,12 @@ final class CollectionsStore {
     func importAny(url: URL) throws -> CollectionImportOutcome {
         let data: Data
         do { data = try Data(contentsOf: url) } catch { throw CollectionImportError.unreadable }
-        if CollectionsStore.detectKind(data: data) == .backup {
+        if CollectionFileKind.of(data) == .backup {
             // Collections-only merge of a full backup (the caller restores settings + edits itself).
             let (payload, _) = try BackupZip.import(data: data)
             let n = mergeBackupCollections(pockets: payload.pockets, playlists: payload.playlists,
                                            setlists: payload.setlists, folders: payload.folders)
-            return .mergedCollectionsFile(playlists: n.playlists, pockets: n.pockets)
+            return .mergedCollectionsFile(playlists: n.playlists, pockets: n.pockets, opened: nil)
         }
         return try importCollectionFile(data: data)
     }

@@ -235,8 +235,17 @@ struct PlaylistsView: View {
             switch result {
             case .success(let url):
                 let access = url.startAccessingSecurityScopedResource()
-                defer { if access { url.stopAccessingSecurityScopedResource() } }
-                importNotice = CollectionImportNotices.run(url: url, store: collections).notice
+                let data = try? Data(contentsOf: url)
+                if access { url.stopAccessingSecurityScopedResource() }
+                guard let data else {
+                    importNotice = CollectionImportNotices.failed("Couldn't read this file. PocketDJ may not have permission to open it.").notice
+                    return
+                }
+                // The catalog must be loaded before the planner counts songs against it.
+                Task { @MainActor in
+                    await app.loadIfNeeded()
+                    importNotice = CollectionImportNotices.run(data: data, store: collections).notice
+                }
             case .failure:
                 importNotice = CollectionImportNotice(kind: .failed("Couldn't open the file picker. Try again."))
             }

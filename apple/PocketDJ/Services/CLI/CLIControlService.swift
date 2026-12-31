@@ -94,7 +94,7 @@ protocol CLIControlBackend: AnyObject {
     func collections(kind: String?) -> [CLIJSONValue]
     func addSongs(collectionId: String, songIds: [String], appleMusic: Bool) async throws -> [CLIJSONValue]
     /// Import a playlist or pocket file (the one import path). Returns the outcome as JSON.
-    func importCollection(data: Data, keepBoth: Bool) throws -> CLIJSONValue
+    func importCollection(data: Data, keepBoth: Bool) async throws -> CLIJSONValue
     func settingGet(key: String) -> CLIJSONValue
     func settingSet(key: String, value: CLIJSONValue) -> (old: CLIJSONValue, new: CLIJSONValue)
     func openTab(_ tab: String) -> CLIJSONValue
@@ -353,7 +353,7 @@ final class CLIControlService {
         guard data.count <= CollectionImportLimits.maxBytes else {
             return Self.bad(req.id, CollectionImportLimits.tooLargeMessage)
         }
-        do { return Self.ok(req.id, try backend.importCollection(data: data, keepBoth: req.bool("keepBoth"))) }
+        do { return Self.ok(req.id, try await backend.importCollection(data: data, keepBoth: req.bool("keepBoth"))) }
         catch { return Self.fail(req.id, .from(error)) }
     }
 
