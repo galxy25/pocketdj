@@ -351,20 +351,45 @@ What `playCurrent` does per start, and what a single loader would miss if it did
 
 | Piece | Where (SP, approximate) | Today's outside-queue starts | Single loader |
 |---|---|---|---|
-| Edition choice (explicit/clean) | `it.editionDecision`, `playedResolveId`, `vocalsMutedEditionSubstitute`, `noteEditionSubstitution` (~6107–6120) | Browse uses the default decision; no substitution | Pass `it.editionDecision` to the burn lookup; call the same two SP helpers. Extract as `resolveEdition(for:)` if needed |
+| Edition choice (explicit/clean) | `it.editionDecision` (SP ~6107), `playedResolveId` | Collection rows pass an `EditionPolicy` decision (`CollectionSongRow`); Browse and Discover use the default | The item already carries `variant`, `editionLocked`, `editionCatalogId`, so clean-only is kept. The loader uses `it.editionDecision` for the burn lookup. It does NOT call `vocalsMutedEditionSubstitute` or `noteEditionSubstitution` (they write the row's substitution state) |
 | Burned-file choice | `burns.localURLForPlayback(forSong:decision:)` (~6125, ~6160) | Browse: default decision | Same call with the decision |
 | Studio row | `studioResolve`, `StudioFactory.isStudioId` (~6050–6070) | none | Extract `resolveLocalKind(_:)` returning url + release or nil; both paths use it |
 | Profile row | `profileResolve`, `ProfileSourceStore.isProfileSongId` (~6080–6095) | none (Browse cannot reach a `pdj_` row) | Same extraction |
 | Vinyl segment start | `burns.startMs`, `albumLeadIn` (SP:5119) | Browse passes `startMs` for burned files only; rip path passes `now.startMs` | Same |
-| Vinyl segment end | `sharedFileEndBoundaryMs` (SP:5084) | none on any outside path. An analog album's shared file runs to its end (a gap today, not only for singles) | Use the same helper; fix in phase 1 only if the single needs it |
-| Stem, FX and DJ locks | `applyLocksOnTrackStart` (SP:2647) | none | Call it after the load (the 70386c3d regression tests expect this) |
-| Gain and leveling | Loudness observer (SP:426) → `djAnalysisLanded`; DJ ramp inside `applyDJOnTrackStart` | none | Covered by `applyDJOnTrackStart`; no separate call. Not verified further |
+| Vinyl segment end | `sharedFileEndBoundaryMs` (SP:5084) | none on any outside path: an analog side runs to its end | REQUIRED in phase 1. Burned file: `endBoundaryMs:`. Cloud rip: `player.setEndBoundary(...)` after the load wins. No lead-in |
+| Stem and FX locks | `applyStemLockOnTrackStart` (SP:2602), `applyFXLockOnTrackStart` (SP:2778) | none | BLOCKED, see Decisions: both call `engageMix` (the DSP) and need the DSP |
+| Gain and leveling | `applyDJLeveling` (SP:3942) sets the DSP gain (`dsp.setLevel`), only under DJ Mode with volume leveling and the DSP engaged | none | BLOCKED, see Decisions |
 | Start window, stall watchdog, dead-air meter | `beginStartWindow`, `armStartStall`, `logTrackStart` (SP:883) | none | Start window and the single's own timeout (phase 1); stall re-kick is not needed for a single |
 | Mix engagement teardown | `endMixEngagement` (SP:~6013 in playCurrent) | none | `silenceAllLanes()` already does this |
-| Skip tracker, history, stats | `onTrackRestart`, `coordinator.onPlay` (PC:308), `rips.onPlay` | Rip path counts history through `rips.play`; `playLocalFile` does not call `rips.onPlay`, so a burned Browse single may not be counted today | A single must not record the interrupted row in SkipTracker (design). Whether a single counts history is a decision for the lead |
+| Skip tracker, history, stats | `rips.setNowPlaying` (RipsStore:962) calls `onPlay` when the song id changes; `coordinator.onPlay` (PC:308) on a cloud win | A burned Browse single IS counted (via `playLocalFile` → `setNowPlaying`) | Counts once, under the base id. Resuming the interrupted row is not a new play: `setNowPlaying(announce: false)` and a no-count flag for `coordinator.play` (see Decisions) |
 | Repeat count | `currentPlaysRemaining` (~6029) | none | Not needed for a single |
-| Cloud lanes (AM, rip, YouTube) | `coordinator.play` (PC:263) and the per-backend ends (`How a song loads today`) | YouTube search only | Call `coordinator.play` directly, as YouTube search does |
-| Black-only gate | `mayStartRow` / `singleSongMayPlay` | Browse and Discover gate before calling | Gate at the caller, as today |
+| Cloud lanes (AM, rip, YouTube) | `coordinator.play` (PC:263) and the per-backend ends (`How a song loads today`) | YouTube search (`coordinator.play`); Browse and Discover are rip-only (`rips.play` + `player.load`) | The caller chooses the chain as today: Browse and Discover stay burned-then-rip, collection rows and YouTube search keep `coordinator.play` |
+| Black-only gate | `mayStartRow` / `singleSongMayPlay` | Browse and Discover gate before calling; YouTube search has none | Gate at the caller AND once inside `playSingle` (refuse with the existing notice), so no new caller can skip it |
+
+## Decisions and corrections (after review; these win over the text above)
+
+- **Stem Lock, FX Lock, Leveling and DJ Mode are NOT applied to a single.** Stem and FX locks call `engageMix` (the DSP),
+  and so does the leveling gain (only the DSP has it). A single cannot get them without engaging Mix, which the design
+  forbids. So the loader does not call `applyLocksOnTrackStart`. Plain playback has no gain at all, so with DJ Mode off a
+  single is at the same loudness as a queue row. With DJ Mode on, an unleveled single next to leveled rows is a loudness
+  jump. **Open for the lead:** either allow a leveling-only DSP engagement for a single, or accept the jump.
+  Stale gain check (read, not run): the leveling target lives in `NowPlayingDSP.levelTargetDb` (`NowPlayingDSP.swift:3432`).
+  `endMixEngagement` (SP:2423) calls `disengage` and `resetControls`, and neither clears `levelTargetDb`. A plain engine
+  single never reads it. The next DSP engage resets it through `applyDJLeveling` (SP:3942, sets 0 dB when DJ is off) on
+  the next row's start. So no audible stale gain, but a state leak that the next row's start clears.
+- **Repeat-one:** open for the lead. Reviewer's proposal: a natural end over a playing set returns to the interrupted row
+  (repeat-one) and Next still advances. Not decided; the rules currently move on to the next row.
+- **Gone row:** if the interrupted row was removed during the single, a resume outcome is `noRow` (nothing resumed, logged).
+  Next and natural ends over a playing set still move on.
+- **Captures use the row uid** (`SingleCapture.rowUid`), resolved at exit time.
+- **History:** a single counts once, under its base id, on every lane (burned via `setNowPlaying`; cloud via `coordinator.onPlay`).
+  Going back to the interrupted row does not count again: `setNowPlaying(announce: false)`, and `coordinator.play` gets a
+  no-count flag (its `onPlay` at PC:308 is currently unconditional).
+- **Studio and profile ids:** no listed caller is known to pass them. The loader refuses such a play with a log line until
+  a caller is shown to reach it.
+- **Callers keep their chain:** Browse and Discover stay burned-then-rip (no Apple Music). Collection rows and YouTube search
+  keep `coordinator.play`. Moving Browse to Apple Music first is not part of this work.
+- **Black-only:** checked at the caller and once inside `playSingle`.
 
 Conclusion: a small single loader is possible without playCurrent. It calls the same primitives (`coordinator.play`,
 `playLocalFile`, `burns.localURLForPlayback`, `studioResolve`, `profileResolve`, `handOffCardToAppleMusic`,
