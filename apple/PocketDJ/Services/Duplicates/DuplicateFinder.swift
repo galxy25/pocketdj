@@ -33,7 +33,7 @@ enum DuplicateFinder {
             let reason = o["reason"]?.stringValue
             guard reason == "version" || reason == "delete" else { continue }
             let key = CollectionsSyncMerge.conflictKey(entry)
-            guard let content = versionContent(kind: kind, payload: payload) else { continue }
+            guard let content = versionContent(kind: kind, payload: payload, pockets: o["pockets"]) else { continue }
             let changed = o["resolvedAt"]?.numberValue ?? o["at"]?.numberValue
             out.append(CollectionVersion(id: "stored|" + key, origin: .conflict(key: key), collectionId: id,
                                          content: content, changedAt: changed, readable: readable(payload),
@@ -58,7 +58,7 @@ enum DuplicateFinder {
                   let payload = o["payload"] else { continue }
             let kind: CollectionImportKind = kindName == "pockets" ? .pocket : .playlist
             guard let live = libraryVersion(kind: kind, id: id, playlists: playlists, pockets: pockets),
-                  let content = versionContent(kind: kindName, payload: payload) else { continue }
+                  let content = versionContent(kind: kindName, payload: payload, pockets: o["pockets"]) else { continue }
             let key = CollectionsSyncMerge.conflictKey(entry)
             let stored = CollectionVersion(id: "stored", origin: .conflict(key: key), collectionId: id,
                                            content: content, changedAt: o["at"]?.numberValue, readable: readable(payload))
@@ -204,14 +204,22 @@ enum DuplicateFinder {
     }
 
     /// A stored payload as the content of its kind. Nil when this build cannot read it at all.
-    private static func versionContent(kind: String, payload: SyncJSON) -> VersionContent? {
+    /// The contents of a stored entry, read the way the store reads it: the payload, then `pockets` in the order they
+    /// were stored (sorted by id when written), so a restored playlist keeps its pockets.
+    private static func versionContent(kind: String, payload: SyncJSON, pockets: SyncJSON?) -> VersionContent? {
         let decoder = JSONDecoder()
+        var content: VersionContent
         if kind == "pockets" {
             guard let pocket = try? decoder.decode(Pocket.self, from: payload.canonicalData) else { return nil }
-            return VersionContent(pocket: pocket)
+            content = VersionContent(pocket: pocket)
+        } else {
+            guard let playlist = try? decoder.decode(Playlist.self, from: payload.canonicalData) else { return nil }
+            content = VersionContent(playlist: playlist)
         }
-        guard let playlist = try? decoder.decode(Playlist.self, from: payload.canonicalData) else { return nil }
-        return VersionContent(playlist: playlist)
+        if let extras = pockets?.arrayValue {
+            content.pockets = extras.compactMap { try? decoder.decode(Pocket.self, from: $0.canonicalData) }
+        }
+        return content
     }
 
     /// Same test the store uses: a copy is readable unless this build's round trip would lose something.

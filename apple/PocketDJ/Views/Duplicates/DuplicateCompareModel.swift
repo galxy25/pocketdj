@@ -310,6 +310,7 @@ final class DuplicateCompareModel {
     /// Puts another version on screen. The marks keep comparing with the other one.
     func select(_ index: Int) {
         guard group.versions.indices.contains(index), index != selected else { return }
+        pendingRemoval = nil   // the question was about what was on screen
         selected = index
         if compared == index { compared = group.versions.indices.first { $0 != index } ?? index }
         refresh()
@@ -323,6 +324,7 @@ final class DuplicateCompareModel {
     }
 
     func showTab(_ tab: Tab) {
+        pendingRemoval = nil   // the question was about what was on screen
         self.tab = tab
         if tab == .merged { preview = nil }
         refresh()
@@ -334,6 +336,7 @@ final class DuplicateCompareModel {
     }
 
     func setPutBackRemoved(_ on: Bool) {
+        pendingRemoval = nil   // the question was about what was on screen
         putBackRemoved = on
         preview = nil
         refresh()
@@ -341,6 +344,7 @@ final class DuplicateCompareModel {
 
     func setMergeBase(_ index: Int) {
         guard group.versions.indices.contains(index) else { return }
+        pendingRemoval = nil   // the question was about what was on screen
         mergeBaseIndex = index
         preview = nil
         refresh()
@@ -382,14 +386,62 @@ final class DuplicateCompareModel {
 
     /// Merge unique, as shown on the Merged tab. Nothing is written when the versions moved on.
     func mergeUnique() async {
-        guard canAct else { return }
-        await apply(.merge(baseVersion: versionKey(group.versions[mergeBaseIndex]), putBackRemoved: putBackRemoved))
+        await request(.merge(baseVersion: versionKey(group.versions[mergeBaseIndex]), putBackRemoved: putBackRemoved))
     }
 
     /// Keep the version on screen, as it is. Not offered on the Merged tab.
     func keepSelected() async {
-        guard canAct, tab == .versions else { return }
-        await apply(.keep(version: versionKey(group.versions[selected])))
+        guard tab == .versions else { return }
+        await request(.keep(version: versionKey(group.versions[selected])))
+    }
+
+    // MARK: Removing the copy
+
+    /// The other live copy: the record that Keep this and Merge unique remove. Nil when there is none.
+    var removedCopy: (name: String, songs: Int)? {
+        guard let copy = group.versions.first(where: { $0.id.hasPrefix(CollectionsStore.copyVersionPrefix) }) else { return nil }
+        return (copy.content.playlist?.name ?? copy.content.pocket?.name ?? "", DuplicateCompareRows.songCount(copy.content))
+    }
+
+    /// The line shown on the Merged tab, where the keep line is not: Merge unique removes the copy.
+    var mergeRemovalLine: String {
+        guard let copy = removedCopy else { return "" }
+        return "Merge unique removes the copy \"\(copy.name)\" (\(Self.countPhrase(copy.songs))). Undo brings it back."
+    }
+
+    /// In a same-name group, Keep this and Merge unique wait for a confirmation that names the copy. Keep both is the default.
+    var confirmsRemoval: Bool { group.reason == .sameName && removedCopy != nil }
+
+    /// The action waiting for the person to confirm, if any.
+    private(set) var pendingRemoval: DuplicateAction?
+
+    private func request(_ action: DuplicateAction) async {
+        guard canAct else { return }
+        if confirmsRemoval {
+            pendingRemoval = action
+            return
+        }
+        await apply(action)
+    }
+
+    func confirmRemoval() async {
+        guard let action = pendingRemoval else { return }
+        pendingRemoval = nil
+        await apply(action)
+    }
+
+    func cancelRemoval() {
+        pendingRemoval = nil
+    }
+
+    /// The question asked before a removal, naming the copy that goes.
+    var confirmationLine: String {
+        guard let copy = removedCopy else { return "" }
+        return "Remove the copy \"\(copy.name)\" (\(Self.countPhrase(copy.songs)))? Undo brings it back."
+    }
+
+    static func countPhrase(_ songs: Int) -> String {
+        songs == 1 ? "1 song" : "\(songs) songs"
     }
 
     func keepBoth() async {
@@ -409,13 +461,22 @@ final class DuplicateCompareModel {
     }
 
     private func apply(_ action: DuplicateAction) async {
+        let copy = removedCopy
         let outcome = await store.resolve(group, action)
         switch outcome {
         case .done(_, let added, let removed, let leftOut, _, let settingsKept, let undo):
             undoKey = undo
             keptBoth = action == .keepAll
-            message = doneMessage(action, added: added, removed: removed, leftOut: leftOut.count,
-                                  settingsKept: settingsKept)
+            let base = doneMessage(action, added: added, removed: removed, leftOut: leftOut.count,
+                                   settingsKept: settingsKept)
+            if let copy, action != .keepAll {
+                // The copy is gone after this; say so, with the name and songs it had.
+                let lead: String
+                if case .keep = action { lead = "Kept this version. " } else { lead = base + " " }
+                message = lead + "Removed the copy \"\(copy.name)\" (\(Self.countPhrase(copy.songs))). Undo brings it back."
+            } else {
+                message = base
+            }
             refreshLibrary()
         case .changed:
             refreshLibrary()
@@ -505,13 +566,17 @@ final class DuplicateCompareModel {
         guard group.versions.count == 2 else { return "" }
         var lines: [String] = []
         let selectedId = group.versions[selected].id
-        if selectedId == CollectionsStore.libraryVersionId {
-            lines.append("Nothing in your copy changes. The file's version is stored for 180 days.")
-        } else if selectedId.hasPrefix(CollectionsStore.copyVersionPrefix) {
-            // resolve replaces the main copy's contents with this copy's and folds this copy into it (removing it).
+        if let copy = removedCopy {
+            // Keep this and Merge unique remove the other live copy, whichever side is selected. Say so, with its name.
             let noun = group.kind == .pocket ? "pocket" : "playlist"
-            lines.append("Your main \(noun) takes this copy's songs. The version it had is saved, so you can undo. "
-                + "This copy is removed.")
+            let gone = "the copy \"\(copy.name)\" (\(Self.countPhrase(copy.songs)))"
+            if selectedId == CollectionsStore.libraryVersionId {
+                lines.append("Keep this removes \(gone). Undo brings it back.")
+            } else {
+                lines.append("Keep this makes your main \(noun) take this copy's songs and removes \(gone). Undo brings it back.")
+            }
+        } else if selectedId == CollectionsStore.libraryVersionId {
+            lines.append("Nothing in your copy changes. The file's version is stored for 180 days.")
         } else {
             lines.append("Your copy takes the file's contents: \(onlyHereCount) added, \(missingHereCount) removed. "
                 + "Your copy's version is stored for 180 days.")

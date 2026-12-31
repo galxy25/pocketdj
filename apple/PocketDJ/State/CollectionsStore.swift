@@ -3836,7 +3836,7 @@ final class CollectionsStore {
     @discardableResult
     func storeVersion(kind: CollectionImportKind, id: String, content: VersionContent,
                       resolution: String, at t: Double, from folded: String? = nil,
-                      setlistIds: [String] = []) -> String? {
+                      setlistIds: [String] = [], foldPair: String? = nil) -> String? {
         guard Self.versionActionsEnabled else { return nil }
         let entity: SyncJSON?
         switch kind {
@@ -3861,6 +3861,9 @@ final class CollectionsStore {
             fields["key"] = .string("pockets|" + Self.digestHex(pocketsJSON.canonicalData))
         }
         if let folded { fields["from"] = .string(folded) }
+        // A version stored because `foldPair` (the copy's id) was folded in the same decision: the survivor before the merge,
+        // or a playlist or pocket whose reference moved. Undo of that fold restores each entry with this marker and stamp.
+        if let foldPair { fields["foldPair"] = .string(foldPair) }
         if !setlistIds.isEmpty { fields["setlists"] = .array(setlistIds.map { .string($0) }) }
         let entry: SyncJSON = .object(fields)
         let key = CollectionsSyncMerge.conflictKey(entry)
@@ -3900,22 +3903,34 @@ final class CollectionsStore {
             deletePlaylistRecords(foldedId, at: t)
         case .pocket:
             for pl in playlists where CollectionsStore.pocketIds(in: pl.sequences).contains(foldedId) {
-                storeVersion(kind: .playlist, id: pl.id, content: VersionContent(playlist: pl), resolution: "merged", at: t)
+                storeVersion(kind: .playlist, id: pl.id, content: VersionContent(playlist: pl), resolution: "merged", at: t,
+                             foldPair: foldedId)
                 var moved = pl
                 moved.sequences = CollectionsStore.repointPocketNodes(pl.sequences, from: foldedId, to: survivor)
                 _ = replaceContents(kind: .playlist, id: pl.id, with: VersionContent(playlist: moved), at: t)
             }
             for k in pockets where k.id != survivor && k.childPocketIds.contains(foldedId) {
-                storeVersion(kind: .pocket, id: k.id, content: VersionContent(pocket: k), resolution: "merged", at: t)
+                storeVersion(kind: .pocket, id: k.id, content: VersionContent(pocket: k), resolution: "merged", at: t,
+                             foldPair: foldedId)
                 var moved = k
                 var seen = Set<String>()
                 moved.childPocketIds = k.childPocketIds.map { $0 == foldedId ? survivor : $0 }.filter { seen.insert($0).inserted }
                 _ = replaceContents(kind: .pocket, id: k.id, with: VersionContent(pocket: moved), at: t)
             }
             // The survivor's own child list names neither itself nor the folded copy. Its pre-clean content is stored first
-            // (at the same stamp), so the undo restores the survivor's links, including the one to the folded copy.
+            // (at the same stamp), so the undo restores the survivor's links, including the one to the folded copy. When this
+            // decision already stored the survivor (its content before the merge), that is the version undo needs: a second
+            // entry would hold the merged content and compete with it.
             if let s = pocket(survivor), s.childPocketIds.contains(where: { $0 == survivor || $0 == foldedId }) {
-                storeVersion(kind: .pocket, id: survivor, content: VersionContent(pocket: s), resolution: "merged", at: t)
+                let alreadyStored = syncConflicts.contains {
+                    guard let o = $0.objectValue else { return false }
+                    return o["kind"]?.stringValue == "pockets" && o["id"]?.stringValue == survivor && o["from"] == nil
+                        && o["foldPair"]?.stringValue == foldedId && o["at"]?.numberValue == t
+                }
+                if !alreadyStored {
+                    storeVersion(kind: .pocket, id: survivor, content: VersionContent(pocket: s), resolution: "merged", at: t,
+                                 foldPair: foldedId)
+                }
                 var cleaned = s
                 cleaned.childPocketIds = s.childPocketIds.filter { $0 != survivor && $0 != foldedId }
                 _ = replaceContents(kind: .pocket, id: survivor, with: VersionContent(pocket: cleaned), at: t)
