@@ -584,4 +584,24 @@ private func appendEdit(file: URL, id: String, mtimeMs: Double, counter: EditCou
         let after = await cloud.count()
         XCTAssertEqual(after, before, "nothing is pushed for it")
     }
+
+    /// Onboarding restore on a device that already holds a copy: local items the cloud lacks are kept and pushed, and the
+    /// cloud's items arrive. A restore never replaces the local collections.
+    func testRestoreUnionsLocalItemsWithTheCloudCopy() async throws {
+        let cloud = SharedCloud()
+        var cloudDoc = CollectionsDocument()
+        cloudDoc.playlists = [CollectionsFactory.makePlaylist("Cloud copy", now: 1)]
+        await cloud.externalWrite("collections", payload: try CollectionsCodec.encode(cloudDoc),
+                                  modifiedAtMs: clock, device: "other")
+        let dev = device("restorer", cloud: cloud)
+        var localDoc = CollectionsDocument()
+        localDoc.playlists = [CollectionsFactory.makePlaylist("Only here", now: 2)]
+        try CollectionsCodec.encode(localDoc).write(to: dev.file, options: .atomic)
+
+        _ = await dev.svc.restoreForOnboarding()
+        let names = (await cloud.payload("collections")?.objectValue?["playlists"]?.arrayValue ?? [])
+            .compactMap { $0.objectValue?["name"]?.stringValue }
+        XCTAssertTrue(names.contains("Cloud copy"), "the cloud's playlist arrives")
+        XCTAssertTrue(names.contains("Only here"), "the local playlist the cloud lacked is pushed, not replaced")
+    }
 }

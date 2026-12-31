@@ -290,7 +290,15 @@ final class CloudSyncService {
         do {
             let meta = try await database.fetchMeta(keys: entries.map(\.key))
             for entry in entries where meta[entry.key] != nil {
-                if let doc = try await database.fetch(entry.key) {
+                // A merge-synced document this device already holds is UNIONED with the cloud copy (a merge pass that may push),
+                // never replaced: local items the cloud lacks stay and go up. Only a device with no local copy pulls.
+                if let seam = entry.merge, fileMtimeMs(entry.fileURL) != nil {
+                    switch try await syncMergeEntry(entry, seam: seam, cloudMs: meta[entry.key], mayPush: true) {
+                    case .deferred: deferred.append(entry.key)
+                    case .pulled, .pushed: pulled.append(entry.key)
+                    case .idle: break
+                    }
+                } else if let doc = try await database.fetch(entry.key) {
                     if try applyPull(doc, to: entry) { pulled.append(entry.key) } else { deferred.append(entry.key) }
                 }
             }
