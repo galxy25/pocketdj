@@ -1,6 +1,7 @@
 import SwiftUI
 import Observation
 import ZIPFoundation
+import CryptoKit
 
 /// On-device store for pockets + playlists, persisted as the versioned
 /// `CollectionsDocument`. Operations mirror the PWA's `useCollectionsStore`.
@@ -3643,20 +3644,29 @@ final class CollectionsStore {
         }
         if let folded { fields["from"] = .string(folded) }
         if !setlistIds.isEmpty { fields["setlists"] = .array(setlistIds.map { .string($0) }) }
-        if !content.pockets.isEmpty {
-            // conflictKey hashes the payload but not the pockets, so two versions that differ only in their pockets would
-            // share a key. The entry's own `key` field tells them apart (conflictKey itself is unchanged).
-            let pocketsText = SyncJSON.array(content.pockets.compactMap { encodedJSON($0) }).canonicalData
-            fields["key"] = .string("pockets|" + String(decoding: pocketsText, as: UTF8.self))
-        }
         let entry: SyncJSON = .object(fields)
         let key = CollectionsSyncMerge.conflictKey(entry)
-        if let existing = syncConflicts.first(where: { CollectionsSyncMerge.conflictKey($0) == key }) {
-            // The same key with the same entry is the same version; the store keeps one copy.
-            return existing.canonicalData == entry.canonicalData ? key : nil
+        guard let existing = syncConflicts.first(where: { CollectionsSyncMerge.conflictKey($0) == key }) else {
+            syncConflicts.append(entry)
+            return key
         }
-        syncConflicts.append(entry)
-        return key
+        // The same key with the same entry is the same version; the store keeps one copy.
+        if existing.canonicalData == entry.canonicalData { return key }
+        // conflictKey does not hash everything (a pockets-only difference, for one), so this is a different version that
+        // would share the key. It is stored under a distinct key derived from its own canonical bytes, which every device
+        // derives the same way for the same entry. The `key` field is read only by conflictKey.
+        fields["key"] = .string("entry|" + Self.shortHash(entry.canonicalData))
+        let distinct: SyncJSON = .object(fields)
+        let distinctKey = CollectionsSyncMerge.conflictKey(distinct)
+        if !syncConflicts.contains(where: { $0.canonicalData == distinct.canonicalData }) {
+            syncConflicts.append(distinct)
+        }
+        return distinctKey
+    }
+
+    /// The first 8 bytes of SHA-256 over `data`, as lowercase hex.
+    private static func shortHash(_ data: Data) -> String {
+        SHA256.hash(data: data).prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 
     /// Folds the live copy `foldedId` into `survivor`. The caller writes the survivor's own contents and stores its own
