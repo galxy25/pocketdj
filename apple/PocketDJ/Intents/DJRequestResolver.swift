@@ -152,6 +152,59 @@ enum DJRequestResolver {
     }
 
     /// The decision for one request. `dates` maps a song id to epoch milliseconds it was added.
+    /// The catalog as the resolver reads it: folded keys, the exact-title set and the artist groups, built once
+    /// per catalog revision (the app caches it). A request then does no per-song folding. Playlists are passed per
+    /// request because they change without a catalog revision. Session filters apply per request, to hits only.
+    struct Index: Sendable {
+        let albums: [AlbumRow]
+        let songs: [SongRow]
+        let albumKeys: [Keys]
+        let songKeys: [Keys]
+        /// Compact album titles (with and without the version marker) and compact song titles.
+        let exactTitles: Set<String>
+        let artistGroups: [ArtistGroup]
+
+        init(albums: [AlbumRow], songs: [SongRow]) {
+            self.albums = albums
+            self.songs = songs
+            albumKeys = albums.map { DJRequestResolver.keysFor(name: $0.name, artist: $0.artist) }
+            songKeys = songs.map { DJRequestResolver.keysFor(name: $0.name, artist: $0.artist) }
+            var titles = Set<String>()
+            for a in albums {
+                titles.insert(IntentSongMatcher.compact(a.name))
+                titles.insert(IntentSongMatcher.compact(IntentSongMatcher.stripVersion(a.name)))
+            }
+            for song in songs { titles.insert(IntentSongMatcher.compact(song.name)) }
+            exactTitles = titles
+            var groups: [String: [String]] = [:]
+            for name in Set(albums.map(\.artist) + songs.map(\.artist)).sorted() {
+                groups[IntentSongMatcher.compact(DJRequestResolver.leadArtist(name)), default: []].append(name)
+            }
+            artistGroups = groups.sorted { $0.key < $1.key }.map { entry -> ArtistGroup in
+                let names = entry.value
+                let members = names.map { name -> ArtistMember in
+                    let keys = DJRequestResolver.artistKeys(name)
+                    return ArtistMember(keys: keys, sounds: keys.map { DJRequestResolver.soundKey(DJRequestResolver.dropThe($0)) })
+                }
+                let display = names.first { IntentSongMatcher.compact($0) == entry.key }
+                    ?? DJRequestResolver.leadArtist(names[0])
+                return ArtistGroup(key: entry.key, display: display, members: members)
+            }
+        }
+    }
+
+    struct ArtistMember: Sendable {
+        let keys: [String]
+        let sounds: [String]
+    }
+
+    /// One artist under its lead name: every credit that leads to it, and the name to say when it plays.
+    struct ArtistGroup: Sendable {
+        let key: String
+        let display: String
+        let members: [ArtistMember]
+    }
+
     static func resolve(_ raw: String,
                         albums: [AlbumRow],
                         songs: [SongRow],
@@ -159,14 +212,29 @@ enum DJRequestResolver {
                         dates: [String: Double],
                         now: Date,
                         calendar: Calendar) -> Outcome {
+        resolve(raw, index: Index(albums: albums, songs: songs), collections: collections,
+                allowed: { _ in true }, dates: dates, now: now, calendar: calendar)
+    }
+
+    /// The decision over a prebuilt index. `allowed` is the session filter (Black-only, clean-only), applied to
+    /// the candidates that hit, so a refused song or album never becomes an answer.
+    static func resolve(_ raw: String,
+                        index: Index,
+                        collections: [CollectionRow],
+                        allowed: (String) -> Bool,
+                        dates: [String: Double],
+                        now: Date,
+                        calendar: Calendar) -> Outcome {
         // The whole request as a title comes first: "play yesterday", "play On My Mama", "play Pocket Change".
-        // A title hit ignores time words and kind words, and never pools artists (the title is the request).
-        if let title = titleReading(raw, albums: albums, songs: songs, collections: collections) {
+        // A title hit ignores time words and kind words, and never pools artists. When the title has no
+        // playable hit (the session filter refused it), the request is read as usual.
+        if let title = titleReading(raw, index: index, collections: collections) {
             var p = Parsed()
             p.text = title
             p.literal = [title]
-            return decideAny(p, albums: albums, songs: songs, collections: collections, dates: dates,
-                             now: now, calendar: calendar, oneWord: false, artists: false)
+            let out = decideAny(p, index: index, collections: collections, allowed: allowed, dates: dates,
+                                now: now, calendar: calendar, oneWord: false, artists: false)
+            if out != .none { return out }
         }
         let p = parse(raw)
         let oneWord = p.text.split(separator: " ").count <= 1
@@ -176,13 +244,15 @@ enum DJRequestResolver {
         case .collection:
             return decideNoTime(collectionCands(p, collections: collections))
         case .artist:
-            return decideNoTime(artistCands(p, albums: albums, songs: songs), oneWord: oneWord)
+            return decideNoTime(artistCands(p, index: index), oneWord: oneWord)
         case .album:
-            return decide(albumCands(p, albums: albums, dates: dates, now: now, calendar: calendar), p: p, oneWord: oneWord)
+            return decide(albumCands(p, index: index, allowed: allowed, dates: dates, now: now, calendar: calendar),
+                          p: p, oneWord: oneWord)
         case .song:
-            return decide(songCands(p, songs: songs, dates: dates, now: now, calendar: calendar), p: p, oneWord: oneWord)
+            return decide(songCands(p, index: index, allowed: allowed, dates: dates, now: now, calendar: calendar),
+                          p: p, oneWord: oneWord)
         case .any:
-            return decideAny(p, albums: albums, songs: songs, collections: collections, dates: dates,
+            return decideAny(p, index: index, collections: collections, allowed: allowed, dates: dates,
                              now: now, calendar: calendar, oneWord: oneWord, artists: true)
         }
     }
@@ -206,42 +276,44 @@ enum DJRequestResolver {
     /// No kind word: albums, songs, playlists/pockets and artists all compete on ONE quality scale, so an
     /// exact song beats a loose album and an exact playlist name beats a longer one. Several at the best
     /// quality ask. Time words only narrow albums and songs (collections and artists have no add date).
-    private static func decideAny(_ p: Parsed, albums: [AlbumRow], songs: [SongRow], collections: [CollectionRow],
-                                  dates: [String: Double], now: Date, calendar: Calendar,
+    private static func decideAny(_ p: Parsed, index: Index, collections: [CollectionRow],
+                                  allowed: (String) -> Bool, dates: [String: Double], now: Date, calendar: Calendar,
                                   oneWord: Bool, artists: Bool) -> Outcome {
-        var pool = dedupe(albumCands(p, albums: albums, dates: dates, now: now, calendar: calendar)
-                          + songCands(p, songs: songs, dates: dates, now: now, calendar: calendar)) {
+        var pool = dedupe(albumCands(p, index: index, allowed: allowed, dates: dates, now: now, calendar: calendar)
+                          + songCands(p, index: index, allowed: allowed, dates: dates, now: now, calendar: calendar)) {
             IntentSongDedupeKey.key($0.title, $0.artist)
         }
         if !p.hasTimeWords {
             pool += collectionCands(p, collections: collections)
-            if artists { pool += artistCands(p, albums: albums, songs: songs) }
+            if artists { pool += artistCands(p, index: index) }
         }
         return decide(pool, p: p, oneWord: oneWord)
     }
 
-    private static func albumCands(_ p: Parsed, albums: [AlbumRow], dates: [String: Double],
-                                   now: Date, calendar: Calendar) -> [Cand] {
-        let keys = albums.map { keysFor(name: $0.name, artist: $0.artist) }
-        let cands: [Cand] = hitsFor(p, keys: keys).map { hit -> Cand in
-            let (i, tier) = hit
-            let al = albums[i]
-            return Cand(target: .album(id: al.id), title: al.name, artist: al.artist, tier: tier,
-                        days: albumDays(al.songIds, dates: dates, now: now, calendar: calendar),
-                        single: IntentSongMatcher.fold(al.name).hasSuffix("- single"))
+    private static func albumCands(_ p: Parsed, index: Index, allowed: (String) -> Bool,
+                                   dates: [String: Double], now: Date, calendar: Calendar) -> [Cand] {
+        var cands: [Cand] = []
+        for (i, tier) in hitsFor(p, keys: index.albumKeys) {
+            let al = index.albums[i]
+            // An album counts when at least one of its tracks may play; only those tracks date it.
+            let playable = al.songIds.filter(allowed)
+            if !al.songIds.isEmpty && playable.isEmpty { continue }
+            cands.append(Cand(target: .album(id: al.id), title: al.name, artist: al.artist, tier: tier,
+                              days: albumDays(playable, dates: dates, now: now, calendar: calendar),
+                              single: IntentSongMatcher.fold(al.name).hasSuffix("- single")))
         }
         return dedupe(cands) { IntentSongDedupeKey.key($0.title, $0.artist) }
     }
 
-    private static func songCands(_ p: Parsed, songs: [SongRow], dates: [String: Double],
-                                  now: Date, calendar: Calendar) -> [Cand] {
-        let keys = songs.map { keysFor(name: $0.name, artist: $0.artist) }
-        let cands: [Cand] = hitsFor(p, keys: keys).map { hit -> Cand in
-            let (i, tier) = hit
-            let s = songs[i]
+    private static func songCands(_ p: Parsed, index: Index, allowed: (String) -> Bool,
+                                  dates: [String: Double], now: Date, calendar: Calendar) -> [Cand] {
+        var cands: [Cand] = []
+        for (i, tier) in hitsFor(p, keys: index.songKeys) {
+            let s = index.songs[i]
+            guard allowed(s.id) else { continue }
             let days = dates[s.id].flatMap { ms -> Int? in ms > 0 ? daysAgo(ms, now: now, calendar: calendar) : nil }
-            return Cand(target: .song(id: s.id), title: s.name, artist: s.artist, tier: tier,
-                        days: days, single: false)
+            cands.append(Cand(target: .song(id: s.id), title: s.name, artist: s.artist, tier: tier,
+                              days: days, single: false))
         }
         return dedupe(cands) { IntentSongDedupeKey.key($0.title, $0.artist) }
     }
@@ -267,22 +339,17 @@ enum DJRequestResolver {
 
     /// Artists grouped under their LEAD name, so "Drake" and "Drake feat. Future" are one artist. The exact
     /// credit wins as the name to play; a collaboration alone plays under its lead.
-    private static func artistCands(_ p: Parsed, albums: [AlbumRow], songs: [SongRow]) -> [Cand] {
+    private static func artistCands(_ p: Parsed, index: Index) -> [Cand] {
         guard !p.text.isEmpty else { return [] }
         let q = IntentSongMatcher.compact(p.text)
-        var groups: [String: [String]] = [:]           // compact lead → every credit that leads to it
-        for name in Array(Set(albums.map(\.artist) + songs.map(\.artist))).sorted() {
-            groups[IntentSongMatcher.compact(leadArtist(name)), default: []].append(name)
-        }
         var out: [Cand] = []
-        for (key, names) in groups.sorted(by: { $0.key < $1.key }) {
+        for group in index.artistGroups {
             var best: Tier?
-            for n in names {
-                if let t = artistTier(q, keys: artistKeys(n)) { best = min(best ?? t, t) }
+            for m in group.members {
+                if let t = artistTier(q, keys: m.keys, sounds: m.sounds) { best = min(best ?? t, t) }
             }
             guard let tier = best else { continue }
-            let display = names.first { IntentSongMatcher.compact($0) == key } ?? leadArtist(names[0])
-            out.append(Cand(target: .artist(name: display), title: display, artist: "", tier: tier,
+            out.append(Cand(target: .artist(name: group.display), title: group.display, artist: "", tier: tier,
                             days: nil, single: false))
         }
         return out
@@ -291,8 +358,7 @@ enum DJRequestResolver {
     /// The request as one literal title, if it is one. Candidates: the words after the wake word and one verb,
     /// with and without leading determiners, and with a leading kind word dropped. Longest first, so
     /// "On My Mama" keeps its "on". Nil when nothing in the catalog has that exact title.
-    private static func titleReading(_ raw: String, albums: [AlbumRow], songs: [SongRow],
-                                     collections: [CollectionRow]) -> String? {
+    private static func titleReading(_ raw: String, index: Index, collections: [CollectionRow]) -> String? {
         var scratch = Parsed()
         var w = stripLeading(words(raw), filler: wakeWords, parsed: &scratch)
         if let f = w.first, verbWords.contains(f) { w.removeFirst() }
@@ -303,15 +369,10 @@ enum DJRequestResolver {
         let readings = Array(Set(forms.map { IntentSongMatcher.compact($0.joined(separator: " ")) }))
             .filter { !$0.isEmpty }
             .sorted { $0.count != $1.count ? $0.count > $1.count : $0 < $1 }
-        return readings.first { isExactTitle($0, albums: albums, songs: songs, collections: collections) }
-    }
-
-    private static func isExactTitle(_ c: String, albums: [AlbumRow], songs: [SongRow],
-                                     collections: [CollectionRow]) -> Bool {
-        albums.contains { IntentSongMatcher.compact($0.name) == c
-            || IntentSongMatcher.compact(IntentSongMatcher.stripVersion($0.name)) == c }
-            || songs.contains { IntentSongMatcher.compact($0.name) == c }
-            || collections.contains { IntentSongMatcher.compact($0.name) == c }
+        return readings.first { reading in
+            index.exactTitles.contains(reading)
+                || collections.contains { IntentSongMatcher.compact($0.name) == reading }
+        }
     }
 
     // MARK: Decision
@@ -409,14 +470,15 @@ enum DJRequestResolver {
             for (i, k) in keys.enumerated() {
                 switch (qT, qA) {
                 case let (t?, a?):
-                    guard titleLoose(t, qW ?? "", k), let at = artistTier(a, keys: k.artistKeys) else { continue }
+                    guard titleLoose(t, qW ?? "", k),
+                          let at = artistTier(a, keys: k.artistKeys, sounds: k.artistSounds) else { continue }
                     // Quality is the WORSE of the title (exact, or loose = strong) and the artist.
                     let tt: Tier = (k.title == t || k.base == t) ? .exact : .strong
                     put(i, max(tt, at))
                 case let (t?, nil):
                     if k.title == t || k.base == t { put(i, .exact) }
                 case let (nil, a?):
-                    if let tier = artistTier(a, keys: k.artistKeys) { put(i, tier) }
+                    if let tier = artistTier(a, keys: k.artistKeys, sounds: k.artistSounds) { put(i, tier) }
                 case (nil, nil):
                     continue
                 }
@@ -452,16 +514,16 @@ enum DJRequestResolver {
     /// Exact / strong / weak artist tier against the artist's compact keys (full name, lead name).
     /// Weak needs the same full sound key AND no more than two edits past the budget, so "Charlie
     /// Wilson" (sound-equal to "Keri Hilson", six edits apart) can never be offered as a neighbor.
-    static func artistTier(_ query: String, keys: [String]) -> Tier? {
+    static func artistTier(_ query: String, keys: [String], sounds: [String]? = nil) -> Tier? {
         let qn = dropThe(query)
         guard !qn.isEmpty else { return nil }
         let budget = FuzzyMatch.errorBudget(qn.count)
         let qs = soundKey(qn)
         var best: Tier?
-        for raw in keys {
+        for (idx, raw) in keys.enumerated() {
             let an = dropThe(raw)
             if an == qn { return .exact }
-            let asnd = soundKey(an)
+            let asnd = sounds?[idx] ?? soundKey(an)
             if budget > 0, let f = qs.first, f == asnd.first, editDistance(Array(qn), Array(an)) <= budget {
                 best = min(best ?? .weak, .strong)
             } else if qs.count >= 5, qs == asnd, editDistance(Array(qn), Array(an)) <= budget + 2 {
@@ -535,18 +597,22 @@ enum DJRequestResolver {
         s.hasPrefix("the") && s.count > 3 ? String(s.dropFirst(3)) : s
     }
 
-    private struct Keys {
+    struct Keys: Sendable {
         let title: String
         let base: String
         let words: String
         let artistKeys: [String]
+        /// soundKey of each artist key (leading "the" dropped), precomputed so a request does not fold them again.
+        let artistSounds: [String]
     }
 
-    private static func keysFor(name: String, artist: String) -> Keys {
-        Keys(title: IntentSongMatcher.compact(name),
-             base: IntentSongMatcher.compact(IntentSongMatcher.stripVersion(name)),
-             words: " " + IntentSongMatcher.wordKey(name) + " ",
-             artistKeys: artistKeys(artist))
+    static func keysFor(name: String, artist: String) -> Keys {
+        let ak = artistKeys(artist)
+        return Keys(title: IntentSongMatcher.compact(name),
+                    base: IntentSongMatcher.compact(IntentSongMatcher.stripVersion(name)),
+                    words: " " + IntentSongMatcher.wordKey(name) + " ",
+                    artistKeys: ak,
+                    artistSounds: ak.map { soundKey(dropThe($0)) })
     }
 
     // MARK: Dates

@@ -76,14 +76,20 @@ extension IntentServices {
     /// Shared by the Ask the DJ intent, the Siri album/artist schema queries and the Browse button.
     func resolveDJ(_ text: String, now: Date = Date(), calendar: Calendar = .current,
                    allowed: ((String) -> Bool)? = nil) -> DJRequestResolver.Outcome {
-        let ok = allowed ?? djAllowed()
-        return DJRequestResolver.resolve(text,
-                                         albums: djAlbumRows(allowed: ok),
-                                         songs: djSongRows(allowed: ok),
-                                         collections: djCollectionRows(),
-                                         dates: app.addedAtBySongId(),
-                                         now: now,
-                                         calendar: calendar)
+        let catalog = djCatalog()
+        return DJRequestResolver.resolve(text, index: catalog.index, collections: djCollectionRows(),
+                                         allowed: allowed ?? djAllowed(), dates: catalog.dates,
+                                         now: now, calendar: calendar)
+    }
+
+    /// The folded catalog and add dates. Rebuilt only when the catalog revision moves, so a request does not
+    /// walk the whole library again.
+    func djCatalog() -> (index: DJRequestResolver.Index, dates: [String: Double]) {
+        if let c = djCatalogCache, c.revision == app.catalogRevision { return (c.index, c.dates) }
+        let index = DJRequestResolver.Index(albums: djAlbumRows(), songs: djSongRows())
+        let dates = app.addedAtBySongId()
+        djCatalogCache = (app.catalogRevision, index, dates)
+        return (index, dates)
     }
 
     /// The spoken "which one?" line. At most five choices, nearest first, each with its add date.
@@ -147,19 +153,15 @@ extension IntentServices {
 
     // MARK: Resolver inputs (catalog + collections, as plain rows)
 
-    /// Albums with only the tracks the session switches allow. An album whose every track is refused is dropped.
-    func djAlbumRows(allowed: (String) -> Bool) -> [DJRequestResolver.AlbumRow] {
-        app.albums.compactMap { al in
-            let ids = al.trackList.filter(allowed)
-            if !al.trackList.isEmpty && ids.isEmpty { return nil }
-            return DJRequestResolver.AlbumRow(id: al.id, name: al.name, artist: al.artist, songIds: ids)
+    /// The whole catalog as resolver rows. The session switches are applied per request by the resolver.
+    func djAlbumRows() -> [DJRequestResolver.AlbumRow] {
+        app.albums.map {
+            DJRequestResolver.AlbumRow(id: $0.id, name: $0.name, artist: $0.artist, songIds: $0.trackList)
         }
     }
 
-    func djSongRows(allowed: (String) -> Bool) -> [DJRequestResolver.SongRow] {
-        app.songs.compactMap { s in
-            allowed(s.id) ? DJRequestResolver.SongRow(id: s.id, name: s.name, artist: s.artist) : nil
-        }
+    func djSongRows() -> [DJRequestResolver.SongRow] {
+        app.songs.map { DJRequestResolver.SongRow(id: $0.id, name: $0.name, artist: $0.artist) }
     }
 
     /// First occurrence of each id, in order.
