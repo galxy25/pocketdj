@@ -113,4 +113,88 @@ final class AlbumArtworkStoreTests: XCTestCase {
         XCTAssertTrue(AlbumArtworkStore.hasCatalogID(song("am:123")))     // namespaced streaming id
         XCTAssertFalse(AlbumArtworkStore.hasCatalogID(song("sng_1")))     // local id, no appleMusicId
     }
+
+    /// A transient failure (network, authorization) is NOT a verdict: the next request asks again.
+    func testTransientFailureIsNotRememberedAsMiss() async {
+        var calls = 0
+        let store = AlbumArtworkStore(ready: { true },
+                                      resolve: { _ in
+                                          calls += 1
+                                          if calls == 1 { throw URLError(.notConnectedToInternet) }
+                                          return URL(string: "https://late.jpg")
+                                      })
+        let first = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")])
+        XCTAssertNil(first)
+        let second = await store.artworkURL(forAlbum: "a", candidates: [song("am:1")])
+        XCTAssertEqual(second, URL(string: "https://late.jpg"), "a blip must not become a 10-minute miss")
+        XCTAssertEqual(calls, 2)
+    }
+
+    /// A play's reported cover is kept for the album, survives a relaunch, and wins without a lookup.
+    func testRememberedPlayArtworkIsUsedAndPersists() async {
+        let suite = "AlbumArtworkStoreTests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var lookups = 0
+        let store = AlbumArtworkStore(ready: { true },
+                                      resolve: { _ in lookups += 1; return nil },
+                                      albumSearch: { _, _ in lookups += 1; return nil },
+                                      defaults: defaults)
+        store.remember(albumId: "alb_9", url: URL(string: "https://play.jpg")!)
+        let got = await store.artworkURL(forAlbum: "alb_9", candidates: [])
+        XCTAssertEqual(got, URL(string: "https://play.jpg"), "History uses the cover saved at play time")
+        XCTAssertEqual(lookups, 0, "no catalog lookup when a play already gave us the cover")
+
+        let relaunched = AlbumArtworkStore(ready: { false }, defaults: defaults)
+        let after = await relaunched.artworkURL(forAlbum: "alb_9", candidates: [])
+        XCTAssertEqual(after, URL(string: "https://play.jpg"), "the saved cover survives a relaunch")
+    }
+
+    /// With no track carrying a catalog id, the album is looked up by title and artist, and only then.
+    func testAlbumLookupByTitleAndArtistOnlyWhenNoCatalogTrack() async {
+        var asked: [String] = []
+        let store = AlbumArtworkStore(ready: { true },
+                                      resolve: { _ in nil },
+                                      albumSearch: { title, artist in
+                                          asked.append("\(title)|\(artist)")
+                                          return URL(string: "https://album.jpg")
+                                      })
+        let url = await store.artworkURL(forAlbum: "alb_1", candidates: [],
+                                         tight: (title: "Blue Train", artist: "John Coltrane"))
+        XCTAssertEqual(url, URL(string: "https://album.jpg"))
+        XCTAssertEqual(asked, ["Blue Train|John Coltrane"])
+
+        let other = await store.artworkURL(forAlbum: "alb_2", candidates: [song("am:1")],
+                                           tight: (title: "Blue Train", artist: "John Coltrane"))
+        XCTAssertNil(other)
+        XCTAssertEqual(asked.count, 1, "a album with a catalog track never takes the title lookup")
+    }
+
+    /// A transient failure of the title lookup is not remembered as "no artwork".
+    func testTransientAlbumLookupIsNotAMiss() async {
+        var calls = 0
+        let store = AlbumArtworkStore(ready: { true },
+                                      albumSearch: { _, _ in
+                                          calls += 1
+                                          if calls == 1 { throw URLError(.timedOut) }
+                                          return URL(string: "https://album.jpg")
+                                      })
+        _ = await store.artworkURL(forAlbum: "a", candidates: [], tight: (title: "T", artist: "A"))
+        let second = await store.artworkURL(forAlbum: "a", candidates: [], tight: (title: "T", artist: "A"))
+        XCTAssertEqual(second, URL(string: "https://album.jpg"))
+        XCTAssertEqual(calls, 2)
+    }
+
+    /// The Now Playing card: bundled covers first, the streaming cover always after them, so a
+    /// bundled cover that fails still falls back to the streaming one.
+    func testCardURLsFallBackToStreamingCover() async {
+        let bad = URL(string: "https://bundled.jpg")!
+        let good = URL(string: "https://streaming.jpg")!
+        let withBundled = await AlbumArtworkStore.cardURLs(bundled: [bad], streaming: { good })
+        XCTAssertEqual(withBundled, [bad, good])
+        let streamingOnly = await AlbumArtworkStore.cardURLs(bundled: [], streaming: { good })
+        XCTAssertEqual(streamingOnly, [good])
+        let nothing = await AlbumArtworkStore.cardURLs(bundled: [], streaming: { nil })
+        XCTAssertEqual(nothing, [])
+    }
 }

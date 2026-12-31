@@ -37,6 +37,9 @@ final class AppleMusicPlaybackProvider: TrackPlaybackProvider {
         var artworkURL: URL?
     }
     private(set) var nowPlaying: NowPlaying?
+    /// Told each time a streamed song reports its artwork URL, so the app can keep the cover for
+    /// that song's album on the device (History and song details show it later).
+    @ObservationIgnored var onArtwork: ((_ songId: String, _ url: URL) -> Void)?
 
     #if DEBUG
     /// Test seam — unit tests can't drive MusicKit (no entitlement/authorization headless),
@@ -787,6 +790,7 @@ extension AppleMusicPlaybackProvider {
             NPLog.trace("AM play title=\(song.name) dur=\(Int(durationSeconds)) artURL=\(artURL != nil)")
             nowPlaying = NowPlaying(songId: song.id, title: song.name, artist: song.artist,
                                     artworkURL: artURL)
+            if let artURL { onArtwork?(song.id, artURL) }
             // 4) Arm the end-of-track monitor so the setlist advances when this streaming song
             //    finishes (nothing else observes MusicKit's player).
             startStateMonitor()
