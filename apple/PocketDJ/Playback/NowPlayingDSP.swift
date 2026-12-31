@@ -272,6 +272,13 @@ final class NowPlayingDSP {
     /// auto-advance the set while the DSP owns the audio (the AVPlayer's own end hooks are idle then).
     @ObservationIgnored var onReachedEnd: (() -> Void)?
 
+    /// SHADOW DJ (stage A): fired by the PUBLIC listener setters only (`setRate`, `setPitch`,
+    /// `setVolume`, `setEffect`, `setEffectStrength`, `setStemMode`, `toggleStemMute`,
+    /// `setStemVolume`), and only when the value really changed. Never by the machine paths
+    /// (`applyCarriedEffects`, `applyCarriedStemControls`, `applyStemMode`, `resetControls`, the DJ
+    /// overlays). It fires AFTER the value is set, so the handler reads the new settings.
+    @ObservationIgnored var onListenerMove: ((ListenerMove) -> Void)?
+
     init(burns: BurnStore) {
         self.burns = burns
     }
@@ -1143,41 +1150,52 @@ final class NowPlayingDSP {
 
     func setRate(_ rate: Double) {
         djListenerTookControl("tempo")
+        let before = _rate
         _rate = min(max(rate, MixEngine.rateRange.lowerBound), MixEngine.rateRange.upperBound)
         applyRate()
         listenerChangedUnderAutomation()
+        if _rate != before { onListenerMove?(ListenerMove(kind: .tempo, param: nil, value: _rate, flag: nil)) }
     }
 
     func setPitch(_ semitones: Double) {
         djListenerTookControl("pitch")
+        let before = _pitch
         _pitch = min(max(semitones, MixEngine.pitchRange.lowerBound), MixEngine.pitchRange.upperBound)
         applyPitch()
         listenerChangedUnderAutomation()
+        if _pitch != before { onListenerMove?(ListenerMove(kind: .pitch, param: nil, value: _pitch, flag: nil)) }
     }
 
     func setVolume(_ v: Double) {
+        let before = _volume
         _volume = min(max(v, MixEngine.volumeRange.lowerBound), MixEngine.volumeRange.upperBound)
         applyVolume()
+        if _volume != before { onListenerMove?(ListenerMove(kind: .volume, param: nil, value: _volume, flag: nil)) }
     }
 
     func setEffect(_ effect: MixEngine.Effect, enabled: Bool) {
         djListenerTookControl("effect")
+        let before = isEnabled(effect)
         _effectOn[effect.rawValue] = enabled
         effectRampScale[effect.rawValue] = nil   // the listener's hand beats an FX Lock ramp-in
         applyEffect(effect)
         listenerChangedUnderAutomation()
         onUserEffectChange?()
         logProbe("fx-user")
+        if enabled != before { onListenerMove?(ListenerMove(kind: .effectToggle, param: effect.rawValue, value: nil, flag: enabled)) }
     }
 
     func setEffectStrength(_ effect: MixEngine.Effect, _ strength: Double) {
         djListenerTookControl("effect")
+        let before = self.strength(effect)
         _effectStrength[effect.rawValue] = min(max(strength, 0), 1)
         effectRampScale[effect.rawValue] = nil
         applyEffect(effect)
         listenerChangedUnderAutomation()
         onUserEffectChange?()
         logProbe("fx-user")
+        let after = self.strength(effect)
+        if after != before { onListenerMove?(ListenerMove(kind: .effectStrength, param: effect.rawValue, value: after, flag: nil)) }
     }
 
     // MARK: - FX Lock seams (`SetlistPlayer` drives these — see `FXLock`)
@@ -1295,8 +1313,10 @@ final class NowPlayingDSP {
         // runs on the main chain once the hand-back lands). After it, the stems are the
         // INCOMING's on the main chain — the fade carries on.
         if djPhase != .idle, djRun?.incomingEngaged != true { djCut(reason: "stems toggled", restart: true) }
+        let before = stemMode
         let ok = applyStemMode(on)
         if ok { onUserStemChange?() }
+        if ok, stemMode != before { onListenerMove?(ListenerMove(kind: .stemMode, param: nil, value: nil, flag: stemMode)) }
         return ok
     }
 
@@ -2042,12 +2062,16 @@ final class NowPlayingDSP {
         if djPhase != .idle, djRun?.incomingEngaged != true { djCut(reason: "stem mute", restart: true) }
         applyStemGains()
         onUserStemChange?()
+        onListenerMove?(ListenerMove(kind: .stemMute, param: name, value: nil, flag: _stemMuted.contains(name)))
     }
 
     func setStemVolume(_ name: String, _ v: Double) {
+        let before = stemVolume(name)
         _stemVol[name] = min(max(v, 0), 1)
         applyStemGains()
         onUserStemChange?()
+        let after = stemVolume(name)
+        if after != before { onListenerMove?(ListenerMove(kind: .stemVolume, param: name, value: after, flag: nil)) }
     }
 
     /// STEM LOCK: state the carried per-part mutes + gains (no user-change notification). Applied
@@ -2713,6 +2737,9 @@ final class NowPlayingDSP {
 
     /// Automation drives what is heard beyond the listener's own controls.
     private var djAutomating: Bool { djRun != nil || djEase != nil || djReturn != nil }
+    /// SHADOW DJ (stage A): true while DJ automation alters the sound. Spans recorded under it are
+    /// marked `automated` and never learned from.
+    var performanceAutomated: Bool { djAutomating }
 
     /// Publish the display NOW from the live state (phase changes, ends, listener touches), and
     /// keep publishing at `djDisplayInterval` while automation runs.
