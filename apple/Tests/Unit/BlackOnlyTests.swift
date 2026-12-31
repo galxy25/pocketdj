@@ -236,6 +236,19 @@ final class BlackOnlyTests: XCTestCase {
 
     // MARK: Chokepoints + filter order with CleanOnly
 
+    /// The Mix engine's black gate calls `collections.blackOnlyFiltered([id], on:)` (PocketDJApp `mix.blackGate`).
+    /// Through that real chokepoint, a black artist's `<base>_clean` copy stays and a white artist's is refused.
+    func testBlackGateKeepsTheCleanCopyOfABlackArtistThroughTheChokepoint() async {
+        let app = await appModel()
+        let s = store(); s.app = app
+        let credits = BlackArtistCredits()
+        XCTAssertTrue(credits.apply(data: Self.creditsDoc))
+        s.blackCredits = credits
+        XCTAssertEqual(s.blackOnlyFiltered(["sng_b2_clean"], on: true), ["sng_b2_clean"])
+        XCTAssertEqual(s.blackOnlyFiltered(["sng_w1_clean"], on: true), [])
+        XCTAssertEqual(s.blackOnlyFiltered(["sng_w1_clean"], on: false), ["sng_w1_clean"], "no gate, no drop")
+    }
+
     func testPlayNowFiltersBlackBeforeCleanOnly() async {
         let app = await appModel()
         let s = store(); s.app = app

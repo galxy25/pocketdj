@@ -1039,7 +1039,8 @@ struct PocketDJApp: App {
         mix.blackSessionOn = { [weak setlistPlayer] in setlistPlayer?.blackOnlySession ?? false }
         mix.blackCrateFlagged = { [weak collections] id in collections?.isCollectionBlack(id) ?? false }
         mix.blackGate = { [weak collections] id, origin in
-            !(collections?.blackOnlyFiltered([id], on: collections?.isCollectionBlack(origin) ?? false).isEmpty ?? true)
+            // Judged by the BASE song: a `<base>_clean` row is the same artist as its base.
+            !(collections?.blackOnlyFiltered([SongVariant.baseId(id)], on: collections?.isCollectionBlack(origin) ?? false).isEmpty ?? true)
         }
         mix.blackBlind = { [weak collections] in collections?.blackBlind ?? true }
         collections.performerName = settings.pocketDJName   // artist stamped on performance items
@@ -1088,10 +1089,10 @@ struct PocketDJApp: App {
             collections?.isBlackOnly(sourceSetlistId: $0) ?? false
         }
         setlistPlayer.blackOnlyKeep = { [weak app, weak blackCredits] id in
-            !BlackOnly.isSkipped(song: app?.songsById[id], credits: blackCredits?.snapshot ?? .notLoaded)
+            !BlackOnly.isSkipped(song: app?.songsById[SongVariant.baseId(id)], credits: blackCredits?.snapshot ?? .notLoaded)
         }
         // Clean-only with no clean cut: stays out of a clean-only run on OFF and on restore.
-        setlistPlayer.cleanOnlyDrop = { [weak app] id in CleanOnly.isSkipped(app?.songsById[id]) }
+        setlistPlayer.cleanOnlyDrop = { [weak app] id in CleanOnly.isSkipped(app?.songsById[SongVariant.baseId(id)]) }
         // Credits seams for the notice + bounded (3 s) wait on a play made before the list loads.
         setlistPlayer.blackCreditsLoaded = { [weak blackCredits] in blackCredits?.loaded ?? false }
         setlistPlayer.awaitBlackCredits = { [weak blackCredits] timeout in
