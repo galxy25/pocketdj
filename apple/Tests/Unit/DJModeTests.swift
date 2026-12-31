@@ -118,7 +118,7 @@ final class DJModeTests: XCTestCase {
         let a = try wav(aSeconds), b = try wav(8, hz: 660)
         let d = NowPlayingDSP(burns: makeBurns())
         addTeardownBlock { @MainActor in d.disengage() }
-        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: at, songId: "A", play: true)
+        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: at, songId: "A", play: true, stemKey: "A")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         return (d, a, b)
     }
@@ -131,7 +131,7 @@ final class DJModeTests: XCTestCase {
         return NowPlayingDSP.DJTransition(
             plan: plan, outRate: outRate, outPitch: 0.5, inRate: inRate, inPitch: -0.5,
             texture: texture ? (.filter, 0.6) : nil,
-            outgoingBeat: .init(bpm: 120), incoming: .init(songId: "B", url: b, startMs: nil, lengthMs: nil,
+            outgoingBeat: .init(bpm: 120), incoming: .init(songId: "B", stemKey: "B", url: b, startMs: nil, lengthMs: nil,
                                                            release: release, beat: .init(bpm: 120), levelDb: -3))
     }
 
@@ -528,7 +528,7 @@ final class DJModeTests: XCTestCase {
         let d = NowPlayingDSP(burns: makeBurns())
         d.profileStemResolve = { $0 == song ? stems : nil }
         addTeardownBlock { @MainActor in d.disengage() }
-        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: 4, songId: song, play: true)
+        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: 4, songId: song, play: true, stemKey: song ?? "")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         XCTAssertTrue(d.setStemMode(true))
         await waitUntil("stems on air") { d.stemsOnAir && d.stemHandover == nil }
@@ -952,6 +952,44 @@ final class DJModeTests: XCTestCase {
         await waitUntil("the readout says off — not 0 dB") { r.dsp.djDisplay.leveling.current.status == .off }
         r.seq.setDJMode(false)
         XCTAssertEqual(r.dsp.djDisplay.leveling.current.status, .inactive, "DJ off ⇒ no readout")
+    }
+
+    /// A burn in a picked folder can be read only while its folder is held open. Leveling opens it
+    /// (and closes it again), and a song it leveled stays leveled once the folder is shut.
+    func testLevelingReadsABurnInAClosedFolder() async throws {
+        let r = try rig(["u1", "u2"])
+        var held = 0, opened = 0
+        r.seq.readLoudnessKey = { id, url, start, length in
+            held > 0 ? LoudnessCache.key(songId: id, url: url, startMs: start, lengthMs: length) : nil
+        }
+        r.seq.holdBurnFolder = { _, _ in held += 1; opened += 1; return { held -= 1 } }
+        try await startDJ(r, ["u1", "u2"])
+        await waitUntil("leveled through the opened folder", timeout: 15) {
+            abs(r.dsp.levelTargetDb) > 0.05 && !r.dsp.levelRampInFlight && r.dsp.djDisplay.leveling.current.status == .measured
+        }
+        XCTAssertGreaterThan(opened, 0)
+        await waitUntil("every hold is given back") { held == 0 }
+        let gain = r.dsp.levelTargetDb
+        r.seq.holdBurnFolder = { _, _ in nil }                // the folder can't be opened any more
+        r.dsp.setLevel(db: 0, ramp: false)                    // so only a remembered reading can restore it
+        r.seq.relevelForTesting()
+        XCTAssertEqual(r.dsp.levelTargetDb, gain, accuracy: 0.01, "the remembered reading levels it again")
+        XCTAssertEqual(r.dsp.djDisplay.leveling.current.status, .measured)
+    }
+
+    /// Nothing can be read and nothing is remembered: the gain already on the song is left alone
+    /// (it used to jump to 0 dB, up to 12 dB louder).
+    func testAnUnreadableSongKeepsItsGain() async throws {
+        let r = try rig(["n1", "n2"])
+        r.seq.readLoudnessKey = { _, _, _, _ in nil }
+        r.seq.holdBurnFolder = { _, _ in nil }
+        try await startDJ(r, ["n1", "n2"])
+        XCTAssertEqual(r.dsp.levelTargetDb, 0)
+        XCTAssertEqual(r.dsp.djDisplay.leveling.current.status, .unavailable)
+        r.dsp.setLevel(db: -6.5, ramp: false)
+        r.seq.relevelForTesting()
+        XCTAssertEqual(r.dsp.levelTargetDb, -6.5, accuracy: 0.01)
+        XCTAssertFalse(r.dsp.levelRampInFlight)
     }
 }
 

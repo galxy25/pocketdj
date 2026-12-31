@@ -58,11 +58,17 @@ struct AddToPlaylistMenu: View {
     /// Studio items keep their own menus (their sheet carries a repeat stepper).
     private var supported: Bool {
         switch item {
-        case .song(let s): return app.songsById[s] != nil
+        case .song(let s): return Self.offers(songId: s, songsById: app.songsById)
         case .album(let a): return app.albumsById[a] != nil
         case .songs(let ids): return !ids.isEmpty
         case .studio: return false
         }
+    }
+
+    /// The one rule for offering Add to Playlist on a SONG: the id resolves in the catalog. Shared by
+    /// the menu above and by every row that offers the same action by another route (VoiceOver).
+    static func offers(songId: String, songsById: [String: IndexSong]) -> Bool {
+        songsById[songId] != nil
     }
 
     /// Suggested first (song items only — the engine suggests per song, as in the sheet), then

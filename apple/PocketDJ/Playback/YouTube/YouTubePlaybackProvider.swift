@@ -33,6 +33,13 @@ final class YouTubePlaybackProvider: TrackPlaybackProvider {
     /// The overlay is up (a YouTube song is loaded) — the view reads this.
     var isActive: Bool { videoId != nil }
 
+    #if DEBUG
+    /// Test seam: a YouTube song is loaded (the overlay is up) without a page, for the lane tests.
+    func setSongForTests(id: String) { videoId = id; songId = id }
+    /// Test seam: replaces the matcher so a test can hold the match open (a skip during matching).
+    @ObservationIgnored var matchForTests: ((IndexSong) async -> String?)?
+    #endif
+
     @ObservationIgnored var onTrackEnded: ((EndReason) -> Void)?
 
     var isReady: Bool {
@@ -71,7 +78,12 @@ final class YouTubePlaybackProvider: TrackPlaybackProvider {
     func tryPlay(_ song: IndexSong, atMs: Int?) async -> Bool {
         guard isReady else { return false }
         var vid = YouTubeSongsStore.videoId(fromSongId: song.id)
+        #if DEBUG
+        if vid == nil, let matchForTests { vid = await matchForTests(song) }
+        #endif
         if vid == nil, let matcher { vid = await matcher.videoId(for: song) }
+        // A skip while the match was running cancels this play: load nothing and change no state.
+        guard !Task.isCancelled else { return false }
         guard let vid else { return false }
         #if canImport(WebKit) && !os(tvOS)
         let c = controller ?? YouTubeWebController { [weak self] r in self?.receive(r) }

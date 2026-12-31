@@ -117,9 +117,9 @@ final class CollectionCatalogTests: XCTestCase {
         XCTAssertEqual(s.runtimeMs, 240000 + 263000)
     }
 
-    // MARK: Missing length is treated as 0 ms (a floor, no engine fallback here)
+    // MARK: Missing length counts the set default (the same 210 s a set's total and row use)
 
-    func testMissingLengthCountsAsZero() throws {
+    func testMissingLengthCountsTheSetDefault() throws {
         // Build a catalog with one length-less song.
         let song = IndexSong(id: "sng_x", albumId: nil, artist: "X", name: "No Length",
                              trackNumber: nil, year: nil, sentimentKeywords: nil, explicit: nil,
@@ -129,8 +129,9 @@ final class CollectionCatalogTests: XCTestCase {
         let chap = seq("A", [songNode("sng_x")])
         let s = cat.stats(forChapter: chap)
         XCTAssertEqual(s.count, 1)
-        XCTAssertEqual(s.runtimeMs, 0)          // counted, but 0 ms
-        XCTAssertEqual(s.summary, "1 song · –")  // Fmt.duration(0) is "–"
+        // The playlist total and the set built from it agree: both count RealizeEngine.defaultTrackMs.
+        XCTAssertEqual(s.runtimeMs, RealizeEngine.defaultTrackMs)
+        XCTAssertEqual(s.summary, "1 song · \(Fmt.longDuration(RealizeEngine.defaultTrackMs))")
     }
 
     // MARK: Empty container

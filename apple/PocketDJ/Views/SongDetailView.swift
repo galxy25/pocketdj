@@ -133,6 +133,7 @@ struct SongDetailView: View {
             .frame(maxWidth: .infinity)
         }
         .background(Theme.bg)
+        .reportsShown(surface: .details, songId: current.id, title: current.name, coverAlbumId: album?.id)
         .navigationTitle(current.name)
         .accessibilityIdentifier("song-detail")
         #if os(iOS)
@@ -315,7 +316,7 @@ struct SongDetailView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(current.name).font(.title2.bold()).foregroundStyle(Theme.fg)
+            MarqueeText(text: current.name, font: .title2.bold(), color: Theme.fg)
             // Artist + album are HOTLINKS into the Browser (Levi 2026-07-18).
             //
             // They PUSH onto the stack this view was given — the mechanism AlbumDetailView

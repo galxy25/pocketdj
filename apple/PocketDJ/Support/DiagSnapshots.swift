@@ -60,6 +60,7 @@ extension DiagSources {
                     let cur = setlist.isRunning && i < q.count ? q[i] : nil
                     s["setlist"] = .object([
                         "running": .bool(setlist.isRunning), "currentSongId": .from(cur?.id),
+                        "soundingSongId": .from(setlist.nowShowingSongId),
                         "currentTitle": .from(cur?.title), "currentArtist": .from(cur?.artist),
                         "index": .int(i), "queueCount": .int(q.count),
                         "upNext": .from(i + 1 < q.count ? q[(i + 1)...].prefix(15).map(\.id) : []),

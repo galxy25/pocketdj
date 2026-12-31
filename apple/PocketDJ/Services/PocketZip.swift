@@ -116,7 +116,7 @@ enum PocketZip {
 
         var files: [String: Data] = [
             "manifest.json": try encoder.encode(manifest),
-            "pocket.json": try encoder.encode(pocket.strippedForExport),
+            "pocket.json": try encoder.encode(CollectionFingerprint.stampedPocket(pocket, children: children).strippedForExport),
             "pockets.json": try encoder.encode(children.map(\.strippedForExport)),
         ]
         if let itemsData { files["items.json"] = itemsData }
@@ -159,6 +159,15 @@ enum PocketZip {
     /// is allowed (presence of pocket.json is enough), extra manifest fields ignored.
     static func `import`(data: Data) throws -> (pocket: Pocket, children: [Pocket],
                                                 items: PortableItems.Payload) {
+        let src = try readSource(data: data)
+        let bundle = remintBundle(root: src.pocket, children: src.children)
+        return (bundle.pocket, bundle.children, src.items)
+    }
+
+    /// The file's OWN pocket and children, exactly as exported (ids NOT minted). See
+    /// `PlaylistZip.readSource`: the import planner fingerprints this before reminting.
+    static func readSource(data: Data) throws -> (pocket: Pocket, children: [Pocket],
+                                                  items: PortableItems.Payload) {
         let archive: Archive
         do { archive = try Archive(data: data, accessMode: .read) } catch { throw PocketZipError.archiveUnreadable }
 
@@ -186,8 +195,7 @@ enum PocketZip {
 
         let items = extract("items.json").map(PortableItems.decode) ?? PortableItems.Payload()
 
-        let bundle = remintBundle(root: srcRoot, children: srcChildren)
-        return (bundle.pocket, bundle.children, items)
+        return (srcRoot, srcChildren, items)
     }
 
     /// Mint fresh ids for the imported root + every child pocket, remapping child refs

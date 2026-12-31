@@ -114,8 +114,7 @@ final class CLIControlBackendLive: CLIControlBackend {
         let p = player
         let ownerMix = services.mix.autoMixing
         let owner: CLIJSONValue = ownerMix ? .string("mix") : (p.isRunning ? .string("nowPlaying") : .null)
-        let currentId = p.currentSongId
-        let item = currentId.flatMap { id in p.queue.first { $0.id == id } }
+        let item = p.nowShowingItem   // what sounds: a single while one is set, else the row
         let song: CLIJSONValue = item.map { Self.songJSON($0.id, title: $0.title, artist: $0.artist) } ?? .null
         let upNext = p.queue.dropFirst(p.index + 1).prefix(10).map { Self.songJSON($0.id, title: $0.title, artist: $0.artist) }
         return .object([
@@ -264,6 +263,16 @@ final class CLIControlBackendLive: CLIControlBackend {
             }
         }
         return out
+    }
+
+    func importCollection(data: Data, keepBoth: Bool) async throws -> CLIJSONValue {
+        // The same onboarding veto as the intents: a pre-setup device must not write synced documents.
+        try services.vetoDuringOnboarding()
+        // The planner counts and names songs against the live catalog, so it must be loaded first (a cold
+        // launch from the command line can get here before the catalog has loaded).
+        await services.ensureReady()
+        let outcome = try services.collections.importCollectionFile(data: data, keepBoth: keepBoth)
+        return CollectionImportJSON.value(outcome)
     }
 
     func addSongs(collectionId: String, songIds: [String], appleMusic: Bool) async throws -> [CLIJSONValue] {

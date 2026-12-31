@@ -44,7 +44,10 @@ final class CollectionStatsCache {
         let dir = (try? FileManager.default.url(for: .applicationSupportDirectory,
                                                 in: .userDomainMask, appropriateFor: nil, create: true))
             ?? FileManager.default.temporaryDirectory
-        return dir.appendingPathComponent("pocketdj-collection-stats.json")
+        // v4: a song with no known length now counts the 210 s set default (it used to count 0), so
+        // a playlist total matches the set built from it. v3 files hold the 0-counting totals.
+        // v3 (pointer lengths), v2 (side segments) and v1 (vinyl counted as 0) are abandoned too.
+        return dir.appendingPathComponent("pocketdj-collection-stats-v4.json")
     }
 
     /// The last-known stats for a collection, or nil if we've never resolved it.

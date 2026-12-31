@@ -182,7 +182,7 @@ final class NPMixGrowingFileTests: XCTestCase {
         r.dsp.onReachedEnd = { ends += 1 }
         var firstAudio = 0
         r.dsp.onFirstAudio = { firstAudio += 1 }
-        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 0, songId: "g1", play: true))
+        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 0, songId: "g1", play: true, stemKey: "g1"))
         try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
         XCTAssertTrue(r.dsp.isEngaged)
         XCTAssertTrue(r.dsp.isStreamingMain)
@@ -225,7 +225,7 @@ final class NPMixGrowingFileTests: XCTestCase {
         let s = try feed(r.loader, "g2", file, data, 0.35)              // 4.2 s ⇒ 2.7 s frontier
         var ends = 0
         r.dsp.onReachedEnd = { ends += 1 }
-        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 0, songId: "g2", play: true))
+        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 0, songId: "g2", play: true, stemKey: "g2"))
         try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
         XCTAssertFalse(r.dsp.isBuffering)
         await waitUntil("underrun hold", timeout: 6) { r.dsp.isBuffering }
@@ -261,7 +261,7 @@ final class NPMixGrowingFileTests: XCTestCase {
         let s = try feed(r.loader, "g3", file, data, 0.4)
         var ends = 0
         r.dsp.onReachedEnd = { ends += 1 }
-        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 0, songId: "g3", play: true))
+        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 0, songId: "g3", play: true, stemKey: "g3"))
         try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
         await waitUntil("rendering") { r.dsp.currentTime > 0.2 }
         r.dsp.seek(toSongSeconds: 9)
@@ -289,7 +289,7 @@ final class NPMixGrowingFileTests: XCTestCase {
         let r = try dspRig(["g4"], stems: true)
         let file = tempMP3("g4")
         let s = try feed(r.loader, "g4", file, data, 0.6)
-        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 0, songId: "g4", play: true))
+        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 0, songId: "g4", play: true, stemKey: "g4"))
         try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
         await waitUntil("rendering") { r.dsp.currentTime > 0.3 }
         var parts: [String: URL] = [:]
@@ -332,7 +332,7 @@ final class NPMixGrowingFileTests: XCTestCase {
         let s = try feed(r.loader, "g5", file, data, 0.2)                // 2.4 − 1.5 = 0.9 s: holds
         var handedBack = 0
         r.dsp.onMainStreamFailed = { _ in handedBack += 1 }
-        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 0, songId: "g5", play: true))
+        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 0, songId: "g5", play: true, stemKey: "g5"))
         try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
         XCTAssertTrue(r.dsp.isBuffering)
         XCTAssertTrue(r.dsp.setStemMode(true))
@@ -360,7 +360,7 @@ final class NPMixGrowingFileTests: XCTestCase {
         var ends = 0
         r.dsp.onMainStreamFailed = { handedBack.append($0) }
         r.dsp.onReachedEnd = { ends += 1 }
-        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 0, songId: "g6", play: true))
+        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 0, songId: "g6", play: true, stemKey: "g6"))
         try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
         await waitUntil("rendering") { r.dsp.currentTime > 0.3 }
         r.loader.failStreamForTesting("g6")
@@ -382,7 +382,7 @@ final class NPMixGrowingFileTests: XCTestCase {
         let s = try feed(r.loader, "g7", file, data, 0.02)
         var handedBack: [Double] = []
         r.dsp.onMainStreamFailed = { handedBack.append($0) }
-        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 3, songId: "g7", play: true))
+        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 3, songId: "g7", play: true, stemKey: "g7"))
         try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
         XCTAssertTrue(r.dsp.isBuffering)
         r.loader.failStreamForTesting("g7")
@@ -404,7 +404,7 @@ final class NPMixGrowingFileTests: XCTestCase {
         var ends = 0
         r.dsp.onMainStreamFinished = { finished = $0 }
         r.dsp.onReachedEnd = { ends += 1 }
-        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 9, songId: "g8", play: true))
+        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 9, songId: "g8", play: true, stemKey: "g8"))
         try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
         XCTAssertTrue(r.dsp.isBuffering, "a resume offset past the frontier holds")
         XCTAssertEqual(r.dsp.currentTime, 9, accuracy: 0.01)
@@ -431,7 +431,7 @@ final class NPMixGrowingFileTests: XCTestCase {
         let s = try feed(r.loader, "g11", file, data, 0.3)
         var ends = 0
         r.dsp.onReachedEnd = { ends += 1 }
-        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 0, songId: "g11", play: true))
+        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 0, songId: "g11", play: true, stemKey: "g11"))
         try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
         XCTAssertTrue(r.dsp.isBuffering, "no full-length claim: nothing is schedulable until complete")
         try feed(r.loader, "g11", file, data, 0.6)
@@ -454,12 +454,12 @@ final class NPMixGrowingFileTests: XCTestCase {
         let file = tempMP3("g9")
         let s = try feed(r.loader, "g9", file, data, 0.3)                // 3.6 − 1.5 = 2.1 s
         XCTAssertFalse(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 6, songId: "g9", play: false,
-                                             atTrackStart: false, requireRunway: true))
+                                             atTrackStart: false, requireRunway: true, stemKey: "g9"))
         XCTAssertFalse(r.dsp.isEngaged, "refused: untouched")
         XCTAssertNil(r.dsp.loadedSongId)
         try feed(r.loader, "g9", file, data, 0.9)                         // 9.3 s ≥ 5 + 4
         XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 5, songId: "g9", play: false,
-                                            atTrackStart: false, requireRunway: true))
+                                            atTrackStart: false, requireRunway: true, stemKey: "g9"))
         try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
         XCTAssertTrue(r.dsp.isEngaged)
         XCTAssertEqual(r.dsp.currentTime, 5, accuracy: 0.01)
@@ -469,7 +469,7 @@ final class NPMixGrowingFileTests: XCTestCase {
         try data.prefix(bytes(data, 0.9)).write(to: part)
         let bad = r.loader.injectStreamForTesting(songId: "g9b", file: part, bytes: Int64(bytes(data, 0.9)),
                                                   expected: Int64(data.count), origin: .buffer)
-        XCTAssertFalse(r.dsp.engageStreaming(bad, lengthMs: 12_000, atSeconds: 0, songId: "g9b", play: true),
+        XCTAssertFalse(r.dsp.engageStreaming(bad, lengthMs: 12_000, atSeconds: 0, songId: "g9b", play: true, stemKey: "g9b"),
                        "AVAudioFile decodes by EXTENSION — a .part growing file is refused")
         XCTAssertFalse(r.dsp.isEngaged)
     }
@@ -481,7 +481,7 @@ final class NPMixGrowingFileTests: XCTestCase {
         let r = try dspRig(["g10"])
         let file = tempMP3("g10")
         let s = try feed(r.loader, "g10", file, data, 0.05)
-        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 2, songId: "g10", play: true))
+        XCTAssertTrue(r.dsp.engageStreaming(s, lengthMs: 12_000, atSeconds: 2, songId: "g10", play: true, stemKey: "g10"))
         try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
         XCTAssertTrue(r.dsp.isBuffering)
         r.dsp.pause()
@@ -569,6 +569,25 @@ final class NPMixGrowingFileTests: XCTestCase {
         XCTAssertEqual(r.seq.mixModeIndicator, .holding(nil))
         XCTAssertEqual(plays.filter { $0 == "a" }.count, 1, "one history play")
         XCTAssertEqual(r.seq.index, 0)
+    }
+
+    /// A YouTube row is sounding, then a growing-file row starts in Mix Mode: the DSP start silences the YouTube lane
+    /// (`stopNonEngineLanes`), so the YouTube song does not keep sounding under the growing file, and its end cannot advance the set.
+    func testGrowingFileStartSilencesASoundingYouTubeLane() async throws {
+        let data = try noise
+        let r = try seqRig(["a", "b"])
+        let youtube = YouTubePlaybackProvider()
+        r.coord.youtube = youtube
+        youtube.setSongForTests(id: "yt_live")
+        r.coord.setActiveBackendForTests(.youtube)
+        try feed(r.loader, "a", tempMP3("yta"), data, 0.05)
+        r.seq.play([item("a"), item("b")])
+        await waitUntil("a on the growing file") { r.seq.mixEngaged }
+        try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
+        XCTAssertFalse(youtube.isActive, "the growing-file start stops the YouTube lane")
+        XCTAssertNil(r.coord.activeBackend, "the streaming backend is cleared")
+        XCTAssertEqual(r.seq.growingStartCount, 1)
+        XCTAssertEqual(r.seq.index, 0, "the YouTube end callback did not advance the set")
     }
 
     /// Mix Mode OFF (the regression contract): the same row plays its plain presigned stream.
@@ -1167,7 +1186,7 @@ final class NPMixGrowingFileTests: XCTestCase {
         // Build the DSP graph up front, so a REFUSED hand-off fails here instead of skipping.
         let warm = tempMP3("azw")
         try data.write(to: warm)
-        r.dsp.engage(url: warm, startMs: nil, lengthMs: 12_000, atSeconds: 0, songId: "warm", play: false)
+        r.dsp.engage(url: warm, startMs: nil, lengthMs: 12_000, atSeconds: 0, songId: "warm", play: false, stemKey: "warm")
         r.dsp.disengage()
         try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
         let fake = putOnAppleMusic(r, "a", at: 3)

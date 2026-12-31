@@ -64,6 +64,9 @@ final class AppleMusicLibraryStore {
         var id: String
         var name: String
         var songIds: [String]
+        /// Set only on an indexer result whose track read failed. Never stored: `SourceReadRule.resolve`
+        /// replaces such an entry with the previous one (or drops it). Optional so older files decode.
+        var readFailed: Bool? = nil
     }
 
     private struct Document: Codable {
@@ -138,7 +141,7 @@ final class AppleMusicLibraryStore {
                     playlists newPlaylists: [PlaylistEntry], lastAddedMs mark: Double?) {
         songs = newSongs
         albums = newAlbums
-        playlists = newPlaylists
+        playlists = SourceReadRule.resolve(incoming: newPlaylists, previous: playlists, failed: { $0.readFailed == true })
         lastAddedMs = mark
         save()
         onChanged?()
@@ -165,7 +168,8 @@ final class AppleMusicLibraryStore {
             }
         }
         albums = albums.compactMap { albumsById[$0.albumId] } + newAlbums.filter { a in !albums.contains(where: { $0.albumId == a.albumId }) }
-        if playlists != newPlaylists { playlists = newPlaylists; changed = true }
+        let resolved = SourceReadRule.resolve(incoming: newPlaylists, previous: playlists, failed: { $0.readFailed == true })
+        if playlists != resolved { playlists = resolved; changed = true }
         if let mark, mark != lastAddedMs { lastAddedMs = mark }
         save()
         if changed { onChanged?() }
