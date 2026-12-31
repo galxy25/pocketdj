@@ -273,7 +273,8 @@ final class CollectionsMergeStoreTests: XCTestCase {
         store.flushDocumentNow()
         // The exact encoded size of the library before any delete or removal: the baseline the restore is measured against.
         let backup = try Data(contentsOf: store.syncFileURL)
-        let baseline = backup.count
+        // Outgoing bytes: the applied set is per device and is not sent, so it is not counted.
+        let baseline = try CollectionsSyncMerge.outgoing(SyncJSON.parse(backup)).canonicalData.count
         var cloud = try SyncJSON.parse(backup)
         for i in 0..<200 { store.removeSong("s\(i % 160)-\(i / 160)", fromPlaylist: ids[i % 160]) }
         cloud = try syncPass(store, cloud: cloud, base: cloud)
@@ -282,7 +283,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
         store.flushDocumentNow()
         try store.importCollection(data: backup)
         store.flushDocumentNow()
-        let after = try Data(contentsOf: store.syncFileURL).count
+        let after = try CollectionsSyncMerge.outgoing(SyncJSON.parse(Data(contentsOf: store.syncFileURL))).canonicalData.count
         // Measured against the pre-delete baseline, not against the post-delete file (whose delete records hold every member
         // key, so it is larger and would hide growth). The restore writes one kind record per playlist and one present record
         // per removal it undoes, about 30 KB here. Per-member records for all 32,000 members would be about 2 MB and fail this.
