@@ -77,7 +77,7 @@ final class NowPlayingFilterLeakTests: XCTestCase {
         collections.setBlackOnly(true, forPlaylist: pl.id)
         _ = try XCTUnwrap(collections.playNow(playlistId: pl.id))
         let nowPlaying = try XCTUnwrap(collections.nowPlayingSetlist())
-        XCTAssertEqual(nowPlaying.id, collections.nowPlayingSetlistId)
+        XCTAssertEqual(nowPlaying.id, nowPlayingSetlistId)
 
         let seq = makePlayer(collections, app)
         let flag = SetlistDetailView.rowBlackOnly(setlist: nowPlaying, collections: collections)
@@ -98,7 +98,7 @@ final class NowPlayingFilterLeakTests: XCTestCase {
         collections.setCleanOnly(true, forPlaylist: pl.id)
         _ = try XCTUnwrap(collections.playNow(playlistId: pl.id))
 
-        XCTAssertEqual(collections.ripIds(forSetlist: collections.nowPlayingSetlistId),
+        XCTAssertEqual(collections.ripIds(forSetlist: nowPlayingSetlistId),
                        ["sng_1", SongVariant.variantId("sng_000000000002", .clean)],
                        "the rip takes the clean cut and never the explicit file or the row with no clean cut")
     }
@@ -110,7 +110,7 @@ final class NowPlayingFilterLeakTests: XCTestCase {
         for id in ["sng_1", "sng_9"] { collections.addSong(id, toPlaylist: pl.id) }
         collections.setBlackOnly(true, forPlaylist: pl.id)
         _ = try XCTUnwrap(collections.playNow(playlistId: pl.id))
-        XCTAssertEqual(collections.ripIds(forSetlist: collections.nowPlayingSetlistId), [],
+        XCTAssertEqual(collections.ripIds(forSetlist: nowPlayingSetlistId), [],
                        "no credit list loaded means fail closed: nothing is ripped from a Black-only set")
     }
 
