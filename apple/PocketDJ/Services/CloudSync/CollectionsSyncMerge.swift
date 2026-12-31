@@ -178,8 +178,10 @@ enum CollectionsSyncMerge {
         // Union of both sides' conflict lists, deduplicated: the same losing version recorded on
         // both devices is one conflict, not two.
         var conflicts: [SyncJSON] = []
+        // Dedupe by key; each key is computed once (it encodes the payload).
+        var conflictKeys = Set<String>()
         for entry in conflictList(localObj["conflicts"]) + conflictList(cloudObj["conflicts"]) {
-            if !conflicts.contains(where: { conflictKey($0) == conflictKey(entry) }) { conflicts.append(entry) }
+            if conflictKeys.insert(conflictKey(entry)).inserted { conflicts.append(entry) }
         }
         var newConflicts = 0
 
@@ -233,8 +235,7 @@ enum CollectionsSyncMerge {
                         // unless an identical one is already recorded.
                         let entry = conflictEntry(kind: kind, id: id, device: loserDevice,
                                                   payload: loser)
-                        let key = conflictKey(entry)
-                        if !conflicts.contains(where: { conflictKey($0) == key }) {
+                        if conflictKeys.insert(conflictKey(entry)).inserted {
                             conflicts.append(entry)
                             newConflicts += 1
                         }
@@ -248,16 +249,20 @@ enum CollectionsSyncMerge {
             }
 
             // Drop conflicts that now say the same thing as the in-place version.
+            // One content key per merged entity, looked up by id.
+            var currentContent: [String: String] = [:]
+            for item in merged {
+                if let id = item.objectValue?["id"]?.stringValue { currentContent[id] = contentKey(item) }
+            }
             conflicts = conflicts.filter { entry in
                 guard entry.objectValue?["kind"]?.stringValue == kind,
                       let id = entry.objectValue?["id"]?.stringValue,
                       let payload = entry.objectValue?["payload"] else { return true }
-                guard let current = merged.first(where: { $0.objectValue?["id"]?.stringValue == id })
-                else { return true }
-                return contentKey(current) != contentKey(payload)
+                guard let current = currentContent[id] else { return true }
+                return current != contentKey(payload)
             }
 
-            merged.sort { sortKey($0) < sortKey($1) }
+            merged = merged.map { (sortKey($0), $0) }.sorted { $0.0 < $1.0 }.map { $0.1 }
             out[kind] = .array(merged)
             if !mergedTombs.isEmpty { tombs[kind] = mergedTombs } else { tombs[kind] = nil }
         }
@@ -285,7 +290,7 @@ enum CollectionsSyncMerge {
         let tombObject = tombstoneObject(tombs)
         if !tombObject.isEmpty { out["tombstones"] = .object(tombObject) } else { out["tombstones"] = nil }
         if !conflicts.isEmpty {
-            out["conflicts"] = .array(conflicts.sorted { conflictKey($0) < conflictKey($1) })
+            out["conflicts"] = .array(conflicts.map { (conflictKey($0), $0) }.sorted { $0.0 < $1.0 }.map { $0.1 })
         } else {
             out["conflicts"] = nil
         }
