@@ -390,7 +390,7 @@ struct RootView: View {
             // session and a mix snapshot may restore held side by side — whichever the user
             // plays first becomes the audio owner through the normal arbiter paths.
             mix.restorePersistedMixIfIdle()
-            Task { await rips.refreshManifest() }   // learn what's already ripped (public S3)
+            Task { await rips.loadManifestAtLaunch() }   // learn what's already ripped (public S3)
             // Testing seam: `PDJ_START_SECTION=Settings` lands on a section headlessly.
             // Accepts either the pinned token ("Performance") or the visible title ("Producer").
             if let raw = ProcessInfo.processInfo.environment["PDJ_START_SECTION"],

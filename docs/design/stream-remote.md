@@ -30,6 +30,10 @@ pocketdj remote go-live "dec 30 nia" --section Set --then Alternates
 - `next` on the last song is refused: ending the set lets iOS suspend the app, which ends remote control.
 - After a timeout, check `status` before repeating `next`: the command may have run. The tool never repeats a
   command it has sent; a connection that drops before that is tried once more.
+- `status` also gives the phone's `volume` (percent) and `output` ("Headphones", "AirPlay", …; the kind only,
+  never a device's name). They are READ ONLY: iOS has no supported call that sets the system volume, so the
+  remote cannot turn it up. A phone wired to a mixer can come back quieter after its adapter loses power;
+  the controlling Mac should alert somebody when the number drops. The phone's log has each change (`[output]`).
 - Exit codes and `--json` are the tool's usual ones (docs/design/pocketdj-cli.md).
 
 ## Reach

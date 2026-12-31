@@ -186,6 +186,43 @@ final class RemoteControlTests: XCTestCase {
         XCTAssertNotNil(StreamRemoteClient.endpoint(host: "fd7a::1"))
     }
 
+    // MARK: Volume and output in the status
+
+    func testOutputReadsAsAPercentAndAKindOfOutput() {
+        let o = RemoteOutput(volume: 0.6041, ports: ["Headphones"])
+        XCTAssertEqual(o.volumePercent, 60)
+        XCTAssertEqual(o.output, "Headphones")
+        XCTAssertEqual(RemoteOutput(volume: 1.2, ports: []).volumePercent, 100)
+        XCTAssertEqual(RemoteOutput(volume: -1, ports: []).volumePercent, 0)
+        XCTAssertEqual(RemoteOutput(volume: .nan, ports: []), RemoteOutput(volume: 0, ports: []))
+        XCTAssertEqual(RemoteOutput(volume: 1, ports: []).output, "none")
+        XCTAssertEqual(RemoteOutput(volume: 1, ports: ["BluetoothA2DPOutput", "AirPlay"]).output, "Bluetooth + AirPlay")
+        XCTAssertEqual(RemoteOutput(volume: 1, ports: ["Levi's Speaker"]).output, "Other", "no names leave the phone")
+    }
+
+    func testStatusCarriesAndPrintsTheVolume() {
+        var st: [String: CLIJSONValue] = ["state": .string("playing")]
+        func printed() -> String {
+            StreamRemoteCommand.render(.success(id: "1", data: .object(["status": .object(st)])))
+        }
+        XCTAssertFalse(printed().contains("volume"), "an older phone sends none")
+        RemoteOutput(volume: 0.6, ports: ["Headphones"]).add(to: &st)
+        XCTAssertEqual(st["volume"], .int(60))
+        XCTAssertEqual(st["output"], .string("Headphones"))
+        XCTAssertTrue(printed().contains("volume    60%, Headphones"))
+    }
+
+    #if os(iOS)
+    func testTheExecutorsStatusHasTheVolume() async throws {
+        let (services, _, app) = await makeServices()
+        let x = RemoteCommandExecutor(services: { services })
+        let r = try await run(x, ["status"])
+        XCTAssertNotNil(r.data?["status"]?["volume"]?.intValue)
+        XCTAssertNotNil(r.data?["status"]?["output"]?.stringValue)
+        withExtendedLifetime(app) {}
+    }
+    #endif
+
     // MARK: Executor
 
     private func makeServices() async -> (IntentServices, CollectionsStore, AppModel) {

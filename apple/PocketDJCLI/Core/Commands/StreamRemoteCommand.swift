@@ -97,6 +97,9 @@ enum StreamRemoteCommand: CLICommand {
             if let set = s["set"]?.stringValue { lines.append("set       \(set), \(ControlArgs.text(s["remaining"])) songs left") }
             lines.append("dj        \(s["dj"]?.boolValue == true ? "on" : "off")")
             lines.append("mix       \(s["mix"]?.boolValue == true ? "on" : "off")")
+            if let v = s["volume"]?.intValue {
+                lines.append("volume    \(v)%\(s["output"]?.stringValue.map { ", \($0)" } ?? "")")
+            }
             if let n = s["next"]?.stringValue { lines.append("next      \(n)") }
             if let t = s["then"]?.stringValue { lines.append("then      \(t)") }
         }

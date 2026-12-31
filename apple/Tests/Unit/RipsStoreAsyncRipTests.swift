@@ -35,6 +35,72 @@ final class RipsStoreAsyncRipTests: XCTestCase {
         return rips
     }
 
+    // MARK: The manifest at launch (opened offline 2026-12-31: vinyl songs were cut at 3:30)
+
+    private func manifestCopy(_ json: String? = nil, base: String = "https://rips.test") throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-manifest-\(UUID().uuidString).json")
+        addTeardownBlock {
+            try? FileManager.default.removeItem(at: url)
+            try? FileManager.default.removeItem(at: url.appendingPathExtension("base"))
+        }
+        if let json {
+            try Data(json.utf8).write(to: url)
+            try Data(base.utf8).write(to: url.appendingPathExtension("base"))
+        }
+        return url
+    }
+
+    func testAnOfflineLaunchLoadsTheManifestWhenTheNetworkReturns() async {
+        let rips = makeStore()
+        RecordingURLProtocol.offlineRequests = 3
+        RecordingURLProtocol.body = Data(#"{"sng_1":{"key":"rips/sng_1.mp3"}}"#.utf8)
+        await rips.loadManifestAtLaunch(firstRetry: 0.01, longestRetry: 0.02)
+        XCTAssertEqual(rips.manifest["sng_1"]?.key, "rips/sng_1.mp3", "no relaunch and no other screen needed")
+        XCTAssertEqual(RecordingURLProtocol.offlineRequests, 0)
+        XCTAssertTrue(rips.manifestLoaded)
+    }
+
+    func testAnOfflineLaunchUsesTheSavedManifestMeanwhile() async throws {
+        let rips = makeStore()
+        rips.manifestCopyURL = try manifestCopy(#"{"sng_1":{"key":"rips/old.mp3"}}"#)
+        RecordingURLProtocol.offlineRequests = .max
+        let told = expectation(description: "the player hears about it")
+        rips.onManifestLoaded = { told.fulfill() }
+        let launch = Task { await rips.loadManifestAtLaunch(firstRetry: 30, longestRetry: 30) }
+        await fulfillment(of: [told], timeout: 5)
+        XCTAssertEqual(rips.manifest["sng_1"]?.key, "rips/old.mp3")
+        XCTAssertFalse(rips.manifestLoaded, "a saved copy does not stop the retries")
+        launch.cancel()
+        await launch.value
+    }
+
+    func testTheNetworkManifestReplacesTheSavedOneAndIsSaved() async throws {
+        let copy = try manifestCopy(#"{"sng_1":{"key":"rips/old.mp3"}}"#)
+        let rips = makeStore()
+        rips.manifestCopyURL = copy
+        RecordingURLProtocol.body = Data(#"{"sng_1":{"key":"rips/new.mp3"}}"#.utf8)
+        await rips.loadManifestAtLaunch(firstRetry: 0.01, longestRetry: 0.02)
+        XCTAssertEqual(rips.manifest["sng_1"]?.key, "rips/new.mp3")
+        XCTAssertTrue(try String(contentsOf: copy, encoding: .utf8).contains("rips/new.mp3"))
+    }
+
+    func testASavedManifestFromAnotherServerIsIgnored() async throws {
+        let rips = makeStore()
+        rips.manifestCopyURL = try manifestCopy(#"{"sng_9":{"key":"rips/theirs.mp3"}}"#, base: "https://other.test")
+        RecordingURLProtocol.offlineRequests = 1
+        var seen: [Int] = []
+        rips.onManifestLoaded = { seen.append(rips.manifest.count) }
+        RecordingURLProtocol.body = Data(#"{"sng_1":{"key":"rips/sng_1.mp3"}}"#.utf8)
+        await rips.loadManifestAtLaunch(firstRetry: 0.01, longestRetry: 0.02)
+        XCTAssertNil(rips.manifest["sng_9"])
+        XCTAssertEqual(Set(seen), [1])
+        XCTAssertNotNil(rips.manifest["sng_1"])
+    }
+
+    func testAStoreWithItsOwnServerKeepsNoCopy() {
+        XCTAssertNil(makeStore().manifestCopyURL)
+    }
+
     // MARK: F1 — cheap idempotency short-circuits (NO network)
 
     func testRequestRipIfNeededSkipsWhenCached() async {
@@ -439,6 +505,8 @@ private final class RecordingURLProtocol: URLProtocol {
     static var statusCode = 200
     static var statusCodeByPath: [String: Int] = [:]
     static var responseDelayMs = 0
+    /// The next N requests fail the way they do with no network.
+    static var offlineRequests = 0
 
     // Recording
     private static let lock = NSLock()
@@ -449,7 +517,7 @@ private final class RecordingURLProtocol: URLProtocol {
     static func reset() {
         lock.lock(); defer { lock.unlock() }
         body = Data("{}".utf8); bodyByPath = [:]; scriptedRipBodies = []
-        statusCode = 200; statusCodeByPath = [:]; responseDelayMs = 0
+        statusCode = 200; statusCodeByPath = [:]; responseDelayMs = 0; offlineRequests = 0
         requestCounts = [:]; lastBodies = [:]; ripCursor = 0
     }
 
@@ -476,6 +544,12 @@ private final class RecordingURLProtocol: URLProtocol {
             Self.lastBodies[path] = Self.read(bodyStream)
         } else if let httpBody = request.httpBody {
             Self.lastBodies[path] = httpBody
+        }
+        if Self.offlineRequests > 0 {
+            Self.offlineRequests -= 1
+            Self.lock.unlock()
+            client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
         }
         let status = Self.statusCodeByPath[path] ?? Self.statusCode
         let payload: Data

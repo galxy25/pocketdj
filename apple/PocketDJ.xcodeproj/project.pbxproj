@@ -685,6 +685,7 @@
 		AEA468C5210C42CA64DF0345 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EF4F97865D8CB8E96122151D /* Assets.xcassets */; };
 		AEB9426751916E388C796CED /* AppleMusicCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A82E2D4A8E5C53F1CAC9691 /* AppleMusicCatalog.swift */; };
 		AEE49F566ED2221338C32640 /* Fixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 027D9207F27E99DB6D901080 /* Fixtures.swift */; };
+		AF1C51EB0B9C397D06856FBD /* RemoteOutput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 417C452DC0AC0F96778ED7A8 /* RemoteOutput.swift */; };
 		AF95D2C550AD4908C8FAB47B /* EditAudioAnalysisView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 114B066AD3EE709562FCA10B /* EditAudioAnalysisView.swift */; };
 		B0CAEB8E83B8A0EE3C146903 /* StreamRemoteWire.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02BFE270D409A2E19009CDA4 /* StreamRemoteWire.swift */; };
 		B0FA521374682E6740122443 /* FixtureExportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCD5E9A2D8E20FA21DF7201D /* FixtureExportTests.swift */; };
@@ -1324,6 +1325,7 @@
 		40CF414ED4DEBB411C60395F /* studio-fixture.m4a */ = {isa = PBXFileReference; path = "studio-fixture.m4a"; sourceTree = "<group>"; };
 		40E77BBED55B4E0849607B6E /* AlbumHotlinkUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumHotlinkUITests.swift; sourceTree = "<group>"; };
 		412974EF2C6291F82B21C3BA /* RipCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RipCommands.swift; sourceTree = "<group>"; };
+		417C452DC0AC0F96778ED7A8 /* RemoteOutput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteOutput.swift; sourceTree = "<group>"; };
 		41B85BBEB78B4699F0354C37 /* PuzzleSimilarityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PuzzleSimilarityTests.swift; sourceTree = "<group>"; };
 		41C0707685392D86CEAE5E62 /* AppleMusicLibraryIndexer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleMusicLibraryIndexer.swift; sourceTree = "<group>"; };
 		4200963C08D1FEDC7CB0E0FB /* JukeboxGuest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JukeboxGuest.swift; sourceTree = "<group>"; };
@@ -3187,6 +3189,7 @@
 				DF5736F9131009A753BBE19E /* RemoteCommandExecutor.swift */,
 				14B8B45B8BAF65E2A5F87F0C /* RemoteControlServer.swift */,
 				676B89CA4896A2E913687AA1 /* RemoteControlStore.swift */,
+				417C452DC0AC0F96778ED7A8 /* RemoteOutput.swift */,
 			);
 			path = Remote;
 			sourceTree = "<group>";
@@ -4524,6 +4527,7 @@
 				A39AE2DD70D9ED0EFC0272E3 /* RemoteControlSettingsView.swift in Sources */,
 				DE4CF74FEC78C37BA2CEEF97 /* RemoteControlStore.swift in Sources */,
 				569032EC0DA59193D32118E8 /* RemoteEndpoints.swift in Sources */,
+				AF1C51EB0B9C397D06856FBD /* RemoteOutput.swift in Sources */,
 				7EC5553B7BE156773D67ED07 /* RemotePlaybackTarget.swift in Sources */,
 				95B962B20B55B8E3A6493BD1 /* RemoteQueueModel.swift in Sources */,
 				01AFE978D5792558D465854D /* RemoteSessionController.swift in Sources */,

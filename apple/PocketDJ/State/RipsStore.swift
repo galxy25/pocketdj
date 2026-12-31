@@ -329,6 +329,8 @@ final class RipsStore {
     init(ripsBase: URL? = nil, session: URLSession = .shared) {
         self.ripsBaseOverride = ripsBase
         self.session = session
+        // A test's store never reads or writes the app's own copy.
+        manifestCopyURL = ripsBase == nil && session === URLSession.shared ? Self.defaultManifestCopyURL : nil
     }
 
     // MARK: Studio-id fence (spec §8 defense-in-depth)
@@ -367,6 +369,46 @@ final class RipsStore {
     /// newest arrival; a superseded decode is discarded.
     @ObservationIgnored private var manifestResponseGen = 0
 
+    /// A manifest from the network was read this launch.
+    @ObservationIgnored private(set) var manifestLoaded = false
+    /// The last manifest that was read, so a launch without a network still knows where the
+    /// songs on an album side end. nil = keep no copy.
+    @ObservationIgnored var manifestCopyURL: URL?
+
+    nonisolated static var defaultManifestCopyURL: URL? {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("pocketdj-rips-manifest.json")
+    }
+
+    /// The launch load: the saved copy first, then the network until it answers. One try at launch
+    /// was not enough: opened offline (2026-12-31), the app cut vinyl songs at 3:30 until
+    /// something else happened to refresh the manifest.
+    func loadManifestAtLaunch(firstRetry: TimeInterval = 2, longestRetry: TimeInterval = 60) async {
+        await adoptManifestCopy()
+        var wait = firstRetry
+        while !Task.isCancelled {
+            await refreshManifest()
+            if manifestLoaded { return }
+            try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+            wait = min(wait * 2, longestRetry)
+        }
+    }
+
+    private func adoptManifestCopy() async {
+        guard manifest.isEmpty, let url = manifestCopyURL else { return }
+        let base = ripsBase
+        let saved = await Task.detached(priority: .userInitiated) { () -> [String: ManifestEntry]? in
+            guard let data = try? Data(contentsOf: url),
+                  let from = try? String(contentsOf: url.appendingPathExtension("base"), encoding: .utf8),
+                  from == base.absoluteString else { return nil }
+            return try? JSONDecoder().decode([String: ManifestEntry].self, from: data)
+        }.value
+        // Anything the network brought meanwhile is newer.
+        guard let saved, !saved.isEmpty, manifest.isEmpty, manifestResponseGen == 0 else { return }
+        manifest = saved
+        onManifestLoaded?()
+    }
+
     /// Load the public manifest (cached songs). Safe to call repeatedly.
     func refreshManifest() async {
         var request = URLRequest(url: manifestURL)
@@ -383,10 +425,16 @@ final class RipsStore {
             // actor was a steady idle-stall source. Publishing only on a real change keeps an
             // unchanged manifest from invalidating every mounted row.
             let old = manifest
+            let copy = manifestCopyURL, base = ripsBase
             let decoded = try await Task.detached(priority: .utility) { () -> [String: ManifestEntry]? in
                 let m = try JSONDecoder().decode([String: ManifestEntry].self, from: data)
+                if let copy, m != old || !FileManager.default.fileExists(atPath: copy.path) {
+                    try? data.write(to: copy, options: .atomic)
+                    try? Data(base.absoluteString.utf8).write(to: copy.appendingPathExtension("base"), options: .atomic)
+                }
                 return m == old ? nil : m
             }.value
+            manifestLoaded = true
             guard manifestResponseGen == gen else { return }   // a newer response arrived — defer to it
             if let decoded { manifest = decoded }
             // Songs held back while in use get another chance even when nothing else changed.

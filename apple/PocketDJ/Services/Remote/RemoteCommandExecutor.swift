@@ -19,7 +19,12 @@ final class RemoteCommandExecutor {
     /// How long `next` waits for a blend in progress (tenths of a second).
     static let blendWaitTenths = 100
 
-    init(services: @escaping () -> IntentServices?) { resolve = services }
+    init(services: @escaping () -> IntentServices?) {
+        resolve = services
+        #if os(iOS)
+        RemoteOutputLog.shared.start()
+        #endif
+    }
 
     func handle(_ r: CLIRequest) async -> CLIResponse {
         guard let s = resolve() else {
@@ -207,6 +212,7 @@ final class RemoteCommandExecutor {
                 st["next"] = .string("\(n.title) — \(n.artist)")
             }
         }
+        RemoteOutput.current()?.add(to: &st)
         if let f = followUp, f.run == p.runIdentity { st["then"] = .string(f.section) }
         var o: [String: CLIJSONValue] = ["status": .object(st)]
         if let message { o["message"] = .string(message) }
