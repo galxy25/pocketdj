@@ -487,4 +487,20 @@ final class SingleStateTests: XCTestCase {
     func testTheTrimStaysAtZeroDuringASingle() throws {
         throw XCTSkip("Needs a DSP engine (NowPlayingDSP.levelTrimGainDb); this rig has none. Phases 1-4 never engage the DSP for a single, so the gain is checked on device.")
     }
+
+    func testARipFailureForTheSinglesOwnSongEndsItBeforeTheStartWindow() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2")]
+        rig.seq.seedRunningSetForTests(items, index: 1)
+        // A local stand-in for the cloud chain that never wins: no network, no sound.
+        rig.seq.singleCloudLoadStubForTests = { _ in try? await Task.sleep(nanoseconds: 30_000_000_000); return true }
+        rig.seq.playSingle(item("x"))
+        XCTAssertTrue(rig.seq.isSingleActive)
+
+        rig.coord.ripProvider.onPlayFailed?("x")   // the rip's real result: the resolve for "x" threw
+
+        XCTAssertFalse(rig.seq.isSingleActive, "a rip failure for the single's own song fails it before the start window")
+        XCTAssertEqual(rig.seq.index, 1, "the set returns to the captured row")
+        XCTAssertTrue(rig.seq.isHeldForResume, "the captured row was paused, so it comes back held")
+    }
 }

@@ -162,6 +162,9 @@ final class SetlistPlayer {
     #if DEBUG
     /// Test seam: the start window for a single, in nanoseconds (the production value is 12 s).
     @ObservationIgnored var singleStartTimeoutOverrideForTests: UInt64?
+    /// Test seam: a stand-in for the cloud chain (`coordinator.play`), so a single's load never touches the network.
+    /// Returns true when the stand-in "wins".
+    @ObservationIgnored var singleCloudLoadStubForTests: (@MainActor (Item) async -> Bool)?
     #endif
     /// True while THIS player's engine actually owns the system Now Playing card
     /// (`NowPlayingArbiter`) — the "is `queue`/`index` really what's audible" check.
@@ -5526,6 +5529,7 @@ final class SetlistPlayer {
         coordinator.supersedePendingPlay()
         silenceAllLanes()
         let captured = singleCapture
+        coordinator.ripProvider.onPlayFailed = nil
         singleLoading = false
         singleSounded = false
         interruptingSingle = nil
@@ -5579,6 +5583,7 @@ final class SetlistPlayer {
         singleSounded = false
         singleToken.advance()
         let token = singleToken.current
+        coordinator.ripProvider.onPlayFailed = { [weak self] id in self?.singleRipFailed(songId: id, token: token) }
         coordinator.supersedePendingPlay()
         // Step 4: silence every lane, then load (step 7).
         silenceAllLanes()
@@ -5625,11 +5630,30 @@ final class SetlistPlayer {
                           leadIn: startMs == nil && albumLeadIn(it, startMs: start))
             return .loaded
         }
+        #if DEBUG
+        if let stub = singleCloudLoadStubForTests {
+            let won = await stub(it)
+            guard singleToken.accepts(token) else { return .cancelled }
+            return won ? .loaded : .failed
+        }
+        #endif
+        coordinator.ripProvider.singleWaitSongId = it.id
         await coordinator.play(id: it.id, title: it.title, artist: it.artist, atMs: startMs, variant: it.variant)
+        coordinator.ripProvider.singleWaitSongId = nil
         guard singleToken.accepts(token) else { return .cancelled }
         guard coordinator.activeBackend != nil else { return .failed }
         if coordinator.activeBackend == .appleMusic { handOffCardToAppleMusic(for: it) }
         return .loaded
+    }
+
+    /// The rip's real result: a resolve for the single's own song threw. The single fails at once unless a fallback lane
+    /// (Apple Music, YouTube) can still take the song; then the chain's own result decides.
+    private func singleRipFailed(songId: String, token: Int) {
+        guard singleToken.accepts(token), let single = interruptingSingle, single.matches(songId) else { return }
+        let song = coordinator.projectedSong(id: single.id, title: single.title, artist: single.artist, variant: single.variant)
+        guard coordinator.providers(for: song).allSatisfy({ $0.backend == .ripServer }) else { return }
+        DiagLog.shared.log("playback", "single rip failed — no fallback lane for the song; failing before sound")
+        singleFailedBeforeSound(token: token)
     }
 
     /// A single that never started (or whose load failed) resumes the captured row, as "failed before sound" does.
