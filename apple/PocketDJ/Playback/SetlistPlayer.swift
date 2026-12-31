@@ -1470,7 +1470,7 @@ final class SetlistPlayer {
             if wanted { startPlayCurrent(fresh: false); return }
         }
         // A HELD (not yet sounding) current row the gates now rule out moves to the next playable row.
-        if isHeldForResume, index < queue.count, !rowPlayable(index) {
+        if isHeldForResume, !isSingleActive, index < queue.count, !rowPlayable(index) {
             if let next = (index + 1 ..< queue.count).first(where: { rowPlayable($0) }) {
                 index = next
             } else {
@@ -3803,6 +3803,7 @@ final class SetlistPlayer {
         let skipPending = djSkipPending != nil
         let isSkip = djSkipPending == songId
         djSkipPending = nil
+        if isSingleActive { return false }   // a single owns the sound; a DJ fade start must not move the set
         // A refused fade start while a SKIP is pending still skips — the cut hands the outgoing
         // back first, then the immediate advance (the outgoing was already reported skipped).
         func refuse() -> Bool {
@@ -5274,7 +5275,7 @@ final class SetlistPlayer {
     /// album there instead, via `cueNextStart`).
     @discardableResult
     func seekAlbumFile(toFileMs fileMs: Int) -> Bool {
-        guard isRunning, index < queue.count, !isHeldForResume, !player.isLive,
+        guard isRunning, !isSingleActive, index < queue.count, !isHeldForResume, !player.isLive,
               coordinator.activeBackend != .appleMusic,
               let np = rips.nowPlaying, !np.live, np.startMs != nil, queue[index].matches(np.songId),
               let tl = albumTimeline(forSong: np.songId), let seg = tl.segment(atMs: fileMs)
@@ -5520,6 +5521,7 @@ final class SetlistPlayer {
     /// when no single is set, so the caller runs today's transport unchanged.
     private func singleTransport(_ exit: SingleExit) -> Bool {
         guard isSingleActive, let capture = singleCapture else { return false }
+        noteUserTransport()   // Next/Previous are listener actions: the same bookkeeping as any other skip
         let located = SingleRules.locate(capture, in: queue.map(\.uid))
         let outcome = SingleRules.outcome(for: exit, captured: capture, located: located,
                                           repeatAll: effectiveRepeatMode == .all, repeatOne: effectiveRepeatMode == .one)
@@ -5543,12 +5545,13 @@ final class SetlistPlayer {
             positionMs = ms
             backToCaptured = true
         case .wrapToFirstRow:
-            target = queue.isEmpty ? nil : 0
+            if queue.isEmpty { target = nil } else { wrapRepeatAllToTop(); target = 0 }
         case .finish:
             target = nil
         }
         guard let i = target else { stop(); return }   // nothing to continue from: the set finishes (1c-i)
         index = i
+        waitingForLive = false   // a single's exit lands on a row; a wait for the old row's live state no longer applies
         noteTransition(.user)
         persistSession(positionMs: positionMs)
         // A row the set moves ONTO gets its own repeat count. The row it returns to keeps the count it had: a single
@@ -5611,6 +5614,15 @@ final class SetlistPlayer {
     func applySingleOutcomeForTests(_ outcome: SingleOutcome, located: SingleLocation, capture: SingleCapture) {
         applySingleOutcome(outcome, located: located, capture: capture)
     }
+
+    /// Test seam: the stall hop, as the stall escalation runs it.
+    func hopToOnDeviceRowForTests(reason: String) -> Bool { hopToOnDeviceRow(reason: reason) }
+
+    /// Test seam: the waiting-for-live flag, so a test can set the state a single's exit must clear.
+    func setWaitingForLiveForTests(_ value: Bool) { waitingForLive = value }
+
+    /// Test seam: the next-skip, as the lock screen or a button runs it.
+    func skipNextForTests() { skipNext() }
 
     /// Test seam: clear a single as the single's exit does.
     func endSingleForTests() { endSingle() }
@@ -5768,6 +5780,23 @@ final class SetlistPlayer {
     /// attempt (end of track, dead source, a stream that never started) — counted. A row this
     /// device can't play at all (device mode with no burn, an unresolvable studio/profile row)
     /// is `.unplayableHere`: an instant, deliberate skip, neither counted nor resetting.
+    /// The repeat-ALL wrap to the top of the set: the step `advanceToNext` and a single's wrap outcome both run.
+    /// Reshuffles the whole queue on a shuffle wrap so the next pass differs (standard player behaviour);
+    /// `canonicalOrder` is untouched so shuffle-OFF still restores. Sprinkled recs are never part of the source
+    /// list: a new pass drops them whatever the mode is NOW (smart was turned off mid-run → the played ones must
+    /// not replay).
+    private func wrapRepeatAllToTop() {
+        index = 0
+        dropUnplayedSmartRecs(all: true)
+        if shuffleEnabled {
+            reshuffleEntireQueue()
+            if shuffleMode == .smart {
+                smartSalt = Self.randomSalt()
+                scheduleSmartReplan(reason: "wrap", debounce: 0)
+            }
+        }
+    }
+
     enum AdvanceCause { case user, auto, unplayableHere }
 
     private func advanceToNext(_ cause: AdvanceCause = .auto) {
@@ -5814,19 +5843,7 @@ final class SetlistPlayer {
             // handled on natural end in the `handle*Ended` paths, so it never reaches here; an
             // explicit ⏭ past the end with repeat-one/off still stops.)
             if effectiveRepeatMode == .all, !queue.isEmpty {
-                index = 0
-                // Reshuffle the whole queue on a shuffle wrap so the next pass differs (standard
-                // player behaviour); `canonicalOrder` is untouched so shuffle-OFF still restores.
-                // Sprinkled recs are never part of the source list: a new pass drops them whatever the
-                // mode is NOW (smart was turned off mid-run → the played ones must not replay).
-                dropUnplayedSmartRecs(all: true)
-                if shuffleEnabled {
-                    reshuffleEntireQueue()
-                    if shuffleMode == .smart {
-                        smartSalt = Self.randomSalt()
-                        scheduleSmartReplan(reason: "wrap", debounce: 0)
-                    }
-                }
+                wrapRepeatAllToTop()
                 persistSession(positionMs: 0)
                 startPlayCurrent(fresh: true)
                 return
@@ -6042,6 +6059,8 @@ final class SetlistPlayer {
     /// fine; with no eligible row left the caller leaves the current row buffering.
     @discardableResult
     private func hopToOnDeviceRow(reason: String, readyOnly: Bool = false) -> Bool {
+        // A single owns the sound and the set's place: a stall hop reorders the queue and would start a row under it.
+        if isSingleActive { return false }
         guard index < queue.count else { return false }
         // The listener paused (or a call / a held Bluetooth drop owns the silence): a hop would
         // START a new row over that pause. The stalled row stays put; ▶ resumes it.

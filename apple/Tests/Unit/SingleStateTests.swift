@@ -318,4 +318,60 @@ final class SingleStateTests: XCTestCase {
 
         XCTAssertFalse(rig.seq.isHeldForResume, "a playing outcome leaves no hold on the row it starts")
     }
+
+    func testARepeatAllWrapThroughASingleExitReturnsToTheTop() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2")]
+        rig.seq.seedRunningSetForTests(items, index: 1)
+        let capture = rig.seq.captureForSingleForTests()!
+        rig.seq.setSingleForTests(item("single"), capture: capture)
+        rig.seq.endSingleForTests()
+
+        rig.seq.applySingleOutcomeForTests(SingleOutcome(target: .wrapToFirstRow, state: .paused),
+                                           located: SingleLocation(rowStillInQueue: true, continueFrom: nil),
+                                           capture: capture)
+
+        XCTAssertEqual(rig.seq.index, 0, "repeat-all wraps a single's exit to the first row, as advancing past the end does")
+        XCTAssertEqual(rig.seq.queue.map(\.id), ["s1", "s2"], "no shuffle: the order is kept on the wrap")
+    }
+
+    func testASingleExitClearsTheWaitingForLiveFlag() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2")]
+        rig.seq.seedRunningSetForTests(items, index: 0)
+        let capture = rig.seq.captureForSingleForTests()!
+        rig.seq.setWaitingForLiveForTests(true)
+
+        rig.seq.applySingleOutcomeForTests(SingleOutcome(target: .followingRow, state: .paused),
+                                           located: SingleLocation(rowStillInQueue: true, continueFrom: items[1].uid),
+                                           capture: capture)
+
+        XCTAssertFalse(rig.seq.waitingForLive, "the old row's wait for live state does not carry onto the row a single lands on")
+    }
+
+    func testNextDuringASingleCountsAsAListenerAction() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2")]
+        rig.seq.seedRunningSetForTests(items, index: 0)
+        rig.seq.setSingleForTests(item("single"), capture: rig.seq.captureForSingleForTests())
+        let before = rig.seq.listenerActionSeq
+
+        rig.seq.skipNextForTests()
+
+        XCTAssertGreaterThan(rig.seq.listenerActionSeq, before, "Next ends the single as a listener action, like any other skip")
+        XCTAssertFalse(rig.seq.isSingleActive)
+    }
+
+    func testAStallHopDuringASingleLeavesTheQueueAndTheIndexAlone() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2"), item("s3")]
+        rig.seq.seedRunningSetForTests(items, index: 1)
+        rig.seq.setSingleForTests(item("single"), capture: rig.seq.captureForSingleForTests())
+
+        let hopped = rig.seq.hopToOnDeviceRowForTests(reason: "stall")
+
+        XCTAssertFalse(hopped, "a stall hop is refused while a single owns the sound")
+        XCTAssertEqual(rig.seq.queue.map(\.uid), items.map(\.uid))
+        XCTAssertEqual(rig.seq.index, 1)
+    }
 }

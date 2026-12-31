@@ -452,8 +452,11 @@ Line numbers are at the commit that adds this section, in `apple/PocketDJ/Playba
   - `advanceToNext` :5756 (after the glide and natural-end flags are consumed, so no stale flags)
   - `startPlayCurrent` :6114 and `playCurrent` :6143 (the in-flight load also clears `startQueued`)
   - `resumeFromHold` :6639, `startCurrent` :6671 (▶, idle play, the panel and the CLI)
-  - The live backstop (:6207) calls `advanceToNext`, and the stall closures reach `advanceToNext` or `startPlayCurrent`,
+  - The live backstop calls `advanceToNext`, and the stall closures reach `advanceToNext` or `startPlayCurrent`,
     so they are covered at those points.
+  - `hopToOnDeviceRow` :6061 (the stall hop; it reorders the queue, so it returns `false` first),
+    `djAdvanceAtFadeStart` :3801 (after `djSkipPending` is consumed; `index += 1`), `seekAlbumFile` :5277 (in its first
+    guard), `reapplySessionGatesToUpcoming` :1457 (the held-row move is skipped while a single is set).
 - **Clears, each placed AFTER every refusal and before the first state change (a refused or no-op tap leaves the single
   playing):**
   - `play(_:)` :1141, after the empty-list guard, the black-only wait and the Backseat redirect
@@ -464,6 +467,28 @@ Line numbers are at the commit that adds this section, in `apple/PocketDJ/Playba
 - **Transport:** `skipNext` :1749 and `skipPrevious` :1762 call `singleTransport`, which ends the single and applies
   `SingleRules` (`applySingleOutcome`): `playing` starts the row, `paused`/`held` lands the row held, `finish` stops, and an
   empty queue on wrap is finish. Pause and play are unchanged in 1c-i: they act on the active lane.
+  `singleTransport` calls `noteUserTransport()` first, so Next and Previous count as listener actions
+  (`listenerActionSeq`, cascade reset, stall episode end) as they do without a single.
+- **Shared wrap:** `wrapRepeatAllToTop()` :5788 is the repeat-all wrap (index 0, `dropUnplayedSmartRecs(all: true)`,
+  shuffle reshuffle with the smart replan). `advanceToNext` and a single's `.wrapToFirstRow` both call it; behaviour
+  of `advanceToNext` is unchanged.
+- **Outcome landing:** `applySingleOutcome` sets `waitingForLive = false` when it moves the set onto a row.
+- **Queue and index writers, checked (1c-i):**
+  - Guarded: `hopToOnDeviceRow`, `djAdvanceAtFadeStart`, `seekAlbumFile`, the held-row move in `reapplySessionGatesToUpcoming`.
+  - Launch-only: `restore(from:)` :6542 (sets queue and index at launch, before any single can exist).
+  - Upcoming rows only, index untouched: `replaceUpcoming` :2055, `setUserNext` :3354, `applyUpcomingOrder` :4246 (the
+    smart window after `index`), `replaceUpcomingSegment` :7223, and the insert and append helpers after `index`.
+    A single keeps its captured row, so these stay correct; they need no guard.
+  - `dropUnplayedSmartRecs` :4280: the tail-only branch (called on a mode change, :1880/:1883) never moves `index`;
+    the `all: true` branch moves `index` and runs only from the wrap, after `endSingle`.
+  - Replan (`scheduleSmartReplan`, debounced): changes only rows after `index`. No guard.
+  - Watchdog and safety buffer: they reach `advanceToNext`, `startPlayCurrent` or `hopToOnDeviceRow`, all covered above.
+    Prefetch loads no row and moves no index.
+  - Clears (`play`, `stop`, the jumps, `playNow`) run before any of their writes, as listed above.
+- **1c-ii items (not started):** the natural-end cascade halt is cleared at a single's start (not at its clear, so a
+  single does not hide a halt that is still true); the set's stall tasks are cancelled when a single starts; `endSingle`
+  stops the adopt task from reading the cleared single's now-playing (stamp or token); `engageMix` and
+  `handOffCurrentToLocal` get guards; AM car/lock ⏭ on an AM single is handled in `handleAppleMusicEnded`.
 
 - **Latches checked (a guard must not skip a re-arm, a flag reset or a latch release):**
   - `adoptNowPlayingIfJumped`: `observeNowPlaying()` re-arms BEFORE the guard (fixed in `f8985776`).
@@ -478,7 +503,9 @@ Line numbers are at the commit that adds this section, in `apple/PocketDJ/Playba
 
 Tests: `SingleStateTests` covers the clear order, the first capture kept, the guards refusing with a single set, Next
 finishing the set, a held outcome landing without starting, the empty-queue wrap, a stale uid on both jumps, an empty
-play, a refused row (each leaves the single and its lane alone), and one accepted jump that clears it.
+play, a refused row (each leaves the single and its lane alone), and one accepted jump that clears it; plus the
+repeat-all wrap through an outcome, the waiting-for-live flag cleared by an outcome, Next counting as a listener action,
+and a stall hop refused with a single set (queue and index unchanged).
 
 Not in 1c-i: `playSingle`, its load, the start window and timeout, the failure signals, the 16 pairings, the gain test.
 
