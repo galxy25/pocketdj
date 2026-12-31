@@ -97,13 +97,11 @@ final class CollectionsCleanOnlyTests: XCTestCase {
         XCTAssertEqual(off?.tracks.map(\.songId), ["sng_1", "sng_2", "sng_6"])
         XCTAssertTrue(off!.tracks.allSatisfy { $0.variant == nil })
 
-        // ON: sng_6 (explicit, no clean id) drops; sng_2 substitutes clean.
+        // ON: the collection hands over the full list (np-filters R2). The player drops sng_6 and substitutes the
+        // clean cut for sng_2 (NowPlayingFilterCollectionTests).
         s.setCleanOnly(true, forPlaylist: pl.id)
         let on = s.playNow(playlistId: pl.id)
-        XCTAssertEqual(on?.tracks.map(\.songId), ["sng_1", "sng_2"])
-        XCTAssertNil(on?.tracks.first?.variant)
-        XCTAssertEqual(on?.tracks.last?.variant, "clean")
-        XCTAssertEqual(on?.tracks.last?.songVariant, .clean)
+        XCTAssertEqual(on?.tracks.map(\.songId), ["sng_1", "sng_2", "sng_6"])
     }
 
     func testRipIdsForSetlistUsesFrozenVariants() async {

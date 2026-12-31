@@ -53,6 +53,13 @@ final class SetlistPlayer {
         /// stamped this row — the lazy rip's hard gate (no id ⇒ nothing is ever enqueued).
         /// Excluded from equality; a playback parameter, not row identity.
         var editionCatalogId: String? = nil
+        /// The row's edition BEFORE a clean lock was put on it (np-filters R2/§8.3): set when a Clean lock (the
+        /// collection's flag at play, or the chip) is applied, so turning the lock off restores the original cut.
+        var preLock: PreLock? = nil
+        struct PreLock: Equatable {
+            var variant: SongVariant?
+            var editionCatalogId: String?
+        }
         /// Pocket Wheel run provenance (§4.1): which run placed this row, at which slot, for which
         /// collection, with what score — and whether the listener has since MOVED it (`pinned`).
         /// nil for every row the user added by hand. Excluded from equality like `variant`.
@@ -89,7 +96,7 @@ final class SetlistPlayer {
         /// row the user tapped even when the queue shifts underneath the tap (a track
         /// ending mid-interaction). Excluded from equality — two Items for the same
         /// track are still equal.
-        let uid = UUID()
+        var uid = UUID()
 
         /// The id playback RESOLVES under — the variant songId when an edition override is
         /// set (burned files, rips, stems, streams all key on it), else the base id.
@@ -1409,21 +1416,20 @@ final class SetlistPlayer {
             }
             return
         }
-        // A new queue is a new session (np-filters §3.1): the chips' choices end, and only the playing collection's
-        // own saved settings carry in. A Remote speaker mirroring the host takes the host's choices instead.
-        if !items.isEmpty, remoteApplyDepth == 0 { resetFilterChoicesForNewSession() }
-        // "Black artists only" (session or origin): non-black rows never enter a run.
-        let blindAtPlay = blindNow(sourceSetlistId: sourceSetlistId)
+        // Everything below until the reset reads the NEW queue's rules: the collection's own saved flags, never the chips
+        // of the queue being replaced (np-filters R1). The chips reset only after every refusal has passed.
+        // "Black artists only" (origin): non-black rows never enter a run.
+        let blindAtPlay = blackOnlyOriginActive(sourceSetlistId) && isBlind
         let inCount = items.count
         // The requested start maps THROUGH the filter (a dropped row before it shifts the cursor).
         let rawStart = max(0, min(startIndex, inCount - 1))
         let keptBeforeStart = blindAtPlay ? rawStart
-            : applyBlackOnly(Array(items.prefix(rawStart)), sourceSetlistId: sourceSetlistId).count
+            : blackSplitAtPlay(Array(items.prefix(rawStart)), sourceSetlistId: sourceSetlistId, blind: false).kept.count
         // Rows the Black rule refuses at a Play wait set aside, so turning the chip off can put them back (np-filters §3.3).
         let playSplit = blackSplitAtPlay(items, sourceSetlistId: sourceSetlistId, blind: blindAtPlay)
         let items = playSplit.kept
         let playAside = playSplit.aside
-        if !blindAtPlay, inCount > 0, items.isEmpty, blackOnlyActive(sourceSetlistId: sourceSetlistId) {
+        if !blindAtPlay, inCount > 0, items.isEmpty, newQueueBlackKeep(sourceSetlistId) != nil {
             postBlackOnlyNotice(Self.blackOnlyRefusedNotice)
         }
         guard !items.isEmpty else { return }
@@ -1431,9 +1437,12 @@ final class SetlistPlayer {
         // A Backseat CONTROLLER plays nothing: the set goes to the session instead. A clean-only set is
         // stamped first so its lock travels on the wire (the gate SENDS, so it is called exactly once, here).
         // Other sets go unstamped, as before: the controller's own preference must not travel.
-        let wire = (!preStamped && cleanOnlyActive(sourceSetlistId: sourceSetlistId))
+        let wire = (!preStamped && (cleanOnlyOrigin?(sourceSetlistId) ?? false))
             ? stampEditions(items, sourceSetlistId: sourceSetlistId) : items
         if redirectedToRemote(.play(wire, startIndex: startIndex)) { return }
+        // Every refusal has passed: this is a new queue, so a new session (np-filters §3.1). A Remote mirror takes the
+        // host's choices instead, so it does not reset. The notice is said after the transport reset below.
+        let replaced = remoteApplyDepth == 0 ? resetFilterChoicesForNewSession(announce: false) : (black: false, clean: false)
         clearSingleIfActive()   // a new set ends a single, after every refusal above (1c-i)
         // Telemetry funnel: EVERY "start playing this set" in the app lands here (rows, intents,
         // CarPlay, widgets), so one line captures them all — and doubles as the play-signal the
@@ -1448,7 +1457,8 @@ final class SetlistPlayer {
         // The previous session's playback rips (minus the row that was sounding and anything
         // heard) are cancelled — a fresh run has its own window.
         if isRunning { endRipWindowSession(reason: "new-session") }
-        noteUserTransport()
+        noteUserTransport()                              // clears the transient notice, so the reset notice is said after it
+        announceFilterReset(replaced)
         _ = player.consumePendingRemotePlay(maxAge: 0)   // a fresh play answers any latched ▶
         blindHeld = false
         blindPlayRequested = blindAtPlay   // an explicit play (listener / CarPlay Play) may start on landing
@@ -1533,7 +1543,8 @@ final class SetlistPlayer {
     /// pure twin calls) — but the 26k-row map runs detached, so a huge set's ▶ no longer pays
     /// it on the main thread. Callers pass the result to `play(_:sourceSetlistId:preStamped: true)`.
     func prepareStamped(_ items: [Item], sourceSetlistId: String?) async -> [Item] {
-        let cleanOnly = cleanOnlyActive(sourceSetlistId: sourceSetlistId)
+        // A NEW queue: only the collection's own flag (np-filters R1), never the chips of the queue being replaced.
+        let cleanOnly = cleanOnlyOrigin?(sourceSetlistId) ?? false
         guard editionDecider != nil || cleanOnly else { return items }
         guard let inputs = editionStampInputs?() else {
             // No value seam wired (tests with a custom decider): keep the sync path's answer.
@@ -1553,6 +1564,9 @@ final class SetlistPlayer {
     /// A clean base (decide returns .unchanged) is just locked and keeps its own file.
     nonisolated static func cleanOnlyStamp(_ it: Item, clean: EditionPolicy.Decision) -> Item {
         var out = it
+        if !it.editionLocked, it.preLock == nil {
+            out.preLock = Item.PreLock(variant: it.variant, editionCatalogId: it.editionCatalogId)
+        }
         if clean.edition == .clean {
             out.variant = .clean
             out.editionCatalogId = clean.catalogId
@@ -1678,9 +1692,17 @@ final class SetlistPlayer {
     /// this first. Switch OFF (session and origin both off) ⇒ true, zero change. Switch ON ⇒ the list
     /// must be loaded AND the row must pass `rowPlayable`. Fail closed.
     func mayStartRow(_ i: Int) -> Bool {
-        guard blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil else { return true }
-        if isBlind { return false }
+        // Neither rule in force ⇒ every row may start. Otherwise the one predicate (`rowPlayable`) decides, and the
+        // blind hold applies to the Black rule only.
+        guard sessionRulesInForce else { return true }
+        if isBlind, blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil { return false }
         return rowPlayable(i)
+    }
+
+    /// Is either listening filter in force for the running queue? The gate every navigation path checks first.
+    var sessionRulesInForce: Bool {
+        blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil
+            || cleanOnlyActive(sourceSetlistId: sourceSetlistId)
     }
 
     /// READINESS (one definition for every gate): BLIND = the credit list is not loaded OR the catalog
@@ -1705,8 +1727,10 @@ final class SetlistPlayer {
     /// Switch ON ⇒ refuses while blind, or when the target row fails `rowPlayable`; posts the notice.
     /// A refused move leaves the cursor and any hold untouched.
     private func navRefuses(target i: Int) -> Bool {
-        guard blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil else { return false }
-        if isBlind { postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return true }
+        guard sessionRulesInForce else { return false }
+        if isBlind, blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil {
+            postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return true
+        }
         guard rowPlayable(i) else { postBlackOnlyNotice(Self.blackOnlyRefusedNotice); return true }
         return false
     }
@@ -1765,10 +1789,37 @@ final class SetlistPlayer {
     }
 
     /// The Black rule's split of a Play's rows: what plays, and what waits set aside. Blind or off: everything plays.
+    /// Both rules' split of a NEW queue's rows (np-filters R1, R2): Black (origin flag, never while blind) and Clean
+    /// (origin flag; an explicit song with no clean cut waits). Refused rows are set aside, not deleted.
     private func blackSplitAtPlay(_ items: [Item], sourceSetlistId: String?, blind: Bool)
         -> (kept: [Item], aside: [FilterSetAside]) {
-        guard !blind, let keep = blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) else { return (items, []) }
-        return ListeningFilters.partition(previous: UUID(), tail: items, refuses: { (black: !keep($0.id), clean: false) })
+        let keep = blind ? nil : newQueueBlackKeep(sourceSetlistId)
+        let cleanDrop = (cleanOnlyOrigin?(sourceSetlistId) ?? false) ? cleanOnlyDrop : nil
+        guard keep != nil || cleanDrop != nil else { return (items, []) }
+        return ListeningFilters.partition(previous: UUID(), tail: items, refuses: { row in
+            (black: keep.map { !$0(row.id) } ?? false, clean: cleanDrop?(row.id) ?? false)
+        })
+    }
+
+    /// The Black keep test a NEW queue from `sourceSetlistId` starts with (np-filters R1): the collection's own flag only.
+    /// nil ⇒ no Black rule for that queue.
+    func newQueueBlackKeep(_ sourceSetlistId: String?) -> ((String) -> Bool)? {
+        guard blackOnlyOriginActive(sourceSetlistId) else { return nil }
+        return blackOnlyKeep ?? { _ in false }
+    }
+
+    /// Listener adds to the RUNNING queue (Add, Play Next, insert, Jukebox): the queue's own chips decide (R1, same
+    /// session). A refused row waits set aside, anchored after the last row, so turning the chip off brings it back.
+    func keepSessionPlayable(_ rows: [Item]) -> [Item] {
+        guard isRunning else { return rows }
+        let keep = blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId)
+        let cleanDrop = cleanOnlyActive(sourceSetlistId: sourceSetlistId) ? cleanOnlyDrop : nil
+        guard keep != nil || cleanDrop != nil else { return rows }
+        let split = ListeningFilters.partition(previous: queue.last?.uid ?? UUID(), tail: rows, refuses: { row in
+            (black: keep.map { !$0(row.id) } ?? false, clean: cleanDrop?(row.id) ?? false)
+        })
+        setAside += split.aside
+        return split.kept
     }
 
     /// Drop the rows the black-only switch rules out (identity: `Item.id` = song id). Off ⇒ unchanged.
@@ -1837,17 +1888,24 @@ final class SetlistPlayer {
 
     /// A new Play replaced the queue (np-filters §3.1): both choices are cleared. Returns which were on, so the caller
     /// can say so once. The notice shows only for a choice the listener made (a playlist's own saved flag is not news).
+    /// `announce: false` clears without the notice; the caller says it with `announceFilterReset` once the transport
+    /// reset has run (that reset clears the transient notice).
     @discardableResult
-    func resetFilterChoicesForNewSession() -> (black: Bool, clean: Bool) {
+    func resetFilterChoicesForNewSession(announce: Bool = true) -> (black: Bool, clean: Bool) {
         let was = (black: blackOnlyChoice == .on, clean: cleanOnlyChoice == .on)
         clearFilterChoices()
+        if announce { announceFilterReset(was) }
+        return was
+    }
+
+    /// Says which chips a new queue switched off (only the ones the listener had on).
+    func announceFilterReset(_ was: (black: Bool, clean: Bool)) {
         switch (was.black, was.clean) {
         case (true, true): postBlackOnlyNotice("New queue. Black artists only and Clean versions only are off.")
         case (true, false): postBlackOnlyNotice("New queue. Black artists only is off.")
         case (false, true): postBlackOnlyNotice("New queue. Clean versions only is off.")
         case (false, false): break
         }
-        return was
     }
 
     /// The state every chip, menu and the problem line render (np-filters §8.5). Surfaces read this; they never read flags.
@@ -1964,11 +2022,18 @@ final class SetlistPlayer {
     private func clearSessionCleanStamps() {
         guard index + 1 < queue.count else { return }
         var rows = queue
-        for i in (index + 1)..<rows.count where rows[i].sessionClean {
+        for i in (index + 1)..<rows.count where rows[i].sessionClean || rows[i].preLock != nil {
             var r = rows[i]
-            r.variant = nil
+            if let original = r.preLock {
+                // The row's own edition comes back exactly as it was before the lock (np-filters R2).
+                r.variant = original.variant
+                r.editionCatalogId = original.editionCatalogId
+            } else {
+                r.variant = nil
+                r.editionCatalogId = nil
+            }
             r.editionLocked = false
-            r.editionCatalogId = nil
+            r.preLock = nil
             r.sessionClean = false
             rows[i] = stampEditions([r], sourceSetlistId: sourceSetlistId).first ?? r
         }
@@ -2264,8 +2329,10 @@ final class SetlistPlayer {
         // Refuse BEFORE the hold is touched (a refused ⏮ keeps the hold and the resume position). Switch ON:
         // blind ⇒ refuse; no playable row behind (or a restart of the current row) ⇒ refuse. Otherwise the
         // walk-back below lands on the nearest playable row.
-        if blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil {
-            if isBlind { postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return }
+        if sessionRulesInForce {
+            if isBlind, blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) != nil {
+                postBlackOnlyNotice(Self.blackOnlyNotListedNotice); return
+            }
             let wrap = effectiveRepeatMode == .all && queue.count > 1
             let behind = (0..<index).contains(where: { rowPlayable($0) })
             let canGoBack = behind || (wrap && queue.indices.contains(where: { rowPlayable($0) }))
@@ -2603,8 +2670,8 @@ final class SetlistPlayer {
     /// run's own rows, so the global preference can never swap in the explicit cut. A row whose song exists
     /// only as explicit (`CleanOnly.isSkipped`) is left as it was: it keeps today's behaviour. Outside a
     /// clean-only run nothing changes.
-    func stampListenerRows(_ items: [Item]) -> [Item] {
-        guard cleanOnlyActive(sourceSetlistId: sourceSetlistId) else { return items }
+    func stampListenerRows(_ items: [Item], cleanRule: Bool? = nil) -> [Item] {
+        guard cleanRule ?? cleanOnlyActive(sourceSetlistId: sourceSetlistId) else { return items }
         let inputs = editionStampInputs?()
         return Self.lockListenerRows(items, songsById: inputs?.songsById ?? [:],
                                      preferExplicitRaw: inputs?.preferExplicitRaw)
@@ -2628,7 +2695,7 @@ final class SetlistPlayer {
     }
 
     private func appendToQueue(_ items: [Item], listenerPlaced: Bool) {
-        let items = applyBlackOnly(items, sourceSetlistId: sourceSetlistId)
+        let items = keepSessionPlayable(items)
         guard isRunning, !items.isEmpty else { return }
         // Added at the END: planner material (DJ Mode may re-order it) — only the next-up slot is
         // held. (`listenerPlaced` stays for the call sites' intent.)
@@ -2640,7 +2707,7 @@ final class SetlistPlayer {
     /// Insert tracks right AFTER the current one ("Add next"). The current slot
     /// (`queue[index]`) is untouched — the insert only shifts the tail.
     func insertNextInQueue(_ items: [Item]) {
-        let items = applyBlackOnly(stampListenerRows(items), sourceSetlistId: sourceSetlistId)
+        let items = keepSessionPlayable(stampListenerRows(items))
         guard isRunning, !items.isEmpty else { return }
         queue.insert(contentsOf: items, at: min(index + 1, queue.count))
         setUserNext(index + 1)                       // Play Next: the first of them is the pick
@@ -2652,7 +2719,7 @@ final class SetlistPlayer {
     /// a specific Up Next slot. An unknown/played anchor (the tail shifted underneath a
     /// slow drag) falls back to appending at the end, same as any other stale-uid Up Next op.
     func insertInQueue(_ items: [Item], before uid: UUID) {
-        let items = applyBlackOnly(stampListenerRows(items), sourceSetlistId: sourceSetlistId)
+        let items = keepSessionPlayable(stampListenerRows(items))
         guard isRunning, !items.isEmpty else { return }
         guard index + 1 < queue.count,
               let pos = queue[(index + 1)...].firstIndex(where: { $0.uid == uid }) else {
@@ -2671,7 +2738,7 @@ final class SetlistPlayer {
     /// The slot is injectable so tests pin it; production uses the full-range default.
     func insertRandomInQueue(_ items: [Item],
                              slot: (ClosedRange<Int>) -> Int = { Int.random(in: $0) }) {
-        let items = applyBlackOnly(stampListenerRows(items), sourceSetlistId: sourceSetlistId)
+        let items = keepSessionPlayable(stampListenerRows(items))
         guard isRunning, !items.isEmpty else { return }
         // DJ Mode holds the listener's next-up pick: a random request never lands ahead of it.
         // (DJ off: no hold — the Surprise Slot keeps its full right-after-current range.)
@@ -6306,10 +6373,12 @@ final class SetlistPlayer {
     func playSingle(_ raw: Item, startMs: Int? = nil, notify: Bool = false, decided: Bool = false) {
         // Over a clean-only set an undecided song (Browse, Discover) gets the lock Play Now gives it. Before the
         // redirect, so the lock travels. With no set running the last set's rule does not apply.
-        let it = isRunning && !decided ? (stampListenerRows([raw]).first ?? raw) : raw
+        // The single plays as tapped: it takes only its collection's Clean rule, not the running queue's chip.
+        let it = isRunning && !decided
+            ? (stampListenerRows([raw], cleanRule: cleanOnlyOrigin?(sourceSetlistId) ?? false).first ?? raw) : raw
         if redirectedToRemote(.playNow(it)) { return }   // a controller hands the single to the session, as playNow does
-        // A single is a new Play, so it starts a new session with both chips off (np-filters §3.1). Mirrors excluded.
-        if remoteApplyDepth == 0 { resetFilterChoicesForNewSession() }
+        // A single over a RUNNING queue keeps that queue's session: its chips, set-aside rows and stamps stay as they are
+        // (np-filters §3.1). With nothing running, the one-song set below is a new Play and resets in `play`.
         // Refusals first: a refused play leaves the set and any single exactly as they were.
         if StudioFactory.isStudioId(it.id) || ProfileSourceStore.isProfileSongId(it.id) {
             DiagLog.shared.log("playback", "single refused: studio/profile rows are not singles yet song=\(it.id)")
@@ -7706,12 +7775,12 @@ final class SetlistPlayer {
         // one (the rest become planner material — order unchanged, nothing dropped).
         let nextPos = cursor + 1
         queue = rows.enumerated().map { i, r in
-            Item(id: r.songId, title: r.title, artist: r.artist,
-                 lengthMs: r.lengthMs, repeatCount: r.repeatCount,
-                 variant: r.variant.flatMap(SongVariant.init(rawValue:)),
-                 editionLocked: r.editionLocked ?? false, plan: r.plan,
-                 djUserNext: i == nextPos && (r.djUserNext ?? r.djPlaced ?? false),
-                 smartRec: r.smartRec ?? false, sessionClean: r.sessionClean ?? false)
+            Self.restoredItem(r, djUserNext: i == nextPos && (r.djUserNext ?? r.djPlaced ?? false))
+        }
+        // Set-aside rows come back with their anchors (np-filters §8.2), so turning a chip off still brings them back.
+        setAside = (snap.setAside ?? []).map { sa in
+            FilterSetAside(item: Self.restoredItem(sa.row, djUserNext: false), anchor: sa.anchor,
+                           black: sa.black, clean: sa.clean)
         }
         index = min(max(0, cursor), queue.count - 1)
         // The snapshot's rows ARE the session projection — warm the memo with them (the queue
@@ -7957,8 +8026,37 @@ final class SetlistPlayer {
                                      editionLocked: $0.editionLocked ? true : nil,
                                      plan: $0.plan, djUserNext: $0.djUserNext ? true : nil,
                                      smartRec: $0.smartRec ? true : nil,
-                                     sessionClean: $0.sessionClean ? true : nil)
+                                     sessionClean: $0.sessionClean ? true : nil,
+                                     uid: $0.uid,
+                                     preLock: $0.preLock.map {
+                                         PlaybackSessionStore.PreLockRow(variant: $0.variant?.rawValue,
+                                                                         editionCatalogId: $0.editionCatalogId)
+                                     })
         }
+    }
+
+    /// The set-aside rows as stored (np-filters §8.2): each row with its anchor and the rules that refused it.
+    private static func projectSetAside(_ aside: [FilterSetAside]) -> [PlaybackSessionStore.SetAsideRow] {
+        let rows = projectSessionRows(aside.map(\.item))
+        return zip(rows, aside).map { row, sa in
+            PlaybackSessionStore.SetAsideRow(row: row, anchor: sa.anchor, black: sa.black, clean: sa.clean)
+        }
+    }
+
+    /// One restored row (np-filters R2): the queue and the set-aside rows rebuild the same way, identity included.
+    private static func restoredItem(_ r: PlaybackSessionStore.Row, djUserNext: Bool) -> Item {
+        var it = Item(id: r.songId, title: r.title, artist: r.artist,
+                      lengthMs: r.lengthMs, repeatCount: r.repeatCount,
+                      variant: r.variant.flatMap(SongVariant.init(rawValue:)),
+                      editionLocked: r.editionLocked ?? false, plan: r.plan,
+                      djUserNext: djUserNext,
+                      smartRec: r.smartRec ?? false, sessionClean: r.sessionClean ?? false)
+        if let uid = r.uid { it.uid = uid }
+        if let pre = r.preLock {
+            it.preLock = Item.PreLock(variant: pre.variant.flatMap(SongVariant.init(rawValue:)),
+                                      editionCatalogId: pre.editionCatalogId)
+        }
+        return it
     }
 
     /// Assemble + save the snapshot from an already-projected row array (memo-warm callers
@@ -7972,7 +8070,7 @@ final class SetlistPlayer {
                                                    id: sourceSetlistId, name: ctx?.name,
                                                    originKind: capturedOrigin?.kind.rawValue,
                                                    originId: capturedOrigin?.id),
-            queue: rows, index: index,
+            queue: rows, setAside: Self.projectSetAside(setAside), index: index,
             // While a single is set, the set row's saved position is the captured one, never the single's clock.
             positionMs: isSingleActive ? (singleCapture?.positionMs ?? 0) : (positionMs ?? sessionPositionMs()),
             isPlaying: sessionIsPlaying(),
@@ -8411,7 +8509,7 @@ extension SetlistPlayer {
     /// rest of a long local set.
     func replaceUpcomingSegment(count: Int, with items: [Item]) {
         guard isRunning else { return }
-        let items = applyBlackOnly(items, sourceSetlistId: sourceSetlistId)
+        let items = keepSessionPlayable(items)
         let lo = min(index + 1, queue.count)
         let hi = min(queue.count, lo + max(0, count))
         queue.replaceSubrange(lo..<hi, with: items)

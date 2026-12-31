@@ -258,11 +258,11 @@ final class IntentServices {
         return pocket.name
     }
 
-    /// A Black-only play (the collection's own flag, or the session-wide switch, the same condition
-    /// `blackOnlyFiltered` applies) can't start while the credit list is not loaded: it would come back
+    /// A Black-only play (the collection's own flag) can't start while the credit list is not loaded: it would come back
     /// empty. Ask for the load and say so, instead of reporting an empty list. A no-op otherwise.
     private func requireBlackCreditsIfNeeded(collectionId: String) throws {
-        let blackOn = collections.isCollectionBlack(collectionId) || (collections.blackSessionOn?() ?? false)
+        // The collection's own flag only: a new queue never reads the session switch of the queue it replaces (np-filters R1).
+        let blackOn = collections.isCollectionBlack(collectionId)
         guard blackOn, collections.blackBlind else { return }
         collections.blackCredits?.requestReloadIfNotLoaded()
         throw PocketDJIntentError.blackCreditsLoading

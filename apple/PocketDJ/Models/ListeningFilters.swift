@@ -64,12 +64,16 @@ enum ListeningFilters {
         var placed = Set<UUID>()   // rows whose fate is decided: emitted, or discarded because their turn passed
 
         var out: [SetlistPlayer.Item] = []
-        // Places the set-aside rows that wait on `anchor`, and (recursively) the rows that wait on those.
+        // Places the set-aside rows that wait on `anchor`, and (depth first, iteratively: a long run of set-aside
+        // rows must not exhaust the stack) the rows that wait on those, in order.
         func place(after anchor: UUID, live: Bool) {
-            for kid in childrenByAnchor[anchor] ?? [] where !placed.contains(kid.item.uid) {
+            // Depth-first, in order: each kid is emitted, then its own waiting rows, then the next kid.
+            var stack: [FilterSetAside] = (childrenByAnchor[anchor] ?? []).reversed()
+            while let kid = stack.popLast() {
+                guard !placed.contains(kid.item.uid) else { continue }
                 placed.insert(kid.item.uid)
                 if live { out.append(kid.item) }
-                place(after: kid.item.uid, live: live)
+                stack.append(contentsOf: (childrenByAnchor[kid.item.uid] ?? []).reversed())
             }
         }
         for (position, row) in queue.enumerated() {

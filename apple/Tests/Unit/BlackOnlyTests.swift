@@ -249,30 +249,24 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertEqual(s.blackOnlyFiltered(["sng_0000000000f1_clean"], on: false), ["sng_0000000000f1_clean"], "no gate, no drop")
     }
 
-    func testPlayNowFiltersBlackBeforeCleanOnly() async {
+    func testPlayNowHandsOverTheFullListAndRipIdsStillFilter() async {
         let app = await appModel()
         let s = store(); s.app = app
         let pl = s.createPlaylist("Black Set")
         for id in ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000b3", "sng_0000000000f2", "sng_0000000000f1"] { s.addSong(id, toPlaylist: pl.id) }
 
-        // Credits not wired ⇒ a black-only playlist plays nothing (never fails open).
+        // The collection hands over the full list whatever its flags (np-filters R2). The player hides the refused rows
+        // (NowPlayingFilterCollectionTests), so no filter runs here.
         s.setBlackOnly(true, forPlaylist: pl.id)
-        XCTAssertEqual(s.playNow(playlistId: pl.id)?.tracks.map(\.songId), [])
-
-        // Wire a loaded list: black-only keeps all three black-artist songs (sng_0000000000b3 is black, just not clean).
+        XCTAssertEqual(s.playNow(playlistId: pl.id)?.tracks.map(\.songId),
+                       ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000b3", "sng_0000000000f2", "sng_0000000000f1"])
         let credits = BlackArtistCredits()
         XCTAssertTrue(credits.apply(data: Self.creditsDoc))
         s.blackCredits = credits
-        let blackOnly = s.playNow(playlistId: pl.id)
-        XCTAssertEqual(blackOnly?.tracks.map(\.songId), ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000b3"])
-        XCTAssertTrue(blackOnly!.tracks.allSatisfy { $0.variant == nil })
-
-        // CleanOnly on: it then drops the explicit black song without a clean id (sng_0000000000b3) and
-        // substitutes the clean cut for sng_0000000000b2. The non-black songs were already gone.
         s.setCleanOnly(true, forPlaylist: pl.id)
-        let on = s.playNow(playlistId: pl.id)
-        XCTAssertEqual(on?.tracks.map(\.songId), ["sng_0000000000b1", "sng_0000000000b2"])
-        XCTAssertEqual(on?.tracks.last?.variant, "clean")
+        XCTAssertEqual(s.playNow(playlistId: pl.id)?.tracks.count, 5)
+
+        // The ripped set still follows the chain: black first, then the CleanOnly variant ids.
 
         // ripIds follow the same chain (black first, then the CleanOnly variant ids).
         XCTAssertEqual(s.ripIds(forPlaylist: pl.id), ["sng_0000000000b1", "sng_0000000000b2_clean"])
@@ -290,7 +284,8 @@ final class BlackOnlyTests: XCTestCase {
         for id in ["sng_0000000000b1", "sng_0000000000f2"] { s.addSong(id, toPocket: pk.id) }
         XCTAssertEqual(s.playNow(pocketId: pk.id)?.tracks.map(\.songId), ["sng_0000000000b1", "sng_0000000000f2"])
         s.setBlackOnly(true, forPocket: pk.id)
-        XCTAssertEqual(s.playNow(pocketId: pk.id)?.tracks.map(\.songId), ["sng_0000000000b1"])
+        // The full list again: the player hides f2 for this run (NowPlayingFilterCollectionTests).
+        XCTAssertEqual(s.playNow(pocketId: pk.id)?.tracks.map(\.songId), ["sng_0000000000b1", "sng_0000000000f2"])
         // The origin seam: a run from this pocket is black-only.
         XCTAssertFalse(s.isBlackOnly(sourceSetlistId: nil))                   // no run ⇒ no origin
         XCTAssertEqual(s.blackOnlyFiltered(["sng_0000000000b1", "sng_0000000000f2"], on: false), ["sng_0000000000b1", "sng_0000000000f2"])

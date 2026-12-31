@@ -142,15 +142,101 @@ final class NowPlayingFilterSessionTests: XCTestCase {
 
     // MARK: 15 / a single song while a filter is on plays
 
-    func testSingleSongTappedWhileFilterOnStartsANewSessionAndIsNotRefused() {
+    // MARK: item 1: a single over a running queue keeps that queue's session
+
+    /// A single that keeps the queue keeps its chips and set-aside rows (np-filters §3.1). Fails if playSingle resets.
+    func testSingleOverARunningQueueKeepsItsChipsAndSetAside() {
         setenv("PDJ_HOLD_PLAYBACK", "1", 1)
         defer { unsetenv("PDJ_HOLD_PLAYBACK") }
         let seq = makeSequencer()
-        seq.play([item("sng_0000000000b1"), item("sng_0000000000b2")])
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000f2"), item("sng_0000000000b2")])
         seq.setBlackOnlySession(true)
-        seq.playSingle(item("sng_0000000000f2"))
-        XCTAssertNil(seq.blackOnlyChoice, "a single is a new Play: the chip goes off")
-        XCTAssertNotEqual(seq.playbackNotice, SetlistPlayer.blackOnlyRefusedNotice, "the single is not refused")
+        XCTAssertEqual(seq.setAside.map(\.item.id), ["sng_0000000000f2"])
+        seq.playSingle(item("sng_0000000000b2"))
+        XCTAssertEqual(seq.blackOnlyChoice, .on, "the queue's chip is untouched by a single over it")
+        XCTAssertEqual(seq.setAside.map(\.item.id), ["sng_0000000000f2"], "the set-aside row stays set aside")
+    }
+
+    /// A refused single changes nothing: the running queue's chip stays on. Fails if the reset runs before the refusal.
+    func testRefusedSingleOverARunningQueueChangesNothing() {
+        setenv("PDJ_HOLD_PLAYBACK", "1", 1)
+        defer { unsetenv("PDJ_HOLD_PLAYBACK") }
+        let seq = makeSequencer()
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000f2")])
+        seq.setBlackOnlySession(true)
+        seq.playSingle(item("sng_0000000000f9"))
+        XCTAssertEqual(seq.blackOnlyChoice, .on, "a refused single does not reset the session")
+        XCTAssertEqual(seq.playbackNotice, SetlistPlayer.blackOnlyRefusedNotice)
+        XCTAssertEqual(seq.setAside.map(\.item.id), ["sng_0000000000f2"])
+    }
+
+    // MARK: item 5: set-aside rows, their anchors and the original editions survive a relaunch
+
+    /// A restored snapshot keeps set-aside rows with their anchors, row identities and pre-lock editions, so turning
+    /// the chip off after a relaunch still brings the rows back. Fails if the snapshot does not carry set-aside rows.
+    func testSetAsideRowsAndTheirAnchorsSurviveARestore() {
+        let u1 = UUID()
+        let u2 = UUID()
+        var snap = PlaybackSessionStore.Snapshot(
+            sessionId: "pses_aside", source: .init(kind: "playlist", id: "pls_aside", name: "Aside"),
+            queue: [.init(songId: "sng_0000000000b1", title: "Golden", artist: "Jill Scott", lengthMs: nil,
+                          repeatCount: nil, uid: u1, preLock: PlaybackSessionStore.PreLockRow(variant: nil, editionCatalogId: "sng_0000000000b1_cat"))],
+            setAside: [PlaybackSessionStore.SetAsideRow(
+                row: PlaybackSessionStore.Row(songId: "sng_0000000000f9", title: "Slow", artist: "Cobalt", lengthMs: nil,
+                                              repeatCount: nil, uid: u2),
+                anchor: u1, black: true, clean: false)],
+            index: 0, positionMs: 0, isPlaying: false, updatedAt: 0)
+        snap.blackOnlyChoice = .on
+        let seq = makeSequencer()
+        seq.restore(from: snap)
+        XCTAssertEqual(seq.queue.first?.uid, u1, "the queue row keeps its identity")
+        XCTAssertEqual(seq.queue.first?.preLock?.editionCatalogId, "sng_0000000000b1_cat", "its pre-lock edition is kept")
+        XCTAssertEqual(seq.setAside.map(\.anchor), [u1])
+        XCTAssertEqual(seq.setAside.first?.item.uid, u2)
+        seq.setBlackOnlySession(false)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000f9"],
+                       "turning the chip off after the relaunch brings the row back after its anchor")
+    }
+
+    // MARK: item 4: one predicate decides whether a row may start
+
+    /// The Clean rule alone (Black off) must stop a row with no clean cut from starting. Fails if mayStartRow returns
+    /// true whenever the Black rule is off.
+    func testCleanRuleAloneStopsARowWithNoCleanCutFromStarting() {
+        let seq = makeSequencer()
+        seq.play([item("sng_0000000000e1"), item("sng_0000000000b1")])
+        XCTAssertTrue(seq.mayStartRow(0), "with no filter in force every row may start")
+        seq.setCleanOnlySession(true)
+        XCTAssertFalse(seq.mayStartRow(0), "the sounding-or-held row with no clean cut may not start while Clean is on")
+        XCTAssertTrue(seq.mayStartRow(1))
+    }
+
+    /// A listener add (Add to queue) under Clean on: the explicit row with no clean cut waits set aside, not queued.
+    /// Fails if the add funnel checks only the Black rule.
+    func testAddingAnExplicitRowWithNoCleanCutWhileCleanIsOnWaitsSetAside() {
+        let seq = makeSequencer()
+        seq.play([item("sng_0000000000f2")])
+        seq.setCleanOnlySession(true)
+        seq.appendToQueue([item("sng_0000000000e1"), item("sng_0000000000f3")])
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000f2", "sng_0000000000f3"])
+        XCTAssertEqual(seq.setAside.map(\.item.id), ["sng_0000000000e1"])
+        seq.setCleanOnlySession(false)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000f2", "sng_0000000000e1", "sng_0000000000f3"],
+                       "turning Clean off brings the added row back, in the order it was added")
+    }
+
+    // MARK: item 2: a NEW queue reads only its own collection's flag
+
+    /// prepareStamped runs before a new Play. The chip of the queue being replaced must not lock the new queue's rows.
+    /// Fails if prepareStamped reads cleanOnlyActive (the running queue's chip).
+    func testPrepareStampedReadsOnlyTheNewCollectionsFlag() async {
+        let seq = makeSequencer()
+        seq.play([item("sng_0000000000f2"), item("sng_0000000000f3")])
+        seq.setCleanOnlySession(true)
+        seq.cleanOnlyOrigin = { id in id == "pl_clean_crate" }
+        let out = await seq.prepareStamped([item("sng_0000000000f9")], sourceSetlistId: "pl_plain")
+        XCTAssertFalse(out[0].editionLocked, "a collection without the flag is not locked by the old queue's chip")
+        XCTAssertEqual(seq.cleanOnlyChoice, .on, "preparing does not touch the running queue")
     }
 
     // MARK: 8.3 Clean chip: explicit songs with a clean cut switch; explicit songs without one wait

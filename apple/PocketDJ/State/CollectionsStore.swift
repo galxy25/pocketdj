@@ -2591,20 +2591,13 @@ final class CollectionsStore {
         let studioInfo = studioInfoSnapshot(
             for: referencedStudioIds(inPlaylist: pl, rootPocketId: nil, pocketsById: pocketsById))
         let artist = studioArtist
-        let cleanOnly = pl.cleanOnly == true
-        let blackOnly = pl.blackOnly == true
-        let credits = blackCreditsSnapshot
         let (tracks, totalMs) = await Task.detached(priority: .userInitiated) {
             let catalog = CollectionCatalog(songsById: songsById, albumsById: albumsById,
                                             pocketsById: pocketsById,
                                             studioLookup: { studioInfo[$0] })
-            var ids = catalog.songs(inPlaylist: pl).map { $0.id }
-            if blackOnly { ids = BlackOnly.filter(ids: ids, songsById: songsById, credits: credits) }
-            var variants: [String: SongVariant] = [:]
-            if cleanOnly {
-                let r = CleanOnly.resolve(ids: ids, songsById: songsById)
-                ids = r.ids; variants = r.variants
-            }
+            // The full list (np-filters R2): the player hides what the collection's rules refuse, and keeps it set aside.
+            let ids = catalog.songs(inPlaylist: pl).map { $0.id }
+            let variants: [String: SongVariant] = [:]
             return Self.buildNowPlayingTracks(songIds: ids, songsById: songsById,
                                               repeats: Self.repeatMap(for: pl),
                                               variants: variants, studioInfo: studioInfo,
@@ -2631,22 +2624,15 @@ final class CollectionsStore {
         let studioInfo = studioInfoSnapshot(
             for: referencedStudioIds(inPlaylist: nil, rootPocketId: pocketId, pocketsById: pocketsById))
         let artist = studioArtist
-        let cleanOnly = p.cleanOnly == true
-        let blackOnly = p.blackOnly == true
-        let credits = blackCreditsSnapshot
         let repeats = p.songRepeats
         let (tracks, totalMs) = await Task.detached(priority: .userInitiated) {
             let catalog = CollectionCatalog(songsById: songsById, albumsById: albumsById,
                                             pocketsById: pocketsById,
                                             studioLookup: { studioInfo[$0] })
             var seen = Set<String>()
-            var ids = catalog.resolvePocketSongs(pocketId, seen: &seen).map { $0.id }
-            if blackOnly { ids = BlackOnly.filter(ids: ids, songsById: songsById, credits: credits) }
-            var variants: [String: SongVariant] = [:]
-            if cleanOnly {
-                let r = CleanOnly.resolve(ids: ids, songsById: songsById)
-                ids = r.ids; variants = r.variants
-            }
+            // The full list (np-filters R2): the player hides what the collection's rules refuse, and keeps it set aside.
+            let ids = catalog.resolvePocketSongs(pocketId, seen: &seen).map { $0.id }
+            let variants: [String: SongVariant] = [:]
             return Self.buildNowPlayingTracks(songIds: ids, songsById: songsById,
                                               repeats: repeats, variants: variants,
                                               studioInfo: studioInfo, studioArtist: artist,
@@ -2826,16 +2812,10 @@ final class CollectionsStore {
         // Clean-versions-only: resolve the queue THROUGH CleanOnly at this single funnel
         // (covers detail ▶, shuffle, CarPlay, Siri/App Intents) — explicit songs substitute
         // their clean edition or drop; everything else passes untouched.
-        var ids = blackOnlyFiltered(playableIds(forPlaylist: playlistId),
-                                    on: playlist(playlistId)?.blackOnly == true)   // BlackOnly before CleanOnly
-        var variants: [String: SongVariant] = [:]
-        if playlist(playlistId)?.cleanOnly == true, let app {
-            let r = CleanOnly.resolve(ids: ids, songsById: app.songsById)
-            ids = r.ids; variants = r.variants
-        }
-        return playNow(songIds: ids,
+        // The full list (np-filters R2): the player hides what the collection's rules refuse, and keeps it set aside.
+        return playNow(songIds: playableIds(forPlaylist: playlistId),
                 name: playlist(playlistId)?.name ?? "Now Playing", shuffle: shuffle, source: .playlist,
-                repeats: playlistRepeatMap(playlistId), originId: playlistId, variants: variants)
+                repeats: playlistRepeatMap(playlistId), originId: playlistId, variants: [:])
     }
     /// One section of a playlist resolved like `playNow(playlistId:)`: BlackOnly, then CleanOnly.
     private func sectionRows(playlistId: String, section: String)
@@ -2875,16 +2855,10 @@ final class CollectionsStore {
         // Stamp "recently played" here — the single funnel every pocket-play entry point
         // (PocketsView, CarPlay, Siri/App Intents via IntentServices.playPocket) routes through.
         markPlayed(pocketId: pocketId)
-        var ids = blackOnlyFiltered(playableIds(forPocket: pocketId),
-                                    on: pocket(pocketId)?.blackOnly == true)       // BlackOnly before CleanOnly
-        var variants: [String: SongVariant] = [:]
-        if pocket(pocketId)?.cleanOnly == true, let app {
-            let r = CleanOnly.resolve(ids: ids, songsById: app.songsById)
-            ids = r.ids; variants = r.variants
-        }
-        return playNow(songIds: ids,
+        // The full list (np-filters R2): the player hides what the collection's rules refuse, and keeps it set aside.
+        return playNow(songIds: playableIds(forPocket: pocketId),
                 name: pocket(pocketId)?.name ?? "Now Playing", shuffle: shuffle, source: .pocket,
-                repeats: pocket(pocketId)?.songRepeats ?? [:], originId: pocketId, variants: variants)
+                repeats: pocket(pocketId)?.songRepeats ?? [:], originId: pocketId, variants: [:])
     }
 
     /// Best-effort songId → repeat-count map for a playlist's `.song` nodes (recursing into
