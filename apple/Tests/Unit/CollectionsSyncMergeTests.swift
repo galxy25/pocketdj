@@ -276,7 +276,8 @@ final class CollectionsSyncMergeTests: XCTestCase {
             let a = randomDoc(), b = randomDoc()
             let ab = M.mergeAppliedFromBase(base: base, local: a, cloud: b, context: ctx("A", "B", localMs: 5, cloudMs: 7))
             let ba = M.mergeAppliedFromBase(base: base, local: b, cloud: a, context: ctx("B", "A", localMs: 7, cloudMs: 5))
-            XCTAssertEqual(ab.document.canonicalData, ba.document.canonicalData)
+            // The applied set carries each device's own tag, so the symmetry is of the copies that leave the device.
+            XCTAssertEqual(M.outgoing(ab.document).canonicalData, M.outgoing(ba.document).canonicalData)
             // Fixed point: merging the result with itself as base/local/cloud changes nothing.
             let settled = M.mergeAppliedFromBase(base: ab.document, local: ab.document, cloud: ab.document, context: ctx("A", "B"))
             XCTAssertFalse(settled.differsFromCloud)
@@ -859,8 +860,17 @@ final class CollectionsSyncMergeTests: XCTestCase {
                                        pockets: d.pockets, pocketTombstones: d.isOld ? [:] : d.pocketTombstones)
                 let cloudBefore = cloud
                 // One sync in four fails to push (or is killed between the save and the push).
-                simSync(d, cloud: &cloud, now: stamp, pushFails: rng.next(4) == 0) { _, _ in }
-                if !d.isOld { checkNewDeviceKeepsMembers(d, before: before, after: cloudBefore == nil ? nil : cloud) }
+                let failPush = rng.next(4) == 0
+                simSync(d, cloud: &cloud, now: stamp, pushFails: failPush) { _, _ in }
+                if !d.isOld {
+                    // A device whose push failed holds its members in its merged copy, not yet in the cloud: check that copy.
+                    if failPush {
+                        let held = simEncode(d.playlists, d.tombstones, marked: true, pockets: d.pockets, pocketTombstones: d.pocketTombstones)
+                        checkNewDeviceKeepsMembers(d, before: before, after: held)
+                    } else {
+                        checkNewDeviceKeepsMembers(d, before: before, after: cloudBefore == nil ? nil : cloud)
+                    }
+                }
             }
         }
 

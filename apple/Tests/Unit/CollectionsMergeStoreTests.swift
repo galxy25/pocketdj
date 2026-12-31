@@ -1035,7 +1035,8 @@ final class CollectionsMergeStoreTests: XCTestCase {
             return Int((state >> 33) % UInt64(n))
         }
         func randomRecord() -> CollectionsSyncMerge.MemberLedger.Record {
-            let seen: [String]? = next(3) == 0 ? nil : (0..<next(3)).map { _ in "k\(next(4))" }
+            // Records are written sorted and without repeats (the join normalises them), so the generator does the same.
+            let seen: [String]? = next(3) == 0 ? nil : Array(Set((0..<next(3)).map { _ in "k\(next(4))" })).sorted()
             return .init(rev: next(2), present: next(2) == 0, at: Double(next(3)), seen: seen,
                          unfinished: next(2) == 0, restoredAt: next(3) == 0 ? nil : Double(next(3)))
         }

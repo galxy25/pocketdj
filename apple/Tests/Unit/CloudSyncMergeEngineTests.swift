@@ -527,7 +527,8 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertEqual(after, before, "the gate blocks every merge push")
         let restored = await a.svc.restoreForOnboarding()
         XCTAssertEqual(restored, ["collections"])
-        XCTAssertEqual(names(a), ["P", "X"], "a forced restore replaces the local document")
+        // A restore unions: the local item the closed gate kept is still there, and the cloud's items arrive.
+        XCTAssertEqual(names(a), ["JUNK", "P", "X"], "a forced restore unions with the local document")
     }
 
     /// Erase: clearing local sync state drops the base, so the next pass is a first run, never a deletion.

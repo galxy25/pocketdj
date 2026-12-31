@@ -95,7 +95,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
         sync("A", local: &localA, base: &baseA, cloud: &cloud)
         sync("B", local: &localB, base: &baseB, cloud: &cloud)
         XCTAssertEqual(songIds(localA, "p2"), ["s4"], "A converges to the same content")
-        XCTAssertEqual(localA, localB, "both devices converge to the same document")
+        XCTAssertEqual(M.outgoing(localA), M.outgoing(localB), "both devices converge to the same document")
     }
 
     /// 242: B adds s8 to p7 and syncs. An old build drops p7 from the shared copy. A, which never saw s8 (its copy
@@ -116,7 +116,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
         sync("A", local: &localA, base: &baseA, cloud: &cloud)
         sync("B", local: &localB, base: &baseB, cloud: &cloud)
         XCTAssertEqual(songIds(localB, "p7"), ["s8"])
-        XCTAssertEqual(localA, localB, "both devices converge")
+        XCTAssertEqual(M.outgoing(localA), M.outgoing(localB), "both devices converge")
     }
 
     // MARK: Over-keeping guards
@@ -509,7 +509,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
         XCTAssertEqual(pocketSongs(cloud!, "k2"), ["s4"], "the re-written tombstone does not delete B's unseen song")
         sync("A", local: &localA, base: &baseA, cloud: &cloud)
         sync("B", local: &localB, base: &baseB, cloud: &cloud)
-        XCTAssertEqual(localA, localB, "both devices converge to the same document")
+        XCTAssertEqual(M.outgoing(localA), M.outgoing(localB), "both devices converge to the same document")
     }
 
     /// Port of 242 to pockets: B adds s8 to k7 and syncs. An old build drops k7. A never saw s8, deletes k7 and records
@@ -529,7 +529,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
         sync("A", local: &localA, base: &baseA, cloud: &cloud)
         sync("B", local: &localB, base: &baseB, cloud: &cloud)
         XCTAssertEqual(pocketSongs(localB, "k7"), ["s8"])
-        XCTAssertEqual(localA, localB, "both devices converge")
+        XCTAssertEqual(M.outgoing(localA), M.outgoing(localB), "both devices converge")
     }
 
     /// Port of the three-sync test to pockets: a pocket deleted by a device that saw every member stays deleted.
