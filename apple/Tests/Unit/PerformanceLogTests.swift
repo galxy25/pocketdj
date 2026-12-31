@@ -20,7 +20,29 @@ final class PerformanceLogTests: XCTestCase {
         PerformanceAccumulator(clock: { clock.ms }, makeId: { "play-1" })
     }
 
-    private func makeDSP() -> NowPlayingDSP {
+    /// A DSP engaged on a short real WAV, so its setters are sounding and report moves. Skips when the
+    /// host has no audio device.
+    private func makeDSP() throws -> NowPlayingDSP {
+        let d = makeUnengagedDSP()
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-perf-\(UUID().uuidString).wav")
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        let sr = 44_100.0
+        let fmt = AVAudioFormat(standardFormatWithSampleRate: sr, channels: 2)!
+        let file = try AVAudioFile(forWriting: url, settings: fmt.settings)
+        let frames = AVAudioFrameCount(4 * sr)
+        let buf = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: frames)!
+        buf.frameLength = frames
+        for c in 0..<2 {
+            for i in 0..<Int(frames) { buf.floatChannelData![c][i] = Float(sin(2 * .pi * 440 * Double(i) / sr)) * 0.2 }
+        }
+        try file.write(from: buf)
+        d.engage(url: url, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "perf", play: false)
+        addTeardownBlock { @MainActor in d.disengage() }
+        try XCTSkipUnless(d.isReady, "no audio device on this test host")
+        return d
+    }
+
+    private func makeUnengagedDSP() -> NowPlayingDSP {
         let rips = RipsStore(ripsBase: URL(string: "https://rips.test")!, session: .shared)
         let settings = SettingsStore(defaults: UserDefaults(suiteName: "test.\(UUID().uuidString)")!)
         settings.ripServerURL = ""
@@ -40,7 +62,7 @@ final class PerformanceLogTests: XCTestCase {
 
     /// Table-driven: each public setter fires exactly one move for a real change, and nothing for a
     /// call that leaves the value where it already is.
-    func testEverySetterLogsOnceAndSameValueLogsNothing() {
+    func testEverySetterLogsOnceAndSameValueLogsNothing() throws {
         struct Row {
             let name: String
             let kind: MixEventKind
@@ -62,7 +84,7 @@ final class PerformanceLogTests: XCTestCase {
                 apply: { $0.setStemVolume("bass", 0.4) }, applySame: { $0.setStemVolume("bass", 0.4) }),
         ]
         for row in rows {
-            let d = makeDSP()
+            let d = try makeDSP()
             var moves: [ListenerMove] = []
             d.onListenerMove = { moves.append($0) }
             row.apply(d)
@@ -73,9 +95,25 @@ final class PerformanceLogTests: XCTestCase {
         }
     }
 
+    /// With nothing engaged the setters change stored values but nothing is heard, so no move is
+    /// reported. The same holds for the CarPlay, TV and Siri paths, which reach these same setters.
+    func testUnengagedSettersReportNoMove() {
+        let d = makeUnengagedDSP()
+        var moves: [ListenerMove] = []
+        d.onListenerMove = { moves.append($0) }
+        d.setRate(1.2)
+        d.setPitch(3)
+        d.setVolume(0.5)
+        d.setEffect(.reverb, enabled: true)
+        d.setEffectStrength(.reverb, 0.8)
+        d.setStemVolume("bass", 0.4)
+        d.toggleStemMute("vocals")
+        XCTAssertTrue(moves.isEmpty, "a move that was not sounding is not logged")
+    }
+
     /// Mute toggles change state on every call, so each call is a move.
-    func testToggleStemMuteLogsEveryToggle() {
-        let d = makeDSP()
+    func testToggleStemMuteLogsEveryToggle() throws {
+        let d = try makeDSP()
         var moves: [ListenerMove] = []
         d.onListenerMove = { moves.append($0) }
         d.toggleStemMute("vocals")
@@ -87,8 +125,8 @@ final class PerformanceLogTests: XCTestCase {
 
     /// The machine paths (locks, resets, the Stem Lock carry) must never log. Each runs after a real
     /// listener change, so the test proves the callback stayed silent, not that nothing changed.
-    func testMachinePathsLogNothing() {
-        let d = makeDSP()
+    func testMachinePathsLogNothing() throws {
+        let d = try makeDSP()
         d.setRate(1.3)
         d.setPitch(2)
         d.setEffect(.reverb, enabled: true)
@@ -108,7 +146,7 @@ final class PerformanceLogTests: XCTestCase {
 
     /// A drag keeps only its last value in the event list, while every value heard along the way
     /// still gets its own heard span.
-    func testDragCoalescesToOneEventAndKeepsLastValue() {
+    func testDragCoalescesToOneEventAndKeepsLastValue() throws {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         _ = acc.begin(songId: "s", baseSongId: "s", songMs: 0, settings: .neutral, automated: false)
@@ -127,7 +165,7 @@ final class PerformanceLogTests: XCTestCase {
     }
 
     /// Pause, buffering and seek add no heard time; the song's own playhead does not move through them.
-    func testPauseBufferingAndSeekAddNoHeardTime() {
+    func testPauseBufferingAndSeekAddNoHeardTime() throws {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         let neutral = PerformanceSettings.neutral
@@ -155,7 +193,7 @@ final class PerformanceLogTests: XCTestCase {
     }
 
     /// Heard spans sum to the song time played, and spans in equal settings merge.
-    func testHeardSpansSumToSongTimePlayed() {
+    func testHeardSpansSumToSongTimePlayed() throws {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         let a = PerformanceSettings.neutral
@@ -187,7 +225,7 @@ final class PerformanceLogTests: XCTestCase {
     }
 
     /// The automation flag never lets a span count as the listener's: it is kept on the span.
-    func testAutomatedSpansAreMarked() {
+    func testAutomatedSpansAreMarked() throws {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         _ = acc.begin(songId: "s", baseSongId: "s", songMs: 0, settings: .neutral, automated: false)
@@ -203,7 +241,7 @@ final class PerformanceLogTests: XCTestCase {
     }
 
     /// A stretch shorter than 400 ms is merged into the next stretch, so nothing is lost and no sliver is kept.
-    func testShortStretchMergesIntoTheNextOne() {
+    func testShortStretchMergesIntoTheNextOne() throws {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         let neutral = PerformanceSettings.neutral
@@ -223,7 +261,7 @@ final class PerformanceLogTests: XCTestCase {
     }
 
     /// A forward jump nobody reported is not heard: a small one (1.5 s with no wall time) is dropped too.
-    func testSmallUnreportedForwardJumpIsNotHeard() {
+    func testSmallUnreportedForwardJumpIsNotHeard() throws {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         let neutral = PerformanceSettings.neutral
@@ -239,7 +277,7 @@ final class PerformanceLogTests: XCTestCase {
     // MARK: - Lifecycle: handover, crossfade, untouched, browsing
 
     /// A same-song handover (stream to local, Apple Music to local) keeps the same play.
-    func testHandoverOfSameSongKeepsOnePlay() {
+    func testHandoverOfSameSongKeepsOnePlay() throws {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         _ = acc.begin(songId: "s_stream", baseSongId: "s", songMs: 0, settings: .neutral, automated: false)
@@ -257,7 +295,7 @@ final class PerformanceLogTests: XCTestCase {
     }
 
     /// A crossfade closes the outgoing play with a DJ mix and opens the incoming one at the same point.
-    func testCrossfadeSplitsPlays() {
+    func testCrossfadeSplitsPlays() throws {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         _ = acc.begin(songId: "a", baseSongId: "a", songMs: 0, settings: .neutral, automated: false)
@@ -277,7 +315,7 @@ final class PerformanceLogTests: XCTestCase {
     }
 
     /// A play with no listener event and no manual transition is closed and returned, but is not worth keeping.
-    func testUntouchedPlayIsNotWorthKeeping() {
+    func testUntouchedPlayIsNotWorthKeeping() throws {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         _ = acc.begin(songId: "s", baseSongId: "s", songMs: 0, settings: .neutral, automated: false)
@@ -290,7 +328,7 @@ final class PerformanceLogTests: XCTestCase {
     }
 
     /// A ⏭ inside the first 20 s is browsing, and the second of two skips within 5 s is browsing too.
-    func testBrowsingSkipsAreRecordedButMarked() {
+    func testBrowsingSkipsAreRecordedButMarked() throws {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         let n = PerformanceSettings.neutral
@@ -307,7 +345,7 @@ final class PerformanceLogTests: XCTestCase {
         XCTAssertEqual(late?.transition?.kind, .skip, "a skip 60 s in, and not rapid, is a real skip")
     }
 
-    func testSecondSkipWithinFiveSecondsIsBrowsing() {
+    func testSecondSkipWithinFiveSecondsIsBrowsing() throws {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         let n = PerformanceSettings.neutral
@@ -322,7 +360,7 @@ final class PerformanceLogTests: XCTestCase {
         XCTAssertEqual(second?.transition?.kind, .browsing, "two skips within 5 s: the second is browsing")
     }
 
-    func testSkipWellInsideSongIsLearnable() {
+    func testSkipWellInsideSongIsLearnable() throws {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         let n = PerformanceSettings.neutral
@@ -338,7 +376,7 @@ final class PerformanceLogTests: XCTestCase {
     // MARK: - Limits
 
     /// Discrete moves are never dropped, even over the memory bound: every effect toggle is kept.
-    func testDiscreteMovesNeverDroppedAtCap() {
+    func testDiscreteMovesNeverDroppedAtCap() throws {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         let n = PerformanceSettings.neutral
@@ -357,7 +395,7 @@ final class PerformanceLogTests: XCTestCase {
 
     /// Over the bound, continuous moves are thinned: each drag keeps its last value, so the final tempo
     /// before the pause is still there.
-    func testContinuousThinnedAtCapKeepsLastValueOfTheDrag() {
+    func testContinuousThinnedAtCapKeepsLastValueOfTheDrag() throws {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         let n = PerformanceSettings.neutral
@@ -379,7 +417,7 @@ final class PerformanceLogTests: XCTestCase {
 
     /// At the cap the SHORTEST stretch is merged into a neighbour: the count stays at the cap, the latest
     /// stretch is kept, and no song time is lost.
-    func testSpansCappedPerPlayMergesTheShortestInsteadOfDropping() {
+    func testSpansCappedPerPlayMergesTheShortestInsteadOfDropping() throws {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         let n = PerformanceSettings.neutral
@@ -488,7 +526,7 @@ final class PerformanceLogTests: XCTestCase {
     }
 
     @MainActor
-    func testStoreRoundTripsThroughDisk() {
+    func testStoreRoundTripsThroughDisk() throws {
         let dir = tempDir()
         let store = PerformanceStore(directory: dir)
         store.loadNow()
@@ -500,7 +538,7 @@ final class PerformanceLogTests: XCTestCase {
 
     /// Untouched plays feed the per-song, per-profile tally only; they are never stored as plays.
     @MainActor
-    func testUntouchedListensFeedTheTallyOnly() {
+    func testUntouchedListensFeedTheTallyOnly() throws {
         let dir = tempDir()
         let store = PerformanceStore(directory: dir)
         store.loadNow()
@@ -554,7 +592,7 @@ final class PerformanceLogTests: XCTestCase {
     }
 
     @MainActor
-    func testStoreKeepsNewestFiveThousand() {
+    func testStoreKeepsNewestFiveThousand() throws {
         let dir = tempDir()
         let store = PerformanceStore(directory: dir)
         store.loadNow()
@@ -589,7 +627,7 @@ final class PerformanceLogTests: XCTestCase {
         XCTAssertTrue(encoded.contains("futureThing"), "an unknown event kind survives a re-save")
     }
 
-    func testPresetAlwaysNilInStageA() {
+    func testPresetAlwaysNilInStageA() throws {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         _ = acc.begin(songId: "s", baseSongId: "s", songMs: 0, settings: .neutral, automated: false)
@@ -604,7 +642,7 @@ final class PerformanceLogTests: XCTestCase {
 
     /// Pitch and tempo changed one after the other at the same song position: the zero-length span
     /// between them is not kept, so the heard time carries both values together.
-    func testPitchAndTempoChangedOneAfterTheOtherGiveOneSpanWithBothValues() {
+    func testPitchAndTempoChangedOneAfterTheOtherGiveOneSpanWithBothValues() throws {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         _ = acc.begin(songId: "s", baseSongId: "s", songMs: 0, settings: .neutral, automated: false)
@@ -628,7 +666,7 @@ final class PerformanceLogTests: XCTestCase {
 
     /// A 16-bar drums + bass drop and its return: every mute and unmute is its own event at the
     /// song position where the listener acted, and the events survive save and load exactly.
-    func testStemDropAndReturnRoundTripsWithExactPositions() {
+    func testStemDropAndReturnRoundTripsWithExactPositions() throws {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         _ = acc.begin(songId: "s", baseSongId: "s", songMs: 0, settings: .neutral, automated: false)
@@ -668,7 +706,7 @@ final class PerformanceLogTests: XCTestCase {
     }
 
     /// Setting stem mode on, then muting two stems, reads back as three ordered events.
-    func testStemModeThenTwoMutesIsThreeOrderedEvents() {
+    func testStemModeThenTwoMutesIsThreeOrderedEvents() throws {
         let clock = FakeClock()
         var acc = makeAccumulator(clock)
         _ = acc.begin(songId: "s", baseSongId: "s", songMs: 0, settings: .neutral, automated: false)
