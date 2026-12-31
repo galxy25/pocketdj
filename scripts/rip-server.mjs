@@ -1066,10 +1066,26 @@ const FAILOVER_WAIT_MS = Number(process.env.RIP_TEST_FAILOVER_WAIT_MS) || 120_00
 const deferTimers = new Map(); // jobId -> wake-up timer for a deferred failover
 // Vinyl/analog work is iMac-only and is NOT gated by any Music slot's pause: only Apple Music captures
 // are dispatched to slots. (An analog job on the local slot is a plain iMac job.)
+// The iMac is the playback Mac: it takes an AHEAD Apple Music capture only after a quiet window with no
+// NOW Apple Music request, unless no remote host is configured (then it is the only capture slot).
+const AHEAD_LOCAL_QUIET_MS = numEnv('RIP_TEST_AHEAD_LOCAL_QUIET_MS', 10 * 60_000);
+let aheadQuietTimer = null;
+function localMayTakeAhead() {
+  if (!captureSlots.some((s) => s.host)) return true;
+  const wait = lastNowAmAcceptAt + AHEAD_LOCAL_QUIET_MS - Date.now();
+  if (wait <= 0) return true;
+  // Wake the queue when the window ends, even if no other event happens meanwhile.
+  if (!aheadQuietTimer) {
+    aheadQuietTimer = setTimeout(() => { aheadQuietTimer = null; pump(); }, wait + 50);
+    aheadQuietTimer.unref?.();
+  }
+  return false;
+}
 function slotAccepts(slot, job) {
   if (slot.busy) return false;
   if (!isAmCapture(job)) return slot === slotLocal;
   if (!slotUsable(slot)) return false;
+  if (job.lane === 'ahead' && slot === slotLocal && !localMayTakeAhead()) return false;
   const failed = job.hostFailedOn || [];
   if (!failed.includes(slot.id)) return true;
   // A host this job failed on: wait only for a host it has NOT failed on (usable now or soon), up to the bound.
