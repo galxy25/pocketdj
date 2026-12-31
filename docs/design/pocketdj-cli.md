@@ -317,15 +317,26 @@ on a conflict, with fresh ids. Merge and replace are not built; they belong with
 and pockets are compared by content and counted. When the songs match but the order, pockets or notes do not, the
 message says so; it never says "different songs" unless songs differ.
 
+`differences` lists what differs, in this order: `songs`, `albums or pockets`, `order`, and
+`names, notes, repeats, targets or duplicates`. Each is computed on its own, so a rename with new songs names both.
+The last one covers the non-membership content (names, descriptions, chapter names, node text, notes, repeat
+counts, targets) and a song listed a different number of times. A repeated song is a duplicate, not a reordering:
+`order` compares the distinct members. The "only in the file" and "only in yours" lines appear only when their
+count is above zero. `detailsDiffer` is the flag behind the last entry. Known limit: a difference that only
+shows in a pocket's internal songs counts as songs, not as details.
+
 **What counts as a PocketDJ file.** A zip is a backup only if it has one of the backup's entries (`sources.json`,
 `pockets.json`, ...) or a manifest with `app: "pocketdj"`; a PWA backup has no `kind`, but it has those entries.
 Any other zip is `not a PocketDJ file`. A JSON object with no playlists, pockets or folders is refused the same way.
 
 **Outcome JSON** (`data`): `outcome` is one of `imported` (`collection`, `kind`, `name`, `songCount`, `keptBoth`,
 `unresolved:{count, songs:[{id,title}]}`), `already_imported` (`collection`, `name`), `conflict` (`reason`,
-`collection`, `name`, `fileSongCount`, `librarySongCount`, `onlyInFile:{count,songs}`, `onlyInLibrary:{count,songs}`),
-or `merged_collections` (a native collections `.json`, merged by id as before; `playlists` and `pockets` count what
-was added, and `collection` and `name` are present when something new opened). `collection` is `playlist:ID` or
+`collection`, `name`, `fileSongCount`, `librarySongCount`, `onlyInFile:{count,songs}`, `onlyInLibrary:{count,songs}`,
+`albumsOrPocketsOnlyInFile`, `albumsOrPocketsOnlyInLibrary`, `orderDiffers`, `detailsDiffer`, `differences`), or
+`merged_collections` (a collections `.json` or a full backup, merged by id as before; `playlists` and `pockets`
+count what was added, `updated` counts items already here that gained content, and `collection` and `name` are
+present when something new opened). A merge that only updates items reports `updated` and says nothing new was
+added. The CLI text says "updated N collections" for it. `collection` is `playlist:ID` or
 `pocket:ID`, the form `collections add` takes. Lists are capped at 20 songs; `count` is the full number.
 
 **Unresolved songs.** A song the live catalog cannot supply and the file's own `items.json` snapshot does not

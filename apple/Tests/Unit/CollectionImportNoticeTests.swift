@@ -10,13 +10,57 @@ final class CollectionImportNoticeTests: XCTestCase {
 
     private func conflict(songsOnlyInFile: [String] = [], songsOnlyInLibrary: [String] = [],
                           albumsOrPocketsOnlyInFile: Int = 0, albumsOrPocketsOnlyInLibrary: Int = 0,
-                          orderDiffers: Bool = false, reason: CollectionConflictReason = .differentContent) -> CollectionImportConflict {
+                          orderDiffers: Bool = false, detailsDiffer: Bool = false,
+                          reason: CollectionConflictReason = .differentContent) -> CollectionImportConflict {
         CollectionImportConflict(
             reason: reason, existing: ref, fileSongCount: 3, librarySongCount: 3,
             onlyInFile: songsOnlyInFile.map { CollectionSongRef(id: $0, title: $0) }, onlyInFileCount: songsOnlyInFile.count,
             onlyInLibrary: songsOnlyInLibrary.map { CollectionSongRef(id: $0, title: $0) }, onlyInLibraryCount: songsOnlyInLibrary.count,
             albumsOrPocketsOnlyInFile: albumsOrPocketsOnlyInFile, albumsOrPocketsOnlyInLibrary: albumsOrPocketsOnlyInLibrary,
-            orderDiffers: orderDiffers)
+            orderDiffers: orderDiffers, detailsDiffer: detailsDiffer)
+    }
+
+    // MARK: run() on a collections file: one import, one outcome
+
+    private func tempStore(_ name: String) -> (store: CollectionsStore, url: URL) {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("notice-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent("\(name).json")
+        return (CollectionsStore(fileURL: url), url)
+    }
+
+    private func playlistNamed(_ id: String, _ name: String, songs: [String]) -> Playlist {
+        let nodes = songs.enumerated().map { PlaylistNode(nodeId: "s\($0.offset)-\(id)", kind: .song, songId: $0.element) }
+        let chapter = PlaylistNode(nodeId: "seq-\(id)", kind: .sequence, name: "Main", children: nodes)
+        return Playlist(id: id, name: name, sequences: [chapter], createdAt: 1, updatedAt: 1)
+    }
+
+    private func nativeBytes(_ pl: Playlist) throws -> Data {
+        let (source, url) = tempStore("source")
+        source.insertImported(playlist: pl, pockets: [])
+        source.flushDocumentNow()
+        return try Data(contentsOf: url)
+    }
+
+    func testRunOnANativeFileThatAddsAPlaylistOpensIt() throws {
+        let data = try nativeBytes(playlistNamed("pls_new", "New Set", songs: ["s1"]))
+        let result = CollectionImportNotices.run(data: data, store: tempStore("target").store)
+        XCTAssertEqual(result.open?.id, "pls_new")
+        XCTAssertNil(result.notice)
+    }
+
+    func testRunOnANativeFileThatOnlyAddsSongsSaysItUpdatedTheItem() throws {
+        let data = try nativeBytes(playlistNamed("pls_grow", "Grow", songs: ["s1", "s2"]))
+        let target = tempStore("target").store
+        target.insertImported(playlist: playlistNamed("pls_grow", "Grow", songs: ["s1"]), pockets: [])
+        let result = CollectionImportNotices.run(data: data, store: target)
+        XCTAssertNil(result.open)
+        guard case .updated(let count)? = result.notice?.kind else {
+            return XCTFail("expected an update notice, got \(String(describing: result.notice))")
+        }
+        XCTAssertEqual(count, 1)
+        XCTAssertEqual(target.playlists.count, 1)
+        XCTAssertEqual(target.playlists.first?.orderedSongIds, ["s1", "s2"])
     }
 
     private func message(_ kind: CollectionImportNotice.Kind) -> String {
@@ -51,6 +95,31 @@ final class CollectionImportNoticeTests: XCTestCase {
         XCTAssertTrue(text.contains("and its contents differ."))
         XCTAssertFalse(text.contains("different songs"))
         XCTAssertFalse(text.contains("different order"))
+    }
+
+    func testAnAlbumOnlyDifferenceNamesWhatDiffersAndNeverSaysDifferentSongs() {
+        let text = message(.conflict(conflict(albumsOrPocketsOnlyInFile: 1), data: Data()))
+        XCTAssertTrue(text.contains("with different albums or pockets."))
+        XCTAssertFalse(text.contains("different songs"))
+        XCTAssertFalse(text.contains("file 0 songs"), "a zero song count is not worth a line")
+    }
+
+    func testANameOrNoteDifferenceIsNamed() {
+        let text = message(.conflict(conflict(detailsDiffer: true), data: Data()))
+        XCTAssertTrue(text.contains("with different names, notes, repeats, targets or duplicates."))
+        XCTAssertFalse(text.contains("different songs"))
+    }
+
+    func testSongsAndOrderAreBothNamedInTheHeadline() {
+        let c = conflict(songsOnlyInFile: ["Song A"], orderDiffers: true)
+        XCTAssertEqual(c.differences, ["songs", "order"])
+        XCTAssertTrue(message(.conflict(c, data: Data())).contains("with different songs and order."))
+    }
+
+    func testAMergeThatOnlyUpdatedItemsSaysSo() {
+        XCTAssertEqual(message(.updated(count: 1)), "Updated 1 collection from this file. Nothing new was added.")
+        XCTAssertEqual(message(.updated(count: 2)), "Updated 2 collections from this file. Nothing new was added.")
+        XCTAssertEqual(CollectionImportNotices.title(for: CollectionImportNotice(kind: .updated(count: 1))), "Collections updated")
     }
 
     func testAlbumsAndPocketsAreCountedInTheConflict() {

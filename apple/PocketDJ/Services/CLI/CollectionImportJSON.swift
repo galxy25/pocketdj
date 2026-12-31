@@ -42,12 +42,15 @@ enum CollectionImportJSON {
                 "albumsOrPocketsOnlyInFile": .int(c.albumsOrPocketsOnlyInFile),
                 "albumsOrPocketsOnlyInLibrary": .int(c.albumsOrPocketsOnlyInLibrary),
                 "orderDiffers": .bool(c.orderDiffers),
+                "detailsDiffer": .bool(c.detailsDiffer),
+                "differences": .array(c.differences.map { .string($0) }),
             ])
-        case .mergedCollectionsFile(let playlists, let pockets, let opened):
+        case .mergedCollectionsFile(let playlists, let pockets, let updated, let opened):
             var out: [String: CLIJSONValue] = [
                 "outcome": .string("merged_collections"),
                 "playlists": .int(playlists),
                 "pockets": .int(pockets),
+                "updated": .int(updated),
             ]
             if let ref = opened {
                 out["collection"] = .string(collectionId(ref))

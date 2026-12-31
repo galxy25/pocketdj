@@ -191,6 +191,47 @@ final class CLICollectionsImportTests: XCTestCase {
         XCTAssertEqual(CollectionsImportCommand.exitCode(r), .conflict)
     }
 
+    func testConflictOmitsEmptySongListsAndNamesWhatDiffers() {
+        let r = response(.object([
+            "outcome": .string("conflict"), "reason": .string("changed_since_import"),
+            "collection": .string("playlist:pls_1"), "name": .string("Set"),
+            "fileSongCount": .int(0), "librarySongCount": .int(0),
+            "onlyInFile": .object(["count": .int(0), "songs": .array([])]),
+            "onlyInLibrary": .object(["count": .int(0), "songs": .array([])]),
+            "orderDiffers": .bool(true), "detailsDiffer": .bool(false),
+            "differences": .array([.string("order")]),
+        ]))
+        let text = CollectionsImportCommand.render(r)
+        XCTAssertTrue(text.contains("with different order"))
+        XCTAssertFalse(text.contains("different songs"))
+        XCTAssertFalse(text.contains("only in the file"))
+        XCTAssertFalse(text.contains("only in yours"))
+        XCTAssertFalse(text.contains("file 0 songs"))
+    }
+
+    func testMergeThatOnlyUpdatedSaysSoAndExitsOk() {
+        let r = response(.object([
+            "outcome": .string("merged_collections"), "playlists": .int(0), "pockets": .int(0), "updated": .int(2),
+        ]))
+        XCTAssertTrue(CollectionsImportCommand.render(r).contains("updated 2 collections"))
+        XCTAssertTrue(CollectionsImportCommand.render(r).contains("nothing new was added"))
+        XCTAssertEqual(CollectionsImportCommand.exitCode(r), .ok)
+    }
+
+    func testJSONCarriesUpdatedAndDifferences() {
+        guard case .object(let merged) = CollectionImportJSON.value(.mergedCollectionsFile(playlists: 0, pockets: 0, updated: 1, opened: nil)) else {
+            return XCTFail()
+        }
+        XCTAssertEqual(merged["updated"]?.intValue, 1)
+        let c = CollectionImportConflict(
+            reason: .differentContent, existing: CollectionRef(id: "pls_1", kind: .playlist, name: "Set"),
+            fileSongCount: 0, librarySongCount: 0, onlyInFile: [], onlyInFileCount: 0, onlyInLibrary: [], onlyInLibraryCount: 0,
+            albumsOrPocketsOnlyInFile: 0, albumsOrPocketsOnlyInLibrary: 0, orderDiffers: false, detailsDiffer: true)
+        guard case .object(let conflict) = CollectionImportJSON.value(.conflict(c)) else { return XCTFail() }
+        XCTAssertEqual(conflict["differences"]?.arrayValue?.compactMap(\.stringValue), ["names, notes, repeats, targets or duplicates"])
+        XCTAssertEqual(conflict["detailsDiffer"], .bool(true))
+    }
+
     func testFailureUsesTheErrorExitCode() {
         let r = CLIResponse.failure(id: "t", CLIErrorBody(.badRequest, "this file is too large"))
         XCTAssertEqual(CollectionsImportCommand.exitCode(r), .usage)
