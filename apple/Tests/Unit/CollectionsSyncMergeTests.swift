@@ -373,6 +373,246 @@ final class CollectionsSyncMergeTests: XCTestCase {
         XCTAssertNil(out.document.objectValue?["pockets"]?.arrayValue?.first?.objectValue?["folderId"])
     }
 
+    // MARK: - Duplicates: settled entries, expiry, distinct pairs, folds (docs/design/playlist-duplicates.md §7)
+
+    private let settledSpan: Double = 180 * 24 * 60 * 60 * 1000
+
+    /// An entry for playlist X with one losing name. Two entries with the same name share a conflictKey.
+    private func clashEntry(_ name: String, resolvedAt: Double? = nil) -> SyncJSON {
+        var o: [String: SyncJSON] = ["kind": .string("playlists"), "id": .string("X"), "at": .number(200),
+                                     "payload": playlist("X", name: name, updatedAt: 200)]
+        if let resolvedAt {
+            o["resolvedAt"] = .number(resolvedAt)
+            o["resolution"] = .string("kept")
+        }
+        return .object(o)
+    }
+
+    private func fold(_ e: [SyncJSON]) -> SyncJSON {
+        e.dropFirst().reduce(e[0]) { M.preferredConflict($0, $1) }
+    }
+
+    func testConflictJoinIsCommutativeAssociativeAndIdempotent() {
+        let open1 = clashEntry("Open one")
+        let open2 = clashEntry("Open two")
+        let settled500 = clashEntry("Open one", resolvedAt: 500)
+        let settled700 = clashEntry("Open one", resolvedAt: 700)
+        let items = [open1, settled500, settled700, open2]
+        let forward = fold(items), backward = fold(Array(items.reversed())), rotated = fold(Array(items.dropFirst()) + [items[0]])
+        XCTAssertEqual(forward.canonicalData, backward.canonicalData, "order of the join does not matter")
+        XCTAssertEqual(forward.canonicalData, rotated.canonicalData)
+        // Associative: grouping does not matter.
+        let left = M.preferredConflict(M.preferredConflict(open1, settled500), settled700)
+        let right = M.preferredConflict(open1, M.preferredConflict(settled500, settled700))
+        XCTAssertEqual(left.canonicalData, right.canonicalData)
+        // Idempotent.
+        XCTAssertEqual(M.preferredConflict(settled700, settled700).canonicalData, settled700.canonicalData)
+        XCTAssertEqual(M.preferredConflict(open1, open1).canonicalData, open1.canonicalData)
+    }
+
+    func testSettledBeatsOpenFromEitherSideAndLaterSettlementWins() {
+        let open = clashEntry("Same name")
+        let settled = clashEntry("Same name", resolvedAt: 500)
+        XCTAssertEqual(M.preferredConflict(open, settled).canonicalData, settled.canonicalData, "settled beats open from the left")
+        XCTAssertEqual(M.preferredConflict(settled, open).canonicalData, settled.canonicalData, "settled beats open from the right")
+        let later = clashEntry("Same name", resolvedAt: 900)
+        XCTAssertEqual(M.preferredConflict(settled, later).canonicalData, later.canonicalData)
+        XCTAssertEqual(M.preferredConflict(later, settled).canonicalData, later.canonicalData)
+    }
+
+    func testUnionKeepsTheSettledEntryWhenEitherDeviceHoldsTheOpenOne() {
+        // The stale device still holds the open clash; the cloud holds its settlement. Both orders keep the settled one, once.
+        let local = doc(playlists: [playlist("X", name: "Edit B", updatedAt: 300)], conflicts: [clashEntry("Edit A")])
+        let cloud = doc(playlists: [playlist("X", name: "Edit B", updatedAt: 300)],
+                        conflicts: [clashEntry("Edit A", resolvedAt: now - 1_000)])
+        let merged = mergeBothWays(base: nil, a: local, b: cloud)
+        let conflicts = merged.objectValue?["conflicts"]?.arrayValue ?? []
+        XCTAssertEqual(conflicts.count, 1)
+        XCTAssertNotNil(conflicts.first?.objectValue?["resolvedAt"], "a stale device does not reopen a settled clash")
+    }
+
+    func testSettledClashSurvivesWhenItsContentIsInPlace() {
+        // The in-place copy already says what the settled entry holds. An open entry would be dropped as already applied;
+        // a settled one stays.
+        let settled = clashEntry("Edit B", resolvedAt: now - 1_000)
+        let open = clashEntry("Edit B")
+        let withSettled = M.mergeAppliedFromBase(base: nil, local: doc(playlists: [playlist("X", name: "Edit B", updatedAt: 300)],
+                                                                       conflicts: [settled]),
+                                                 cloud: doc(playlists: [playlist("X", name: "Edit B", updatedAt: 300)]),
+                                                 context: ctx("A", "B"))
+        XCTAssertEqual(withSettled.document.objectValue?["conflicts"]?.arrayValue?.count, 1)
+        let withOpen = M.mergeAppliedFromBase(base: nil, local: doc(playlists: [playlist("X", name: "Edit B", updatedAt: 300)],
+                                                                    conflicts: [open]),
+                                              cloud: doc(playlists: [playlist("X", name: "Edit B", updatedAt: 300)]),
+                                              context: ctx("A", "B"))
+        XCTAssertNil(withOpen.document.objectValue?["conflicts"], "an open entry that matches the copy in place is dropped, as before")
+    }
+
+    func testSettledEntryExpiresAtOneHundredEightyDaysAfterResolution() {
+        let live: [String: SyncJSON] = ["reason": .string("version"), "resolvedAt": .number(now - settledSpan + 1_000)]
+        let expired: [String: SyncJSON] = ["reason": .string("version"), "resolvedAt": .number(now - settledSpan - 1_000)]
+        XCTAssertFalse(M.isExpired(live, nowMs: now))
+        XCTAssertTrue(M.isExpired(expired, nowMs: now))
+        let openClash: [String: SyncJSON] = ["kind": .string("playlists"), "at": .number(1)]
+        XCTAssertFalse(M.isExpired(openClash, nowMs: now), "an open clash never expires")
+        let distinct: [String: SyncJSON] = ["reason": .string("distinct"), "resolvedAt": .number(1)]
+        XCTAssertFalse(M.isExpired(distinct, nowMs: now), "a distinct pair does not expire by age")
+    }
+
+    func testExpiryAloneUploadsNothing() {
+        // The cloud holds only an expired settled entry, and the merge drops it: the copy differs from nothing, so no upload.
+        let expired = clashEntry("Old", resolvedAt: now - settledSpan - 1_000)
+        let cloud = doc(playlists: [playlist("X", name: "Kept", updatedAt: 300)], conflicts: [expired])
+        let out = M.mergeAppliedFromBase(base: cloud, local: cloud, cloud: cloud, context: ctx("A", "B"))
+        XCTAssertNil(out.document.objectValue?["conflicts"])
+        XCTAssertFalse(out.differsFromCloud, "expiry alone never makes a device push")
+    }
+
+    func testRemovalWhoseStampMatchesASettlementIsBornSettled() {
+        let song = "sng_0123456789ab"
+        let removal = SyncJSON.object(["kind": .string("playlists"), "id": .string("X"), "reason": .string("removal"),
+                                       "rev": .number(1), "at": .number(700), "scope": .string("playlists/X/sequences/c1"),
+                                       "key": .string("songId:\(song)#0"), "after": .null])
+        let settlement = SyncJSON.object(["kind": .string("playlists"), "id": .string("X"), "at": .number(100),
+                                          "payload": playlist("X", name: "Kept"), "resolvedAt": .number(700),
+                                          "resolution": .string("replaced")])
+        let out: [String: SyncJSON] = ["playlists": .array([playlist("X", name: "Kept")])]
+        let settled = M.settleConflicts([removal, settlement], out: out, nowMs: now)
+        let born = settled.first { $0.objectValue?["reason"]?.stringValue == "removal" }
+        XCTAssertEqual(born?.objectValue?["resolvedAt"]?.numberValue, 700, "same playlist, same stamp: born settled")
+        let other = SyncJSON.object(["kind": .string("playlists"), "id": .string("X"), "reason": .string("removal"),
+                                     "rev": .number(1), "at": .number(701), "scope": .string("playlists/X/sequences/c1"),
+                                     "key": .string("songId:\(song)#0"), "after": .null])
+        let notBorn = M.settleConflicts([other, settlement], out: out, nowMs: now).first {
+            $0.objectValue?["reason"]?.stringValue == "removal"
+        }
+        XCTAssertNil(notBorn?.objectValue?["resolvedAt"], "a different stamp stays open")
+    }
+
+    func testDistinctPairIsKeptWhileBothIdsLiveAndDroppedWhenOneIsGone() {
+        let distinct = SyncJSON.object(["kind": .string("playlists"), "id": .string("A"), "reason": .string("distinct"),
+                                        "key": .string("A|B"), "resolvedAt": .number(500)])
+        let both: [String: SyncJSON] = ["playlists": .array([playlist("A", name: "a"), playlist("B", name: "b")])]
+        XCTAssertEqual(M.settleConflicts([distinct], out: both, nowMs: now).count, 1)
+        let oneGone: [String: SyncJSON] = ["playlists": .array([playlist("A", name: "a")])]
+        XCTAssertEqual(M.settleConflicts([distinct], out: oneGone, nowMs: now).count, 0)
+    }
+
+    func testDistinctPairsWithOneIdAreDifferentEntries() {
+        let ab = SyncJSON.object(["kind": .string("playlists"), "id": .string("A"), "reason": .string("distinct"),
+                                  "key": .string("A|B")])
+        let ac = SyncJSON.object(["kind": .string("playlists"), "id": .string("A"), "reason": .string("distinct"),
+                                  "key": .string("A|C")])
+        XCTAssertNotEqual(M.conflictKey(ab), M.conflictKey(ac), "one entry per pair")
+        let v1 = SyncJSON.object(["kind": .string("playlists"), "id": .string("A"), "reason": .string("version"), "from": .string("B"),
+                                  "payload": playlist("A", name: "x")])
+        let v2 = SyncJSON.object(["kind": .string("playlists"), "id": .string("A"), "reason": .string("version"), "from": .string("C"),
+                                  "payload": playlist("A", name: "x")])
+        XCTAssertNotEqual(M.conflictKey(v1), M.conflictKey(v2), "two folds into one survivor are two entries")
+    }
+
+    func testFoldFollowsChainsAndStopsAtCycles() {
+        XCTAssertEqual(M.followFold("C", folds: ["C": "B", "B": "A"], alive: ["A"]), "A", "a chain ends at the live survivor")
+        XCTAssertEqual(M.followFold("B", folds: ["B": "C", "C": "B"], alive: []), "B", "a cycle with no survivor is left alone")
+        XCTAssertEqual(M.followFold("A", folds: ["A": "B"], alive: ["A"]), "A", "a live id never moves")
+    }
+
+    /// Two devices fold B into A. Both orders produce one document, the references point at A, and the next pass uploads nothing.
+    func testFoldRedirectsReferencesInEveryOrderAndConverges() {
+        let aPlaylist = playlist("A", name: "Survivor", updatedAt: 300)
+        let bPlaylist = playlist("B", name: "Old B", updatedAt: 150)
+        let aPocket = SyncJSON.object(["id": .string("A"), "name": .string("pa"), "updatedAt": .number(100), "createdAt": .number(10),
+                                       "childPocketIds": .array([])])
+        let p1 = SyncJSON.object(["id": .string("P1"), "name": .string("p1"), "updatedAt": .number(100), "createdAt": .number(10),
+                                  "childPocketIds": .array([.string("A"), .string("B")])])
+        let q = playlist("Q", name: "Q", updatedAt: 100, extra: ["sequences": .array([.object([
+            "id": .string("c1"), "children": .array([
+                .object(["pocketId": .string("B"), "nodeId": .string("n1")]),
+                .object(["pocketId": .string("A"), "nodeId": .string("n2")]),
+            ]),
+        ])])])
+        let setlist = SyncJSON.object(["id": .string("S"), "playlistId": .string("B"), "name": .string("set"), "updatedAt": .number(100),
+                                       "createdAt": .number(10)])
+        let playlistFold = SyncJSON.object(["kind": .string("playlists"), "id": .string("A"), "reason": .string("version"),
+                                            "from": .string("B"), "at": .number(150), "payload": bPlaylist,
+                                            "resolvedAt": .number(now - 1_000), "resolution": .string("replaced")])
+        let pocketFold = SyncJSON.object(["kind": .string("pockets"), "id": .string("A"), "reason": .string("version"),
+                                          "from": .string("B"), "at": .number(100),
+                                          "payload": .object(["id": .string("B"), "name": .string("pb"), "updatedAt": .number(90),
+                                                              "createdAt": .number(10), "childPocketIds": .array([])]),
+                                          "resolvedAt": .number(now - 1_000), "resolution": .string("replaced")])
+        let folded = doc(playlists: [aPlaylist, q], pockets: [aPocket, p1], conflicts: [playlistFold, pocketFold],
+                         unknown: ["setlists": .array([setlist])])
+        let merged = mergeBothWays(base: nil, a: folded, b: folded)
+        let out = merged.objectValue ?? [:]
+        XCTAssertEqual(out["setlists"]?.arrayValue?.first?.objectValue?["playlistId"]?.stringValue, "A", "setlist follows its fold")
+        XCTAssertEqual(p1Children(out), ["A"], "a pocket child that folded and duplicates an existing one is listed once")
+        let nodes = (out["playlists"]?.arrayValue ?? []).first { $0.objectValue?["id"]?.stringValue == "Q" }?
+            .objectValue?["sequences"]?.arrayValue?.first?.objectValue?["children"]?.arrayValue ?? []
+        XCTAssertEqual(nodes.compactMap { $0.objectValue?["pocketId"]?.stringValue }, ["A"], "the playlist node follows the fold once")
+        // Without the conflict entries, nothing in the document still refers to B.
+        var withoutConflicts = out
+        withoutConflicts["conflicts"] = nil
+        XCTAssertFalse(String(decoding: SyncJSON.object(withoutConflicts).canonicalData, as: UTF8.self).contains("\"B\""),
+                       "no reference to the folded id is left")
+        let again = M.mergeAppliedFromBase(base: merged, local: merged, cloud: merged, context: ctx("A", "B"))
+        XCTAssertFalse(again.differsFromCloud, "a further pass uploads nothing")
+        XCTAssertEqual(again.newConflicts, 0)
+    }
+
+    /// A device that added a setlist and a pocket child on B while offline, against a cloud that folded B into A. Both orders
+    /// agree, and the offline additions follow the fold to A.
+    func testOfflineReferenceToAFoldedIdFollowsItInBothOrders() {
+        let base = doc(playlists: [playlist("A", name: "Survivor"), playlist("B", name: "Old B")],
+                       pockets: [SyncJSON.object(["id": .string("A"), "name": .string("pa"), "updatedAt": .number(100),
+                                                  "createdAt": .number(10), "childPocketIds": .array([])]),
+                                 SyncJSON.object(["id": .string("B"), "name": .string("pb"), "updatedAt": .number(90),
+                                                  "createdAt": .number(10), "childPocketIds": .array([])]),
+                                 SyncJSON.object(["id": .string("P1"), "name": .string("p1"), "updatedAt": .number(100),
+                                                  "createdAt": .number(10), "childPocketIds": .array([])])])
+        let offlineSetlist = SyncJSON.object(["id": .string("S"), "playlistId": .string("B"), "name": .string("set"),
+                                              "updatedAt": .number(120), "createdAt": .number(120)])
+        var local = base.objectValue ?? [:]
+        local["setlists"] = .array([offlineSetlist])
+        var localPockets = (base.objectValue?["pockets"]?.arrayValue ?? [])
+        localPockets = localPockets.map { p in
+            guard p.objectValue?["id"]?.stringValue == "P1", var o = p.objectValue else { return p }
+            o["childPocketIds"] = .array([.string("B")])
+            return .object(o)
+        }
+        local["pockets"] = .array(localPockets)
+        let localDoc = SyncJSON.object(local)
+        let playlistFold = SyncJSON.object(["kind": .string("playlists"), "id": .string("A"), "reason": .string("version"),
+                                            "from": .string("B"), "at": .number(150),
+                                            "payload": playlist("B", name: "Old B", updatedAt: 150),
+                                            "resolvedAt": .number(now - 1_000), "resolution": .string("replaced")])
+        let pocketFold = SyncJSON.object(["kind": .string("pockets"), "id": .string("A"), "reason": .string("version"),
+                                          "from": .string("B"), "at": .number(90),
+                                          "payload": .object(["id": .string("B"), "name": .string("pb"), "updatedAt": .number(90),
+                                                              "createdAt": .number(10), "childPocketIds": .array([])]),
+                                          "resolvedAt": .number(now - 1_000), "resolution": .string("replaced")])
+        let cloudPockets: [SyncJSON] = [
+            SyncJSON.object(["id": .string("A"), "name": .string("pa"), "updatedAt": .number(100), "createdAt": .number(10),
+                             "childPocketIds": .array([])]),
+            SyncJSON.object(["id": .string("P1"), "name": .string("p1"), "updatedAt": .number(100), "createdAt": .number(10),
+                             "childPocketIds": .array([.string("A")])]),
+        ]
+        let cloudDoc = doc(playlists: [playlist("A", name: "Survivor")], pockets: cloudPockets,
+                           tombstones: ["playlists": ["B": now - 1_000], "pockets": ["B": now - 1_000]],
+                           conflicts: [playlistFold, pocketFold])
+        let merged = mergeBothWays(base: base, a: localDoc, b: cloudDoc)
+        let out = merged.objectValue ?? [:]
+        XCTAssertEqual(out["setlists"]?.arrayValue?.first?.objectValue?["playlistId"]?.stringValue, "A",
+                       "an offline setlist on the folded id follows the fold")
+        XCTAssertEqual(p1Children(out), ["A"], "an offline pocket child on the folded id follows the fold, once")
+        XCTAssertNil(playlist(in: merged, "B"), "the folded copy stays gone")
+    }
+
+    private func p1Children(_ out: [String: SyncJSON]) -> [String]? {
+        let p1 = (out["pockets"]?.arrayValue ?? []).compactMap(\.objectValue).first { $0["id"]?.stringValue == "P1" }
+        return p1?["childPocketIds"]?.arrayValue?.compactMap(\.stringValue)
+    }
+
     // MARK: - Randomized devices (new and old builds, edits, plays, deletes, restores, offline gaps)
 
     private struct SimRng {

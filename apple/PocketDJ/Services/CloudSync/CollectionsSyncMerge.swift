@@ -420,14 +420,22 @@ enum CollectionsSyncMerge {
                                            numberOf(cloudObj["schemaVersion"]) ?? 0))
 
         // Union of both sides' conflict lists, deduplicated: the same losing version recorded on
-        // both devices is one conflict, not two.
-        var conflicts: [SyncJSON] = []
-        // Dedupe by key; each key is computed once (it encodes the payload).
-        var conflictKeys = Set<String>()
+        // both devices is one conflict, not two. Entries with one key are joined by preferredConflict (settled beats open),
+        // so the result does not depend on which side is local.
+        var joined: [String: SyncJSON] = [:]
         for entry in conflictList(localObj["conflicts"]) + conflictList(cloudObj["conflicts"]) {
-            if conflictKeys.insert(conflictKey(entry)).inserted { conflicts.append(entry) }
+            let k = conflictKey(entry)
+            joined[k] = joined[k].map { preferredConflict($0, entry) } ?? entry
+        }
+        var conflicts: [SyncJSON] = []
+        var conflictKeys = Set<String>()
+        for k in joined.keys.sorted() {
+            conflictKeys.insert(k)
+            if let entry = joined[k] { conflicts.append(entry) }
         }
         var newConflicts = 0
+        // The playlists' folds: a setlist whose playlist folded into a survivor follows it (decided below, in the setlists pass).
+        let playlistFolds = foldTargets(conflicts, kind: "playlists", nowMs: context.nowMs)
 
         // Playlists are merged before setlists, so a surviving playlist is known when its setlists are decided.
         var keptPlaylistIds = Set<String>()
@@ -478,8 +486,11 @@ enum CollectionsSyncMerge {
                     // Playlists: the ledger decides. A present record means the playlist is live (a delete at a lower rev
                     // does not win). A delete record keeps the copy only if it holds a member its deleter never saw; that
                     // keep is written as a present record at rev + 1, so the delete cannot win again.
-                    if kind == "setlists", let tomb, let pid = x.objectValue?["playlistId"]?.stringValue,
-                       keptPlaylistIds.contains(pid), ledger.record("playlists", pid)?.at == tomb {
+                    // A setlist whose playlist folded follows the fold here, before this decision: the tombstone is checked against
+                    // the folded playlist's own delete record (the delete that folded it), and the survivor must be kept.
+                    if kind == "setlists", let tomb, let rawPid = x.objectValue?["playlistId"]?.stringValue,
+                       keptPlaylistIds.contains(followFold(rawPid, folds: playlistFolds, alive: keptPlaylistIds)),
+                       ledger.record("playlists", rawPid)?.at == tomb {
                         // Tombstoned by the same delete that kept its playlist (the time matches the playlist's delete record).
                         keep = kept
                         mergedTombs[id] = nil
@@ -627,7 +638,9 @@ enum CollectionsSyncMerge {
             for item in merged {
                 if let id = item.objectValue?["id"]?.stringValue { currentContent[id] = contentKey(item) }
             }
+            // Settled and `version` entries are kept whatever the place holds: a stale device must not reopen a settled clash.
             conflicts = conflicts.filter { entry in
+                if let o = entry.objectValue, o["resolvedAt"] != nil || o["reason"]?.stringValue == "version" { return true }
                 guard entry.objectValue?["kind"]?.stringValue == kind,
                       let id = entry.objectValue?["id"]?.stringValue,
                       let payload = entry.objectValue?["payload"] else { return true }
@@ -660,6 +673,11 @@ enum CollectionsSyncMerge {
         out["recentAddTargets"] = pickSingle(base: baseObj?["recentAddTargets"],
                                              local: localObj["recentAddTargets"],
                                              cloud: cloudObj["recentAddTargets"], context: context)
+
+        // Follow the folds (§7.2): after the entity pass, so the removals it derived saw the references as they were. The rewrite
+        // writes no member records and only ever points at a survivor, so it cannot ping-pong between devices.
+        let pocketFolds = foldTargets(conflicts, kind: "pockets", nowMs: context.nowMs)
+        followFolds(&out, playlistFolds: playlistFolds, pocketFolds: pocketFolds)
 
         let tombObject = tombstoneObject(tombs)
         if !tombObject.isEmpty { out["tombstones"] = .object(tombObject) } else { out["tombstones"] = nil }
@@ -1448,16 +1466,38 @@ enum CollectionsSyncMerge {
             slotCache[cacheKey] = set
             return set
         }
+        func liveIds(_ kind: String) -> Set<String> {
+            Set((out[kind]?.arrayValue ?? []).compactMap { $0.objectValue?["id"]?.stringValue })
+        }
+        // A removal or delete is born settled when a settlement of the same playlist was made at its stamp: it was this
+        // screen's doing, so it is not asked again. The settlement's stamps are collected first, whatever their order.
+        var settlements = Set<String>()
+        for entry in conflicts {
+            guard let o = entry.objectValue, let stamp = o["resolvedAt"]?.numberValue else { continue }
+            settlements.insert([o["kind"]?.stringValue ?? "", o["id"]?.stringValue ?? "", String(stamp)].joined(separator: "\u{1}"))
+        }
         var best: [String: SyncJSON] = [:]
         var order: [String] = []
         func add(_ entry: SyncJSON) {
             let k = conflictKey(entry)
             guard let current = best[k] else { best[k] = entry; order.append(k); return }
-            if entry.canonicalData.lexicographicallyPrecedes(current.canonicalData) { best[k] = entry }
+            best[k] = preferredConflict(current, entry)
         }
         for entry in conflicts {
-            guard let o = entry.objectValue, let reason = o["reason"]?.stringValue,
-                  reason == "removal" || reason == "delete" else {
+            // Settled, version, removal and delete entries past their retention window are pruned (the same rule comparable uses).
+            if let o = entry.objectValue, isExpired(o, nowMs: nowMs) { continue }
+            guard var o = entry.objectValue, let reason = o["reason"]?.stringValue else {
+                add(entry)
+                continue
+            }
+            if reason == "distinct" {
+                // One pair, kept while both ids are live in the merged result; once either is gone it is dropped.
+                let pair = (o["key"]?.stringValue ?? "").components(separatedBy: "|")
+                let live = liveIds(o["kind"]?.stringValue ?? "")
+                if pair.count == 2, live.contains(pair[0]), live.contains(pair[1]) { add(entry) }
+                continue
+            }
+            guard reason == "removal" || reason == "delete" else {
                 add(entry)
                 continue
             }
@@ -1466,14 +1506,28 @@ enum CollectionsSyncMerge {
                present(o["kind"]?.stringValue ?? "", o["id"]?.stringValue ?? "").contains(s + "|" + k) {
                 continue
             }
+            if o["resolvedAt"] == nil, let at = o["at"]?.numberValue,
+               settlements.contains([o["kind"]?.stringValue ?? "", o["id"]?.stringValue ?? "", String(at)].joined(separator: "\u{1}")) {
+                o["resolvedAt"] = .number(at)
+                o["resolution"] = .string("replaced")
+                add(.object(o))
+                continue
+            }
             add(entry)
         }
         return order.compactMap { best[$0] }
     }
 
     /// A removal or delete entry older than the retention window, by the stamp the entry carries.
+    /// A settled entry (one with `resolvedAt`) expires `settledRetentionMs` after its `resolvedAt`. An open clash never expires.
+    /// A `distinct` entry never expires by age: settleConflicts drops it once either of its ids is gone.
     static func isExpired(_ entry: [String: SyncJSON], nowMs: Double) -> Bool {
-        guard let reason = entry["reason"]?.stringValue, reason == "removal" || reason == "delete" else { return false }
+        let reason = entry["reason"]?.stringValue
+        if reason == "distinct" { return false }
+        if let resolved = entry["resolvedAt"]?.numberValue {
+            return nowMs - resolved > settledRetentionMs
+        }
+        guard reason == "removal" || reason == "delete" else { return false }
         return nowMs - (entry["at"]?.numberValue ?? 0) > memberRecordRetentionMs
     }
 
@@ -1599,15 +1653,153 @@ enum CollectionsSyncMerge {
         ])
     }
 
-    /// Identity of a conflict entry: which entity, and which content it holds.
-    private static func conflictKey(_ entry: SyncJSON) -> String {
+    /// Identity of a conflict entry: which entity, and which content it holds. `resolvedAt` and `resolution` are never part of
+    /// it, so a settled entry and the open one it settles share a key. A `version` entry is told apart by the id it folded
+    /// (`from`); a `distinct` entry is told apart by its pair in `key` ("A|B").
+    static func conflictKey(_ entry: SyncJSON) -> String {
         let o = entry.objectValue ?? [:]
         let kind = o["kind"]?.stringValue ?? ""
         let id = o["id"]?.stringValue ?? ""
+        let reason = o["reason"]?.stringValue ?? ""
         let content = o["payload"].map(contentKey) ?? ""
         let rev = o["rev"]?.numberValue.map { String(Int($0)) } ?? ""
         let scope = o["scope"]?.stringValue ?? ""
         let key = o["key"]?.stringValue ?? ""
-        return [kind, id, rev, scope, key, content].joined(separator: "\u{1}")
+        let tag: String
+        switch reason {
+        case "version": tag = "version|" + (o["from"]?.stringValue ?? "")
+        case "distinct": tag = "distinct"
+        default: tag = ""
+        }
+        return [kind, id, rev, scope, key, content, tag].joined(separator: "\u{1}")
+    }
+
+    // MARK: - Settled entries (the duplicates screen's decisions, docs/design/playlist-duplicates.md §7)
+
+    /// Two entries with one conflictKey are one entry. Settled (has `resolvedAt`) beats open; then the later `resolvedAt`;
+    /// then the smallest canonical bytes. It is a total order on the entries' bytes, so it is commutative, associative and
+    /// idempotent, and it does not depend on which side is local.
+    static func preferredConflict(_ a: SyncJSON, _ b: SyncJSON) -> SyncJSON {
+        let ra = a.objectValue?["resolvedAt"]?.numberValue, rb = b.objectValue?["resolvedAt"]?.numberValue
+        let sa = ra == nil ? 1 : 0, sb = rb == nil ? 1 : 0
+        if sa != sb { return sa < sb ? a : b }
+        if let ra, let rb, ra != rb { return ra > rb ? a : b }
+        return a.canonicalData.lexicographicallyPrecedes(b.canonicalData) ? a : b
+    }
+
+    /// A settled `version` or clash entry, or a removal or delete entry born settled, expires this long after `resolvedAt`.
+    static let settledRetentionMs: Double = 180 * 24 * 60 * 60 * 1000
+
+    /// The folds this merge follows: a live `version` entry of `kind` names the folded id in `from` and its survivor in `id`.
+    /// When one id folded into two survivors, the smaller survivor id wins, so every device picks the same one.
+    static func foldTargets(_ conflicts: [SyncJSON], kind: String, nowMs: Double) -> [String: String] {
+        var map: [String: String] = [:]
+        for entry in conflicts {
+            guard let o = entry.objectValue, o["reason"]?.stringValue == "version", o["kind"]?.stringValue == kind,
+                  let from = o["from"]?.stringValue, let to = o["id"]?.stringValue, from != to,
+                  !isExpired(o, nowMs: nowMs) else { continue }
+            if let current = map[from], current <= to { continue }
+            map[from] = to
+        }
+        return map
+    }
+
+    /// A reference to `id` follows its folds (chains included) to the first survivor that is still alive. A cycle, or no alive
+    /// survivor, leaves the reference as it is.
+    static func followFold(_ id: String, folds: [String: String], alive: Set<String>) -> String {
+        if alive.contains(id) { return id }
+        var current = id
+        var seen: Set<String> = [id]
+        while let next = folds[current] {
+            if seen.contains(next) { return id }
+            seen.insert(next)
+            current = next
+            if alive.contains(current) { return current }
+        }
+        return id
+    }
+
+    /// Re-points the references to folded ids in the merged document: pocket nodes in playlists, pocket children, setlists'
+    /// `playlistId` and the add targets. A reference that would repeat one already in its list is dropped; a folded reference
+    /// is never pointed at its own owner.
+    private static func followFolds(_ out: inout [String: SyncJSON], playlistFolds: [String: String], pocketFolds: [String: String]) {
+        guard !playlistFolds.isEmpty || !pocketFolds.isEmpty else { return }
+        let alivePlaylists = Set((out["playlists"]?.arrayValue ?? []).compactMap { $0.objectValue?["id"]?.stringValue })
+        let alivePockets = Set((out["pockets"]?.arrayValue ?? []).compactMap { $0.objectValue?["id"]?.stringValue })
+
+        func retargetedItem(_ item: SyncJSON, owner: String?) -> SyncJSON? {
+            guard var o = item.objectValue else { return nil }
+            if let pid = o["pocketId"]?.stringValue {
+                let target = followFold(pid, folds: pocketFolds, alive: alivePockets)
+                guard target != pid, target != owner else { return nil }
+                o["pocketId"] = .string(target)
+                return .object(o)
+            }
+            return nil
+        }
+
+        // Pocket nodes sit in a tree of playlist children; a list that holds a redirected node keeps one copy of each identity.
+        func rewriteTree(_ v: SyncJSON, owner: String?) -> SyncJSON {
+            guard case .object(var o) = v else { return v }
+            for (field, value) in o {
+                guard let items = value.arrayValue else { continue }
+                o[field] = .array(redirected(items.map { rewriteTree($0, owner: owner) }) { retargetedItem($0, owner: owner) })
+            }
+            return .object(o)
+        }
+
+        if let playlists = out["playlists"]?.arrayValue {
+            out["playlists"] = .array(playlists.map { item in
+                rewriteTree(item, owner: item.objectValue?["id"]?.stringValue)
+            })
+        }
+        if let pockets = out["pockets"]?.arrayValue {
+            out["pockets"] = .array(pockets.map { item in
+                guard var o = item.objectValue, let owner = o["id"]?.stringValue,
+                      let children = o["childPocketIds"]?.arrayValue else { return item }
+                o["childPocketIds"] = .array(redirected(children) { child in
+                    guard let c = child.stringValue else { return nil }
+                    let target = followFold(c, folds: pocketFolds, alive: alivePockets)
+                    return target == c || target == owner ? nil : SyncJSON.string(target)
+                })
+                return .object(o)
+            })
+        }
+        if let setlists = out["setlists"]?.arrayValue {
+            out["setlists"] = .array(setlists.map { item in
+                guard var o = item.objectValue, let pid = o["playlistId"]?.stringValue else { return item }
+                let target = followFold(pid, folds: playlistFolds, alive: alivePlaylists)
+                guard target != pid else { return item }
+                o["playlistId"] = .string(target)
+                return .object(o)
+            })
+        }
+        func retargetedAddTarget(_ v: SyncJSON) -> SyncJSON? {
+            guard var o = v.objectValue, let kindName = o["kind"]?.stringValue, let id = o["id"]?.stringValue else { return nil }
+            let target = kindName == "pocket"
+                ? followFold(id, folds: pocketFolds, alive: alivePockets)
+                : followFold(id, folds: playlistFolds, alive: alivePlaylists)
+            guard target != id else { return nil }
+            o["id"] = .string(target)
+            return .object(o)
+        }
+        if let last = out["lastAddTarget"], let moved = retargetedAddTarget(last) { out["lastAddTarget"] = moved }
+        if let recent = out["recentAddTargets"]?.arrayValue {
+            out["recentAddTargets"] = .array(redirected(recent, retargetedAddTarget))
+        }
+    }
+
+    /// Maps each item through `redirect` (nil keeps it). A redirected item is dropped when its identity is already in the list,
+    /// either as an unredirected item or as an earlier redirect. Order is kept.
+    private static func redirected(_ items: [SyncJSON], _ redirect: (SyncJSON) -> SyncJSON?) -> [SyncJSON] {
+        let plan = items.map { (item: $0, to: redirect($0)) }
+        var seen = Set<String>()
+        for p in plan where p.to == nil { seen.insert(identity(p.item)) }
+        var result: [SyncJSON] = []
+        for p in plan {
+            guard let to = p.to else { result.append(p.item); continue }
+            if seen.insert(identity(to)).inserted { result.append(to) }
+        }
+        return result
     }
 }
