@@ -7209,7 +7209,9 @@ final class SetlistPlayer {
         armEngineHooks()
         startPositionTicker()
         let at = pendingResumeMs
+        #if DEBUG
         lastHeldResumeMsForTests = at
+        #endif
         pendingResumeMs = nil
         // NOW the session is live on this device, so adopt it into the store — this is the write
         // `restore(from:)` deliberately no longer makes. It must happen here and not be left to
@@ -7747,7 +7749,9 @@ extension SetlistPlayer {
     /// While HELD, move the resume point (a Remote session seeking a paused/held speaker).
     func setHeldResumePosition(ms: Int) {
         guard isHeldForResume else { return }
+        #if DEBUG
         lastHeldResumeMsForTests = ms
+        #endif
         pendingResumeMs = ms > 0 ? ms : nil
     }
 
