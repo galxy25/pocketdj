@@ -684,8 +684,10 @@ enum CollectionsSyncMerge {
             // recorded as a conflict so nothing is lost. This does not depend on the writer marker: an old build's
             // stale save, once a new build has re-marked it, must not turn its missing members into removals.
             // It is symmetric in local and cloud, so A-merging-B and B-merging-A agree.
-            let staleCloud = cloudChanged && updatedAt(cloud) < updatedAt(base)
-            let staleLocal = localChanged && updatedAt(local) < updatedAt(base)
+            // A side with no updatedAt (a shipped build drops the setlist field on re-save) is never stale: the stamp is only
+            // compared when the side and the base both carry it. Otherwise every such side reads as 0, which is the pre-stamp rule.
+            let staleCloud = cloudChanged && carriesUpdatedAt(cloud) && carriesUpdatedAt(base) && updatedAt(cloud) < updatedAt(base)
+            let staleLocal = localChanged && carriesUpdatedAt(local) && carriesUpdatedAt(base) && updatedAt(local) < updatedAt(base)
             if staleCloud && !staleLocal {
                 let (fields, _) = mergeObjects(base: base.objectValue, local: local.objectValue ?? [:],
                                                cloud: keepingBaseScalars(cloud, base: base).objectValue ?? [:],
@@ -936,6 +938,8 @@ enum CollectionsSyncMerge {
         for k in bookkeepingKeys { obj[k] = nil }
         return String(decoding: SyncJSON.object(obj).canonicalData, as: UTF8.self)
     }
+
+    private static func carriesUpdatedAt(_ v: SyncJSON) -> Bool { numberOf(v.objectValue?["updatedAt"]) != nil }
 
     private static func updatedAt(_ v: SyncJSON) -> Double {
         numberOf(v.objectValue?["updatedAt"]) ?? 0

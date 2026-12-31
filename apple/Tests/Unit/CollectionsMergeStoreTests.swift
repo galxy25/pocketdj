@@ -1268,6 +1268,47 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let name = merged.objectValue?["setlists"]?.arrayValue?.first?.objectValue?["name"]?.stringValue
         XCTAssertEqual(name, "Renamed on B", "the stale device's rename does not revert the newer one")
     }
+
+    /// A setlist written by the shipped build carries no updatedAt. Its rename, track removal and track note edit survive a
+    /// merge with a stamped copy; and a shipped build that only strips the stamp does not undo a newer stamped rename.
+    func testShippedSetlistEditsSurviveAStampedCopy() {
+        func setlistDoc(_ name: String, updatedAt: Double?, tracks: [(id: String, note: String?)]) -> SyncJSON {
+            let trackObjects: [SyncJSON] = tracks.map { t in
+                var o: [String: SyncJSON] = ["songId": .string(t.id), "artist": .string("A"), "name": .string("T" + t.id)]
+                if let n = t.note { o["note"] = .string(n) }
+                return .object(o)
+            }
+            var s: [String: SyncJSON] = ["id": .string("S1"), "playlistId": .string("P"), "name": .string(name),
+                                         "seed": .string("x"), "tracks": .array(trackObjects)]
+            if let u = updatedAt { s["updatedAt"] = .number(u) }
+            return .object(["schemaVersion": .number(7), "syncFormat": .number(2), "pockets": .array([]),
+                            "playlists": .array([]), "folders": .array([]), "setlists": .array([.object(s)])])
+        }
+        func merged(_ local: SyncJSON, _ cloud: SyncJSON, base: SyncJSON) -> SyncJSON {
+            let ctx = CollectionsSyncMerge.Context(localDevice: "A", cloudDevice: "B", localModifiedAtMs: 50,
+                                                   cloudModifiedAtMs: 300, nowMs: 400)
+            return CollectionsSyncMerge.merge(base: base, local: local, cloud: cloud, context: ctx).document
+        }
+        func setlist(_ doc: SyncJSON) -> [String: SyncJSON]? { doc.objectValue?["setlists"]?.arrayValue?.first?.objectValue }
+        func trackIds(_ s: [String: SyncJSON]?) -> [String] { (s?["tracks"]?.arrayValue ?? []).compactMap { $0.objectValue?["songId"]?.stringValue } }
+
+        let tracks: [(id: String, note: String?)] = [("t1", "keep"), ("t2", nil)]
+        let base = setlistDoc("Base", updatedAt: 100, tracks: tracks)
+
+        // The shipped build renames, removes t2 and edits t1's note, and strips updatedAt. This device has no edit.
+        let shipped = setlistDoc("Shipped rename", updatedAt: nil, tracks: [("t1", "edited")])
+        let kept = setlist(merged(base, shipped, base: base))
+        XCTAssertEqual(kept?["name"]?.stringValue, "Shipped rename", "the shipped build's rename survives a stamped copy")
+        XCTAssertEqual(trackIds(kept), ["t1"], "the shipped build's track removal survives a stamped copy")
+        let t1Note = (kept?["tracks"]?.arrayValue ?? []).first?.objectValue?["note"]?.stringValue
+        XCTAssertEqual(t1Note, "edited", "the shipped build's track note edit survives a stamped copy")
+
+        // The reverse: this device renamed (stamped 300); the shipped build's copy only lost the stamp, with no edit.
+        let stampedRename = setlistDoc("Local rename", updatedAt: 300, tracks: tracks)
+        let unedited = setlistDoc("Base", updatedAt: nil, tracks: tracks)
+        let newer = setlist(merged(stampedRename, unedited, base: base))
+        XCTAssertEqual(newer?["name"]?.stringValue, "Local rename", "a stamp-stripping copy with no edit does not undo the newer rename")
+    }
 }
 
 extension CollectionsSyncMerge {
