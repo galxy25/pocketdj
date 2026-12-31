@@ -443,6 +443,31 @@ final class CollectionsStoreTests: XCTestCase {
         XCTAssertNil(after.sourceRemovalPending)
     }
 
+    func testSourceAddDuringHoldIsNotReAddedAfterDelete() {
+        let s = store()
+        s.sourceRemovalDayProvider = { "2026-12-30" }
+        let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", fourSongs))
+        // Source swaps all four songs for sng_5: the removals are held, the add applies and is recorded.
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", ["sng_5"])])
+        XCTAssertEqual(s.pocket(p.id)?.songIds, fourSongs + ["sng_5"])
+        XCTAssertTrue(s.pocket(p.id)!.sourceSongIds!.contains("sng_5"))
+        // The listener deletes sng_5 here; the next pass must not bring it back.
+        s.removeSong("sng_5", fromPocket: p.id)
+        _ = s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", ["sng_5"])])
+        XCTAssertFalse(s.pocket(p.id)!.songIds.contains("sng_5"))
+    }
+
+    func testHoldOnlyWriteReportsNoChange() {
+        let s = store()
+        s.sourceRemovalDayProvider = { "2026-12-30" }
+        let p = s.convertToPocket(source: sourcePL("pl_1", "AM Mix", fourSongs))
+        let before = s.pocket(p.id)!.updatedAt
+        // Source empties: nothing changes but the hold record, so nothing counts as an update.
+        XCTAssertEqual(s.syncConvertedCollections(with: [sourcePL("pl_1", "AM Mix", [])]), 0)
+        XCTAssertEqual(s.pocket(p.id)!.updatedAt, before)
+        XCTAssertEqual(s.pocket(p.id)?.sourceRemovalPending?.days, ["2026-12-30"])
+    }
+
     func testPlaylistSourceClearingAllSongsHoldsRemovals() {
         let s = store()
         s.sourceRemovalDayProvider = { "2026-12-30" }

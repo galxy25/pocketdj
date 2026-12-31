@@ -1258,20 +1258,27 @@ final class CollectionsStore {
         newSongIds.append(contentsOf: additions)
         let nextSnapshot = plan.nextSnapshot(source: srcIds, previous: snapshot)
         let heldCount = plan.held.count
-        guard newSongIds != p.songIds || nextSnapshot != snapshot || plan.pending != p.sourceRemovalPending else {
+        let contentChanged = newSongIds != p.songIds || nextSnapshot != snapshot
+        guard contentChanged || plan.pending != p.sourceRemovalPending else {
             return SourceSyncReport(changed: false, heldRemovals: heldCount)
         }
         if heldCount > 0 {
             DiagLog.shared.log("collections", "source-removal held pocket=\(id) held=\(heldCount) snapshot=\(snapshot.count) source=\(srcIds.count) days=\(plan.pending?.days.count ?? 0)")
         }
-        mutatePocket(id) {
-            $0.songIds = newSongIds
-            $0.sourceSongIds = nextSnapshot
-            $0.sourceRemovalPending = plan.pending
-            if newSongIds != p.songIds || nextSnapshot != snapshot { $0.sourceSyncedAt = now }
-            for gone in removals { $0.songRepeats.removeValue(forKey: gone) }
+        if contentChanged {
+            mutatePocket(id) {
+                $0.songIds = newSongIds
+                $0.sourceSongIds = nextSnapshot
+                $0.sourceRemovalPending = plan.pending
+                $0.sourceSyncedAt = now
+                for gone in removals { $0.songRepeats.removeValue(forKey: gone) }
+            }
+        } else if let i = pockets.firstIndex(where: { $0.id == id }) {
+            // Only the hold record moved. Store it without bumping updatedAt (newest-file-wins document).
+            pockets[i].sourceRemovalPending = plan.pending
+            save()
         }
-        return SourceSyncReport(changed: true, heldRemovals: heldCount)
+        return SourceSyncReport(changed: contentChanged, heldRemovals: heldCount)
     }
 
     /// The playlist twin of `reconcilePocket` — same three-way merge and the same removal guard,
@@ -1324,28 +1331,34 @@ final class CollectionsStore {
 
         let nextSnapshot = plan.nextSnapshot(source: srcIds, previous: snapshot)
         let heldCount = plan.held.count
-        guard removedCount > 0 || !additions.isEmpty || nextSnapshot != snapshot
-                || plan.pending != pl.sourceRemovalPending else {
+        let contentChanged = removedCount > 0 || !additions.isEmpty || nextSnapshot != snapshot
+        guard contentChanged || plan.pending != pl.sourceRemovalPending else {
             return SourceSyncReport(changed: false, heldRemovals: heldCount)
         }
         if heldCount > 0 {
             DiagLog.shared.log("collections", "source-removal held playlist=\(id) held=\(heldCount) snapshot=\(snapshot.count) source=\(srcIds.count) days=\(plan.pending?.days.count ?? 0)")
         }
-        mutatePlaylist(id) {
-            var seqs = pruned
-            if !additions.isEmpty {
-                if seqs.isEmpty { seqs = [CollectionsFactory.makeSequence("Default")] }
-                let newNodes = additions.map {
-                    PlaylistNode(nodeId: CollectionsFactory.newNodeId(), kind: .song, songId: $0)
+        if contentChanged {
+            mutatePlaylist(id) {
+                var seqs = pruned
+                if !additions.isEmpty {
+                    if seqs.isEmpty { seqs = [CollectionsFactory.makeSequence("Default")] }
+                    let newNodes = additions.map {
+                        PlaylistNode(nodeId: CollectionsFactory.newNodeId(), kind: .song, songId: $0)
+                    }
+                    seqs[0].children = (seqs[0].children ?? []) + newNodes
                 }
-                seqs[0].children = (seqs[0].children ?? []) + newNodes
+                $0.sequences = seqs
+                $0.sourceSongIds = nextSnapshot
+                $0.sourceRemovalPending = plan.pending
+                $0.sourceSyncedAt = now
             }
-            $0.sequences = seqs
-            $0.sourceSongIds = nextSnapshot
-            $0.sourceRemovalPending = plan.pending
-            if removedCount > 0 || !additions.isEmpty || nextSnapshot != snapshot { $0.sourceSyncedAt = now }
+        } else if let i = playlists.firstIndex(where: { $0.id == id }) {
+            // Only the hold record moved. Store it without bumping updatedAt (newest-file-wins document).
+            playlists[i].sourceRemovalPending = plan.pending
+            save()
         }
-        return SourceSyncReport(changed: true, heldRemovals: heldCount)
+        return SourceSyncReport(changed: contentChanged, heldRemovals: heldCount)
     }
 
     // MARK: Playlist folders (FLAT — v3)

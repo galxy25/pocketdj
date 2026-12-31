@@ -20,6 +20,9 @@ import Foundation
 struct SourceRemovalPending: Codable, Equatable, Sendable {
     var songIds: [String]
     var days: [String]
+    /// Songs the source ADDED while these removals were held. They are recorded in the snapshot right
+    /// away, and the guard's ratio leaves them out so the adds cannot dilute it. Optional: older builds omit it.
+    var addedSongIds: [String]? = nil
 }
 
 enum SourceRemovalGuard {
@@ -54,15 +57,24 @@ enum SourceRemovalGuard {
     }
 
     /// What one reconcile pass does with its removals. Shared by the pocket and the playlist reconciler.
+    /// The snapshot may already hold songs the source added during an earlier hold (`addedSongIds`);
+    /// the ratio is judged on the snapshot without them, so adds never dilute a held removal.
     static func plan(snapshot: [String], source: [String],
                      pending: SourceRemovalPending?, day: String) -> Plan {
-        let removals = Set(snapshot).subtracting(source)
-        guard !removals.isEmpty else { return Plan(applied: [], held: [], pending: nil) }
-        switch decide(removals: removals, snapshot: Set(snapshot), pending: pending, day: day) {
+        let snapSet = Set(snapshot)
+        let addedBefore = Set(pending?.addedSongIds ?? [])
+        let removals = snapSet.subtracting(source)
+        let judged = removals.subtracting(addedBefore)
+        guard !judged.isEmpty else { return Plan(applied: removals, held: [], pending: nil) }
+        let baseline = snapSet.subtracting(addedBefore)
+        switch decide(removals: judged, snapshot: baseline, pending: pending, day: day) {
         case .apply:
             return Plan(applied: removals, held: [], pending: nil)
-        case .hold(let record):
-            return Plan(applied: [], held: removals, pending: record)
+        case .hold(var record):
+            var added: [String] = Array(addedBefore)
+            for sid in source where !snapSet.contains(sid) && !addedBefore.contains(sid) { added.append(sid) }
+            record.addedSongIds = added.isEmpty ? nil : added.sorted()
+            return Plan(applied: removals.subtracting(judged), held: judged, pending: record)
         }
     }
 
@@ -74,9 +86,14 @@ enum SourceRemovalGuard {
         /// Pending record to store. nil when nothing is held.
         var pending: SourceRemovalPending?
 
-        /// The snapshot to store. It advances to the source list only when nothing is held.
+        /// The snapshot to store. With nothing held it is the source list. While removals are held it keeps
+        /// the previous songs and records the source's new adds, so they are not re-added after a delete.
         func nextSnapshot(source: [String], previous: [String]) -> [String] {
-            held.isEmpty ? source : previous
+            if held.isEmpty { return source }
+            var out = previous
+            let seen = Set(previous)
+            for sid in source where !seen.contains(sid) { out.append(sid) }
+            return out
         }
     }
 
