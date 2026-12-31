@@ -1139,9 +1139,10 @@ struct SettingsView: View {
 
 #if !os(tvOS)
 /// Settings ▸ Profile: this device's dated playlist backups, "Back up now", and "Restore this copy" (see CollectionsBackups).
-/// Restore takes a backup of the current playlists first, then asks to confirm, then brings the copy back through the store's
-/// import merge: ids are kept, and each returning item gets a present record above its removal records, so the next merge keeps
-/// it (switch ON) and the next push sends it (switch OFF). Nothing is deleted; playlists made since the copy stay.
+/// Restore asks to confirm first, then backs up the current playlists (the backup must succeed, or nothing is restored), then
+/// brings the copy back through the store's import merge: ids are kept, nothing is removed, and each returning item gets a present
+/// record above its removal records, so the next merge keeps it (switch ON) and the next push sends it (switch OFF).
+/// File work runs off the main actor; the store is only touched on the main actor.
 private struct PlaylistBackupRows: View {
     @Environment(CollectionsStore.self) private var collections
     @State private var account: String?
@@ -1157,7 +1158,11 @@ private struct PlaylistBackupRows: View {
             Button {
                 Task { await backUpNow() }
             } label: {
-                Label("Back up now", systemImage: "externaldrive.badge.plus")
+                if busy {
+                    Label("Backing up…", systemImage: "externaldrive.badge.plus")
+                } else {
+                    Label("Back up now", systemImage: "externaldrive.badge.plus")
+                }
             }
             .disabled(busy || account == nil)
             .accessibilityIdentifier("profile-backup-now")
@@ -1167,10 +1172,13 @@ private struct PlaylistBackupRows: View {
                     Text("\(entry.playlists) playlists, \(entry.pockets) pockets, \(entry.setlists ?? 0) setlists · \(entry.reason ?? "earlier version")")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Button("Restore this copy") { Task { await prepareRestore(entry) } }
+                    Button("Restore this copy") { pendingRestore = entry }
                         .disabled(busy)
                         .accessibilityIdentifier("profile-backup-restore")
                 }
+            }
+            if busy {
+                ProgressView()
             }
             if let status {
                 Text(status).font(.caption).foregroundStyle(.secondary)
@@ -1178,36 +1186,39 @@ private struct PlaylistBackupRows: View {
         }
         .task { await reload() }
         .alert("Restore this copy?", isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } })) {
-            Button("Restore") { if let entry = pendingRestore { performRestore(entry) } }
+            Button("Restore") { if let entry = pendingRestore { Task { await restore(entry) } } }
             Button("Cancel", role: .cancel) { pendingRestore = nil }
         } message: {
-            Text("Playlists in this copy come back. Playlists you made since are kept. Your current playlists were backed up first.")
+            Text("Brings back the playlists in this copy. Playlists you made since stay. A playlist still here gets back the songs of this copy that are missing from it. Nothing is removed. A backup of your current playlists is made first.")
         }
     }
 
     private func reload() async {
         account = await OwnerIdentity.currentHash()
-        if let account, let root {
-            entries = CollectionsBackups(root: root).entries(account: account)
-        } else {
-            entries = []
-        }
+        guard let account, let root else { entries = []; return }
+        entries = await Task.detached(priority: .utility) {
+            CollectionsBackups(root: root).entries(account: account)
+        }.value
     }
 
-    /// Backs up the current local copy (the file, flushed first so it holds what the person sees).
-    private func backUp(reason: String) throws -> CollectionsBackups.Entry {
+    /// Makes a backup of the current local copy. Flushed on the main actor (so the file holds what the person sees), then read
+    /// and written in a detached task. Throws when the backup cannot be taken.
+    private func backUp(reason: String) async throws -> CollectionsBackups.Entry {
         guard let account else { throw CollectionsBackups.Failure(reason: "sign in to iCloud first") }
         guard let root else { throw CollectionsBackups.Failure(reason: "the backup folder is not available") }
         guard collections.flushDocumentNow() else { throw CollectionsBackups.Failure(reason: "the playlists could not be saved") }
-        let local = try Data(contentsOf: collections.syncFileURL)
-        return try CollectionsBackups(root: root).backUpCurrent(local: local, account: account, now: Date(), reason: reason)
+        let url = collections.syncFileURL
+        return try await Task.detached(priority: .utility) {
+            let local = try Data(contentsOf: url)
+            return try CollectionsBackups(root: root).backUpCurrent(local: local, account: account, now: Date(), reason: reason)
+        }.value
     }
 
     private func backUpNow() async {
         busy = true
         defer { busy = false }
         do {
-            _ = try backUp(reason: "manual")
+            _ = try await backUp(reason: "manual")
             status = "Backed up your playlists."
         } catch {
             status = "Backup failed: \(error.localizedDescription)"
@@ -1215,24 +1226,23 @@ private struct PlaylistBackupRows: View {
         await reload()
     }
 
-    /// The first step of a restore is a backup of what is here now; the confirmation follows it.
-    private func prepareRestore(_ entry: CollectionsBackups.Entry) async {
+    /// Confirmed. The backup of the current copy comes first; if it fails, nothing is restored.
+    private func restore(_ entry: CollectionsBackups.Entry) async {
+        pendingRestore = nil
+        guard let root else { return }
         busy = true
         defer { busy = false }
         do {
-            _ = try backUp(reason: "before restore")
-            pendingRestore = entry
+            _ = try await backUp(reason: "before restore")
         } catch {
-            status = "Restore stopped: the current playlists could not be backed up (\(error.localizedDescription))."
+            status = "Nothing was restored: the current playlists could not be backed up (\(error.localizedDescription))."
+            await reload()
+            return
         }
-        await reload()
-    }
-
-    private func performRestore(_ entry: CollectionsBackups.Entry) {
-        pendingRestore = nil
-        guard let root else { return }
         do {
-            let contents = try CollectionsBackups(root: root).contents(of: entry)
+            let contents = try await Task.detached(priority: .utility) {
+                try CollectionsBackups(root: root).contents(of: entry)
+            }.value
             let doc = try CollectionsCodec.decode(contents.local)
             let counts = collections.mergeBackupCollections(pockets: doc.pockets, playlists: doc.playlists,
                                                             setlists: doc.setlists, folders: doc.folders)
@@ -1240,6 +1250,7 @@ private struct PlaylistBackupRows: View {
         } catch {
             status = "Restore failed: \(error.localizedDescription)"
         }
+        await reload()
     }
 }
 #endif

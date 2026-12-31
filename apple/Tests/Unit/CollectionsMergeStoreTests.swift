@@ -60,6 +60,40 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertEqual(store.syncMemberRecords["playlists"]?[pl.id]?.present, true, "the restore writes a present record")
     }
 
+    /// X restores a playlist that X and Y both deleted, with the switch ON. Both devices then sync (X, Y, X, Y), and both keep the
+    /// playlist: the restore's present record is above both removal records, so the merge does not remove it again.
+    /// Breakage: restore without reviving the ledger (drop reviveInSyncLedger from mergeBackupCollections) → the removal wins
+    /// on X and the playlist is missing after the syncs, so the asserts fail.
+    func testRestoreOnOneDeviceKeepsAPlaylistBothDevicesDeleted() throws {
+        let x = makeStore(named: "restore-x.json"), y = makeStore(named: "restore-y.json")
+        let pl = x.createPlaylist("Shared", songIds: ["s1", "s2"])
+        x.flushDocumentNow()
+        let seed = try SyncJSON.parse(Data(contentsOf: x.syncFileURL))
+        XCTAssertTrue(y.applyCloudDocument(seed.canonicalData))
+        let copy = try CollectionsCodec.decode(Data(contentsOf: x.syncFileURL))
+        x.deletePlaylist(pl.id)
+        y.deletePlaylist(pl.id)
+        var baseX: SyncJSON? = seed, baseY: SyncJSON? = seed
+        var cloud: SyncJSON? = seed
+        _ = try devicePass(x, device: "x", base: &baseX, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &baseY, cloud: &cloud)
+        _ = try devicePass(x, device: "x", base: &baseX, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &baseY, cloud: &cloud)
+        XCTAssertFalse(playlistIds(try XCTUnwrap(cloud)).contains(pl.id), "precondition: both deletes reached the cloud")
+
+        _ = x.mergeBackupCollections(pockets: copy.pockets, playlists: copy.playlists, setlists: copy.setlists, folders: copy.folders)
+        x.flushDocumentNow()
+        XCTAssertTrue(x.playlists.contains { $0.id == pl.id }, "X has the restored playlist")
+
+        _ = try devicePass(x, device: "x", base: &baseX, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &baseY, cloud: &cloud)
+        _ = try devicePass(x, device: "x", base: &baseX, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &baseY, cloud: &cloud)
+        XCTAssertTrue(x.playlists.contains { $0.id == pl.id }, "X keeps it after the syncs")
+        XCTAssertTrue(y.playlists.contains { $0.id == pl.id }, "Y gets it back and keeps it")
+        XCTAssertTrue(playlistIds(try XCTUnwrap(cloud)).contains(pl.id), "the cloud holds it")
+    }
+
     /// Restoring with the switch OFF: the playlist is back on this device and the file carries no merge keys, so the push is the
     /// last-writer-wins bytes. Breakage: make the store always write merge keys (ignore writesMergeRecords) → the file has the keys
     /// and the last assert fails.

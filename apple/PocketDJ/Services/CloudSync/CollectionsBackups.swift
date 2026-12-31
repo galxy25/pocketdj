@@ -41,6 +41,19 @@ struct CollectionsBackups: Sendable {
 
     /// The reasons a merge gives. Only these count toward the one-per-day merge backup (a manual or restore backup does not).
     static let mergeReasons: Set<String> = ["first merge", "daily merge"]
+    /// How many backups of each kind are kept per account and format, newest first. Each kind is pruned on its own, so manual
+    /// and restore backups never push out the merge backups. The first backup is never pruned (see `prune`).
+    static let keepByKind: [String: Int] = ["merge": dailyKeep, "manual": 10, "restore": 10]
+
+    /// The kind of a backup: "first", "manual", "restore" or "merge" (a merge reason, or a backup from before reasons were kept).
+    static func kind(of entry: Entry) -> String {
+        if entry.first { return "first" }
+        switch entry.reason ?? "" {
+        case "manual": return "manual"
+        case "before restore": return "restore"
+        default: return "merge"
+        }
+    }
 
     struct Index: Codable, Equatable, Sendable {
         var entries: [Entry] = []
@@ -132,16 +145,21 @@ struct CollectionsBackups: Sendable {
     /// Backs up the current local copy now: Settings ▸ "Back up now", and the first step of a restore (reason "before restore").
     @discardableResult
     func backUpCurrent(local: Data, account: String, now: Date, reason: String) throws -> Entry {
-        try take(local: local, cloud: nil, account: account, now: now, first: false, reason: reason)
+        let entry = try take(local: local, cloud: nil, account: account, now: now, first: false, reason: reason)
+        try? prune(account: account)
+        return entry
     }
 
-    /// Removes the oldest daily backups past `dailyKeep` for one account and format. The first backup is never removed.
+    /// Removes the oldest backups past each kind's keep count (`keepByKind`), for one account and format. Kinds are counted
+    /// separately, and the first backup is never removed.
     func prune(account: String) throws {
         var index = try readIndex()
-        let daily = index.entries
-            .filter { $0.account == account && $0.format == Self.mergeFormat && !$0.first }
-            .sorted { $0.createdAt > $1.createdAt }
-        let drop = Set(daily.dropFirst(Self.dailyKeep).map(\.folder))
+        let mine = index.entries.filter { $0.account == account && $0.format == Self.mergeFormat && !$0.first }
+        var drop = Set<String>()
+        for (kind, keep) in Self.keepByKind {
+            let ofKind = mine.filter { Self.kind(of: $0) == kind }.sorted { $0.createdAt > $1.createdAt }
+            drop.formUnion(ofKind.dropFirst(keep).map(\.folder))
+        }
         guard !drop.isEmpty else { return }
         for folder in drop {
             try? FileManager.default.removeItem(at: root.appendingPathComponent(folder, isDirectory: true))
