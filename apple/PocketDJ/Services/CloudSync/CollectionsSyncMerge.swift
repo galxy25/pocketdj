@@ -271,8 +271,17 @@ enum CollectionsSyncMerge {
         var document: SyncJSON
         /// Conflicts that were newly recorded by this merge (already deduplicated).
         var newConflicts: Int
-        /// Canonical bytes of the merged document differ from the cloud document's bytes.
-        var differsFromCloud: Bool
+        /// The merged copy as it would leave this device, and the cloud copy it is compared with (as parsed).
+        var outgoingDocument: SyncJSON
+        var cloudDocument: SyncJSON?
+        var nowMs: Double
+
+        /// True when the merged copy's comparable bytes differ from the cloud copy's (expired entries count as absent).
+        var differsFromCloud: Bool {
+            let mine = CollectionsSyncMerge.comparable(outgoingDocument, nowMs: nowMs).canonicalData
+            let theirs = cloudDocument.map { CollectionsSyncMerge.comparable(CollectionsSyncMerge.outgoing($0), nowMs: nowMs).canonicalData }
+            return mine != (theirs ?? Data())
+        }
     }
 
     // MARK: - Public entry point
@@ -583,9 +592,9 @@ enum CollectionsSyncMerge {
         // (written with it) and never in the outgoing copy.
         out[appliedMembersKey] = appliedObject(of: .object(out), device: tag)
         let merged = SyncJSON.object(out)
-        let differs = comparable(outgoing(merged), nowMs: context.nowMs).canonicalData
-            != (cloud.map { comparable(outgoing($0), nowMs: context.nowMs).canonicalData } ?? Data())
-        return Output(document: merged, newConflicts: newConflicts, differsFromCloud: differs)
+        // The comparison is computed on demand (tests); the service compares its own bytes, so a pass does not pay for it.
+        return Output(document: merged, newConflicts: newConflicts, outgoingDocument: outgoing(merged),
+                      cloudDocument: cloud, nowMs: context.nowMs)
     }
 
     /// Canonical bytes of one cloud or local copy for the merge. Parsed and re-serialized (key order and
