@@ -17,6 +17,14 @@ import UIKit
 /// LIVE HLS track has no end event, so the sequencer surfaces a "Next" affordance
 /// (`waitingForLive`) rather than freezing. A dead/unplayable source (coordinator error or
 /// a purged burnt file) advances immediately. Stops at the end.
+/// The performance log's wall clock and song position. The app keeps wall time and the playhead; tests
+/// replace them to drive the log without audio or sleeps.
+enum PerformanceClock {
+    static var now: () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
+    /// Tests only: a song position that overrides the playhead. Nil in the app.
+    static var songMs: (() -> Int)?
+}
+
 @MainActor
 @Observable
 final class SetlistPlayer {
@@ -409,7 +417,7 @@ final class SetlistPlayer {
     @ObservationIgnored private var perfTickCount = 0
     /// True while the values in force came from a lock (FX / stem) rather than the listener's own moves.
     @ObservationIgnored private var perfCarried = false
-    @ObservationIgnored private var perf = PerformanceAccumulator(clock: { Int64(Date().timeIntervalSince1970 * 1000) })
+    @ObservationIgnored private var perf = PerformanceAccumulator(clock: { PerformanceClock.now() })
     @ObservationIgnored private var perfLastSongId: String?
 
     /// F4 SEAM (wired at app init): reads whether a Mix-tab session (deck / Auto-DJ) is active —
@@ -925,7 +933,7 @@ final class SetlistPlayer {
 
     /// The song's playhead in ms: the DSP clock when engaged, else the owning backend's (the same
     /// coordinate the session restore uses).
-    private func performanceSongMs() -> Int { sessionPositionMs() }
+    private func performanceSongMs() -> Int { PerformanceClock.songMs?() ?? sessionPositionMs() }
 
     private func performanceAutomated() -> Bool { mixEngaged && (dsp?.performanceAutomated ?? false) }
 
