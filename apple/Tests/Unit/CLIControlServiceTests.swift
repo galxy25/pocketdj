@@ -30,6 +30,10 @@ final class FakeControlBackend: CLIControlBackend {
     }
     func catalogSearch(term: String, limit: Int) -> [CLIJSONValue] { [.object(["id": .string("1"), "title": .string(term)])] }
     func collections(kind: String?) -> [CLIJSONValue] { collectionsOut }
+    func importCollection(data: Data, keepBoth: Bool) throws -> CLIJSONValue {
+        .object(["outcome": .string("already_imported")])
+    }
+
     func addSongs(collectionId: String, songIds: [String], appleMusic: Bool) async throws -> [CLIJSONValue] {
         addedTo.append((collectionId, songIds))
         return songIds.map { .object(["songId": .string($0), "outcome": .string("added")]) }

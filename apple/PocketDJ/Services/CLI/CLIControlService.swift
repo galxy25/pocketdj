@@ -41,6 +41,8 @@ enum CLIControlFailure: Error, Equatable {
     /// Map the app's intent errors (the same sentences Siri speaks) to control failures.
     static func from(_ error: Error) -> CLIControlFailure {
         if let f = error as? CLIControlFailure { return f }
+        // A file the import path refuses: the caller's input is wrong, so it is a usage error (exit 2).
+        if let f = error as? CollectionImportError { return .invalid(f.errorDescription ?? "can't import this file") }
         switch error as? PocketDJIntentError {
         case .setupIncomplete?: return .setupIncomplete
         case .songNotFound?, .playlistNotFound?, .pocketNotFound?, .collectionNotFound?:
@@ -91,6 +93,8 @@ protocol CLIControlBackend: AnyObject {
     func catalogSearch(term: String, limit: Int) -> [CLIJSONValue]
     func collections(kind: String?) -> [CLIJSONValue]
     func addSongs(collectionId: String, songIds: [String], appleMusic: Bool) async throws -> [CLIJSONValue]
+    /// Import a playlist or pocket file (the one import path). Returns the outcome as JSON.
+    func importCollection(data: Data, keepBoth: Bool) throws -> CLIJSONValue
     func settingGet(key: String) -> CLIJSONValue
     func settingSet(key: String, value: CLIJSONValue) -> (old: CLIJSONValue, new: CLIJSONValue)
     func openTab(_ tab: String) -> CLIJSONValue
@@ -151,6 +155,7 @@ final class CLIControlService {
             "rip.status": { [self] in await self.ripStatus($0) },
             "collections.list": { [self] in self.collectionsList($0) },
             "collections.add": { [self] in await self.collectionsAdd($0) },
+            "collections.import": { [self] in await self.collectionsImport($0) },
             "settings.get": { [self] in self.settingsGet($0) },
             "settings.set": { [self] in self.settingsSet($0) },
             "app.open": { [self] in self.appOpen($0) },
@@ -338,6 +343,18 @@ final class CLIControlService {
             do { return Self.ok(req.id, .object(["results": .array(try await backend.addSongs(collectionId: collection, songIds: ids, appleMusic: apple))])) }
             catch { return Self.fail(req.id, .from(error)) }
         }
+    }
+
+    private func collectionsImport(_ req: CLIRequest) async -> CLIResponse {
+        guard let backend else { return Self.needsApp(req.id) }
+        guard let b64 = req.string("bytes"), let data = Data(base64Encoded: b64) else {
+            return Self.bad(req.id, "bytes must be the file's content, base64")
+        }
+        guard data.count <= CollectionImportLimits.maxBytes else {
+            return Self.bad(req.id, CollectionImportLimits.tooLargeMessage)
+        }
+        do { return Self.ok(req.id, try backend.importCollection(data: data, keepBoth: req.bool("keepBoth"))) }
+        catch { return Self.fail(req.id, .from(error)) }
     }
 
     // MARK: settings

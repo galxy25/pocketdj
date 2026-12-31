@@ -169,6 +169,9 @@ enum CLIExitCode: Int32, Equatable, Sendable {
     case accessDisabled = 5
     case timeout = 6
     case protocolMismatch = 7
+    /// `collections import` found a conflict and wrote nothing (the file differs from the library's copy).
+    /// Run again with `--keep-both` to add it as a separate copy.
+    case conflict = 8
     case internalError = 70
 
     static func from(_ code: CLIErrorCode) -> CLIExitCode {

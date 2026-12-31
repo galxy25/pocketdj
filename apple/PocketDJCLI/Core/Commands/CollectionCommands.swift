@@ -70,3 +70,115 @@ enum CollectionsAddCommand: CLICommand {
         return bad ? .partial : .ok
     }
 }
+
+/// The largest file `collections import` sends. The bytes travel base64 inside one 4 MiB frame, and the
+/// frame limit is NOT raised for this: the file must fit, or the command says so and stops.
+enum CollectionImportLimits {
+    /// Frame budget less a 64 KiB allowance for the JSON envelope, times 3/4 (base64 expansion), rounded down.
+    static let maxBytes = (CLIProtocol.maxFrameBytes - 64 * 1024) / 4 * 3
+    static let tooLargeMessage = "this file is too large for the command line (over 3 MB)"
+    static let tooLargeHint = "open it in PocketDJ instead (Files, AirDrop or Open In) to import it"
+}
+
+/// `pocketdj collections import FILE` — import a playlist or pocket file. The same file twice adds nothing;
+/// a file that differs from your copy is a conflict and nothing is written unless you pass --keep-both.
+enum CollectionsImportCommand: CLICommand {
+    static let path = ["collections", "import"]
+    static let summary = "import a playlist or pocket file (the same file twice adds nothing)"
+    static let usage = "pocketdj collections import [FILE|-] [--keep-both] [--content BASE64]"
+    static let needsFullApp = true
+    static let positionals: CLIPositionals = .optionalOne("file")
+    static let options: [CLIOptionSpec] = [
+        .init("keep-both", .flag, "when the file differs from your copy, add it as a separate copy"),
+        .init("content", .value, "the file's bytes, base64 (for MCP; from a shell, pass FILE or - instead)"),
+    ]
+
+    static func request(_ inv: CLIInvocation, stdin: () -> [String]) throws -> CLIRequest? {
+        let bytes = try fileBytes(inv)
+        guard bytes.count <= CollectionImportLimits.maxBytes else {
+            throw CLIUsageError(CollectionImportLimits.tooLargeMessage, hint: CollectionImportLimits.tooLargeHint)
+        }
+        return CLIRequest(command: wireCommand, args: [
+            "bytes": .string(bytes.base64EncodedString()),
+            "keepBoth": .bool(inv.flag("keep-both")),
+        ])
+    }
+
+    /// The file's bytes: `--content` (base64), `-` (binary stdin), or a path. A sandboxed tool that cannot
+    /// open a path says so and gives the exact stdin form to use instead.
+    static func fileBytes(_ inv: CLIInvocation) throws -> Data {
+        if let b64 = inv.value("content") {
+            guard let data = Data(base64Encoded: b64) else {
+                throw CLIUsageError("--content must be base64 file content")
+            }
+            return data
+        }
+        guard let arg = inv.positionals.first else {
+            throw CLIUsageError("give a FILE, or - to read it from stdin",
+                                hint: "pocketdj collections import - < my-playlist.playlist.pocketdj.zip")
+        }
+        if arg == "-" {
+            guard !inv.stdinIsTTY, let data = inv.stdinData() else {
+                throw CLIUsageError("nothing on stdin", hint: "pocketdj collections import - < FILE")
+            }
+            return data
+        }
+        do {
+            return try Data(contentsOf: URL(fileURLWithPath: arg))
+        } catch {
+            if isPermissionError(error) {
+                throw CLIUsageError("the command-line tool can't open \(arg) (macOS sandbox)",
+                                    hint: "pipe the file instead: pocketdj collections import - < \(arg)")
+            }
+            throw CLIUsageError("can't read \(arg)", hint: "check the path, or pipe the file: pocketdj collections import - < FILE")
+        }
+    }
+
+    static func isPermissionError(_ error: Error) -> Bool {
+        let ns = error as NSError
+        if ns.domain == NSCocoaErrorDomain && ns.code == CocoaError.fileReadNoPermission.rawValue { return true }
+        if ns.domain == NSPOSIXErrorDomain && (ns.code == Int(EPERM) || ns.code == Int(EACCES)) { return true }
+        return false
+    }
+
+    static func render(_ r: CLIResponse) -> String {
+        guard let d = r.data else { return renderError(r) }
+        switch d["outcome"]?.stringValue {
+        case "imported"?:
+            var lines = ["imported \"\(ControlArgs.text(d["name"]))\" (\(ControlArgs.text(d["songCount"])) songs) as \(ControlArgs.text(d["collection"]))"]
+            if let u = d["unresolved"], (u["count"]?.intValue ?? 0) > 0 {
+                lines.append("\(u["count"]?.intValue ?? 0) songs couldn't be found and were left out:")
+                lines += ControlArgs.rows(u, "songs").map { "  \(ControlArgs.text($0["id"]))  \(ControlArgs.text($0["title"]))" }
+            }
+            return lines.joined(separator: "\n")
+        case "already_imported"?:
+            return "already in your library: \"\(ControlArgs.text(d["name"]))\" (\(ControlArgs.text(d["collection"]))); nothing changed"
+        case "conflict"?:
+            var lines = ["conflict: \"\(ControlArgs.text(d["name"]))\" is in your library with different songs; nothing was written"]
+            lines.append("  file \(ControlArgs.text(d["fileSongCount"])) songs, yours \(ControlArgs.text(d["librarySongCount"]))")
+            if let only = d["onlyInFile"] { lines.append("  only in the file: \(songList(only))") }
+            if let only = d["onlyInLibrary"] { lines.append("  only in yours: \(songList(only))") }
+            lines.append("  add it as a separate copy with --keep-both")
+            return lines.joined(separator: "\n")
+        case "merged_collections"?:
+            return "merged the collections file"
+        default:
+            return renderError(r)
+        }
+    }
+
+    private static func songList(_ v: CLIJSONValue) -> String {
+        let shown = ControlArgs.rows(v, "songs").map { ControlArgs.text($0["title"]) }.joined(separator: ", ")
+        let more = (v["count"]?.intValue ?? 0) - ControlArgs.rows(v, "songs").count
+        return more > 0 ? "\(shown) and \(more) more" : shown
+    }
+
+    static func exitCode(_ r: CLIResponse) -> CLIExitCode {
+        if let e = baseExitCode(r) { return e }
+        switch r.data?["outcome"]?.stringValue {
+        case "conflict"?: return .conflict
+        case "imported"? where (r.data?["unresolved"]?["count"]?.intValue ?? 0) > 0: return .partial
+        default: return .ok
+        }
+    }
+}

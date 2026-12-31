@@ -266,6 +266,13 @@ final class CLIControlBackendLive: CLIControlBackend {
         return out
     }
 
+    func importCollection(data: Data, keepBoth: Bool) throws -> CLIJSONValue {
+        // The same onboarding veto as the intents: a pre-setup device must not write synced documents.
+        try services.vetoDuringOnboarding()
+        let outcome = try services.collections.importCollectionFile(data: data, keepBoth: keepBoth)
+        return CollectionImportJSON.value(outcome)
+    }
+
     func addSongs(collectionId: String, songIds: [String], appleMusic: Bool) async throws -> [CLIJSONValue] {
         var ids = songIds
         var unresolved: [String] = []
