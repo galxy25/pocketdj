@@ -364,7 +364,7 @@ What `playCurrent` does per start, and what a single loader would miss if it did
 | Mix engagement teardown | `endMixEngagement` (SP:~6013 in playCurrent) | none | `silenceAllLanes()` already does this |
 | Skip tracker, history, stats | `rips.setNowPlaying` (RipsStore:962) calls `onPlay` when the song id changes; `coordinator.onPlay` (PC:308) on a cloud win | A burned Browse single IS counted (via `playLocalFile` → `setNowPlaying`) | Counts once, under the base id. Resuming the interrupted row is not a new play: `setNowPlaying(announce: false)` and a no-count flag for `coordinator.play` (see Decisions) |
 | Repeat count | `currentPlaysRemaining` (~6029) | none | Not needed for a single |
-| Cloud lanes (AM, rip, YouTube) | `coordinator.play` (PC:263) and the per-backend ends (`How a song loads today`) | YouTube search (`coordinator.play`); Browse and Discover are rip-only (`rips.play` + `player.load`) | The caller chooses the chain as today: Browse and Discover stay burned-then-rip, collection rows and YouTube search keep `coordinator.play` |
+| Cloud lanes (AM, rip, YouTube) | `coordinator.play` (PC:263) and the per-backend ends (`How a song loads today`) | YouTube search (`coordinator.play`); Browse and Discover are rip-only (`rips.play` + `player.load`) | The single loader picks the burned file first, then the cloud chain (`coordinator.play`, Apple Music first for an Apple Music song). Browse, Discover, collection rows and YouTube search all start through `startFromCaller`. Decided by the lead, not the original design: Browse and Discover now get the Apple Music chain too (a burned file still wins: test `testACallerStartOfABurnedSongStillPlaysTheBurnedFile`) |
 | Black-only gate | `mayStartRow` / `singleSongMayPlay` | Browse and Discover gate before calling; YouTube search has none | Gate at the caller AND once inside `playSingle` (refuse with the existing notice), so no new caller can skip it |
 
 ## Decisions and corrections (after review; these win over the text above)
@@ -419,8 +419,14 @@ What `playCurrent` does per start, and what a single loader would miss if it did
   The fix would stop the restart task on a set stop. Not in this branch.
 - **Studio and profile ids:** no listed caller is known to pass them. The loader refuses such a play with a log line until
   a caller is shown to reach it.
-- **Callers keep their chain:** Browse and Discover stay burned-then-rip (no Apple Music). Collection rows and YouTube search
-  keep `coordinator.play`. Moving Browse to Apple Music first is not part of this work.
+- **Callers keep their chain:** Browse and Discover now also reach Apple Music through the single loader (burned still first). Collection rows and YouTube search
+  keep `coordinator.play`. Browse's Apple Music-first chain is the lead's decision (phase 2), not the original design.
+- **Caller choice in one place:** `CallerPolicy.callersKeepTheQueue` (SingleRules.swift) and `SetlistPlayer.startFromCaller`.
+  Keeps the queue by default; with no set running, both policies play the song as a one-song set (`playNow` needs a set).
+- **Caller feedback:** a failed single records `singleFailure` (song id and reason) once, and the next start clears it. The
+  collection row shows its spinner while `singleLoadingSongId` is its song, and its alert from `singleFailure` (`feedback: .row`).
+  Browse, Discover and YouTube search get the deck notice (`feedback: .notice`). A superseded or cancelled single records nothing.
+  Not covered: a failed one-song set (no set running) reports nothing, because it goes through `play([it])`, not the single.
 - **Black-only:** checked at the caller and once inside `playSingle`.
 
 Conclusion: a small single loader is possible without playCurrent. It calls the same primitives (`coordinator.play`,
