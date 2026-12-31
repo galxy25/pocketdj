@@ -1116,8 +1116,9 @@ final class CollectionsMergeStoreTests: XCTestCase {
     /// A delete uploaded, then cut off before this device wrote its base (the app dies after the upload): on relaunch the base
     /// is the copy from before the delete. The cloud copy is put back to the pre-delete copy before the relaunch pass, as a stale
     /// device would read it, so the cloud alone cannot keep the playlist deleted: the local tombstone and kind record must. The
-    /// playlist stays deleted and the pass writes the delete back over the stale copy. (Traced by reading, not run: dropping the
-    /// local tombstone or kind record from the merge would let the stale cloud copy bring the playlist back.)
+    /// playlist stays deleted and the pass writes the delete back over the stale copy. (Traced by reading, not run.) Either the
+    /// local tombstone or the kind delete record alone keeps the playlist deleted, so dropping one of them does not fail this
+    /// test. It fails only when both are ignored, and then the stale cloud copy brings the playlist back.
     func testDeleteUploadedButBaseNotWrittenStaysDeletedAfterRelaunch() throws {
         let store = makeStore(named: "cut-after-upload.json")
         let p = store.createPlaylist("P", songIds: ["s1", "s2"])
@@ -1135,6 +1136,29 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertFalse(relaunched.playlists.contains { $0.id == p.id }, "the playlist stays deleted after the relaunch")
         let cloudHoldsP = (cloud?.objectValue?["playlists"]?.arrayValue ?? []).contains { $0.objectValue?["id"]?.stringValue == p.id }
         XCTAssertFalse(cloudHoldsP, "the uploaded delete is not undone by the relaunch")
+    }
+
+    /// The later of two deletions of one playlist is the one kept, whichever side holds it. A min() in mergedTombstones keeps the
+    /// earlier stamp in one of the two orders, so this test fails then. (Traced by reading, not run.)
+    func testLaterTombstoneWinsWhicheverSideHoldsIt() {
+        let now = nowMs
+        let early = now - 2 * 3600 * 1000, late = now - 3600 * 1000
+        func tombstoneDoc(_ at: Double) -> SyncJSON {
+            .object(["tombstones": .object(["playlists": .object(["T": .number(at)])])])
+        }
+        func context(_ device: String) -> CollectionsSyncMerge.Context {
+            CollectionsSyncMerge.Context(localDevice: device, cloudDevice: "other", localModifiedAtMs: 1,
+                                         cloudModifiedAtMs: 1, nowMs: now, deviceId: device)
+        }
+        func stamp(_ d: SyncJSON) -> Double? {
+            d.objectValue?["tombstones"]?.objectValue?["playlists"]?.objectValue?["T"]?.numberValue
+        }
+        let fromLocal = CollectionsSyncMerge.merge(base: nil, local: tombstoneDoc(early), cloud: tombstoneDoc(late),
+                                                   context: context("A")).document
+        let fromCloud = CollectionsSyncMerge.merge(base: nil, local: tombstoneDoc(late), cloud: tombstoneDoc(early),
+                                                   context: context("B")).document
+        XCTAssertEqual(stamp(fromLocal), late, "the later deletion wins when the earlier one is local")
+        XCTAssertEqual(stamp(fromCloud), late, "the later deletion wins when the later one is local")
     }
 
     /// The Now Playing setlist is scratch: a store holding only it counts as empty, a real setlist does not.
@@ -1262,6 +1286,15 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let early = merge("A", at: edge)
         let late = merge("B", at: edge + hour)
         XCTAssertEqual(conflictEntries(early.document).count, 1, "exactly at the edge is still kept")
+        // The tombstone and the kind record stamped at the edge are kept by the same rule: the input copy, A's merged copy and A's
+        // outgoing copy all still hold both. Pruning them at the edge (a strict > in keepsStamp) fails this.
+        func holdsEdgeRecords(_ d: SyncJSON) -> Bool {
+            d.objectValue?["tombstones"]?.objectValue?["playlists"]?.objectValue?["T"] != nil
+                && d.objectValue?[CollectionsSyncMerge.memberRecordsKey]?.objectValue?["playlists"]?.objectValue?["P"] != nil
+        }
+        XCTAssertTrue(holdsEdgeRecords(doc), "the input copy holds the edge tombstone and kind record")
+        XCTAssertTrue(holdsEdgeRecords(early.document), "A's merged copy keeps the edge tombstone and kind record")
+        XCTAssertTrue(holdsEdgeRecords(early.outgoingDocument), "A's outgoing copy keeps the edge tombstone and kind record")
         XCTAssertEqual(conflictEntries(late.document).count, 0, "an hour past the edge is pruned")
         XCTAssertFalse(early.differsFromCloud, "A uploads nothing; first difference: \(firstDifference(early.outgoingDocument, doc) ?? "none")")
         XCTAssertFalse(late.differsFromCloud, "B uploads nothing for the prune alone; first difference: \(firstDifference(late.outgoingDocument, doc) ?? "none")")

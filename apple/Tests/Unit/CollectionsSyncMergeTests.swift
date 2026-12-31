@@ -614,7 +614,11 @@ final class CollectionsSyncMergeTests: XCTestCase {
         if d.isOld {
             if d.oldDirty || cloud == nil {
                 // A failed push leaves the file dirty: the device pushes on a later pass, and does not pull over its own save.
-                if pushFails { simHits["failed push", default: 0] += 1; return }
+                if pushFails {
+                    // Counted only when the push was wanted: the shared copy does not already hold what this build would write.
+                    if cloud.map({ $0.canonicalData != local.canonicalData }) ?? true { simHits["failed push", default: 0] += 1 }
+                    return
+                }
                 // An old build's write over a cloud copy that holds something else: counted, so the run shows it happens.
                 if let c = cloud, c.canonicalData != local.canonicalData { simHits["old build write over cloud", default: 0] += 1 }
                 cloud = local
@@ -749,6 +753,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
                 if ids.isEmpty || rng.next(4) == 0 {
                     nextId += 1
                     d.playlists["p\(nextId)"] = SimPlaylist(name: "P\(nextId)", updatedAt: stamp, lastPlayedAt: nil, members: [])
+                    changed = true
                 } else {
                     let id = ids[rng.next(ids.count)]
                     nextId += 1
