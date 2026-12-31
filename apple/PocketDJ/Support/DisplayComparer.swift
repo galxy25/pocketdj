@@ -33,6 +33,8 @@ struct DisplayLayer: Equatable, Sendable {
     /// The album whose picture is drawn (or published). Never the requested one.
     var coverAlbumId: String?
     var at: Date
+    /// The other title the same song may show (the queue title when `title` is the catalog name).
+    var altTitle: String? = nil
 }
 
 /// What a visible view COMMITTED. Filled by `.reportsShown` from the view's own state, never by
@@ -89,6 +91,17 @@ enum DisplayComparer {
     /// A difference must still be there this long after it was first seen.
     static let secondLookDelay: TimeInterval = 3
 
+    /// The same song when the ids are equal or name the same catalog song. A `_clean` / `_explicit` row
+    /// plays under the variant id, which `Item.matches` already treats as the same row.
+    static func sameSong(_ a: String, _ b: String) -> Bool {
+        a == b || SongVariant.baseId(a) == SongVariant.baseId(b)
+    }
+
+    /// A title is right when it is either name the app may show for the song (catalog or queue).
+    static func titleMatches(_ shown: String, _ model: DisplayLayer) -> Bool {
+        shown == model.title || shown == model.altTitle
+    }
+
     /// Compare every visible surface and every other layer to the model.
     /// - Parameters:
     ///   - model: the queue item as the deck shows it (`DisplayTitle.pick` for the title), nil when nothing is queued.
@@ -119,7 +132,7 @@ enum DisplayComparer {
                                           expected: modelSong, actual: nil))
                 continue
             }
-            if expect.deckHeld && surface == .deck && report.songId != modelSong {
+            if expect.deckHeld && surface == .deck && !sameSong(report.songId ?? "", modelSong) {
                 continue
             }
             out += compareShown(report, to: model, surface: surface)
@@ -149,13 +162,16 @@ enum DisplayComparer {
     /// there is no song id. Artwork is compared as well when the layer reports an album.
     private static func layerFinding(_ layer: DisplayLayer, _ model: DisplayLayer,
                                      _ name: DisplayLayerName) -> DisplayFinding? {
-        if let id = layer.songId, let mid = model.songId, id != mid {
-            return DisplayFinding(kind: .mismatch, place: name.rawValue, field: .song,
-                                  expected: mid, actual: id)
-        }
-        if let t = model.title, let s = layer.title, t != s {
+        // Ids first. A title is compared only when the layer names no song (a lock-screen card that
+        // publishes only a title); then either name the song may carry is right.
+        if let id = layer.songId {
+            if let mid = model.songId, !sameSong(id, mid) {
+                return DisplayFinding(kind: .mismatch, place: name.rawValue, field: .song,
+                                      expected: mid, actual: id)
+            }
+        } else if let s = layer.title, !titleMatches(s, model) {
             return DisplayFinding(kind: .mismatch, place: name.rawValue, field: .title,
-                                  expected: t, actual: s)
+                                  expected: model.title ?? "-", actual: s)
         }
         if let c = model.coverAlbumId, let s = layer.coverAlbumId, c != s {
             return DisplayFinding(kind: .mismatch, place: name.rawValue, field: .cover,
@@ -169,14 +185,14 @@ enum DisplayComparer {
         let modelSong = model.songId ?? ""
         // A different song is the headline finding. Title and cover are only checked when the
         // song id agrees, so one stale value does not produce three findings.
-        if report.songId != modelSong {
+        if !sameSong(report.songId ?? "", modelSong) {
             return [DisplayFinding(kind: .mismatch, place: surface.rawValue, field: .song,
                                    expected: modelSong, actual: report.songId ?? "none")]
         }
         var out: [DisplayFinding] = []
-        if let t = model.title, let s = report.title, t != s {
+        if let s = report.title, !titleMatches(s, model) {
             out.append(DisplayFinding(kind: .mismatch, place: surface.rawValue, field: .title,
-                                      expected: t, actual: s))
+                                      expected: model.title ?? "-", actual: s))
         }
         if let want = model.coverAlbumId {
             switch report.coverResult {
@@ -225,6 +241,9 @@ struct DisplayLookTracker: Sendable {
         }
         return out
     }
+
+    /// True while some difference waits for its second look. The watch uses it to schedule that look.
+    var hasPending: Bool { !firstSeen.isEmpty }
 
     /// Forget everything, for example when the song changes or the app comes back.
     mutating func reset() {

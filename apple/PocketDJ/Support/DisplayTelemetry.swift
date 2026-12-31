@@ -59,6 +59,9 @@ final class DisplayTelemetry {
 
     /// Forget pending looks, for example when the song changes.
     func resetLooks() { looks.reset() }
+
+    /// A difference is waiting for its second look (the watch must look again in `secondLookDelay`).
+    var hasPendingLook: Bool { looks.hasPending }
 }
 
 /// Reports what a view shows. Put ONE call on the view that renders the value, after the values
@@ -185,6 +188,8 @@ final class DisplayWatch {
     private var songSince = Date.distantPast
     private var nextLook: Date?
     private var lastPeriodic = Date.distantPast
+    /// Comparisons actually run (for tests: the follow-up look and the Mix skip).
+    private(set) var lookCount = 0
 
     func start() {
         guard loop == nil else { return }
@@ -239,11 +244,19 @@ final class DisplayWatch {
 
     private func look(_ now: Date) {
         guard let s = sources, let model = s.model() else { return }
+        // Mix owns the card and the audio while it plays: the setlist model is not what sounds, so no comparison.
+        guard !s.expect().mixOwnsCard else { return }
+        lookCount += 1
         checkCarPlayRow(model: model, now: now)
         var m = model
         m.at = songSince
         let findings = DisplayTelemetry.shared.compare(
             model: m, audio: s.audio(), card: s.card(), widget: widgetLayer(), expect: s.expect(), at: now)
+        // A difference seen for the first time waits for its second look, whether or not anything plays
+        // (a paused deck, an Apple Music row). The follow-up is `secondLookDelay` later, not the periodic look.
+        if DisplayTelemetry.shared.hasPendingLook {
+            nextLook = now.addingTimeInterval(DisplayComparer.secondLookDelay)
+        }
         if findings.isEmpty {
             DiagLog.shared.log("display", "ok song=\(model.songId ?? "none")")
             return

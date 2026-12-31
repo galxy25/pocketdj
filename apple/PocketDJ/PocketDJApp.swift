@@ -1507,7 +1507,8 @@ struct PocketDJApp: App {
                 let item = p.queue[p.index]
                 return DisplayLayer(songId: item.id,
                                     title: DisplayTitle.pick(catalogName: app?.songsById[item.id]?.name, queueTitle: item.title),
-                                    coverAlbumId: app?.album(forSongId: item.id)?.id, at: .distantPast)
+                                    coverAlbumId: app?.album(forSongId: item.id)?.id, at: .distantPast,
+                                    altTitle: item.title)
             },
             audio: { [weak player, weak coordinator] in
                 // Apple Music and YouTube rows own the audio through their own providers, not the engine.
@@ -1526,11 +1527,12 @@ struct PocketDJApp: App {
                 guard let last = NowPlayingCardPublisher.shared.last, let title = last.title else { return nil }
                 return DisplayLayer(songId: nil, title: title, coverAlbumId: nil, at: last.at)
             },
-            expect: { [weak mix, weak player] in
+            // Whichever backend owns the audio: an Apple Music row never plays through the engine.
+            expect: { [weak mix, weak coordinator] in
                 DisplayExpectations(mixOwnsCard: mix?.isRunning ?? false, audioResolving: false,
-                                    deckHeld: !(player?.isPlaying ?? false))
+                                    deckHeld: !(coordinator?.isPlaying ?? false))
             },
-            playing: { [weak player] in player?.isPlaying ?? false },
+            playing: { [weak coordinator] in coordinator?.isPlaying ?? false },
             backend: { [weak coordinator] in coordinator?.activeBackend?.rawValue ?? "none" },
             setlist: { [weak setlistPlayer] in
                 setlistPlayer.map { String(UInt(bitPattern: ObjectIdentifier($0).hashValue), radix: 16) } ?? "none"
