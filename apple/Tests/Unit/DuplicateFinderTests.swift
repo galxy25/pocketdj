@@ -95,6 +95,17 @@ final class DuplicateFinderTests: XCTestCase {
         XCTAssertEqual(DuplicateFinder.replaced(conflicts: [version(resolvedDaysAgo: 200)], nowMs: nowMs).count, 0)
     }
 
+    func testAStoredPlaylistComesBackWithItsPockets() {
+        let pocket = Pocket(id: "pkt_000000000001", name: "Warm")
+        let entry: SyncJSON = .object(["kind": .string("playlists"), "id": .string("pl_a"), "from": .string("pl_a"),
+                                       "reason": .string("version"), "at": .number(nowMs - day),
+                                       "resolvedAt": .number(nowMs - day), "resolution": .string("replaced"),
+                                       "payload": json(playlist("pl_a", "Old mix", songs: [1])),
+                                       "pockets": json([pocket])])
+        let versions = DuplicateFinder.replaced(conflicts: [entry], nowMs: nowMs)
+        XCTAssertEqual(versions.first?.content.pockets.map(\.id), ["pkt_000000000001"])
+    }
+
     func testTheSurvivorIsTheOldestCopyThenTheSmallestId() {
         XCTAssertEqual(DuplicateFinder.survivor([(id: "b", createdAt: 5), (id: "a", createdAt: 9)]), "b")
         XCTAssertEqual(DuplicateFinder.survivor([(id: "b", createdAt: 5), (id: "a", createdAt: 5)]), "a")
