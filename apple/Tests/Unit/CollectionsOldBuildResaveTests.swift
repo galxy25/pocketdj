@@ -121,4 +121,28 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         let donor = SyncJSON.array([playlist("p1", name: "Mix", newBuild: true)])
         XCTAssertEqual(M.backfilledArray(items, donors: [donor]).canonicalData, items.canonicalData)
     }
+
+    // MARK: A stale copy is not a newer edit
+
+    func testStaleCloudCopyOlderThanBaseDoesNotRevertAnEdit() {
+        // This device edited p1 (updatedAt 200) and synced it, so the base has the edit. An old build then
+        // re-saved an older copy of p1 (updatedAt 100) over the cloud. The stale copy must not win. The edit
+        // stays in place and the stale copy is kept as a conflict, so nothing is lost either way.
+        let base = doc([playlist("p1", name: "Mix v2", updatedAt: 200, newBuild: true)])
+        let local = doc([playlist("p1", name: "Mix v2", updatedAt: 200, newBuild: true)])
+        let cloud = doc([playlist("p1", name: "Mix", updatedAt: 100, newBuild: true)])
+        let merged = M.merge(base: base, local: local, cloud: cloud, context: ctx("NewMac", "OldTV"))
+        XCTAssertEqual(entry(merged.document, "p1")?["name"]?.stringValue, "Mix v2")
+        XCTAssertEqual(conflictCount(merged.document), 1, "the stale copy is kept, not silently dropped")
+    }
+
+    func testStaleLocalCopyOlderThanBaseDoesNotRevertTheCloudEdit() {
+        // Mirror image: the cloud has the newer edit and this device still holds an older copy.
+        let base = doc([playlist("p1", name: "Mix v2", updatedAt: 200, newBuild: true)])
+        let local = doc([playlist("p1", name: "Mix", updatedAt: 100, newBuild: true)])
+        let cloud = doc([playlist("p1", name: "Mix v2", updatedAt: 200, newBuild: true)])
+        let merged = M.merge(base: base, local: local, cloud: cloud, context: ctx("OldTV", "NewMac"))
+        XCTAssertEqual(entry(merged.document, "p1")?["name"]?.stringValue, "Mix v2")
+        XCTAssertEqual(conflictCount(merged.document), 1)
+    }
 }

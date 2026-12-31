@@ -278,8 +278,17 @@ enum CollectionsSyncMerge {
         if let base {
             let bk = contentKey(base)
             let localChanged = lk != bk, cloudChanged = ck != bk
-            if localChanged && !cloudChanged { return (local, nil, nil) }
-            if cloudChanged && !localChanged { return (cloud, nil, nil) }
+            // A copy OLDER than the base cannot be a newer edit: it is a stale re-save (an old build
+            // that never saw the base's edit). The base-side version stays, and the stale copy is kept as a
+            // conflict rather than dropped, so nothing is lost even if a device clock is wrong.
+            if localChanged && !cloudChanged {
+                if updatedAt(local) < updatedAt(base) { return (cloud, local, localDevice) }
+                return (local, nil, nil)
+            }
+            if cloudChanged && !localChanged {
+                if updatedAt(cloud) < updatedAt(base) { return (local, cloud, cloudDevice) }
+                return (cloud, nil, nil)
+            }
         }
         // Both changed (or no base to tell): conflict. The newer version stays in place; ties
         // are broken by canonical content so both devices choose the same one.
