@@ -13,7 +13,8 @@ final class DisplayComparerTests: XCTestCase {
 
     private func shown(_ surface: DisplaySurface, _ id: String = "s1", title: String = "Pulse",
                        album: String = "a1") -> DisplayShown {
-        DisplayShown(surface: surface, songId: id, title: title, coverAlbumId: album, at: t0)
+        DisplayShown(surface: surface, songId: id, title: title, coverAlbumId: album,
+                    coverResult: .drawn, at: t0)
     }
 
     private func compare(model m: DisplayLayer? = nil,

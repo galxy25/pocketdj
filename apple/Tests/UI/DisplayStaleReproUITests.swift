@@ -27,13 +27,12 @@ final class DisplayStaleReproUITests: XCTestCase {
         app = nil
     }
 
-    /// Visible text of the deck's title. The deck shows the current song as a static text
-    /// that is not the queue row, so read the first static text that matches a fixture title.
+    /// The deck header title (accessibility id `np-title`), read from the screen. nil when the deck is not shown.
     private func deckTitle() -> String? {
-        for candidate in ["Pulse", "Drift", "Neon"] where app.staticTexts[candidate].exists {
-            return candidate
-        }
-        return nil
+        let title = app.any("np-title")
+        guard title.exists else { return nil }
+        let label = title.label
+        return label.isEmpty || label == "—" ? nil : label
     }
 
     func testDeckTitleStaysInStepWithSkipsAcrossBackground() throws {
@@ -51,7 +50,8 @@ final class DisplayStaleReproUITests: XCTestCase {
             let before = deckTitle() ?? "nil"
             log.append("round \(round): before-skip deck=\(before)")
 
-            let next = app.el("np-next")
+            _ = app.revealNowPlayingHome()
+                        let next = app.el("np-next")
             if next.waitForExistence(timeout: 5) && next.isHittable {
                 next.tap()
             }
@@ -63,6 +63,7 @@ final class DisplayStaleReproUITests: XCTestCase {
             sleep(4)
             app.activate()
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "app should return to foreground")
+            _ = app.revealNowPlayingHome()
             sleep(1)
             let afterReturn = deckTitle() ?? "nil"
             log.append("round \(round): after-return deck=\(afterReturn)")
