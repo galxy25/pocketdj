@@ -444,14 +444,15 @@ final class CollectionsMergeStoreTests: XCTestCase {
     /// A playlist P with its kind record (rev, present, restoredAt), optional member removal records and optional delete
     /// seen-members. `copy: false` leaves P out of the playlists array, as a real delete does.
     private func conflictDoc(songs: [String], present: Bool, rev: Int, restoredAt: Double?,
-                             removed: [String] = [], seen: [String]? = nil, copy: Bool = true) -> SyncJSON {
+                             removed: [String] = [], seen: [String]? = nil, copy: Bool = true, at: Double? = nil) -> SyncJSON {
         let children: [SyncJSON] = songs.map { .object(["songId": .string($0)]) }
-        var kind: [String: SyncJSON] = ["rev": .number(Double(rev)), "present": .bool(present), "at": .number(nowMs)]
+        let stamp = at ?? nowMs   // one instant per document: nowMs is a live clock, and its digits change the byte count
+        var kind: [String: SyncJSON] = ["rev": .number(Double(rev)), "present": .bool(present), "at": .number(stamp)]
         if let restoredAt { kind["restoredAt"] = .number(restoredAt) }
         if let seen { kind["seenMembers"] = .array(seen.map { .string($0) }) }
         var records: [String: SyncJSON] = [:]
         for song in removed {
-            records["songId:\(song)#0"] = .object(["rev": .number(1), "present": .bool(false), "at": .number(nowMs)])
+            records["songId:\(song)#0"] = .object(["rev": .number(1), "present": .bool(false), "at": .number(stamp)])
         }
         var memberRecords: [String: SyncJSON] = ["playlists": .object(["P": .object(kind)])]
         if !records.isEmpty { memberRecords["playlists/P/sequences/nodeId:c1#0/children"] = .object(records) }
@@ -1018,12 +1019,13 @@ final class CollectionsMergeStoreTests: XCTestCase {
 
     /// The same five removals cost the same bytes in a 20-song playlist and a 200-song playlist.
     func testFiveRemovalsCostTheSameInA20SongAndA200SongPlaylist() {
+        let fixedNow = nowMs   // both sizes share one instant: a live clock would change the digits between the two calls
         func entryBytes(_ n: Int) -> Int {
             let songs = (0..<n).map { String(format: "s%03d", $0) }
             let removed = Array(songs.prefix(5))
-            let now = nowMs
-            let local = conflictDoc(songs: songs, present: true, rev: 2, restoredAt: now)
-            let cloud = conflictDoc(songs: Array(songs.dropFirst(5)), present: true, rev: 2, restoredAt: now, removed: removed)
+            let now = fixedNow
+            let local = conflictDoc(songs: songs, present: true, rev: 2, restoredAt: now, at: now)
+            let cloud = conflictDoc(songs: Array(songs.dropFirst(5)), present: true, rev: 2, restoredAt: now, removed: removed, at: now)
             let out = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: racingContext).document
             XCTAssertEqual(conflictEntries(out).count, 5)
             return conflictEntries(out).reduce(0) { $0 + $1.canonicalData.count }
