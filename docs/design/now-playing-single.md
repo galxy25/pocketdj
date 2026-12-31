@@ -436,6 +436,34 @@ Only after phases 1–4 are READY. Conditions (lead and review-display):
 - `djAnalysisLanded` must know about the single, so a late analysis result does not apply to the wrong row.
 - Test: a single at −6 dB, then a row with DJ off and FX Lock on; `levelTrimGainDb == 0` after the row starts.
 
+## Phase 1c-i: what is in place (state, guards, transport; no load, no callers)
+
+Commits on `feat/play-single`: `5c565141` (state, capture, clear path), `2a069967` (guards), `eba8884a` (transport).
+Line numbers are at `eba8884a` in `apple/PocketDJ/Playback/SetlistPlayer.swift`.
+
+- **State and clear path:** `interruptingSingle` (:151), `singleCapture`, `singleToken`, `singleTask`; `isSingleActive`,
+  `captureForSingle` (keeps the first capture), `endSingle` (token advance, cancel task, supersede, `silenceAllLanes()`,
+  then clears state: silence runs while the guards still see a single), `clearSingleIfActive` (:5563). DEBUG seams are
+  in the same block.
+- **Guards (one line each, `if isSingleActive { return }`, or `return false` for the Bool functions):**
+  - `reclaimFromStrayMusicKit` :564 (the stray-MusicKit reclaim, `onStrayPlay`)
+  - `adoptNowPlayingIfJumped` :5356
+  - `handleEnded` :5606, `handleFailed` :5648, `handleAppleMusicEnded` :5668, `handleYouTubeEnded` :5706,
+    `handleAppleMusicRestarted` :5736
+  - `advanceToNext` :5756 (after the glide and natural-end flags are consumed, so no stale flags)
+  - `startPlayCurrent` :6114 and `playCurrent` :6143 (the in-flight load also clears `startQueued`)
+  - `resumeFromHold` :6639, `startCurrent` :6671 (▶, idle play, the panel and the CLI)
+  - The stall and live-backstop closures reach `advanceToNext` or `startPlayCurrent`, so they are covered at those points
+    (liveBackstop :6108).
+- **Clears before user starts and stops (one line each, no-op with no single):** `play(_:)` :1112, `stop()` :1675,
+  `jumpToUpcoming` :2193, `playNow` :2225, `jumpToPlayed` :2260.
+- **Transport:** `skipNext` :1751 and `skipPrevious` :1765 call `singleTransport`, which ends the single and applies
+  `SingleRules` (`applySingleOutcome`, `playing` starts the row, `paused`/`held` lands the row held, `finish` stops,
+  empty queue wrap = finish). Pause and play are not changed in 1c-i: they act on the active lane, which is the single's
+  lane once a single loads (1c-ii adds the cancel of the single's task on pause, and resume of the single on play).
+
+Not in 1c-i: `playSingle`, its load, the start window and timeout, the failure signals, the 16 pairings, the gain test.
+
 ## Checks still needed (after the code)
 
 - Real-app repro: jump onto a cloud row while a single plays (the cloud-jump test is the unit version).
