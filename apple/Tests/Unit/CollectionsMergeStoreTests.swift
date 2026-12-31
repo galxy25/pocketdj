@@ -1197,7 +1197,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
             }
         }
         var rng = Seeded(s: 20_261_231)
-        let pool = ["", "a", "/", "\\", "\"", "\n", "\u{0}", "\u{1f}", "\u{7f}", "é", "e\u{301}", "😀", "\u{2028}", "\u{fffd}", "漢"]
+        let pool = ["", "a", "/", "\\", "\"", "\n", "\u{0}", "\u{1f}", "\u{7f}", "é", "e\u{301}", "😀", "\u{2028}", "\u{fffd}", "\u{feff}", "漢"]
         func text() -> String { (0..<Int.random(in: 0...6, using: &rng)).map { _ in pool.randomElement(using: &rng)! }.joined() }
         func random(_ depth: Int) -> SyncJSON {
             switch Int.random(in: 0..<(depth > 3 ? 7 : 9), using: &rng) {
@@ -1231,7 +1231,21 @@ final class CollectionsMergeStoreTests: XCTestCase {
         for junk in ["", "{", "{\"a\":}", "nul", "[1] x"] {
             XCTAssertThrowsError(try SyncJSON.parse(Data(junk.utf8)), "refused: \(junk)")
         }
+        let literal: SyncJSON = .object(["b": .array([.number(1), .bool(true), .null, .number(0.5)]), "a": .string("x/\"\n"), "C": .number(-2)])
+        XCTAssertEqual(String(decoding: literal.canonicalData, as: UTF8.self), #"{"C":-2,"a":"x/\"\u000a","b":[1,true,null,0.5]}"#,
+                       "keys are sorted and nothing is padded")
+        for text in ["\u{feff}Name", "\u{feff}\u{feff}Name", "Na\u{feff}me"] {
+            guard case .string(let back) = try SyncJSON.parse(SyncJSON.string(text).canonicalData) else { return XCTFail("a string") }
+            XCTAssertEqual(Array(back.utf8), Array(text.utf8), "a byte-order mark in a name is kept")
+        }
+        XCTAssertEqual(try SyncJSON.parse(Data(#"["\ufeffName"]"#.utf8)), .array([.string("\u{feff}Name")]), "an escaped mark too")
         XCTAssertEqual(SyncJSON.array([.number(.nan)]).canonicalData, Data(), "a number JSON cannot hold gives no bytes")
+    }
+
+    /// Two spellings of one accented key in one object (hand-made input; our writers cannot produce it) are read, not a crash.
+    func testParseSurvivesTwoSpellingsOfOneKey() throws {
+        let parsed = try SyncJSON.parse(Data(#"{"\u00e9":1,"e\u0301":2}"#.utf8))
+        XCTAssertEqual(parsed.objectValue?.count, 1, "Swift treats the two keys as one")
     }
 
     /// The Now Playing setlist is scratch: a store holding only it counts as empty, a real setlist does not.

@@ -122,7 +122,8 @@ final class CloudSyncService {
     enum DeferReason: Equatable { case unsupported, busy }
 
     /// What one merge pass did for a merge-synced document.
-    enum MergeStep: Equatable { case idle, pulled, pushed, deferred(DeferReason) }
+    /// `waiting`: there is something to merge, but a while-active tick leaves it for later (`mergeTickGapMs`).
+    enum MergeStep: Equatable { case idle, pulled, pushed, waiting, deferred(DeferReason) }
 
     /// Clock/mtime slack under which two copies count as "the same write".
     nonisolated static let skewMs: Double = 2_000
@@ -257,8 +258,18 @@ final class CloudSyncService {
     func syncTick() {
         let now = Date().timeIntervalSince1970 * 1000
         guard now - lastPassAt > Self.activeTickGapMs else { return }
-        Task { await runPass(manual: false) }
+        Task { await tickPass() }
     }
+
+    /// The pass a tick runs. Internal so tests can await it.
+    func tickPass() async { await runPass(manual: false, tick: true) }
+
+    /// Merge documents are megabytes, and one merge parses three copies and uploads one. While the app is open, ticks merge a
+    /// document at most this often, so a run of edits does not merge and upload it every 20 s. Launch, foreground, background
+    /// and Sync Now are not held back. Settable for tests.
+    @ObservationIgnored var mergeTickGapMs: Double = 2 * 60_000
+    /// Merge documents: when each last started a merge (epoch ms, this run of the app only).
+    @ObservationIgnored private var lastMergeAt: [String: Double] = [:]
 
     /// Settings ▸ Profile "Sync Now".
     func syncNow() async { await runPass(manual: true) }
@@ -449,7 +460,7 @@ final class CloudSyncService {
 
     // MARK: - The pass
 
-    private func runPass(manual: Bool) async {
+    private func runPass(manual: Bool, tick: Bool = false) async {
         guard mayRun, !syncing else { return }
         syncing = true
         defer { syncing = false }
@@ -465,13 +476,15 @@ final class CloudSyncService {
         }
         var pulled: [String] = [], pushed: [String] = []
         var deferred: [(key: String, reason: DeferReason)] = []
+        var waiting = false
         do {
             let meta = try await database.fetchMeta(keys: entries.map(\.key))
             for entry in entries {
                 if erasedSince(generation) || (Task.isCancelled && !manual) { break }
                 if let seam = entry.merge {
                     let step = try await syncMergeEntry(entry, seam: seam, cloudMs: meta[entry.key],
-                                                        mayPush: pushAllowed?() ?? true)
+                                                        mayPush: pushAllowed?() ?? true, tick: tick)
+                    if step == .waiting { waiting = true }
                     if step == .pulled { pulled.append(entry.key) }
                     if step == .pushed { pushed.append(entry.key) }
                     if case .deferred(let reason) = step { deferred.append((key: entry.key, reason: reason)) }
@@ -493,8 +506,11 @@ final class CloudSyncService {
                     pushed.append(entry.key)
                 }
             }
-            lastSyncAt = Date()
-            lastSummary = Self.summary(pulled: pulled, pushed: pushed, deferred: deferred)
+            // With a merge still waiting, "Everything in sync" would be false: the last full pass's summary and time stay.
+            if !waiting {
+                lastSyncAt = Date()
+                lastSummary = Self.summary(pulled: pulled, pushed: pushed, deferred: deferred)
+            }
             saveState()
             DiagLog.shared.log("sync", "pass ok manual=\(manual) pulled=[\(pulled.joined(separator: ","))] pushed=[\(pushed.joined(separator: ","))]")
         } catch {
@@ -625,7 +641,7 @@ final class CloudSyncService {
     /// else pushed between fetch and save) refetches and merges again, up to three attempts; after
     /// that the pass defers and the file stays dirty for the next pass. Nothing is ever overwritten.
     private func syncMergeEntry(_ entry: Entry, seam: MergeSeam, cloudMs: Double?,
-                                mayPush: Bool) async throws -> MergeStep {
+                                mayPush: Bool, tick: Bool = false) async throws -> MergeStep {
         let key = entry.key
         // Gated (onboarding unresolved): a merge would fold junk local content into the cloud copy,
         // so the document is left alone. Restores go through `restoreForOnboarding` (a forced pull).
@@ -651,6 +667,9 @@ final class CloudSyncService {
         }
         let localDirty = (fileMtimeMs(entry.fileURL) ?? 0) > (pushedMtimeMs[key] ?? 0) + 1
         if !cloudChanged && !localDirty { return .idle }
+        let startedAt = Date().timeIntervalSince1970 * 1000
+        if tick, let last = lastMergeAt[key], startedAt - last < mergeTickGapMs { return .waiting }
+        lastMergeAt[key] = startedAt
 
         let baseData = baseExists ? try? Data(contentsOf: seam.baseURL) : nil
         // An erase after this point cancels the pass: nothing it computed may be applied, uploaded or recorded as the base.
@@ -710,7 +729,7 @@ final class CloudSyncService {
                 localModifiedAtMs: fileMtimeMs(entry.fileURL) ?? 0,
                 cloudModifiedAtMs: cloud?.modifiedAtMs ?? 0, nowMs: nowMs, deviceId: DeviceIdentity.current)
             // The merge itself (parse, normalize, merge, typed-model check) runs OFF the main actor on
-            // Sendable value inputs. Parsing a 1.8 MB document takes about 0.3 s, and nothing in it touches
+            // Sendable value inputs. A large library takes about half a second, and nothing in it touches
             // the store; the apply below stays on the main actor.
             let cloudPayload = cloud?.payload
             let computed = await Task.detached(priority: .userInitiated) {

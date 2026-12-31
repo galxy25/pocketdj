@@ -517,6 +517,42 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         await b.svc.syncNow()
     }
 
+    /// While the app is open, a tick merges a document at most every `mergeTickGapMs`. An edit inside that gap waits, the summary
+    /// does not claim it is synced, Sync Now and the background push send it at once, and a tick after the gap sends it.
+    func testTicksInsideTheMergeGapWaitAndNothingElseDoes() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud)
+        writeDoc(a, doc([playlist("P1", name: "One")]))
+        await a.svc.tickPass()
+        let first = await cloud.count()
+        XCTAssertEqual(first, 1, "the first tick merges at once")
+        let summary = a.svc.lastSummary, syncedAt = a.svc.lastSyncAt
+
+        importPlaylist(a, "P2")
+        await a.svc.tickPass()
+        let held = await cloud.count()
+        XCTAssertEqual(held, 1, "an edit inside the gap waits")
+        XCTAssertEqual(a.svc.lastSummary, summary, "the summary is not rewritten while an edit waits")
+        XCTAssertEqual(a.svc.lastSyncAt, syncedAt, "nor is the last-synced time")
+
+        await a.svc.syncNow()
+        let manual = await cloud.count()
+        XCTAssertEqual(manual, 2, "Sync Now is not held back")
+
+        importPlaylist(a, "P3")
+        await a.svc.pushDirty()
+        let background = await cloud.count()
+        XCTAssertEqual(background, 3, "nor is the background push")
+
+        importPlaylist(a, "P4")
+        a.svc.mergeTickGapMs = 0
+        await a.svc.tickPass()
+        let after = await cloud.count()
+        XCTAssertEqual(after, 4, "a tick after the gap sends the waiting edit")
+        let inCloud = await cloud.payload("collections")?.objectValue?["playlists"]?.arrayValue?.count
+        XCTAssertEqual(inCloud, 4, "every playlist arrived")
+    }
+
     /// Once converged, further passes are quiet: no pushes, no pulls, no churn.
     func testRepeatedPassesSettleWithNoFurtherPushes() async {
         let cloud = SharedCloud()

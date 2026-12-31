@@ -65,7 +65,8 @@ enum SyncJSON: Codable, Equatable, Sendable {
     var numberValue: Double? { if case .number(let n) = self { return n }; return nil }
     var stringValue: String? { if case .string(let s) = self { return s }; return nil }
 
-    /// Canonical bytes: sorted keys, compact. Equal values give equal bytes. Written directly: JSONEncoder takes
+    /// Canonical bytes: sorted keys, compact. The same text gives the same bytes; two spellings of one accented letter
+    /// compare equal in Swift but keep their own bytes. Written directly: JSONEncoder takes
     /// several times as long on a real library. A number JSON cannot hold (NaN, infinity) gives empty bytes.
     var canonicalData: Data {
         var out: [UInt8] = []
@@ -119,8 +120,15 @@ enum SyncJSON: Codable, Equatable, Sendable {
     }
 
     static func parse(_ data: Data) throws -> SyncJSON {
-        try value(JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]))
+        // JSONSerialization drops a byte-order mark at the start of a string, which would change a name. Such a document is
+        // rare, so it takes the slow exact path.
+        if Self.byteOrderMarks.contains(where: { data.range(of: $0) != nil }) {
+            return try JSONDecoder().decode(SyncJSON.self, from: data)
+        }
+        return try value(JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]))
     }
+
+    private static let byteOrderMarks = [Data([0xEF, 0xBB, 0xBF]), Data("\\ufeff".utf8), Data("\\uFEFF".utf8)]
 
     private static func value(_ any: Any) throws -> SyncJSON {
         switch any {

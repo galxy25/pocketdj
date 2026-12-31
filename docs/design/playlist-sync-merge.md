@@ -209,7 +209,10 @@ which covers the common case.
   The whole pass (parse of the three copies, merge, typed round trip, output bytes) at 160 × 200 with the applied set takes
   0.47 s in an optimized standalone harness on the iMac: parse 158 ms, merge 116, round trip 176, bytes 21. It was 3.1 s
   with `SyncJSON` going through `JSONEncoder`/`JSONDecoder`. The first target was 0.3 s; about 0.5 s is accepted instead,
-  because the pass runs off the main actor at most every 15 minutes. Not measured on an iPhone. Unit tests run unoptimized,
+  because the pass runs off the main actor and only when a copy changed. While the app is open, ticks check every 20 s but merge
+  a document at most every 2 minutes (`mergeTickGapMs`); launch, foreground (at most every 5 minutes), background and Sync Now
+  merge at once. A change can therefore take about 2 minutes to leave an open app, and as long again to reach another open one.
+  Not measured on an iPhone. Unit tests run unoptimized,
   so `testMergePassOf160PlaylistsBy200SongsStaysFast` guards against the old path coming back rather than checking 0.5 s.
 
 ## Known limits
