@@ -5,6 +5,17 @@ import XCTest
 
 final class ImportedSongsSyncMergeTests: XCTestCase {
 
+    /// The merge tests exercise the merge: the switch's default is ON for this class (the shipped default is OFF).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     private typealias M = ImportedSongsSyncMerge
 
     // Small on purpose: the fixtures use small tombstone times, which must sit inside the 180-day retention

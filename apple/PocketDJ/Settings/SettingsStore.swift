@@ -402,6 +402,14 @@ final class SettingsStore {
     /// service still degrades to a no-op without a signed-in iCloud account. The toggle
     /// lives in Settings ▸ Profile.
     var cloudSyncEnabled: Bool
+    /// "Merge playlists across devices" (Settings ▸ Profile, under iCloud sync). OFF = last-writer-wins sync as before the merge.
+    /// The person's explicit choice for "Merge playlists across devices". nil = never chosen, so the shipped default applies and
+    /// no value is written (a later build that ships a different default still reaches the person). Set only by the toggle.
+    var mergeAcrossDevicesChoice: Bool?
+    var mergeAcrossDevices: Bool {
+        get { mergeAcrossDevicesChoice ?? CloudSyncService.mergeAcrossDevicesShipped }
+        set { mergeAcrossDevicesChoice = newValue }
+    }
     /// PRIVATE Apple Music syncing (Settings ▸ Apple Music ▸ Syncing): OFF (public, the default
     /// for everyone) = syncing talks to Apple Music directly with a token minted on this device;
     /// ON (private — Levi's iMac setup) = syncing runs through the user's own PocketDJ server +
@@ -725,6 +733,7 @@ final class SettingsStore {
         self.studioOverdubLoop = data.studioOverdubLoop ?? false
         self.syncConvertedPockets = data.syncConvertedPockets ?? true
         self.cloudSyncEnabled = data.cloudSyncEnabled ?? true
+        self.mergeAcrossDevicesChoice = data.mergeAcrossDevices
         // Legacy migration: pre-rename check builds persisted "local"/"remote" — map to the Bool.
         self.appleMusicPrivateSyncRaw = data.appleMusicPrivateSync
             ?? data.appleMusicSyncMode.map { $0 == "local" }
@@ -925,6 +934,7 @@ final class SettingsStore {
             studioOverdubLoop: studioOverdubLoop,
             syncConvertedPockets: syncConvertedPockets,
             cloudSyncEnabled: cloudSyncEnabled,
+            mergeAcrossDevices: mergeAcrossDevicesChoice,
             writeBackBackfillDays: writeBackBackfillDays,
             defaultRecentlyAddedCount: defaultRecentlyAddedCount,
             appleMusicSyncMode: nil,   // legacy field — decode-only since the private-toggle rename
@@ -1063,6 +1073,7 @@ final class SettingsStore {
         studioOverdubLoop = d.studioOverdubLoop ?? false
         syncConvertedPockets = d.syncConvertedPockets ?? true
         cloudSyncEnabled = d.cloudSyncEnabled ?? true
+        mergeAcrossDevicesChoice = d.mergeAcrossDevices
         // Mirror init's capture (reset clears ripServerURL, so the derived default is public) —
         // leaving this nil would revive the live-derivation behavior until the next launch.
         appleMusicPrivateSyncRaw = false
@@ -1201,6 +1212,8 @@ struct SettingsData: Codable {
     /// Optional so older blobs still decode (coalesced to TRUE at the read sites — iCloud
     /// profile/session sync is on unless turned off in Settings ▸ Profile).
     var cloudSyncEnabled: Bool?
+    /// Optional so older blobs still decode (coalesced to the shipped default at the read sites).
+    var mergeAcrossDevices: Bool?
     /// Optional so older blobs still decode (coalesced + clamped to 1…90 at the read sites,
     /// default 2 — the Apple Music write-back backfill look-back window).
     var writeBackBackfillDays: Int?
@@ -1343,6 +1356,7 @@ struct SettingsData: Codable {
         studioOverdubLoop: nil,
         syncConvertedPockets: nil,
         cloudSyncEnabled: nil,
+        mergeAcrossDevices: nil,
         writeBackBackfillDays: nil,
         defaultRecentlyAddedCount: nil,
         appleMusicSyncMode: nil,

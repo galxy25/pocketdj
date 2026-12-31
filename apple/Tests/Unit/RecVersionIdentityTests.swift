@@ -17,6 +17,17 @@ import XCTest
 ///     feature can never fire on a name collision alone.
 final class RecVersionIdentityTests: XCTestCase {
 
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     // ========================================================================
     // MARK: - Parsing
     // ========================================================================
@@ -261,6 +272,17 @@ final class RecVersionIdentityTests: XCTestCase {
 /// version filter and nothing else.
 final class RecVersionSuggestionTests: XCTestCase {
 
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     private func track(_ id: String, _ title: String, _ artist: String = "New Order") -> ZoneEngine.Track {
         ZoneEngine.Track(songId: id, artistKey: "neworder", artistName: artist,
                          genre: "electronic", title: title)
@@ -348,6 +370,17 @@ final class RecVersionSuggestionTests: XCTestCase {
 @MainActor
 final class RecVersionReadTimeTests: XCTestCase {
 
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     private struct EditionsLoader: CatalogLoading {
         func loadIndex() async throws -> IndexJSON {
             try JSONDecoder().decode(IndexJSON.self, from: Data(Self.json.utf8))
@@ -434,6 +467,17 @@ final class RecVersionReadTimeTests: XCTestCase {
 /// store id, so the existing ownership probe answers "that's new" — correctly by its own
 /// definition, and uselessly.
 final class ReleaseFeedVersionTests: XCTestCase {
+
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
 
     private func tempURL() -> URL {
         FileManager.default.temporaryDirectory

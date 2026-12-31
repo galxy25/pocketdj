@@ -179,6 +179,40 @@ struct IndexAlbum: Decodable, Identifiable, Hashable {
     }
 }
 
+/// A vinyl song's position inside its side, as the index writes it (`pointer.startMs`/`endMs`).
+/// DISPLAY-ONLY: it feeds `CollectionCatalog.knownLengthMs`, so playlist totals can count a record
+/// song whose album track list does not line up with its audio segments. Playback, skip timing, DJ
+/// mode and `SetlistTrack.lengthMs` never read it. Decoding never throws: a missing, null or
+/// malformed value (wrong type, not an object, non-finite or absurd number) yields nil fields, so a
+/// bad pointer can never fail the song's decode.
+struct SongPointer: Decodable, Hashable {
+    let startMs: Int?
+    let endMs: Int?
+
+    /// The length the pointer describes, only when both ends are present and end > start.
+    var lengthMs: Int? {
+        guard let startMs, let endMs, endMs > startMs else { return nil }
+        return endMs - startMs
+    }
+
+    private enum CodingKeys: String, CodingKey { case startMs, endMs }
+
+    init(from decoder: Decoder) throws {
+        let c = try? decoder.container(keyedBy: CodingKeys.self)
+        startMs = Self.millis(c, .startMs)
+        endMs = Self.millis(c, .endMs)
+    }
+
+    private static func millis(_ c: KeyedDecodingContainer<CodingKeys>?, _ key: CodingKeys) -> Int? {
+        guard let c else { return nil }
+        if let whole = try? c.decodeIfPresent(Int.self, forKey: key) { return whole }
+        if let d = try? c.decodeIfPresent(Double.self, forKey: key), d.isFinite, abs(d) < 1e12 {
+            return Int(d.rounded())
+        }
+        return nil
+    }
+}
+
 struct IndexSong: Decodable, Identifiable, Hashable {
     let id: String
     let albumId: String?
@@ -228,6 +262,15 @@ struct IndexSong: Decodable, Identifiable, Hashable {
     /// default so it stays decode-tolerant of the (many) index rows that predate it
     /// and keeps the synthesized memberwise init source-compatible for `applying(_:)`.
     var dateAdded: Double? = nil
+
+    /// The song's position inside its vinyl side (`pointer.startMs`/`endMs`). DISPLAY-ONLY — read
+    /// by `CollectionCatalog.knownLengthMs` for totals, never by playback (see `SongPointer`).
+    /// Optional with a nil default, so decode-tolerant and every existing memberwise call still compiles.
+    var pointer: SongPointer? = nil
+    /// Set ONLY on a play-time projection, never in index.json: the row is locked by a clean-only run
+    /// with no variant, so its edition was decided by the clean-only rule. The global "prefer
+    /// explicit" preference must not stream the explicit cut for it (`AppleMusicProvider.resolve`).
+    var editionLocked: Bool? = nil
 
     /// A minimal `IndexSong` carrying only the fields the playback engine needs (id +
     /// title + artist). `IndexSong` is Decodable-only (no memberwise init), so — like

@@ -6,6 +6,17 @@ import XCTest
 @MainActor
 final class PlayHistoryStoreTests: XCTestCase {
 
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     private func makeStore() -> (store: PlayHistoryStore, url: URL) {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("pdj-playhistory-\(UUID().uuidString).json")
@@ -325,6 +336,17 @@ final class PlayHistoryStoreTests: XCTestCase {
 @MainActor
 final class PlayHistoryMergeTests: XCTestCase {
 
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     private func store(_ tag: String) -> (PlayHistoryStore, URL) {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("pdj-hist-\(tag)-\(UUID().uuidString).json")
@@ -464,6 +486,17 @@ final class PlayHistoryMergeTests: XCTestCase {
 
 @MainActor
 final class PeerPlayPruneTests: XCTestCase {
+
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
 
     private func stores(_ tag: String) -> (PlayStatsStore, PlayHistoryStore) {
         let s = FileManager.default.temporaryDirectory

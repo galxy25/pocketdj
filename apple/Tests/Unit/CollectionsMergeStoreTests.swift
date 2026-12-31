@@ -7,6 +7,17 @@ import XCTest
 @MainActor
 final class CollectionsMergeStoreTests: XCTestCase {
 
+    /// The merge tests exercise the merge: the switch's default is ON for this class (the shipped default is OFF).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     private var dir: URL!
     /// The build number the trust tests pin (the test host's own build number may be missing or not a whole number).
     private let pinnedBuild = 500
@@ -29,6 +40,81 @@ final class CollectionsMergeStoreTests: XCTestCase {
 
     private func makeStore() -> CollectionsStore {
         CollectionsStore(fileURL: dir.appendingPathComponent("collections.json"))
+    }
+
+    /// Restoring a playlist this device deleted (switch ON): the tombstone is cleared and the playlist has a present record, so the
+    /// next merge keeps it. Breakage: drop the reviveInSyncLedger call from mergeBackupCollections → the tombstone survives and
+    /// the present record is missing, so both asserts fail.
+    func testRestoreWithSwitchOnRevivesADeletedPlaylistWithPresentRecords() throws {
+        let store = makeStore()
+        let pl = store.createPlaylist("Keep")
+        store.flushDocumentNow()
+        let backup = try CollectionsCodec.decode(Data(contentsOf: store.syncFileURL))
+        store.deletePlaylist(pl.id)
+        store.flushDocumentNow()
+        XCTAssertNotNil(store.syncTombstones["playlists"]?[pl.id], "precondition: the delete left a tombstone")
+        _ = store.mergeBackupCollections(pockets: backup.pockets, playlists: backup.playlists,
+                                         setlists: backup.setlists, folders: backup.folders)
+        XCTAssertTrue(store.playlists.contains { $0.id == pl.id }, "the restored playlist is back")
+        XCTAssertNil(store.syncTombstones["playlists"]?[pl.id], "the restore clears the delete")
+        XCTAssertEqual(store.syncMemberRecords["playlists"]?[pl.id]?.present, true, "the restore writes a present record")
+    }
+
+    /// X restores a playlist that X and Y both deleted, with the switch ON. Both devices then sync (X, Y, X, Y), and both keep the
+    /// playlist: the restore's present record is above both removal records, so the merge does not remove it again.
+    /// Breakage: restore without reviving the ledger (drop reviveInSyncLedger from mergeBackupCollections) → the removal wins
+    /// on X and the playlist is missing after the syncs, so the asserts fail.
+    func testRestoreOnOneDeviceKeepsAPlaylistBothDevicesDeleted() throws {
+        let x = makeStore(named: "restore-x.json"), y = makeStore(named: "restore-y.json")
+        let pl = x.createPlaylist("Shared", songIds: ["s1", "s2"])
+        x.flushDocumentNow()
+        let seed = try SyncJSON.parse(Data(contentsOf: x.syncFileURL))
+        XCTAssertTrue(y.applyCloudDocument(seed.canonicalData))
+        let copy = try CollectionsCodec.decode(Data(contentsOf: x.syncFileURL))
+        x.deletePlaylist(pl.id)
+        y.deletePlaylist(pl.id)
+        var baseX: SyncJSON? = seed, baseY: SyncJSON? = seed
+        var cloud: SyncJSON? = seed
+        _ = try devicePass(x, device: "x", base: &baseX, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &baseY, cloud: &cloud)
+        _ = try devicePass(x, device: "x", base: &baseX, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &baseY, cloud: &cloud)
+        XCTAssertFalse(playlistIds(try XCTUnwrap(cloud)).contains(pl.id), "precondition: both deletes reached the cloud")
+
+        _ = x.mergeBackupCollections(pockets: copy.pockets, playlists: copy.playlists, setlists: copy.setlists, folders: copy.folders)
+        x.flushDocumentNow()
+        XCTAssertTrue(x.playlists.contains { $0.id == pl.id }, "X has the restored playlist")
+
+        _ = try devicePass(x, device: "x", base: &baseX, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &baseY, cloud: &cloud)
+        _ = try devicePass(x, device: "x", base: &baseX, cloud: &cloud)
+        _ = try devicePass(y, device: "y", base: &baseY, cloud: &cloud)
+        XCTAssertTrue(x.playlists.contains { $0.id == pl.id }, "X keeps it after the syncs")
+        XCTAssertTrue(y.playlists.contains { $0.id == pl.id }, "Y gets it back and keeps it")
+        XCTAssertTrue(playlistIds(try XCTUnwrap(cloud)).contains(pl.id), "the cloud holds it")
+    }
+
+    /// Restoring with the switch OFF: the playlist is back on this device and the file carries no merge keys, so the push is the
+    /// last-writer-wins bytes. Breakage: make the store always write merge keys (ignore writesMergeRecords) → the file has the keys
+    /// and the last assert fails.
+    func testRestoreWithSwitchOffBringsThePlaylistBackWithoutMergeKeys() throws {
+        let store = makeStore()
+        store.writesMergeRecords = { false }
+        let pl = store.createPlaylist("Keep")
+        store.flushDocumentNow()
+        let backup = try CollectionsCodec.decode(Data(contentsOf: store.syncFileURL))
+        store.deletePlaylist(pl.id)
+        store.flushDocumentNow()
+        _ = store.mergeBackupCollections(pockets: backup.pockets, playlists: backup.playlists,
+                                         setlists: backup.setlists, folders: backup.folders)
+        XCTAssertTrue(store.playlists.contains { $0.id == pl.id }, "the restored playlist is back")
+        store.flushDocumentNow()
+        let object = try SyncJSON.parse(Data(contentsOf: store.syncFileURL)).objectValue ?? [:]
+        XCTAssertTrue((object["playlists"]?.arrayValue ?? []).contains { $0.objectValue?["id"]?.stringValue == pl.id },
+                      "the file holds the restored playlist")
+        for key in ["syncFormat", "tombstones", "memberRecords", "appliedMembers", "conflicts"] {
+            XCTAssertNil(object[key], "OFF writes no \(key) for the restore")
+        }
     }
 
     func testDeletePlaylistRecordsTombstoneAndWritesIt() throws {

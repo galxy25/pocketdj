@@ -277,8 +277,9 @@ final class PocketRunStore {
 
     /// The History tag for a Mix deck play of `songId` during a W7 run.
     func mixTag(forSongId songId: String, label: String?) -> PocketRunTag? {
-        guard let a = active, a.viaMix, label == a.label, let slot = a.mixSlots[songId] else { return nil }
-        return PocketRunTag(runId: a.runId, momentKey: a.momentKey ?? "", rowCollectionId: a.mixCollections[songId], slot: slot)
+        let base = SongVariant.baseId(songId)
+        guard let a = active, a.viaMix, label == a.label, let slot = a.mixSlots[base] else { return nil }
+        return PocketRunTag(runId: a.runId, momentKey: a.momentKey ?? "", rowCollectionId: a.mixCollections[base], slot: slot)
     }
 
     // MARK: Observe

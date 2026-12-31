@@ -212,6 +212,7 @@ final class IntentServices {
         try vetoDuringOnboarding()
         await ensureReady()
         guard let playlist = collections.playlist(id) else { throw PocketDJIntentError.playlistNotFound }
+        try requireBlackCreditsIfNeeded(collectionId: id)
         guard let set = collections.playNow(playlistId: id, shuffle: shuffle), !set.tracks.isEmpty else {
             throw PocketDJIntentError.emptyCollection(collections.playlist(id)?.name ?? "that playlist")
         }
@@ -249,11 +250,44 @@ final class IntentServices {
         try vetoDuringOnboarding()
         await ensureReady()
         guard let pocket = collections.pocket(id) else { throw PocketDJIntentError.pocketNotFound }
+        try requireBlackCreditsIfNeeded(collectionId: id)
         guard let set = collections.playNow(pocketId: id, shuffle: shuffle), !set.tracks.isEmpty else {
             throw PocketDJIntentError.emptyCollection(pocket.name)
         }
         startNowPlaying(set)
         return pocket.name
+    }
+
+    /// A Black-only play (the collection's own flag, or the session-wide switch, the same condition
+    /// `blackOnlyFiltered` applies) can't start while the credit list is not loaded: it would come back
+    /// empty. Ask for the load and say so, instead of reporting an empty list. A no-op otherwise.
+    private func requireBlackCreditsIfNeeded(collectionId: String) throws {
+        let blackOn = collections.isCollectionBlack(collectionId) || (collections.blackSessionOn?() ?? false)
+        guard blackOn, collections.blackBlind else { return }
+        collections.blackCredits?.requestReloadIfNotLoaded()
+        throw PocketDJIntentError.blackCreditsLoading
+    }
+
+    /// ▶/🔀 a SAVED set list (a take). Its rows keep their edition (variant and lock), its collection's clean-only
+    /// and Black-only rules apply, and the take is the run's origin, so the rules follow songs added later.
+    @discardableResult
+    func playSetlist(id: String, shuffle: ShuffleMode) async throws -> String {
+        try vetoDuringOnboarding()
+        await ensureReady()
+        guard let take = collections.setlist(id) else { throw PocketDJIntentError.emptyCollection("that set list") }
+        try requireBlackCreditsIfNeeded(collectionId: id)
+        let name = take.name ?? "Set list"
+        // The take's rows, through the same ride every other take hand-off uses (clean-only and Black-only).
+        let (ids, variants) = Self.takeRideIds(id, collections: collections, app: app)
+        // A clean-only take locks every row; otherwise only rows the take stored as locked.
+        let locked: Set<String> = collections.isTakeCleanOnly(take)
+            ? Set(ids.map { SongVariant.baseId($0) })
+            : Set(take.tracks.filter { $0.editionLocked == true }.map { SongVariant.baseId($0.songId) })
+        guard let set = collections.playNow(songIds: ids, name: name, shuffle: shuffle, source: .setlist,
+                                            originId: id, variants: variants, lockedSongIds: locked),
+              !set.tracks.isEmpty else { throw PocketDJIntentError.emptyCollection(name) }
+        startNowPlaying(set)
+        return name
     }
 
     /// ▶ a single catalog song (the iOS 27 playAudio schema's song case): a
@@ -279,7 +313,8 @@ final class IntentServices {
         await ensureReady()
         guard let album = app.albumsById[id] else { throw PocketDJIntentError.songNotFound }
         guard let set = collections.playNow(songIds: album.trackList, name: album.name,
-                                            shuffle: ShuffleMode(booleanLiteral: shuffle), source: .album),
+                                            shuffle: ShuffleMode(booleanLiteral: shuffle), source: .album,
+                                            originId: id),   // names it an album run: DJ Mode keeps its order
               !set.tracks.isEmpty else { throw PocketDJIntentError.emptyCollection(album.name) }
         startNowPlaying(set)
         return album.name
@@ -341,20 +376,50 @@ final class IntentServices {
     func playMixCratesInNowPlaying(_ sources: [MixSource], names: [String], shuffle: Bool = true) -> Int {
         var seen = Set<String>()
         var ids: [String] = []
+        var variants: [String: SongVariant] = [:]
+        // Rows that came from a clean-only collection are locked to their edition (`editionLocked`), in a union too.
+        // The lock is stored on the row, so a union started again from its set view keeps it (SetlistDetailView).
+        var locked = Set<String>()
         for src in sources {
+            // A clean-only crate plays its `<base>_clean` edition for each explicit song (or drops
+            // it), exactly as Mix and the rip do: the variant rides in `variants`, keyed by base id.
             let part: [String]
+            let partVariants: [String: SongVariant]
             switch src {
-            case .pocket(let id):   part = collections.blackOnlyFiltered(collections.playableIds(forPocket: id),
-                                                                         on: collections.pocket(id)?.blackOnly == true)
-            case .playlist(let id): part = collections.blackOnlyFiltered(collections.playableIds(forPlaylist: id),
-                                                                         on: collections.playlist(id)?.blackOnly == true)
-            case .setlist(let id):  part = collections.playableIds(forSetlist: id)
+            case .pocket(let id):
+                let raw = collections.blackOnlyFiltered(collections.playableIds(forPocket: id),
+                                                        on: collections.pocket(id)?.blackOnly == true)
+                (part, partVariants) = Self.cleanOnlyRide(raw, cleanOnly: collections.pocket(id)?.cleanOnly == true, app: app)
+            case .playlist(let id):
+                let raw = collections.blackOnlyFiltered(collections.playableIds(forPlaylist: id),
+                                                        on: collections.playlist(id)?.blackOnly == true)
+                (part, partVariants) = Self.cleanOnlyRide(raw, cleanOnly: collections.playlist(id)?.cleanOnly == true, app: app)
+            case .setlist(let id):
+                (part, partVariants) = Self.takeRideIds(id, collections: collections, app: app)
             }
-            for id in part where seen.insert(id).inserted { ids.append(id) }
+            let cleanSource: Bool = {
+                switch src {
+                case .pocket(let id), .playlist(let id), .setlist(let id): return collections.isCollectionCleanOnly(id)
+                }
+            }()
+            for id in part where seen.insert(SongVariant.baseId(id)).inserted {
+                ids.append(id)
+                if let v = partVariants[id] { variants[id] = v }
+                if cleanSource { locked.insert(SongVariant.baseId(id)) }
+            }
         }
         guard !ids.isEmpty else { return 0 }
         let name = names.isEmpty ? "Mix crates" : names.joined(separator: " + ")
-        guard let set = collections.playNow(songIds: ids, name: name, shuffle: ShuffleMode(booleanLiteral: shuffle), source: .mix),
+        // One crate keeps its origin (its clean-only and black-only flags then follow every row a listener adds).
+        // A union has none: its clean-only rows are locked per row instead.
+        let origin: String? = {
+            guard sources.count == 1 else { return nil }
+            switch sources[0] {
+            case .pocket(let id), .playlist(let id), .setlist(let id): return id
+            }
+        }()
+        guard let set = collections.playNow(songIds: ids, name: name, shuffle: ShuffleMode(booleanLiteral: shuffle), source: .mix,
+                                            originId: origin, variants: variants, lockedSongIds: locked),
               !set.tracks.isEmpty else { return 0 }
         // ONE audio owner after the hand-off (review MUST 1+2):
         //  • the downloader's start-on-landing arm must die — otherwise the first song that
@@ -369,12 +434,39 @@ final class IntentServices {
         return set.tracks.count
     }
 
+    /// A take used as a crate: its playable base ids (black-only applied) with each row's edition. Frozen
+    /// variants stay; a clean-only take maps its plain tracks through the CleanOnly rules, dropping the rest.
+    static func takeRideIds(_ id: String, collections: CollectionsStore, app: AppModel) -> ([String], [String: SongVariant]) {
+        guard let take = collections.setlist(id) else { return ([], [:]) }
+        let ride = CleanOnly.takeRide(take.tracks, clean: collections.isTakeCleanOnly(take), songsById: app.songsById)
+        var ids: [String] = []
+        var variants: [String: SongVariant] = [:]
+        for t in take.tracks where t.isText != true && !t.songId.isEmpty {
+            // The ride decides the row's edition (one helper, shared with Mix loading).
+            guard case .play(let v) = ride.edition(for: t) else { continue }
+            ids.append(t.songId)
+            if let v { variants[t.songId] = v }
+        }
+        return (collections.blackOnlyFiltered(ids, on: collections.isCollectionBlack(id)), variants)
+    }
+
+    /// The clean-only ride for one crate's ids: base ids that survive, each with its clean variant.
+    /// A crate that is not clean-only passes through untouched.
+    static func cleanOnlyRide(_ ids: [String], cleanOnly: Bool, app: AppModel) -> ([String], [String: SongVariant]) {
+        guard cleanOnly else { return (ids, [:]) }
+        let r = CleanOnly.resolve(ids: ids, songsById: app.songsById)
+        return (r.ids, r.variants)
+    }
+
     /// Start the sequencer on the freshly-upserted Now Playing setlist — the same
     /// track→item mapping SetlistDetailView.playableItems does (text cues stripped).
-    private static func items(_ tracks: [SetlistTrack]) -> [SetlistPlayer.Item] {
+    /// `perPlayMs` (NOT `shownMs`) is the player's boundary. `shownMs` is the totals-only figure
+    /// (a vinyl side's known length, times repeats) and must never reach playback.
+    static func items(_ tracks: [SetlistTrack]) -> [SetlistPlayer.Item] {
         tracks.filter { $0.isText != true && !$0.songId.isEmpty }
             .map { SetlistPlayer.Item(id: $0.songId, title: $0.name, artist: $0.artist,
-                                      lengthMs: $0.shownMs, variant: $0.songVariant) }
+                                      lengthMs: $0.perPlayMs, variant: $0.songVariant,
+                                      editionLocked: $0.playsLocked) }
     }
 
     private func startNowPlaying(_ set: Setlist) {
@@ -491,8 +583,9 @@ final class IntentServices {
                                    streamable: mix.canStream)
         var a = resolver.loadables(for: deckA)
         var b = deckA == deckB ? [] : resolver.loadables(for: deckB)
-        let aIds = Set(a.map(\.songId))
-        b.removeAll { aIds.contains($0.songId) }
+        // One song in both crates (a base in one, `<base>_clean` in the other) plays once.
+        let aIds = Set(a.map { SongVariant.baseId($0.songId) })
+        b.removeAll { aIds.contains(SongVariant.baseId($0.songId)) }
         guard !(a.isEmpty && b.isEmpty) else {
             // Same zero-start contract as the single-source guard above, over the union run.
             if allowPendingStart, let d = mixDownloader, d.isActive {
@@ -564,8 +657,7 @@ final class IntentServices {
     func currentRecTarget() -> (songId: String, scope: String)? {
         guard let recFeedback else { return nil }
         let p = setlistPlayer
-        guard p.isRunning, p.isNowPlayingOwner, p.index < p.queue.count else { return nil }
-        let songId = p.queue[p.index].id
+        guard p.isRunning, p.isNowPlayingOwner, let songId = p.nowShowingSongId else { return nil }
         guard let scope = recFeedback.scope(forPlaying: songId) else { return nil }
         return (songId, scope)
     }
@@ -665,6 +757,8 @@ enum PocketDJIntentError: Error, CustomLocalizedStringResourceConvertible {
     case stemsUnavailable(String)
     /// A multiplayer Mix (SharePlay "Mix together") owns the decks — no Auto-DJ meanwhile.
     case mixTogetherActive(String)
+    /// A "Black artists only" list can't start until the credit list has loaded. The load is requested.
+    case blackCreditsLoading
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -704,6 +798,8 @@ enum PocketDJIntentError: Error, CustomLocalizedStringResourceConvertible {
             return "\(why)"
         case .mixTogetherActive(let why):
             return "\(why)"
+        case .blackCreditsLoading:
+            return "PocketDJ is still loading the Black artists list. Try again in a moment."
         }
     }
 }

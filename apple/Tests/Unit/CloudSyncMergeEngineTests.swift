@@ -8,6 +8,17 @@ import XCTest
 @MainActor
 final class CloudSyncMergeEngineTests: XCTestCase {
 
+    /// The merge tests exercise the merge: the switch's default is ON for this class (the shipped default is OFF).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     /// In-memory cloud with change tags, a racing hook, and a save counter.
     actor SharedCloud: CloudDocDatabase {
         var docs: [String: CloudDoc] = [:]
@@ -102,7 +113,8 @@ final class CloudSyncMergeEngineTests: XCTestCase {
     private func device(_ name: String, cloud: SharedCloud, withSongs: Bool = false,
                         mergeHook: MergeHook? = nil, checksLoss: Bool = false, eraseCounter: EditCounter? = nil,
                         flushFails: Bool = false, readableHook: HopGate? = nil, readCheckHook: HopGate? = nil,
-                        withProfile: Bool = false, unguardedApply: Bool = false) -> Device {
+                        withProfile: Bool = false, unguardedApply: Bool = false,
+                        changeGate: (@Sendable (Data, Data?, Bool) async -> CollectionsBackups.Gate)? = nil) -> Device {
         let dir = root.appendingPathComponent(name, isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appendingPathComponent("collections.json")
@@ -142,7 +154,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
             losesData: checksLoss ? { json in
                 readCheckHook?.run()
                 return CollectionsSyncMerge.typedRoundTripLoses(json)
-            } : { _ in false }))
+            } : { _ in false }, changeGate: changeGate))
         if withProfile {
             // A plain document (no merge seam), as the profile is registered in the app.
             svc.register("profile", fileURL: dir.appendingPathComponent("profile.json"))
@@ -302,6 +314,115 @@ final class CloudSyncMergeEngineTests: XCTestCase {
 
     /// Two passes of a device, the way the app runs them (launch pass, then a tick).
     private func sync(_ d: Device) async { await d.svc.syncNow() }
+
+    // MARK: - The "Merge playlists across devices" switch (OFF = last-writer-wins, as before the merge)
+
+    /// The store writes the library exactly as the last-writer-wins build did when the switch is OFF: the merge keys (writer marker,
+    /// tombstones, conflicts, member records, applied set) are left out of the bytes. ON keeps them. Breakage: remove the `else`
+    /// branch in CollectionsCodec.encode (CollectionsSchema.swift) → the OFF bytes carry the keys and this fails.
+    func testSwitchOffWritesNoMergeKeysAndOnKeepsThem() throws {
+        var library = CollectionsDocument(playlists: [], tombstones: ["playlists": ["gone": 5]])
+        library.conflicts = [.object(["kind": .string("playlists"), "id": .string("p1")])]
+        let off = try SyncJSON.parse(CollectionsCodec.encode(library, mergeRecords: false)).objectValue ?? [:]
+        for key in ["syncFormat", "tombstones", "conflicts", "memberRecords", "appliedMembers"] {
+            XCTAssertNil(off[key], "OFF must not write \(key)")
+        }
+        let on = try SyncJSON.parse(CollectionsCodec.encode(library, mergeRecords: true)).objectValue ?? [:]
+        XCTAssertNotNil(on["syncFormat"], "ON keeps the writer marker")
+        XCTAssertNotNil(on["tombstones"], "ON keeps the tombstones")
+    }
+
+    /// With the switch OFF the document a device pushes is the bytes the last-writer-wins build wrote for the same library, even
+    /// when the device's own copy held merge records before: the pushed copy is exactly the store's OFF bytes, and no merge key
+    /// appears in it. Breakage: make the merge run when OFF (activeMerge returns entry.merge) → the pushed bytes are a merged copy
+    /// with the writer marker, and the byte equality fails.
+    func testSwitchOffPushesTheLastWriterWinsBytesEvenWhenMergeRecordsExist() async throws {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud)
+        a.svc.mergeAcrossDevices = { false }
+        var library = CollectionsDocument(playlists: [], tombstones: ["playlists": ["gone": 5]])
+        library.conflicts = [.object(["kind": .string("playlists"), "id": .string("p1")])]
+        let offBytes = try CollectionsCodec.encode(library, mergeRecords: false)
+        try offBytes.write(to: a.file, options: .atomic)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: tick() / 1000)], ofItemAtPath: a.file.path)
+        await sync(a)
+        let pushed = await cloud.payload("collections")
+        XCTAssertEqual(pushed?.canonicalData, try SyncJSON.parse(offBytes).canonicalData,
+                       "OFF pushes the last-writer-wins bytes unchanged")
+        for key in ["syncFormat", "tombstones", "conflicts", "memberRecords", "appliedMembers"] {
+            XCTAssertNil(pushed?.objectValue?[key], "OFF pushes no \(key)")
+        }
+    }
+
+    /// OFF is the last-writer-wins rule: a newer cloud copy replaces the local one, and a newer local copy is pushed whole.
+    /// Breakage: merge while OFF → the pulled copy is a union and the pushed copy is a merged one, so the asserts fail.
+    func testSwitchOffNewerCloudReplacesLocalAndNewerLocalIsPushedWhole() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud)
+        let b = device("B", cloud: cloud)
+        a.svc.mergeAcrossDevices = { false }
+        b.svc.mergeAcrossDevices = { false }
+        writeDoc(a, doc([playlist("p1", name: "One")]))
+        await sync(a)
+        writeDoc(b, doc([playlist("p1", name: "Renamed")]))
+        await sync(b)
+        await sync(a)
+        XCTAssertEqual(playlistsOf(a).first?.objectValue?["name"]?.stringValue, "Renamed",
+                       "OFF: the newer cloud copy replaces the local one")
+        writeDoc(a, doc([playlist("p1", name: "Renamed"), playlist("p9", name: "Nine")]))
+        await sync(a)
+        let pushed = await cloud.payload("collections")
+        XCTAssertEqual(pushed?.canonicalData, readDoc(a).canonicalData, "OFF: the newer local copy is pushed whole")
+    }
+
+    /// OFF leaves no merge base behind, so the first ON pass starts clean and unions both devices' playlists, losing nothing.
+    /// Breakage: keep a base while OFF (skip clearMergeState) → the base file exists after the OFF passes and the first assert fails.
+    func testSwitchOffLeavesNoBaseSoTheFirstOnPassUnions() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud)
+        let b = device("B", cloud: cloud)
+        a.svc.mergeAcrossDevices = { false }
+        b.svc.mergeAcrossDevices = { false }
+        writeDoc(a, doc([playlist("p1", name: "One")]))
+        await sync(a)
+        await sync(b)
+        let baseA = a.file.deletingLastPathComponent().appendingPathComponent("collections.json.sync-base")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: baseA.path), "OFF keeps no merge base")
+        a.svc.mergeAcrossDevices = { true }
+        b.svc.mergeAcrossDevices = { true }
+        writeDoc(a, doc([playlist("p1", name: "One"), playlist("p2", name: "Two")]))
+        writeDoc(b, doc([playlist("p1", name: "One"), playlist("p3", name: "Three")]))
+        await sync(a)
+        await sync(b)
+        await sync(a)
+        XCTAssertEqual(names(a), ["p1", "p2", "p3"], "ON from no base: nothing lost on A")
+        XCTAssertEqual(names(b), ["p1", "p2", "p3"], "ON from no base: nothing lost on B")
+    }
+
+    /// Switch OFF then ON on two devices loses nothing: a playlist added while OFF reaches the other device, and turning ON
+    /// afterwards keeps every playlist on both. Breakage: make ON skip the merge (so the first ON pass overwrites) → a playlist
+    /// present on only one side disappears on that side and the assertion fails.
+    func testSwitchOffThenOnLosesNothingOnEitherDevice() async {
+        let cloud = SharedCloud()
+        let a = device("A", cloud: cloud)
+        let b = device("B", cloud: cloud)
+        a.svc.mergeAcrossDevices = { false }
+        b.svc.mergeAcrossDevices = { false }
+        writeDoc(a, doc([playlist("p1", name: "One")]))
+        await sync(a)
+        await sync(b)
+        writeDoc(b, doc([playlist("p1", name: "One"), playlist("p2", name: "Two")]))
+        await sync(b)
+        await sync(a)
+        XCTAssertEqual(names(a), ["p1", "p2"], "OFF: the playlist added on B reaches A")
+        a.svc.mergeAcrossDevices = { true }
+        b.svc.mergeAcrossDevices = { true }
+        await sync(a)
+        await sync(b)
+        await sync(a)
+        XCTAssertEqual(names(a), ["p1", "p2"], "ON: nothing lost on A")
+        XCTAssertEqual(names(b), ["p1", "p2"], "ON: nothing lost on B")
+    }
 
     // MARK: - Scenarios
 
@@ -842,6 +963,50 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertTrue(reached, "the pass's hop reached readablePart")
         XCTAssertFalse(FileManager.default.fileExists(atPath: dev.file.path), "the pass applies nothing after the erase")
         XCTAssertFalse(dev.svc.needsNewerVersion, "no partial key is recorded")
+    }
+
+    /// A changing merge is held when its backup cannot be written. The backup folder root is a plain file, so the folder cannot be
+    /// created and the gate blocks. Nothing is applied to the local file and nothing is pushed, and the reason is kept for Settings.
+    /// Removing the blocked branch in syncMergeEntry (treating `.blocked` as proceed) changes the local file and the cloud, and fails.
+    func testBackupThatCannotBeWrittenBlocksTheMerge() async throws {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: doc([playlist("c", name: "Cloud", updatedAt: 1)]).canonicalData,
+                                  modifiedAtMs: clock, device: "other")
+        let notAFolder = root.appendingPathComponent("backups-that-is-a-file")
+        FileManager.default.createFile(atPath: notAFolder.path, contents: Data("x".utf8))
+        let backups = CollectionsBackups(root: notAFolder)
+        let dev = device("backupBlocked", cloud: cloud, changeGate: { local, cloudBytes, playing in
+            backups.gate(local: local, cloud: cloudBytes, account: "acct", playing: playing, now: Date())
+        })
+        writeDoc(dev, doc([playlist("L", name: "Local", updatedAt: clock)]))
+        let localBefore = try Data(contentsOf: dev.file)
+        let cloudBefore = await cloud.payload("collections")
+        await sync(dev)
+        XCTAssertEqual(try Data(contentsOf: dev.file), localBefore, "the local file is not merged when its backup failed")
+        XCTAssertEqual(await cloud.payload("collections"), cloudBefore, "the cloud copy is not written when its backup failed")
+        XCTAssertNotNil(dev.svc.mergeBlockedReason, "the reason is kept for Settings")
+    }
+
+    /// The first changing merge on a device waits while music or a set plays: it takes no backup and applies and pushes nothing.
+    /// Removing the playing check in CollectionsBackups.gate lets the backup and the merge run, so the local file changes and this fails.
+    func testFirstMergeWaitsWhileMusicIsPlaying() async throws {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: doc([playlist("c", name: "Cloud", updatedAt: 1)]).canonicalData,
+                                  modifiedAtMs: clock, device: "other")
+        let folder = root.appendingPathComponent("backupsWhilePlaying", isDirectory: true)
+        let backups = CollectionsBackups(root: folder)
+        let dev = device("playingFirst", cloud: cloud, changeGate: { local, cloudBytes, playing in
+            backups.gate(local: local, cloud: cloudBytes, account: "acct", playing: playing, now: Date())
+        })
+        dev.svc.playbackActive = { true }     // music is playing when the merge asks
+        writeDoc(dev, doc([playlist("L", name: "Local", updatedAt: clock)]))
+        let localBefore = try Data(contentsOf: dev.file)
+        let cloudBefore = await cloud.payload("collections")
+        await sync(dev)
+        XCTAssertEqual(try Data(contentsOf: dev.file), localBefore, "nothing is merged while music plays")
+        XCTAssertEqual(await cloud.payload("collections"), cloudBefore, "nothing is pushed while music plays")
+        XCTAssertNil(dev.svc.mergeBlockedReason, "waiting is not a failure")
+        XCTAssertTrue(backups.entries(account: "acct").isEmpty, "no first backup is taken while music plays")
     }
 
     /// Waits, bounded, for a racer to signal that the fetch was reached. False after 10 s; the caller still releases the held fetch.

@@ -4,6 +4,17 @@ import XCTest
 /// The store's duplicate writes (docs/design/playlist-duplicates.md §7.3, §8). Groups are built from a parsed value,
 /// so no file is read here. Each test here fails without the fix it names (see the comments on the review items).
 final class CollectionsDuplicatesStoreTests: XCTestCase {
+
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
     override func setUp() {
         super.setUp()
         CollectionsStore.versionActionsEnabled = true

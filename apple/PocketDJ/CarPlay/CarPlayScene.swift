@@ -28,12 +28,22 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let controller = CarPlayController(interfaceController: interfaceController)
         self.controller = controller
         controller.start()
+        DisplayWatch.shared.setCarPlayConnected(true, appActive: Self.phoneInFront)
+    }
+
+    /// True when the phone itself is in front. `applicationState` can read `.active` while only the
+    /// CarPlay scene is up, so the check asks for a foreground window scene instead (CarPlay's scene is not one).
+    static var phoneInFront: Bool {
+        UIApplication.shared.connectedScenes.contains {
+            ($0 as? UIWindowScene)?.activationState == .foregroundActive
+        }
     }
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didDisconnectInterfaceController interfaceController: CPInterfaceController) {
         DiagLog.shared.telemetry("car", "disconnect")
         controller = nil
+        DisplayWatch.shared.setCarPlayConnected(false, appActive: Self.phoneInFront)
     }
 }
 
@@ -60,6 +70,16 @@ final class CarPlayController {
     private var artCache: [String: UIImage] = [:]
     /// The currently-pushed Up Next list, kept so an edit can refresh it in place.
     private var upNextTemplate: CPListTemplate?
+    /// What the Up Next "Now Playing" row last showed (display telemetry compares it to the model).
+    private var upNextRowSongId: String?
+    private var upNextRowTitle: String?
+    private var upNextRowAt = Date.distantPast
+    /// Bumped on every Up Next build. Artwork that lands for an older build is dropped, not drawn.
+    private var upNextGeneration = 0
+    /// What the list was last built from (rows, index, song). The observer compares against it.
+    private var upNextBuilt: CarPlayUpNextSnapshot?
+    /// Bumped on each arm of the observation; an older loop exits instead of re-arming.
+    private var upNextArmGeneration = 0
     /// The Playlists tab + its (expensive, catalog-walked) row section, kept so the one-row
     /// "Continue" section above them can be added/removed without rebuilding the rows.
     private var playlistsTemplate: CPListTemplate?
@@ -77,6 +97,7 @@ final class CarPlayController {
     init(interfaceController: CPInterfaceController) {
         self.interfaceController = interfaceController
         CarPlayController.current = self
+        DisplayWatch.shared.carplayLayer = { [weak self] in self?.upNextDisplayLayer() }
     }
 
     func start() {
@@ -97,7 +118,7 @@ final class CarPlayController {
 
         let playlists = listTemplate(title: "Playlists", tabImageName: "music.note.list",
                                      rows: model.playlists()) { [weak self] row in
-            self?.pushSongs(title: row.title, rows: model.songs(inPlaylist: row.id),
+            self?.pushSongs(title: row.title, collectionId: row.id, rows: model.songs(inPlaylist: row.id),
                             playAll: { await model.playPlaylist(id: row.id) },
                             shuffleAll: { await model.playPlaylist(id: row.id, shuffle: true) },
                             smartAll: { await model.playPlaylist(id: row.id, shuffle: .smart) })
@@ -111,7 +132,7 @@ final class CarPlayController {
         refreshResumeRow()
         let pockets = listTemplate(title: "Pockets", tabImageName: "square.stack.fill",
                                    rows: model.pockets()) { [weak self] row in
-            self?.pushSongs(title: row.title, rows: model.songs(inPocket: row.id),
+            self?.pushSongs(title: row.title, collectionId: row.id, rows: model.songs(inPocket: row.id),
                             playAll: { await model.playPocket(id: row.id) },
                             shuffleAll: { await model.playPocket(id: row.id, shuffle: true) },
                             smartAll: { await model.playPocket(id: row.id, shuffle: .smart) })
@@ -844,20 +865,20 @@ final class CarPlayController {
     /// What a tap that produced no audio says. A New expansion needs the network and can legitimately
     /// come back with nothing; saying so is the difference between "Apple Music didn't answer" and a
     /// button the driver thinks is broken.
-    static let couldNotPlay = "Couldn’t start that — check your connection and try again"
+    static let couldNotPlay = "Couldn’t start that. Try again in a moment."
 
     // MARK: - Drill-in list
 
     /// Drill into a collection's songs, with "Play all" + "Shuffle all" rows on top; a song opens
     /// the action sheet.
-    private func pushSongs(title: String, rows: [CarPlayModel.Row],
-                           playAll: @escaping () async -> Void, shuffleAll: @escaping () async -> Void,
-                           smartAll: (() async -> Void)? = nil) {
+    private func pushSongs(title: String, collectionId: String, rows: [CarPlayModel.Row],
+                           playAll: @escaping () async -> Bool, shuffleAll: @escaping () async -> Bool,
+                           smartAll: (() async -> Bool)? = nil) {
         // Telemetry: what the head unit is presenting (list + size); taps ride `listItem`.
         DiagLog.shared.telemetry("car", "present songs '\(title)' rows=\(rows.count)")
         pushRows(title: title, rows: rows, header: "Songs", emptyText: "No songs",
-                 playAll: { await playAll() }, shuffleAll: { await shuffleAll() }, smartAll: smartAll,
-                 onSelect: { [weak self] row in self?.presentSongActions(row) })
+                 playAll: playAll, shuffleAll: shuffleAll, smartAll: smartAll,
+                 onSelect: { [weak self] row in self?.presentSongActions(row, collectionId: collectionId) })
     }
 
     /// The one drill-in list: "▶ Play all" / "🔀 Shuffle all" on top, then the rows. Shared by
@@ -865,24 +886,24 @@ final class CarPlayController {
     /// push-then-show-Now-Playing sequence; only the header, the empty line and the row action
     /// differ.
     private func pushRows(title: String, rows: [CarPlayModel.Row], header: String, emptyText: String,
-                          playAll: @escaping () async -> Void, shuffleAll: @escaping () async -> Void,
-                          smartAll: (() async -> Void)? = nil,
+                          playAll: @escaping () async -> Bool, shuffleAll: @escaping () async -> Bool,
+                          smartAll: (() async -> Bool)? = nil,
                           onSelect: @escaping (CarPlayModel.Row) -> Void) {
         var sections: [CPListSection] = []
         if !rows.isEmpty {
             let playAllItem = CPListItem(text: "▶ Play all", detailText: nil)
             playAllItem.handler = { [weak self] _, completion in
-                Task { await playAll(); self?.showNowPlaying(); completion() }
+                Task { await self?.runListPlay(playAll); completion() }
             }
             let shuffleItem = CPListItem(text: "🔀 Shuffle all", detailText: nil)
             shuffleItem.handler = { [weak self] _, completion in
-                Task { await shuffleAll(); self?.showNowPlaying(); completion() }
+                Task { await self?.runListPlay(shuffleAll); completion() }
             }
             var top = [playAllItem, shuffleItem]
             if let smartAll {
                 let smartItem = CPListItem(text: "✨ Smart shuffle all", detailText: nil)
                 smartItem.handler = { [weak self] _, completion in
-                    Task { await smartAll(); self?.showNowPlaying(); completion() }
+                    Task { await self?.runListPlay(smartAll); completion() }
                 }
                 top.append(smartItem)
             }
@@ -899,11 +920,11 @@ final class CarPlayController {
     }
 
     /// A song tap → an action sheet: Play now, Add to…, Cancel (CarPlay has no row context menu).
-    private func presentSongActions(_ row: CarPlayModel.Row) {
+    private func presentSongActions(_ row: CarPlayModel.Row, collectionId: String) {
         guard let model else { return }
         let play = CPAlertAction(title: "Play now", style: .default) { [weak self] _ in
             self?.interfaceController.dismissTemplate(animated: true, completion: nil)
-            Task { await model.playSong(id: row.id); self?.showNowPlaying() }
+            Task { await self?.runListPlay { await model.playSong(id: row.id, inCollection: collectionId) } }
         }
         let add = CPAlertAction(title: "Add to pocket / playlist", style: .default) { [weak self] _ in
             self?.interfaceController.dismissTemplate(animated: true) { _, _ in
@@ -976,6 +997,29 @@ final class CarPlayController {
         }
     }
 
+    /// Artwork for an Up Next row. It lands only while the list it was built for is still current:
+    /// a late load for a row that a later build replaced must not draw into the new list. The picture
+    /// still goes into `artCache`, so the new row finds it there.
+    private func loadUpNextArtwork(albumId: String?, into item: CPListItem, generation: Int) {
+        guard let albumId else { return }
+        if let cached = artCache[albumId] { item.setImage(cached); return }
+        guard let model else { return }
+        Task { [weak self] in
+            let urls = await model.artURLs(albumId: albumId)
+            for url in urls {
+                if let (data, resp) = try? await URLSession.shared.data(from: url),
+                   (resp as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? true,
+                   let image = UIImage(data: data) {
+                    guard let self else { return }
+                    self.artCache[albumId] = image
+                    guard self.upNextGeneration == generation else { return }
+                    item.setImage(image)
+                    return
+                }
+            }
+        }
+    }
+
     private func showNowPlaying() {
         // Avoid stacking duplicate Now Playing templates.
         if interfaceController.topTemplate is CPNowPlayingTemplate { return }
@@ -986,33 +1030,54 @@ final class CarPlayController {
 
     /// Push the upcoming-queue list (Now Playing "Up Next" button → here).
     func showUpNext() {
-        let template = CPListTemplate(title: "Up Next", sections: upNextSections())
+        let template = CPListTemplate(title: "Up Next", sections: upNextSections(why: "open"))
         upNextTemplate = template
         interfaceController.pushTemplate(template, animated: true, completion: nil)
+        armUpNextObservation()
     }
 
     /// A "Now Playing" section (the current track, pinned on top) above the "Up Next" queue —
     /// so PocketDJ's own CarPlay UI shows what's playing NOW, not just what's next (the system
     /// Now Playing card is separate). Omitted when idle. Tapping the current row opens the full
     /// Now Playing template.
-    private func upNextSections() -> [CPListSection] {
+    private func upNextSections(why: String) -> [CPListSection] {
         var sections: [CPListSection] = []
-        if let current = model?.nowPlaying() {
+        let snapshot = model?.upNextSnapshot()
+        upNextGeneration += 1
+        let generation = upNextGeneration
+        let current = model?.nowPlaying()
+        if let current {
             let li = CPListItem(text: current.title, detailText: current.artist)
             li.handler = { [weak self] _, completion in self?.showNowPlaying(); completion() }
-            loadArtwork(albumId: current.albumId, into: li)
+            loadUpNextArtwork(albumId: current.albumId, into: li, generation: generation)
             sections.append(CPListSection(items: [li], header: "Now Playing", sectionIndexTitle: nil))
         }
-        sections.append(upNextSection())
+        sections.append(upNextSection(generation: generation))
+        noteUpNextRow(why: why, songId: current == nil ? nil : model?.nowPlayingSongId(), title: current?.title)
+        upNextBuilt = snapshot
         return sections
     }
 
-    private func upNextSection() -> CPListSection {
+    /// Record what the Now Playing row was built with, and trace it (display telemetry, docs/design/display-telemetry.md).
+    private func noteUpNextRow(why: String, songId: String?, title: String?) {
+        upNextRowSongId = songId
+        upNextRowTitle = title
+        upNextRowAt = Date()
+        DisplayTelemetry.trace("carplay upnext \(why) row=\(songId ?? "none") title=\(DisplayRedact.clean(title ?? "-", limit: 60))")
+    }
+
+    /// The Up Next row as the watch compares it. Nil when the Up Next list is not on the stack.
+    func upNextDisplayLayer() -> DisplayLayer? {
+        guard let t = upNextTemplate, interfaceController.templates.contains(where: { $0 === t }) else { return nil }
+        return DisplayLayer(songId: upNextRowSongId, title: upNextRowTitle, coverAlbumId: nil, at: upNextRowAt)
+    }
+
+    private func upNextSection(generation: Int) -> CPListSection {
         guard let model else { return CPListSection(items: []) }
         let items = model.upNext().map { item -> CPListItem in
             let li = CPListItem(text: item.title, detailText: item.artist)
             li.handler = { [weak self] _, completion in self?.presentUpNextActions(item); completion() }
-            loadArtwork(albumId: item.albumId, into: li)
+            loadUpNextArtwork(albumId: item.albumId, into: li, generation: generation)
             return li
         }
         // Header only when there's a Now Playing section above it to distinguish the two;
@@ -1062,8 +1127,53 @@ final class CarPlayController {
         interfaceController.presentTemplate(sheet, animated: true, completion: nil)
     }
 
-    /// Rebuild the Up Next list in place after an edit.
-    private func refreshUpNext() { upNextTemplate?.updateSections(upNextSections()) }
+    /// Rebuild the Up Next list in place after an edit (a tap, or the observed song change).
+    /// `updateSections` keeps the same template, so CarPlay never gets a second one pushed.
+    private func refreshUpNext(why: String = "refresh") {
+        upNextTemplate?.updateSections(upNextSections(why: why))
+    }
+
+    /// Whether the Up Next template is still on CarPlay's stack.
+    private var upNextIsOnStack: Bool {
+        guard let t = upNextTemplate else { return false }
+        return interfaceController.templates.contains(where: { $0 === t })
+    }
+
+    /// Observe the setlist's position so the list follows the sounding song (the list was otherwise
+    /// built once, on open, and kept the old track's row). Re-armed like the Mix observation; a
+    /// newer arm makes older loops exit, and no loop re-arms once the list is off the stack.
+    private func armUpNextObservation() {
+        guard let model else { return }
+        upNextArmGeneration += 1
+        let arm = upNextArmGeneration
+        let p = model.services.setlistPlayer
+        withObservationTracking {
+            _ = p.isRunning
+            _ = p.index
+            _ = p.queue          // any queue edit (remove, move, insert) rebuilds the rows, not only a count change
+            _ = p.interruptingSingle  // a single starting or ending changes what sounds
+            _ = p.nowShowingSongId   // the derived sounding song (the single, else the row)
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, self.upNextArmGeneration == arm else { return }
+                self.refreshUpNextIfStale()
+                if self.upNextIsOnStack { self.armUpNextObservation() }
+            }
+        }
+    }
+
+    /// Applies the pure rule in `CarPlayUpNextRefresh`: refresh once when the built song differs from the sounding one.
+    private func refreshUpNextIfStale() {
+        guard let model else { return }
+        let stale = CarPlayUpNextRefresh.shouldRefresh(
+            onStack: upNextIsOnStack, built: upNextBuilt, current: model.upNextSnapshot())
+        if stale { refreshUpNext(why: "observed") }
+    }
+
+    /// A drill-in list's play: Now Playing when the list started, else the couldNotPlay notice.
+    private func runListPlay(_ play: () async -> Bool) async {
+        if await play() { showNowPlaying() } else { toast(CarPlayController.couldNotPlay) }
+    }
 
     private func toast(_ message: String) {
         let ok = CPAlertAction(title: "OK", style: .default) { [weak self] _ in

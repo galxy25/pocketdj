@@ -121,7 +121,8 @@ struct YouTubeSearchView: View {
         if sequencer.isRunning {
             sequencer.playNow(.init(id: id, title: v.title, artist: v.artist, lengthMs: v.durationS.map { $0 * 1000 }))
         } else {
-            Task { await coordinator.play(id: id, title: v.title, artist: v.artist) }
+            // No set running: the song is a single (a one-song set, per the design), through the same caller path.
+            sequencer.startFromCaller(.init(id: id, title: v.title, artist: v.artist, lengthMs: v.durationS.map { $0 * 1000 }))
         }
     }
 

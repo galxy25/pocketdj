@@ -114,6 +114,9 @@ final class CloudSyncService {
         var outgoing: (SyncJSON) -> SyncJSON = { $0 }
         /// The form the upload decision compares (expired entries counted as absent).
         var comparable: (SyncJSON, Double) -> SyncJSON = { document, _ in document }
+        /// Asked before a merge that would change this device's copy or the cloud copy is applied or pushed: (local bytes, cloud bytes
+        /// or nil, music or a set playing). The collections seam backs up here (CollectionsBackups.gate). nil ⇒ no gate.
+        var changeGate: (@Sendable (Data, Data?, Bool) async -> CollectionsBackups.Gate)? = nil
     }
 
     /// Why a pass deferred a document. `unsupported`: the cloud copy is one this build cannot read whole, so nothing was written
@@ -152,6 +155,26 @@ final class CloudSyncService {
     /// Set when the collections copy is unreadable to this build but this device already holds its own collections. Nothing was
     /// lost: the card says the device's playlists were kept and that an update combines them with the cloud copy (never "Restored").
     private(set) var restoreKeptLocalCollections = false
+    /// Why the last changing merge was held back because its backup could not be taken (shown in Settings). nil when none.
+    private(set) var mergeBlockedReason: String?
+    /// True while music or a set is playing. The first changing merge on a device waits for an idle moment (the app sets this).
+    var playbackActive: () -> Bool = { false }
+    /// The shipped value of "Merge playlists across devices". OFF: every document syncs as the last-writer-wins build did.
+    nonisolated static let mergeAcrossDevicesShipped = false
+    /// The value the switch starts from: `mergeAcrossDevicesShipped`. The app reads Settings through `mergeAcrossDevices`; the
+    /// merge test classes set this to true in setUp and restore it in tearDown.
+    nonisolated(unsafe) static var mergeAcrossDevicesDefault = mergeAcrossDevicesShipped
+    /// Whether merge-synced documents use the merge (ON) or whole-document last-writer-wins (OFF). The app sets it from Settings.
+    var mergeAcrossDevices: () -> Bool = { CloudSyncService.mergeAcrossDevicesDefault }
+    /// The merge seam an entry uses this pass. nil while the switch is OFF: the entry then syncs exactly as before the merge.
+    private func activeMerge(_ entry: Entry) -> MergeSeam? { mergeAcrossDevices() ? entry.merge : nil }
+    /// OFF: drops a merge document's merge state, so turning the switch back ON starts a clean first pass (no base, nothing known).
+    private func clearMergeState(_ entry: Entry) {
+        guard let seam = entry.merge else { return }
+        try? FileManager.default.removeItem(at: seam.baseURL)
+        knownCloudMs[entry.key] = nil
+        knownTags[entry.key] = nil
+    }
     private(set) var lastError: String?
     /// Last observed account availability (drives the Settings ▸ Profile status line).
     private(set) var accountAvailable: Bool?
@@ -384,7 +407,7 @@ final class CloudSyncService {
                 if erasedSince(generation) { break }
                 // A merge-synced document this device already holds is UNIONED with the cloud copy (a merge pass that may push),
                 // never replaced: local items the cloud lacks stay and go up. Only a device with no local copy pulls.
-                if let seam = entry.merge, fileMtimeMs(entry.fileURL) != nil {
+                if let seam = activeMerge(entry), fileMtimeMs(entry.fileURL) != nil {
                     switch try await syncMergeEntry(entry, seam: seam, cloudMs: meta[entry.key], mayPush: true) {
                     case .deferred(let reason):
                         deferred.append((key: entry.key, reason: reason))
@@ -396,14 +419,14 @@ final class CloudSyncService {
                 } else {
                     // The erase count is taken BEFORE the fetch: an erase during the fetch makes the copy stale, so nothing is applied.
                     // An entry with no merge seam has no counter of its own: the generation check covers it.
-                    let erasedBefore = entry.merge?.eraseCount?()
+                    let erasedBefore = activeMerge(entry)?.eraseCount?()
                     guard let doc = try await database.fetch(entry.key) else { continue }
-                    if erasedSince(generation) || entry.merge?.eraseCount?() != erasedBefore { break }
+                    if erasedSince(generation) || activeMerge(entry)?.eraseCount?() != erasedBefore { break }
                     switch try applyPull(doc, to: entry) {
                     case .applied: pulled.append(entry.key)
                     case .unreadable:
                         let step: MergeStep
-                        if let seam = entry.merge {
+                        if let seam = activeMerge(entry) {
                             step = await showReadablePart(entry.key, seam: seam, payload: doc.payload,
                                                           stillValid: { !erasedSince(generation) && seam.eraseCount?() == erasedBefore })
                         } else {
@@ -428,7 +451,7 @@ final class CloudSyncService {
             // device holding none of them (an earlier pass may already have applied the readable part).
             let collectionsEntry = entries.first { $0.key == "collections" }
             let holdsNoCollections: Bool = {
-                guard let entry = collectionsEntry, let holds = entry.merge?.holdsNothing else { return false }
+                guard let entry = collectionsEntry, let holds = activeMerge(entry)?.holdsNothing else { return false }
                 guard let local = try? Data(contentsOf: entry.fileURL) else { return true }   // no local file: nothing held
                 return holds(local)
             }()
@@ -486,7 +509,7 @@ final class CloudSyncService {
             let meta = try await database.fetchMeta(keys: entries.map(\.key))
             for entry in entries {
                 if erasedSince(generation) || (Task.isCancelled && !manual) { break }
-                if let seam = entry.merge {
+                if let seam = activeMerge(entry) {
                     merging = entry.key
                     let step = try await syncMergeEntry(entry, seam: seam, cloudMs: meta[entry.key],
                                                         mayPush: pushAllowed?() ?? true, tick: tick)
@@ -509,6 +532,7 @@ final class CloudSyncService {
                     }
                     continue
                 }
+                if entry.merge != nil, activeMerge(entry) == nil { clearMergeState(entry) }
                 let localMs = fileMtimeMs(entry.fileURL)
                 let cloudMs = meta[entry.key]
                 if let cloudMs, cloudMs > (localMs ?? 0) + Self.skewMs {
@@ -573,7 +597,7 @@ final class CloudSyncService {
         for entry in candidates {
             // The probe is an await: an erase during it (even one that has already ended) means nothing is uploaded from it.
             if erasedSince(generation) { break }
-            if let seam = entry.merge {
+            if let seam = activeMerge(entry) {
                 // A merge document never falls back to a blind push: without a probe it waits for the
                 // next pass (its file stays dirty, so it is still a candidate then).
                 guard !probeFailed else { continue }
@@ -605,7 +629,7 @@ final class CloudSyncService {
             try? fm.removeItem(at: backup)
             try? fm.copyItem(at: entry.fileURL, to: backup)
         }
-        if let seam = entry.merge {
+        if let seam = activeMerge(entry) {
             // A merge document goes through its store, so the live state and the file both change. An unreadable copy is never
             // written: a lossy write would reach the store before the report says nothing changed.
             guard Self.pullReadable(seam, doc.payload) else { return .unreadable }
@@ -626,7 +650,7 @@ final class CloudSyncService {
         // and the peers never learned the other's rows. Capturing it here means a merge-on-reload
         // legitimately leaves the file dirty, so it rides the next push exactly as it should.
         let pulledMtime = fileMtimeMs(entry.fileURL) ?? doc.modifiedAtMs
-        if let seam = entry.merge {
+        if let seam = activeMerge(entry) {
             // The pulled bytes ARE the cloud copy now: they become the base for the next merge.
             writeBase(doc.payload, to: seam)
             knownCloudMs[entry.key] = doc.modifiedAtMs
@@ -778,6 +802,21 @@ final class CloudSyncService {
                 if editRetries > 1 { return .deferred(.busy) }
                 DiagLog.shared.log("sync", "edit during merge on \(key), rerunning")
                 continue
+            }
+
+            // A changing merge is backed up first (see CollectionsBackups.gate). Nothing is applied or pushed unless the gate proceeds.
+            if outcome.localChanged || outcome.differsFromCloud, let gate = seam.changeGate {
+                switch await gate(localData, cloud?.payload, playbackActive()) {
+                case .proceed: mergeBlockedReason = nil
+                case .wait: return .deferred(.busy)
+                case .blocked(let reason):
+                    mergeBlockedReason = reason
+                    DiagLog.shared.log("sync", "merge held on \(key): backup not taken")
+                    return .deferred(.busy)
+                }
+                // The gate can take a while: an erase or an edit during it makes this result stale.
+                if erasedSinceStart() { return .deferred(.busy) }
+                if seam.version?() != version || (try? Data(contentsOf: entry.fileURL)) != localData { return .deferred(.busy) }
             }
 
             partialKeys.remove(key)

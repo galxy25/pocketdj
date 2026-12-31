@@ -74,6 +74,8 @@ final class CollectionsStore {
     var syncApplied: AppliedMembers?
     /// The off-main encode+write pipeline behind `save()` — see `CollectionsDocumentWriter`.
     @ObservationIgnored private let writer = CollectionsDocumentWriter()
+    /// "Merge playlists across devices" (see CloudSyncService.mergeAcrossDevicesDefault). Read on the main actor at each write.
+    @ObservationIgnored var writesMergeRecords: () -> Bool = { CloudSyncService.mergeAcrossDevicesDefault }
     /// Monotonic version stamped on every writer operation so writes land in mutation order
     /// even when their tasks are scheduled out of order.
     /// Bumped by every document save (see `save()`); read by the sync merge to detect edits made during a merge.
@@ -208,6 +210,7 @@ final class CollectionsStore {
 
     init(fileURL: URL = CollectionsStore.defaultURL()) {
         self.fileURL = fileURL
+        self.localSource = Self.loadLocalSource(from: Self.localSourceURL(beside: fileURL))
         // The base is kept ONLY when this file loaded AND carries the writer marker. A missing, unreadable or undecodable file, and
         // an older build's unmarked re-save, all drop the base here, before any save can re-stamp the marker. A stale base would
         // read a member the older copy lacks as a removal; with no base the next merge is a first-run union.
@@ -393,7 +396,14 @@ final class CollectionsStore {
     /// them in `songIds` like any song and every consumer routes on the id PREFIX at
     /// resolve time (playable vs. rip/CSV). No `addStudioItem` twin is needed — this IS it.
     func addSong(_ songId: String, toPocket id: String) {
-        mutatePocket(id) { if !$0.songIds.contains(songId) { $0.songIds.append(songId) } }
+        // Only a song the source ALREADY has is recorded in the snapshot (so a later pass does not treat it as
+        // new). A song the source lacks is the listener's own: recording it would make the write-back see it as
+        // already upstream, and would let a source pass treat it as its own.
+        let source = sourcePlaylist(forPocket: id)?.songIds
+        mutatePocket(id) {
+            if !$0.songIds.contains(songId) { $0.songIds.append(songId) }
+            $0.sourceSongIds = recordListenerAdds([songId], members: $0.songIds, snapshot: $0.sourceSongIds, source: source)
+        }
     }
     func addAlbum(_ albumId: String, toPocket id: String) {
         mutatePocket(id) { if !$0.albumIds.contains(albumId) { $0.albumIds.append(albumId) } }
@@ -558,9 +568,18 @@ final class CollectionsStore {
     }
     func addSong(_ songId: String, toPlaylist id: String, sequenceId: String? = nil,
                  repeatCount: Int? = nil) {
-        addNode(PlaylistNode(nodeId: CollectionsFactory.newNodeId(), kind: .song, songId: songId,
-                             repeatCount: CollectionMembership.storedRepeat(repeatCount ?? 1)),
-                toPlaylist: id, sequenceId: sequenceId)
+        let node = PlaylistNode(nodeId: CollectionsFactory.newNodeId(), kind: .song, songId: songId,
+                                repeatCount: CollectionMembership.storedRepeat(repeatCount ?? 1))
+        let source = sourcePlaylist(forPlaylist: id)?.songIds
+        mutatePlaylist(id) { pl in
+            let seqIdx = sequenceId.flatMap { sid in pl.sequences.firstIndex { $0.nodeId == sid } } ?? 0
+            guard pl.sequences.indices.contains(seqIdx) else { return }
+            var children = pl.sequences[seqIdx].children ?? []
+            children.append(node)
+            pl.sequences[seqIdx].children = children
+            pl.sourceSongIds = recordListenerAdds([songId], members: Array(self.songIdsInNodes(pl.sequences)),
+                                                  snapshot: pl.sourceSongIds, source: source)
+        }
     }
     func addAlbum(_ albumId: String, toPlaylist id: String, sequenceId: String? = nil) {
         addNode(PlaylistNode(nodeId: CollectionsFactory.newNodeId(), kind: .album, albumId: albumId), toPlaylist: id, sequenceId: sequenceId)
@@ -709,6 +728,7 @@ final class CollectionsStore {
             pl.sourcePlaylistId = source.id
             pl.sourceName = source.sourceName
             pl.sourceSongIds = source.songIds
+            seedSourceSeen(key: "playlist:\(pl.id)", songIds: source.songIds)
         }
         playlists.append(pl); save(); return pl
     }
@@ -1060,6 +1080,11 @@ final class CollectionsStore {
                 $0.sourceSongIds = pl.sourceSongIds
                 $0.sourceSyncEnabled = pl.sourceSyncEnabled
             }
+            // The playlist's own seen set moves to the pocket that keeps its source link. No record, nothing copied.
+            // A pending hold is not copied: the hold starts again on the pocket (it errs toward keeping).
+            if let seen = localSource["playlist:\(pl.id)"]?.seen {
+                seedSourceSeen(key: "pocket:\(p.id)", songIds: seen)
+            }
         }
         return pocket(p.id) ?? p
     }
@@ -1080,6 +1105,7 @@ final class CollectionsStore {
             $0.sourceName = source.sourceName
             $0.sourceSongIds = ids
         }
+        seedSourceSeen(key: "pocket:\(p.id)", songIds: ids)
         return pocket(p.id) ?? p
     }
 
@@ -1284,13 +1310,86 @@ final class CollectionsStore {
         // "Send only"/"Off" item stops following its source without touching the freeze toggle.
         for p in pockets where p.syncsWithSource && p.amSyncDir.allowsPull {
             guard let sp = match(p.sourcePlaylistId, p.sourceName) else { continue }
-            if reconcilePocket(p.id, from: sp) { changed += 1 }
+            if reconcilePocket(p.id, from: sp).changed { changed += 1 }
         }
         for pl in playlists where pl.syncsWithSource && pl.amSyncDir.allowsPull {
             guard let sp = match(pl.sourcePlaylistId, pl.sourceName) else { continue }
-            if reconcilePlaylist(pl.id, from: sp) { changed += 1 }
+            if reconcilePlaylist(pl.id, from: sp).changed { changed += 1 }
         }
         return changed
+    }
+
+    /// Result of one reconcile pass. `heldRemovals` counts source removals the mass-removal guard
+    /// held back this pass (SourceRemovalGuard); `holdMessage` is the one-line reason shown to the listener.
+    struct SourceSyncReport: Equatable {
+        var changed: Bool
+        var heldRemovals: Int
+        var holdMessage: String? {
+            heldRemovals > 0 ? SourceRemovalGuard.holdMessage(heldCount: heldRemovals) : nil
+        }
+    }
+
+    /// Local calendar day (`yyyy-MM-dd`) used to count distinct days for held removals. Settable so
+    /// tests can drive the three-day confirmation without waiting.
+    var sourceRemovalDayProvider: () -> String = {
+        let f = DateFormatter()
+        f.calendar = Calendar(identifier: .gregorian)
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: Date())
+    }
+
+    /// Listener adds to a linked collection: the shared snapshot after them (see SourceListenerAdds). nil
+    /// snapshot = not linked; nil source = the source is unavailable, so nothing is recorded and the next
+    /// source pass reconciles the add.
+    private func recordListenerAdds(_ added: [String], members: [String], snapshot: [String]?,
+                                    source: [String]?) -> [String]? {
+        guard let snapshot, let source else { return snapshot }
+        return SourceListenerAdds.snapshotAfterAdds(added: added, members: members, snapshot: snapshot,
+                                                    source: Set(source), identity: { self.app?.duplicateIdentity($0) })
+    }
+
+    /// Per-DEVICE source-sync state (SourceLocalRecord: the "seen here" set and the held-removal record),
+    /// keyed `pocket:<id>` / `playlist:<id>`. It lives in its own file beside the collections document, never
+    /// in the synced document, so a hold-only pass cannot move the synced file's date. A missing or
+    /// unreadable file reads as empty: the next pass seeds from its read and removes nothing.
+    private var localSource: [String: SourceLocalRecord] = [:]
+
+    /// Records the ids a convert or create-from-source just read as seen on THIS device, in the same local
+    /// record the syncs read. The device has just seen them in the source view its syncs read
+    /// (`app.indexPlaylists`, built by `AppModel.sourcePlaylists`), so the first sync treats them like any
+    /// other seen id. Unions with an existing record and never replaces it. Only the two convert/create-from-
+    /// source paths call this: a collection that arrives already made (cloud pull, file import, backup
+    /// restore, duplicating an existing collection) must not be seeded.
+    private func seedSourceSeen(key: String, songIds: [String]) {
+        let before = localSource[key]
+        var rec = before ?? SourceLocalRecord(seen: [], pending: nil)
+        rec.seen = Array(Set(rec.seen).union(songIds)).sorted()
+        guard rec != before else { return }
+        localSource[key] = rec
+        persistLocalSource()
+    }
+
+    nonisolated static func localSourceURL(beside collectionsURL: URL) -> URL {
+        collectionsURL.deletingLastPathComponent().appendingPathComponent("pocketdj-collections-source-local.json")
+    }
+
+    nonisolated static func loadLocalSource(from url: URL) -> [String: SourceLocalRecord] {
+        guard let data = try? Data(contentsOf: url) else { return [:] }
+        return (try? JSONDecoder().decode([String: SourceLocalRecord].self, from: data)) ?? [:]
+    }
+
+    private func persistLocalSource() {
+        let url = Self.localSourceURL(beside: fileURL)
+        guard let data = try? JSONEncoder().encode(localSource) else { return }
+        try? data.write(to: url, options: .atomic)
+        // Keep this device-local file out of iCloud/iTunes backups: a restored phone may still be
+        // downloading its library, and a restored "seen here" set would turn missing songs into removals.
+        // An atomic write can drop the flag, so it is set again after every write.
+        var excluded = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? excluded.setResourceValues(values)
     }
 
     /// MANUAL "Sync from source now" — reconciles one item immediately, regardless of
@@ -1298,120 +1397,131 @@ final class CollectionsStore {
     /// when the item changed (false = already in sync, or the source is unavailable).
     @discardableResult
     func syncPocketFromSourceNow(_ id: String) -> Bool {
-        guard let sp = sourcePlaylist(forPocket: id) else { return false }
-        return reconcilePocket(id, from: sp)
+        syncPocketFromSourceNowReport(id).changed
     }
     @discardableResult
     func syncPlaylistFromSourceNow(_ id: String) -> Bool {
-        guard let sp = sourcePlaylist(forPlaylist: id) else { return false }
+        syncPlaylistFromSourceNowReport(id).changed
+    }
+    /// The manual sync with the removal-guard outcome, for the UI's one-line message.
+    func syncPocketFromSourceNowReport(_ id: String) -> SourceSyncReport {
+        guard let sp = sourcePlaylist(forPocket: id) else { return SourceSyncReport(changed: false, heldRemovals: 0) }
+        return reconcilePocket(id, from: sp)
+    }
+    func syncPlaylistFromSourceNowReport(_ id: String) -> SourceSyncReport {
+        guard let sp = sourcePlaylist(forPlaylist: id) else { return SourceSyncReport(changed: false, heldRemovals: 0) }
         return reconcilePlaylist(id, from: sp)
     }
 
-    /// Three-way merge of one pocket against its source playlist, using the stored
-    /// snapshot (`sourceSongIds`) as the base:
-    ///   • source ADDS   (in source, not in snapshot)  → appended (unless already present —
-    ///     the user may have added the song themselves);
-    ///   • source REMOVES (in snapshot, not in source) → removed from the pocket (their
-    ///     repeat counts too);
-    ///   • the user's OWN adds/removes/reorders live outside both sets and survive.
-    /// The snapshot then advances to the fresh source membership. Persists only when
-    /// something actually differs, so a no-change catalog refresh never churns save()/
-    /// updatedAt. Returns true when the pocket (or its snapshot) changed.
+    /// Reconcile one pocket against its source playlist through `SourceReconciler.reconcile` (the pure
+    /// rules in SourceReadRules.swift): id swaps keep position, a mass removal is held until the same songs
+    /// are missing on 3 days, adds go through the duplicate gate, and only songs this device has seen at the
+    /// source can be removed. The synced document is written only when the members or the shared snapshot
+    /// change; a hold-only pass writes just the local file.
     @discardableResult
-    private func reconcilePocket(_ id: String, from sp: SourcePlaylist) -> Bool {
-        guard let p = pocket(id) else { return false }
+    private func reconcilePocket(_ id: String, from sp: SourcePlaylist) -> SourceSyncReport {
+        guard let p = pocket(id) else { return SourceSyncReport(changed: false, heldRemovals: 0) }
         var seen = Set<String>(); var srcIds: [String] = []
         for sid in sp.songIds where seen.insert(sid).inserted { srcIds.append(sid) }
-        let snapshot = p.sourceSongIds ?? []
-        let snapSet = Set(snapshot)
-        let removals = snapSet.subtracting(srcIds)
-        let current = Set(p.songIds)
-        // NAME+ARTIST duplicate gate (Levi 2026-07-29): a source add whose recording already
-        // sits in the pocket under a DIFFERENT id (indexed twin, amlib twin, rip) is skipped —
-        // "we shouldn't add a new song to a collection … if there is already a song with that
-        // same name and artist".
-        let keptAfterRemovals = p.songIds.filter { !removals.contains($0) }
-        // + the SAME-RELEASE tier (2026-10-19): feat.-credit / respelt-artist twins on one album.
-        var present = SongDuplicateJudge.Seen()
-        for sid in keptAfterRemovals { if let s = app?.duplicateIdentity(sid) { _ = present.insert(s) } }
-        let additions = srcIds.filter { sid in
-            guard !snapSet.contains(sid), !current.contains(sid) else { return false }
-            guard let s = app?.duplicateIdentity(sid) else { return true }
-            return present.insert(s)
+        let key = "pocket:\(id)"
+        let out = SourceReconciler.reconcile(
+            members: p.songIds, snapshot: p.sourceSongIds ?? [], source: srcIds,
+            local: localSource[key], day: sourceRemovalDayProvider(),
+            identity: { self.app?.duplicateIdentity($0) }, gate: SongDuplicateJudge.Seen())
+        let heldCount = out.heldRemovals.count
+        if localSource[key] != out.local {
+            localSource[key] = out.local
+            persistLocalSource()
         }
-        var newSongIds = keptAfterRemovals
-        newSongIds.append(contentsOf: additions)
-        guard newSongIds != p.songIds || srcIds != snapshot else { return false }
+        guard out.membersChanged || out.snapshotChanged else {
+            if heldCount > 0 {
+                DiagLog.shared.log("collections", "source-removal held pocket=\(id) held=\(heldCount) snapshot=\((p.sourceSongIds ?? []).count) source=\(srcIds.count)")
+            }
+            return SourceSyncReport(changed: false, heldRemovals: heldCount)
+        }
+        if heldCount > 0 {
+            DiagLog.shared.log("collections", "source-removal held pocket=\(id) held=\(heldCount) snapshot=\((p.sourceSongIds ?? []).count) source=\(srcIds.count)")
+        }
+        if !out.removed.isEmpty {
+            DiagLog.shared.log("collections", "source-removal applied pocket=\(id) removed=\(out.removed.count)")
+        }
         mutatePocket(id) {
-            $0.songIds = newSongIds
-            $0.sourceSongIds = srcIds
-            $0.sourceSyncedAt = now
-            for gone in removals { $0.songRepeats.removeValue(forKey: gone) }
+            $0.songIds = out.members
+            $0.sourceSongIds = out.snapshot
+            if out.snapshotChanged { $0.sourceSyncedAt = now }
+            for (old, new) in out.replacements where old != new {
+                if let v = $0.songRepeats.removeValue(forKey: old) { $0.songRepeats[new] = v }
+            }
+            for gone in out.removed { $0.songRepeats.removeValue(forKey: gone) }
         }
-        return true
+        return SourceSyncReport(changed: out.membersChanged || out.snapshotChanged, heldRemovals: heldCount)
     }
 
-    /// The playlist twin of `reconcilePocket` — same three-way merge, applied to the
-    /// template's song NODES: source removals drop every `.song` node carrying that id
-    /// (recursing into nested sub-sequences); source adds append fresh song nodes to the
-    /// DEFAULT chapter (`sequences[0]`). Chapters, text cues, albums, pockets, and the
+    /// The playlist twin of `reconcilePocket`, on the template's song NODES. The reconciler sees the song
+    /// ids in node order; a swap rewrites `songId` in place (keeping chapter, position and nesting), a removal
+    /// drops every `.song` node carrying the id (recursing into sub-sequences), and an add appends a fresh
+    /// song node to the DEFAULT chapter (`sequences[0]`). Chapters, text cues, albums, pockets, and the
     /// user's own song nodes are untouched.
     @discardableResult
-    private func reconcilePlaylist(_ id: String, from sp: SourcePlaylist) -> Bool {
-        guard let pl = playlist(id) else { return false }
+    private func reconcilePlaylist(_ id: String, from sp: SourcePlaylist) -> SourceSyncReport {
+        guard let pl = playlist(id) else { return SourceSyncReport(changed: false, heldRemovals: 0) }
         var seen = Set<String>(); var srcIds: [String] = []
         for sid in sp.songIds where seen.insert(sid).inserted { srcIds.append(sid) }
-        let snapshot = pl.sourceSongIds ?? []
-        let removals = Set(snapshot).subtracting(srcIds)
-
-        var currentSongIds = Set<String>()
+        var rowIds: [String] = []
         func collect(_ nodes: [PlaylistNode]) {
             for n in nodes {
-                if n.kind == .song, let sid = n.songId { currentSongIds.insert(sid) }
+                if n.kind == .song, let sid = n.songId { rowIds.append(sid) }
                 if let kids = n.children { collect(kids) }
             }
         }
         collect(pl.sequences)
-        // NAME+ARTIST duplicate gate — the playlist twin of reconcilePocket's (a source add whose
-        // recording already sits here under a different id is skipped; removals are pruned from a
-        // separate pass below, and a removed id's key no longer guards once pruned next sync).
-        let snapSetPl = Set(snapshot)
-        var presentPl = SongDuplicateJudge.Seen()
-        for sid in currentSongIds.subtracting(removals) {
-            if let s = app?.duplicateIdentity(sid) { _ = presentPl.insert(s) }
+        let key = "playlist:\(id)"
+        let out = SourceReconciler.reconcile(
+            members: rowIds, snapshot: pl.sourceSongIds ?? [], source: srcIds,
+            local: localSource[key], day: sourceRemovalDayProvider(),
+            identity: { self.app?.duplicateIdentity($0) }, gate: SongDuplicateJudge.Seen())
+        let heldCount = out.heldRemovals.count
+        if localSource[key] != out.local {
+            localSource[key] = out.local
+            persistLocalSource()
         }
-        let additions = srcIds.filter { sid in
-            guard !snapSetPl.contains(sid), !currentSongIds.contains(sid) else { return false }
-            guard let s = app?.duplicateIdentity(sid) else { return true }
-            return presentPl.insert(s)
+        let nodesChanged = !out.removed.isEmpty || !out.replacements.isEmpty || !out.appended.isEmpty
+        guard nodesChanged || out.snapshotChanged else {
+            if heldCount > 0 {
+                DiagLog.shared.log("collections", "source-removal held playlist=\(id) held=\(heldCount) snapshot=\((pl.sourceSongIds ?? []).count) source=\(srcIds.count)")
+            }
+            return SourceSyncReport(changed: false, heldRemovals: heldCount)
         }
-
-        var removedCount = 0
-        func prune(_ nodes: [PlaylistNode]) -> [PlaylistNode] {
+        if heldCount > 0 {
+            DiagLog.shared.log("collections", "source-removal held playlist=\(id) held=\(heldCount) snapshot=\((pl.sourceSongIds ?? []).count) source=\(srcIds.count)")
+        }
+        func rewrite(_ nodes: [PlaylistNode]) -> [PlaylistNode] {
             nodes.compactMap { n in
-                if n.kind == .song, let sid = n.songId, removals.contains(sid) { removedCount += 1; return nil }
+                if n.kind == .song, let sid = n.songId {
+                    if out.removed.contains(sid) { return nil }
+                    var copy = n
+                    if let new = out.replacements[sid] { copy.songId = new }
+                    return copy
+                }
                 var copy = n
-                if let kids = n.children { copy.children = prune(kids) }
+                if let kids = n.children { copy.children = rewrite(kids) }
                 return copy
             }
         }
-        let pruned = prune(pl.sequences)
-
-        guard removedCount > 0 || !additions.isEmpty || srcIds != snapshot else { return false }
         mutatePlaylist(id) {
-            var seqs = pruned
-            if !additions.isEmpty {
+            var seqs = rewrite($0.sequences)
+            if !out.appended.isEmpty {
                 if seqs.isEmpty { seqs = [CollectionsFactory.makeSequence("Default")] }
-                let newNodes = additions.map {
+                let newNodes = out.appended.map {
                     PlaylistNode(nodeId: CollectionsFactory.newNodeId(), kind: .song, songId: $0)
                 }
                 seqs[0].children = (seqs[0].children ?? []) + newNodes
             }
             $0.sequences = seqs
-            $0.sourceSongIds = srcIds
-            $0.sourceSyncedAt = now
+            $0.sourceSongIds = out.snapshot
+            if out.snapshotChanged { $0.sourceSyncedAt = now }
         }
-        return true
+        return SourceSyncReport(changed: nodesChanged || out.snapshotChanged, heldRemovals: heldCount)
     }
 
     // MARK: Playlist folders (FLAT — v3)
@@ -1558,7 +1668,11 @@ final class CollectionsStore {
             var seen = Set(p.songIds)
             toAdd = songIds.filter { seen.insert($0).inserted }
             guard !toAdd.isEmpty else { return 0 }
-            mutatePocket(target.id) { $0.songIds.append(contentsOf: toAdd) }
+            let source = sourcePlaylist(forPocket: target.id)?.songIds
+            mutatePocket(target.id) {
+                $0.songIds.append(contentsOf: toAdd)
+                $0.sourceSongIds = recordListenerAdds(toAdd, members: $0.songIds, snapshot: $0.sourceSongIds, source: source)
+            }
         case .playlist:
             guard let pl = playlist(target.id) else { return 0 }
             let targetIdx = target.sequenceId.flatMap { sid in
@@ -1570,6 +1684,7 @@ final class CollectionsStore {
             toAdd = songIds.filter { seen.insert($0).inserted }
             guard !toAdd.isEmpty else { return 0 }
             var appended = false
+            let source = sourcePlaylist(forPlaylist: target.id)?.songIds
             mutatePlaylist(target.id) { pl in
                 // A playlist that decoded with NO chapters (lossy decode dropped an unknown
                 // node kind, or an imported doc carried "sequences": []) self-heals: the
@@ -1583,6 +1698,8 @@ final class CollectionsStore {
                 children.append(contentsOf: toAdd.map {
                     PlaylistNode(nodeId: CollectionsFactory.newNodeId(), kind: .song, songId: $0) })
                 pl.sequences[seqIdx].children = children
+                pl.sourceSongIds = recordListenerAdds(toAdd, members: Array(self.songIdsInNodes(pl.sequences)),
+                                                      snapshot: pl.sourceSongIds, source: source)
                 appended = true
             }
             // Nothing landed ⇒ report the truth: no MRU stamp, no History rows, and above all
@@ -2358,6 +2475,7 @@ final class CollectionsStore {
                 out.variant = SongVariant.clean.rawValue
                 return out
             }
+            backfillDisplayLengths(&setlist.tracks)
             setlist.totalMs = setlist.tracks.reduce(0) { $0 + $1.shownMs }
         }
         setlists.append(setlist)
@@ -2397,7 +2515,8 @@ final class CollectionsStore {
     @discardableResult
     func playNow(songIds: [String], name: String = "Now Playing", shuffle: ShuffleMode = .off,
                  source: PlayHistoryStore.PlaySource? = nil, repeats: [String: Int] = [:],
-                 originId: String? = nil, variants: [String: SongVariant] = [:]) -> Setlist? {
+                 originId: String? = nil, variants: [String: SongVariant] = [:],
+                 lockedSongIds: Set<String> = []) -> Setlist? {
         // THE ONE FUNNEL every "start playing this set" path in the app goes through, which makes
         // it the only correct place to retire a stale recommendation scope. A For You list calls
         // `beginPlayback` immediately AFTER this returns; everything else (a playlist, an album,
@@ -2415,7 +2534,7 @@ final class CollectionsStore {
         let (tracks, totalMs) = Self.buildNowPlayingTracks(
             songIds: songIds, songsById: app.songsById, repeats: repeats, variants: variants,
             studioInfo: studioInfoSnapshot(for: songIds), studioArtist: studioArtist,
-            shuffle: shuffle.isOn)
+            shuffle: shuffle.isOn, locked: lockedSongIds, albumsById: app.albumsById)
         return playNowPrepared(tracks, totalMs: totalMs, name: name, source: source,
                                originId: originId, shuffleMode: shuffle)
     }
@@ -2433,12 +2552,14 @@ final class CollectionsStore {
         onPlaybackReplaced?()
         guard let app else { return nil }
         let songsById = app.songsById               // O(1) CoW value grabs
+        let albumsById = app.albumsById
         let studioInfo = studioInfoSnapshot(for: songIds)
         let artist = studioArtist
         let (tracks, totalMs) = await Task.detached(priority: .userInitiated) {
             Self.buildNowPlayingTracks(songIds: songIds, songsById: songsById, repeats: repeats,
                                        variants: variants, studioInfo: studioInfo,
-                                       studioArtist: artist, shuffle: shuffle.isOn)
+                                       studioArtist: artist, shuffle: shuffle.isOn,
+                                       albumsById: albumsById)
         }.value
         return playNowPrepared(tracks, totalMs: totalMs, name: name, source: source,
                                originId: originId, shuffleMode: shuffle)
@@ -2487,7 +2608,8 @@ final class CollectionsStore {
             return Self.buildNowPlayingTracks(songIds: ids, songsById: songsById,
                                               repeats: Self.repeatMap(for: pl),
                                               variants: variants, studioInfo: studioInfo,
-                                              studioArtist: artist, shuffle: shuffle.isOn)
+                                              studioArtist: artist, shuffle: shuffle.isOn,
+                                              albumsById: albumsById)
         }.value
         return playNowPrepared(tracks, totalMs: totalMs, name: pl.name, source: .playlist,
                                originId: playlistId, shuffleMode: shuffle)
@@ -2528,7 +2650,7 @@ final class CollectionsStore {
             return Self.buildNowPlayingTracks(songIds: ids, songsById: songsById,
                                               repeats: repeats, variants: variants,
                                               studioInfo: studioInfo, studioArtist: artist,
-                                              shuffle: shuffle.isOn)
+                                              shuffle: shuffle.isOn, albumsById: albumsById)
         }.value
         return playNowPrepared(tracks, totalMs: totalMs, name: p.name, source: .pocket,
                                originId: pocketId, shuffleMode: shuffle)
@@ -2585,7 +2707,8 @@ final class CollectionsStore {
         songIds: [String], songsById: [String: IndexSong],
         repeats: [String: Int], variants: [String: SongVariant],
         studioInfo: [String: (title: String, lengthMs: Int, bpm: Double?, camelot: String?)],
-        studioArtist: String, shuffle: Bool
+        studioArtist: String, shuffle: Bool, locked: Set<String> = [],
+        albumsById: [String: IndexAlbum] = [:]
     ) -> (tracks: [SetlistTrack], totalMs: Int) {
         var tracks: [SetlistTrack] = songIds.compactMap { id in
             // Per-item repeat (loop) count from the source collection — snapshotted so the
@@ -2601,13 +2724,19 @@ final class CollectionsStore {
                 guard let info = studioInfo[id] else { return nil }
                 return SetlistTrack(songId: id, artist: studioArtist, name: info.title,
                                     bpm: info.bpm, camelot: info.camelot, lengthMs: info.lengthMs,
-                                    source: .explicit, repeatCount: rep)
+                                    source: .explicit, repeatCount: rep,
+                                    displayLengthMs: info.lengthMs)
             }
             guard let s = songsById[id] else { return nil }   // drop unresolvable ids
-            return SetlistTrack(songId: s.id, artist: s.artist, name: s.name,
+            var track = SetlistTrack(songId: s.id, artist: s.artist, name: s.name,
                                 bpm: s.bpm, camelot: s.camelot, lengthMs: s.length,
                                 source: .explicit, repeatCount: rep,
-                                variant: variants[id]?.rawValue)
+                                variant: variants[id]?.rawValue,
+                                displayLengthMs: CollectionCatalog.knownLengthMs(
+                                    of: s, album: s.albumId.flatMap { albumsById[$0] }))
+            // A row from a clean-only crate keeps its edition lock, so a union's replay still plays clean.
+            if locked.contains(id) { track.editionLocked = true }
+            return track
         }
         if shuffle { tracks.shuffle() }
         let totalMs = tracks.reduce(0) { $0 + $1.shownMs }
@@ -2650,17 +2779,32 @@ final class CollectionsStore {
     @discardableResult
     func materializeNowPlayingSetlist(
         name: String?,
-        queue: [(id: String, title: String, artist: String, lengthMs: Int?, repeatCount: Int?)]
+        // `variant` and `editionLocked` are REQUIRED (no defaults): a caller that drops them would
+        // rebuild the set as the base cut, so the compiler must make every caller say what it plays.
+        queue: [(id: String, title: String, artist: String, lengthMs: Int?, repeatCount: Int?,
+                 variant: SongVariant?, editionLocked: Bool)]
     ) -> Setlist? {
         if let existing = setlist(nowPlayingSetlistId) { return existing }
         guard !queue.isEmpty else { return nil }
         let tracks: [SetlistTrack] = queue.map { row in
             let s = app?.songsById[row.id]
-            return SetlistTrack(songId: row.id, artist: row.artist, name: row.title,
-                                bpm: s?.bpm, camelot: s?.camelot,
-                                lengthMs: row.lengthMs ?? s?.length,
-                                source: .explicit,
-                                repeatCount: CollectionMembership.storedRepeat(row.repeatCount ?? 1))
+            // Only a LOCKED row stores its edition. An unlocked row (a "Prefer explicit" pick, which
+            // carries `.explicit` with no lock) stores neither, so the set follows the listener's
+            // preference later instead of staying explicit after they turn it off.
+            var track = SetlistTrack(songId: row.id, artist: row.artist, name: row.title,
+                                     bpm: s?.bpm, camelot: s?.camelot,
+                                     lengthMs: row.lengthMs ?? s?.length,
+                                     source: .explicit,
+                                     repeatCount: CollectionMembership.storedRepeat(row.repeatCount ?? 1),
+                                     variant: row.editionLocked ? row.variant?.rawValue : nil,
+                                     displayLengthMs: s.flatMap { song in
+                                         CollectionCatalog.knownLengthMs(of: song,
+                                             album: song.albumId.flatMap { app?.albumsById[$0] }) ?? row.lengthMs
+                                     })
+            // A locked row keeps its lock so a replay from the set view stays on its edition even with
+            // "Prefer explicit" off. The same rule as `SetlistTrack.playsLocked`.
+            if row.editionLocked { track.editionLocked = true }
+            return track
         }
         let totalMs = tracks.reduce(0) { $0 + $1.shownMs }
         let set = Setlist(id: nowPlayingSetlistId, playlistId: nowPlayingPlaylistId,
@@ -2711,7 +2855,8 @@ final class CollectionsStore {
         guard let app, let r = sectionRows(playlistId: playlistId, section: section) else { return [] }
         return Self.buildNowPlayingTracks(songIds: r.ids, songsById: app.songsById, repeats: r.repeats,
                                           variants: r.variants, studioInfo: studioInfoSnapshot(for: r.ids),
-                                          studioArtist: studioArtist, shuffle: false).0
+                                          studioArtist: studioArtist, shuffle: false,
+                                          albumsById: app.albumsById).0
     }
 
     /// ▶ one section of a playlist (the stream remote's warmup and live sets).
@@ -2818,8 +2963,8 @@ final class CollectionsStore {
     func isBlackOnly(sourceSetlistId id: String?) -> Bool {
         guard let origin = originCollection(forSourceSetlistId: id) else { return false }
         switch origin.kind {
-        case .playlist, .pocket, .setlist: return isCollectionBlack(origin.id)
-        default:                           return false
+        case .playlist, .pocket, .setlist, .mix: return isCollectionBlack(origin.id)
+        default:                                 return false
         }
     }
 
@@ -2858,12 +3003,44 @@ final class CollectionsStore {
         onBlackOnlyChanged?()
     }
 
+    /// Is this saved take clean-only? Its parent playlist is now, or a clean variant is already saved on one
+    /// of its tracks (a take saved before the flag went on has no variants and follows the playlist flag only
+    /// once it is set; one saved after carries them). Same rule for Mix and Now Playing.
+    func isTakeCleanOnly(_ take: Setlist) -> Bool {
+        playlist(take.playlistId)?.cleanOnly == true || take.tracks.contains { $0.songVariant == .clean }
+    }
+
+    /// Re-seeds the Now Playing origin of a RESTORED run at relaunch. The durable session stores the origin;
+    /// this store's copy is in memory only, so without it a relaunched run's clean-only and black-only gates
+    /// read nil. It applies only when nothing has been played since launch (`nowPlayingRevision == 0`), so
+    /// a newer run's origin (the listener, Siri, CarPlay) is never overwritten. Returns false when refused.
+    @discardableResult
+    func restoreNowPlayingOrigin(kind: PlayHistoryStore.PlaySource, id: String) -> Bool {
+        guard nowPlayingRevision == 0 else { return false }
+        nowPlayingSource = kind
+        nowPlayingOriginId = id
+        return true
+    }
+
+    /// Is `id` a collection that still exists (a playlist, a pocket, or a saved take)? A history event
+    /// keeps its origin id after the collection is deleted; a replay must not name a dead origin.
+    func collectionExists(_ id: String) -> Bool {
+        playlist(id) != nil || pocket(id) != nil || setlist(id) != nil
+    }
+
+    /// Does the collection `id` (a playlist, a pocket, or a saved take) carry the clean-versions-only rule? The
+    /// one definition for every origin kind that names a collection, including a Mix crate handed to Now Playing.
+    func isCollectionCleanOnly(_ id: String) -> Bool {
+        if playlist(id)?.cleanOnly == true || pocket(id)?.cleanOnly == true { return true }
+        if let take = setlist(id) { return isTakeCleanOnly(take) }
+        return false
+    }
+
     func isCleanOnly(sourceSetlistId id: String?) -> Bool {
         guard let origin = originCollection(forSourceSetlistId: id) else { return false }
         switch origin.kind {
-        case .playlist: return playlist(origin.id)?.cleanOnly == true
-        case .pocket:   return pocket(origin.id)?.cleanOnly == true
-        default:        return false
+        case .playlist, .pocket, .setlist, .mix: return isCollectionCleanOnly(origin.id)
+        default:                                 return false
         }
     }
 
@@ -2950,7 +3127,20 @@ final class CollectionsStore {
     /// Recompute `totalMs` from the current tracks (text cues contribute 0), mirroring
     /// RealizeEngine's defaultTrackMs fallback so display + total never disagree.
     private func recomputeSetlistTotal(_ i: Int) {
+        backfillDisplayLengths(&setlists[i].tracks)
         setlists[i].totalMs = setlists[i].tracks.reduce(0) { $0 + $1.shownMs }
+    }
+
+    /// Sets saved before `displayLengthMs` existed carry no known length for their vinyl songs,
+    /// so their totals would read the 210 s guess. Fill it from the live catalog when a set is
+    /// edited. Playback fields (`lengthMs`, `perPlayMs`) are never written here.
+    private func backfillDisplayLengths(_ tracks: inout [SetlistTrack]) {
+        guard let app else { return }
+        for i in tracks.indices where tracks[i].displayLengthMs == nil && tracks[i].isText != true {
+            guard let song = app.songsById[tracks[i].songId] else { continue }
+            tracks[i].displayLengthMs = CollectionCatalog.knownLengthMs(
+                of: song, album: song.albumId.flatMap { app.albumsById[$0] })
+        }
     }
 
     /// Remove one track from a frozen setlist (keeps seed/provenance/generatedAt; just
@@ -3235,7 +3425,10 @@ final class CollectionsStore {
             return true
         }
         var p = pockets[i]
+        let addedSongs = inc.songIds.filter { !p.songIds.contains($0) }
         p.songIds = unionIds(p.songIds, inc.songIds)
+        p.sourceSongIds = recordListenerAdds(addedSongs, members: p.songIds, snapshot: p.sourceSongIds,
+                                             source: sourcePlaylist(forPocket: p.id)?.songIds)
         p.albumIds = unionIds(p.albumIds, inc.albumIds)
         p.childPocketIds = unionIds(p.childPocketIds, inc.childPocketIds)
         let haveNote = Set(p.notes.map(\.id))
@@ -3259,6 +3452,7 @@ final class CollectionsStore {
             return true
         }
         var pl = playlists[i]
+        let songsBefore = songIdsInNodes(pl.sequences)
         var seqs = pl.sequences
         var byNodeId = Dictionary(seqs.enumerated().map { ($1.nodeId, $0) }, uniquingKeysWith: { a, _ in a })
         for incSeq in inc.sequences {
@@ -3270,6 +3464,9 @@ final class CollectionsStore {
             }
         }
         pl.sequences = seqs
+        let songsAfter = songIdsInNodes(seqs)
+        pl.sourceSongIds = recordListenerAdds(Array(songsAfter.subtracting(songsBefore)), members: Array(songsAfter),
+                                              snapshot: pl.sourceSongIds, source: sourcePlaylist(forPlaylist: pl.id)?.songIds)
         pl.updatedAt = now
         playlists[i] = pl
         return false
@@ -3694,10 +3891,10 @@ final class CollectionsStore {
                                       memberRecords: syncMemberRecords.isEmpty ? nil : syncMemberRecords,
                                       appliedMembers: syncApplied)
         saveVersion &+= 1
-        let v = saveVersion, url = fileURL, w = writer
+        let v = saveVersion, url = fileURL, w = writer, merges = writesMergeRecords()
         let enroller = timbreEnrollment
         Task.detached(priority: .userInitiated) {
-            await w.write(doc, version: v, to: url)
+            await w.write(doc, version: v, to: url, mergeRecords: merges)
             // CLOUD TIMBRE ENROLLMENT — deliberately inside the DETACHED task, after the write.
             // The membership union walks every playlist's node tree, and a source playlist can
             // hold 26,821 tracks; doing that on the main actor for every mutation is exactly the
@@ -3832,7 +4029,7 @@ final class CollectionsStore {
         // Bounded block of the caller (the actor runs on the cooperative pool, never on this
         // thread, so this cannot deadlock; the timeout is a belt against a wedged executor).
         _ = barrier.wait(timeout: .now() + 5)
-        guard let data = try? CollectionsCodec.encode(doc) else { return false }
+        guard let data = try? CollectionsCodec.encode(doc, mergeRecords: writesMergeRecords()) else { return false }
         do { try data.write(to: url, options: .atomic); return true } catch { return false }
     }
 
@@ -3911,10 +4108,10 @@ final class CollectionsStore {
 actor CollectionsDocumentWriter {
     private var latest = 0
 
-    func write(_ doc: CollectionsDocument, version: Int, to url: URL) {
+    func write(_ doc: CollectionsDocument, version: Int, to url: URL, mergeRecords: Bool) {
         guard version > latest else { return }
         latest = version
-        guard let data = try? CollectionsCodec.encode(doc) else { return }
+        guard let data = try? CollectionsCodec.encode(doc, mergeRecords: mergeRecords) else { return }
         try? data.write(to: url, options: .atomic)
     }
 
@@ -3927,4 +4124,12 @@ actor CollectionsDocumentWriter {
     func invalidate(through version: Int) {
         latest = max(latest, version)
     }
+}
+
+
+// MARK: - Source-sync duplicate gate
+
+extension SongDuplicateJudge.Seen: SourceDuplicateGate {
+    typealias Identity = SongDuplicateJudge.Identity
+    mutating func admit(_ identity: SongDuplicateJudge.Identity) -> Bool { insert(identity) }
 }

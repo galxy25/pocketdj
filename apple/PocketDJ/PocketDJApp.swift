@@ -199,7 +199,7 @@ struct PocketDJApp: App {
         let originCollection = sp.capturedOrigin.flatMap { o -> String? in
             [.pocket, .playlist, .setlist].contains(o.kind) ? o.id : nil
         }
-        let current = sp.index < sp.queue.count && sp.queue[sp.index].matches(songId) ? sp.queue[sp.index] : nil
+        let current = sp.nowShowingItem.flatMap { $0.matches(songId) ? $0 : nil }
         return PlayHistoryStore.PlayContext(source: origin?.source ?? .setlist,
                                             contextId: sp.sourceSetlistId,
                                             contextName: origin?.name,
@@ -581,7 +581,9 @@ struct PocketDJApp: App {
         // Built BEFORE the artwork provider closure below because it is its fallback lane.
         let albumArt = AlbumArtworkStore(
             ready: { amProvider.canResolve },
-            resolve: { song in await amProvider.resolve(song)?.artworkURL })
+            resolve: { song in try await amProvider.artworkURL(for: song) },
+            albumSearch: { title, artist in try await amProvider.albumArtwork(title: title, artist: artist) },
+            defaults: .standard)
         _albumArt = State(initialValue: albumArt)
         // Lock-screen / Control Center Now Playing artwork: resolve the now-playing song id to its
         // album's cover-art URLs — bundled candidates, else the SAME streaming fallback the in-app
@@ -591,7 +593,8 @@ struct PocketDJApp: App {
         // (title/artist-only when nothing resolves). The fallback is what puts art on the card and
         // in CarPlay for the "Apple Music (Local)" catalog, whose albums ship NO artCandidates.
         let artworkURLsProvider: @MainActor (String) async -> [URL] = { [weak app, weak albumArt] songId in
-            guard let app, let album = app.album(forSongId: songId) else { return [] }
+            // A clean-only Mix deck plays `<base>_clean`: its art is the base song's album.
+            guard let app, let album = app.album(forSongId: SongVariant.baseId(songId)) else { return [] }
             guard let albumArt else { return album.artCandidates }
             // priority: the card shows what's PLAYING — it must never queue behind a
             // car-connect stampede of browse-row resolves.
@@ -622,6 +625,13 @@ struct PocketDJApp: App {
         coordinator.youtube = youtube
         coordinator.appleMusicEnabled = { [weak settings] in settings?.useAppleMusic ?? true }
         coordinator.appleMusic.onWedgeReset = { [weak player] in player?.rearmSessionForAppleMusicReset() }
+        // A streamed song reports its cover: keep it for that song's album on the device, so
+        // History and song details can show the cover when the catalog lookup isn't available.
+        coordinator.appleMusic.onArtwork = { [weak app, weak albumArt] songId, url, certainty in
+            guard let app, let album = app.album(forSongId: songId),
+                  certainty.mayStoreAlbumCover(ourAlbumTitle: album.name) else { return }
+            albumArt?.remember(albumId: album.id, url: url)
+        }
         _app = State(initialValue: app)
         _settings = State(initialValue: settings)
         // Debug capture persists across launches: a relaunch mid-repro starts a fresh session
@@ -720,6 +730,13 @@ struct PocketDJApp: App {
         mixStreamer.pinnedIds = { [weak mix, weak setlistPlayer] in
             (mix?.streamingSongIds ?? []).union(setlistPlayer?.pinnedStreamIds ?? [])
         }
+        // A song that is playing, coming up or on a deck never has its boundaries corrected under it.
+        burns.songsInUse = { [weak mix, weak setlistPlayer, weak mixStreamer] in
+            var ids = setlistPlayer?.idsAroundPlayhead ?? []
+            ids.formUnion(mix?.loadedSongIds ?? [])
+            if let mixStreamer { ids.formUnion(mixStreamer.stemSets.keys); ids.formUnion(mixStreamer.streams.keys) }
+            return ids
+        }
         mix.streamer = mixStreamer
         // Now Playing stems stream through the same loader's stem lane (one transfer per song).
         setlistPlayer.dsp?.streamer = mixStreamer
@@ -752,6 +769,12 @@ struct PocketDJApp: App {
         }
         setlistPlayer.bufferStream = { [weak mixStreamer] id in mixStreamer?.stream(for: id) }
         mixStreamer.addProgressListener { [weak setlistPlayer] id in setlistPlayer?.noteBufferStreamProgress(id) }
+        // Mix / DJ Mode stay the way they were left, across plays and launches (this device only).
+        // Fixture launches keep it in memory, so one UI test never sets up the next.
+        if ProcessInfo.processInfo.environment["PDJ_USE_FIXTURE"] == nil {
+            setlistPlayer.loadModeMemory = { NPModeMemory.load() }
+            setlistPlayer.saveModeMemory = { $0.save() }
+        }
         setlistPlayer.mixModeSettings = { [weak settings] in
             guard let settings else { return (NPMixMode.defaultBufferAhead, .nextSong, false) }
             return (settings.npMixBufferAheadEffective, settings.npMixCellularPolicy, settings.npMixModeDefaultOn ?? false)
@@ -1018,11 +1041,12 @@ struct PocketDJApp: App {
         mixDownloader.catalogSongCount = { [weak app] in app?.songsById.count ?? 0 }
         mixDownloader.catalogIsLoading = { [weak app] in app.map { $0.state != .loaded } ?? false }
         mixDownloader.otherAudioActive = { [weak setlistPlayer] in setlistPlayer?.isRunning == true }
+        // A clean-only crate's download ids are `<base>_clean`: the catalog knows the BASE song.
         mixDownloader.songLengthSeconds = { [weak app] id in
-            (app?.songsById[id]?.length).map { Double($0) / 1000 }   // catalog length is ms
+            (app?.songsById[SongVariant.baseId(id)]?.length).map { Double($0) / 1000 }   // catalog length is ms
         }
         mixDownloader.songTitleArtist = { [weak app] id in
-            let song = app?.songsById[id]
+            let song = app?.songsById[SongVariant.baseId(id)]
             return (title: song?.name ?? id, artist: song?.artist ?? "")
         }
         _mixDownloader = State(initialValue: mixDownloader)
@@ -1055,7 +1079,8 @@ struct PocketDJApp: App {
         mix.blackSessionOn = { [weak setlistPlayer] in setlistPlayer?.blackOnlySession ?? false }
         mix.blackCrateFlagged = { [weak collections] id in collections?.isCollectionBlack(id) ?? false }
         mix.blackGate = { [weak collections] id, origin in
-            !(collections?.blackOnlyFiltered([id], on: collections?.isCollectionBlack(origin) ?? false).isEmpty ?? true)
+            // Judged by the BASE song: a `<base>_clean` row is the same artist as its base.
+            !(collections?.blackOnlyFiltered([SongVariant.baseId(id)], on: collections?.isCollectionBlack(origin) ?? false).isEmpty ?? true)
         }
         mix.blackBlind = { [weak collections] in collections?.blackBlind ?? true }
         collections.performerName = settings.pocketDJName   // artist stamped on performance items
@@ -1098,16 +1123,20 @@ struct PocketDJApp: App {
         setlistPlayer.cleanOnlyOrigin = { [weak collections] in
             collections?.isCleanOnly(sourceSetlistId: $0) ?? false
         }
+        // Relaunch: the restored run's origin goes back into the collection store (see SetlistPlayer.restoreOrigin).
+        setlistPlayer.restoreOrigin = { [weak collections] kind, id in
+            _ = collections?.restoreNowPlayingOrigin(kind: kind, id: id)
+        }
         // "Black artists only": the origin collection's flag + the session flag (SetlistPlayer). The keep
         // test is the pure rule over the live catalog and the credit list; never fails open.
         setlistPlayer.blackOnlyOrigin = { [weak collections] in
             collections?.isBlackOnly(sourceSetlistId: $0) ?? false
         }
         setlistPlayer.blackOnlyKeep = { [weak app, weak blackCredits] id in
-            !BlackOnly.isSkipped(song: app?.songsById[id], credits: blackCredits?.snapshot ?? .notLoaded)
+            !BlackOnly.isSkipped(song: app?.songsById[SongVariant.baseId(id)], credits: blackCredits?.snapshot ?? .notLoaded)
         }
         // Clean-only with no clean cut: stays out of a clean-only run on OFF and on restore.
-        setlistPlayer.cleanOnlyDrop = { [weak app] id in CleanOnly.isSkipped(app?.songsById[id]) }
+        setlistPlayer.cleanOnlyDrop = { [weak app] id in CleanOnly.isSkipped(app?.songsById[SongVariant.baseId(id)]) }
         // Credits seams for the notice + bounded (3 s) wait on a play made before the list loads.
         setlistPlayer.blackCreditsLoaded = { [weak blackCredits] in blackCredits?.loaded ?? false }
         setlistPlayer.awaitBlackCredits = { [weak blackCredits] timeout in
@@ -1179,6 +1208,7 @@ struct PocketDJApp: App {
         // retire it and it accumulates permanently (backend `.ripServer`).
         rips.onPlay = { [weak playCounts] in
             let id = SongVariant.baseId($0)
+            guard PlayCountLedger.shared.shouldCount(songId: id) else { return }   // one count per play (PlayCountLedger)
             playCounts?.notePlayed(id, backend: .ripServer); recordNonMixHistory(id)
         }
         // A download asked for before the song had a file: the rip has now landed, so finish the
@@ -1197,6 +1227,7 @@ struct PocketDJApp: App {
             // The BACKEND is what keeps the lifetime total honest: an Apple Music stream is a play
             // Apple counts too, so it goes to the provisional bucket and is retired by the capture
             // that absorbs it, instead of being added a second time.
+            guard PlayCountLedger.shared.shouldCount(songId: id) else { return }   // one count per play (PlayCountLedger)
             playCounts?.notePlayed(id, backend: backend); recordNonMixHistory(id)
         }
         // Mix / Auto-DJ outcomes: the SkipTracker never sees the decks, so the bridge maps each
@@ -1204,7 +1235,10 @@ struct PocketDJApp: App {
         // why its track ended (CarPlay ⏭ during an auto mix is `remoteSkip` → `.skip`).
         let mixOutcome = MixPlayOutcomeBridge(history: playHistory)
         mixOutcome.noteSkip = { [weak playCounts] id in playCounts?.noteSkipped(id) }
-        mix.onSongPlayed = { [weak playCounts, weak playHistory, weak mix, weak mixSessions, weak app] songId, deck in
+        mix.onSongPlayed = { [weak playCounts, weak playHistory, weak mix, weak mixSessions, weak app] playedId, deck in
+            // A clean-only crate's deck loads `<base>_clean`. Counts, history, the song's title/artist
+            // and the run tag are all keyed to the BASE song, so every surface agrees with the rip path.
+            let songId = SongVariant.baseId(playedId)
             // The Mix decks play LOCAL files only — never Apple Music.
             playCounts?.notePlayed(songId, backend: .ripServer)
             guard let playHistory else { return }
@@ -1221,7 +1255,8 @@ struct PocketDJApp: App {
             mixOutcome.notePlayed(deck: deck, songId: songId, event: event)
         }
         mix.onDeckTrackEnded = { songId, played, duration, reason, deck in
-            mixOutcome.noteTrackEnded(deck: deck, songId: songId, played: played, duration: duration, reason: reason)
+            mixOutcome.noteTrackEnded(deck: deck, songId: SongVariant.baseId(songId), played: played,
+                                      duration: duration, reason: reason)
         }
         // The prune must never delete a file an engine holds OPEN: both Mix decks, the
         // inline/now-playing track, and the sequencer's current queue item are off-limits.
@@ -1247,6 +1282,8 @@ struct PocketDJApp: App {
                 // base would leave the file the player has open eligible for eviction.
                 ids.insert(sp.queue[sp.index].id)
                 ids.insert(sp.queue[sp.index].resolveId)
+                // And the file that sounds, when it is a single over the row.
+                if let shown = sp.nowShowingItem { ids.insert(shown.id); ids.insert(shown.resolveId) }
                 ids.formUnion(sp.protectedWindowSongIds())
             } else if let session = playbackSession {
                 // The held / persisted session's window — Mix Mode's (larger) one included.
@@ -1444,13 +1481,15 @@ struct PocketDJApp: App {
         // the ONLY favorites/catalog knowledge it gets — the current track's id comes from the
         // engine's own `nowPlayingSongId`, its catalog id from `songsById` (nil ⇒ still favorited
         // local-only). Same injection pattern as `artworkURLsProvider` above.
+        // The player may carry a clean variant id (`<base>_clean`): the favourite is the BASE song.
         player.toggleCurrentFavorite = { [weak player, weak favorites, weak app] in
-            guard let player, let favorites, let songId = player.nowPlayingSongId else { return }
+            guard let player, let favorites, let raw = player.nowPlayingSongId else { return }
+            let songId = SongVariant.baseId(raw)
             favorites.toggle(songId, appleMusicId: app?.songsById[songId]?.appleMusicId)
         }
         player.isCurrentFavorite = { [weak player, weak favorites] in
-            guard let player, let favorites, let songId = player.nowPlayingSongId else { return false }
-            return favorites.isFavorite(songId)
+            guard let player, let favorites, let raw = player.nowPlayingSongId else { return false }
+            return favorites.isFavorite(SongVariant.baseId(raw))
         }
         _favorites = State(initialValue: favorites)
         _favoritesSync = State(initialValue: favoritesSync)
@@ -1517,6 +1556,63 @@ struct PocketDJApp: App {
         DiagRemoteDebug.shared.attach(.live(
             setlist: setlistPlayer, player: player, coordinator: coordinator, dsp: nowPlayingDSP,
             session: playbackSession, history: playHistory, burns: burns, supervisor: playbackSupervisor))
+        // Display telemetry (docs/design/display-telemetry.md): the watch reads the model and the
+        // other layers through closures (no observation), and compares only while the app is active.
+        // One answer for "is something playing", shared by the expectations and the playing check.
+        let displayPlaying: () -> Bool = { [weak player, weak coordinator] in
+            guard let coordinator else { return false }
+            return DisplayPlayback.isPlaying(
+                onAppleMusic: coordinator.activeBackend == .appleMusic,
+                onYouTube: coordinator.activeBackend == .youtube,
+                appleMusicPlaying: coordinator.appleMusic.isPlaying,
+                youtubePlaying: coordinator.youtube?.isPlaying ?? false,
+                enginePlaying: player?.isPlaying ?? false)
+        }
+        let displayOwner: (PlaybackCoordinator?, PlayerEngine?) -> DisplayAudioOwner = { coordinator, player in
+            guard let coordinator else { return .engine }
+            return DisplayPlayback.owner(
+                onAppleMusic: coordinator.activeBackend == .appleMusic,
+                onYouTube: coordinator.activeBackend == .youtube,
+                appleMusicPlaying: coordinator.appleMusic.isPlaying,
+                youtubePlaying: coordinator.youtube?.isPlaying ?? false,
+                enginePlaying: player?.isPlaying ?? false)
+        }
+        DisplayWatch.shared.sources = DisplayWatch.Sources(
+            model: { [weak setlistPlayer, weak app] in
+                guard let p = setlistPlayer, let item = p.nowShowingItem else { return nil }
+                return DisplayLayer(songId: item.id,
+                                    title: DisplayTitle.pick(catalogName: app?.songsById[item.id]?.name, queueTitle: item.title),
+                                    coverAlbumId: app?.album(forSongId: item.id)?.id, at: .distantPast,
+                                    altTitle: item.title)
+            },
+            audio: { [weak player, weak coordinator] in
+                // Same owner rule as the playing check: Apple Music and YouTube rows own the audio through their providers.
+                let owner = displayOwner(coordinator, player)
+                if owner == .appleMusic {
+                    guard let id = coordinator?.appleMusic.nowPlaying?.songId else { return nil }
+                    return DisplayLayer(songId: id, title: nil, coverAlbumId: nil, at: .distantPast)
+                }
+                if owner == .youtube {
+                    guard let id = coordinator?.youtube?.songId else { return nil }
+                    return DisplayLayer(songId: id, title: nil, coverAlbumId: nil, at: .distantPast)
+                }
+                guard let id = player?.nowPlayingSongId else { return nil }
+                return DisplayLayer(songId: id, title: nil, coverAlbumId: nil, at: .distantPast)
+            },
+            card: {
+                guard let last = NowPlayingCardPublisher.shared.last, let title = last.title else { return nil }
+                return DisplayLayer(songId: nil, title: title, coverAlbumId: nil, at: last.at)
+            },
+            // Whichever backend owns the audio: an Apple Music row never plays through the engine.
+            expect: { [weak mix, weak coordinator] in
+                DisplayExpectations(mixOwnsCard: mix?.isRunning ?? false, audioResolving: false,
+                                    deckHeld: !displayPlaying())
+            },
+            playing: displayPlaying,
+            backend: { [weak coordinator] in coordinator?.activeBackend?.rawValue ?? "none" },
+            setlist: { [weak setlistPlayer] in
+                setlistPlayer.map { String(UInt(bitPattern: ObjectIdentifier($0).hashValue), radix: 16) } ?? "none"
+            })
 
         // ── Apple Music playlist write-back ────────────────────────────────────
         // Adding a song to a SOURCE (Apple Music) playlist writes locally and queues the
@@ -1799,7 +1895,12 @@ struct PocketDJApp: App {
         let mixSync = MixSync(remote: remote, engine: mix,
                               resolve: MixSync.liveResolver(app: app, collections: collections, burns: burns,
                                                             studio: studio, engine: mix))
-        mixSync.appleMusicIdForSong = { [weak app] id in app?.songsById[id]?.appleMusicId }
+        // A variant deck (`<base>_clean`) is the clean cut: its Apple Music id is the clean id, not the primary.
+        mixSync.appleMusicIdForSong = { [weak app] id in
+            guard let song = app?.songsById[SongVariant.baseId(id)] else { return nil }
+            if let parsed = SongVariant.parse(fromSongId: id) { return song.appleMusicId(for: parsed.variant) }
+            return song.appleMusicId
+        }
         _mixSync = State(initialValue: mixSync)
 
         // ── Games tab: scoreboard + Collectors Puzzle + Music with Friends ─────
@@ -2156,12 +2257,19 @@ struct PocketDJApp: App {
                 DiagLog.shared.log("mix", "pocket run '\(label)' not through Mix: \(why)")
                 return 0
             }
+            // A row from a clean-only crate plays its clean variant (or drops), as its rip does.
+            let ids = rows.flatMap { row -> [String] in
+                let cleanOnly = row.collectionId.map { c in
+                    collections.playlist(c)?.cleanOnly == true || collections.pocket(c)?.cleanOnly == true
+                } ?? false
+                return cleanOnly ? CleanOnly.ripIds(ids: [row.songId], songsById: app.songsById) : [row.songId]
+            }
             let resolver = MixResolver(app: app, collections: collections, burns: burns, studio: studio, streamable: mix.canStream)
-            let loadables = resolver.loadables(forSongIds: rows.map(\.songId))
+            let loadables = resolver.loadables(forSongIds: ids)
             let byId = Dictionary(rows.map { ($0.songId, $0) }, uniquingKeysWith: { a, _ in a })
             let items = loadables.map {
                 MixEngine.AutoMixItem(loadable: $0, durationMs: $0.lengthMs ?? 180_000, sourceLabel: label,
-                                      originCollectionId: byId[$0.songId]?.collectionId)
+                                      originCollectionId: byId[SongVariant.baseId($0.songId)]?.collectionId)
             }
             guard items.count >= 10 else { return items.count }
             mix.startAutoMix(items, shuffled: false, lead: settings.autoMixLeadSeconds, fade: settings.autoMixFadeSeconds,
@@ -2200,7 +2308,11 @@ struct PocketDJApp: App {
         cloudSync.register("profile", fileURL: profile.syncFileURL) { [weak profile] in profile?.reloadFromDisk() }
         // Merge-synced (not newest-file-wins): a play on one device can no longer overwrite another
         // device's new playlist. See docs/design/playlist-sync-merge.md.
-        cloudSync.register("collections", fileURL: collections.syncFileURL, merge: CloudSyncService.MergeSeam(
+        // The switch (Settings ▸ Profile): ON merges, OFF is the last-writer-wins sync (the reload closure is its pull path).
+        cloudSync.mergeAcrossDevices = { [weak settings] in settings?.mergeAcrossDevices ?? CloudSyncService.mergeAcrossDevicesShipped }
+        collections.writesMergeRecords = { [weak settings] in settings?.mergeAcrossDevices ?? CloudSyncService.mergeAcrossDevicesShipped }
+        cloudSync.register("collections", fileURL: collections.syncFileURL, reload: { [weak collections] in collections?.reloadFromDisk() },
+                           merge: CloudSyncService.MergeSeam(
             baseURL: collections.syncBaseURL,
             prepareLocal: { [weak collections] in collections?.flushDocumentNow() ?? true },
             readablePart: { CollectionsSyncMerge.readablePartBytes($0) },
@@ -2212,7 +2324,21 @@ struct PocketDJApp: App {
             normalize: { CollectionsSyncMerge.normalized($0) },
             losesData: { CollectionsSyncMerge.typedRoundTripLoses($0) },
             outgoing: { CollectionsSyncMerge.outgoing($0) },
-            comparable: { CollectionsSyncMerge.comparable($0, nowMs: $1) }))
+            comparable: { CollectionsSyncMerge.comparable($0, nowMs: $1) },
+            // A changing merge is backed up first, on this device, in Application Support (see CollectionsBackups).
+            changeGate: { local, cloud, playing in
+                let account = await OwnerIdentity.currentHash()
+                let root = try? CollectionsBackups.defaultRoot()
+                return await Task.detached(priority: .utility) { () -> CollectionsBackups.Gate in
+                    guard let root else { return .blocked("The backup folder is not available. Nothing was merged.") }
+                    return CollectionsBackups(root: root).gate(local: local, cloud: cloud, account: account,
+                                                               playing: playing, now: Date())
+                }.value
+            }))
+        // The first merge on a device waits while music or a set is playing (see CollectionsBackups.gate).
+        cloudSync.playbackActive = { [weak coordinator, weak setlistPlayer] in
+            (coordinator?.isPlaying ?? false) || (setlistPlayer?.isRunning ?? false)
+        }
         cloudSync.register("edits", fileURL: edits.syncFileURL) { [weak edits, weak app] in
             edits?.reloadFromDisk()
             // Re-overlay a cross-device metadata edit into the LIVE catalog NOW (a title/artist/album
@@ -2251,7 +2377,8 @@ struct PocketDJApp: App {
         }
         // Union merge by id, with tombstones for removals: a playlist that references an imported song
         // and the song's details travel together, and neither device's stale copy erases the other's.
-        cloudSync.register("imported-songs", fileURL: importedSongs.syncFileURL, merge: CloudSyncService.MergeSeam(
+        cloudSync.register("imported-songs", fileURL: importedSongs.syncFileURL,
+                           reload: { [weak importedSongs] in importedSongs?.reloadFromDisk() }, merge: CloudSyncService.MergeSeam(
             baseURL: importedSongs.syncFileURL.appendingPathExtension("sync-base"),
             prepareLocal: nil,
             applyMerged: { [weak importedSongs] data in
@@ -2679,6 +2806,11 @@ struct PocketDJApp: App {
                     case .active:
                         // Remote debug: run-marker phase + an inbox poll on every foreground.
                         DiagRemoteDebug.shared.scenePhaseChanged(.active)
+                        DisplayWatch.shared.widgetLayer = { [weak ws = widgetSync] in ws?.displayLayer }
+                        DisplayWatch.shared.logSnapshot("active", widgetPublishedAt: widgetSync.lastPublishedAt)
+                        DisplayWatch.shared.start()
+                        DisplayWatch.shared.noteEvent("foreground")
+                        DisplayStallProbe.shared.start()
                         streaming.onScenePhaseActive()
                         #if os(iOS)
                         RemoteControlServer.shared.noteForeground()
@@ -2767,6 +2899,9 @@ struct PocketDJApp: App {
                         // inside a background-task window; the run marker records the phase +
                         // whether playback is live (the next launch's clean/suspected-kill verdict).
                         DiagRemoteDebug.shared.scenePhaseChanged(.background)
+                        DisplayWatch.shared.logSnapshot("background", widgetPublishedAt: widgetSync.lastPublishedAt)
+                        DisplayWatch.shared.stop()
+                        DisplayStallProbe.shared.stop()
                         DiagLog.shared.flushOnBackground()
                         mixSessions.flush()    // persist the latest session state before suspension
                         studio.flush()         // studio document too — same suspension-race doctrine

@@ -118,7 +118,7 @@ final class DJModeTests: XCTestCase {
         let a = try wav(aSeconds), b = try wav(8, hz: 660)
         let d = NowPlayingDSP(burns: makeBurns())
         addTeardownBlock { @MainActor in d.disengage() }
-        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: at, songId: "A", play: true)
+        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: at, songId: "A", play: true, stemKey: "A")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         return (d, a, b)
     }
@@ -131,7 +131,7 @@ final class DJModeTests: XCTestCase {
         return NowPlayingDSP.DJTransition(
             plan: plan, outRate: outRate, outPitch: 0.5, inRate: inRate, inPitch: -0.5,
             texture: texture ? (.filter, 0.6) : nil,
-            outgoingBeat: .init(bpm: 120), incoming: .init(songId: "B", url: b, startMs: nil, lengthMs: nil,
+            outgoingBeat: .init(bpm: 120), incoming: .init(songId: "B", stemKey: "B", url: b, startMs: nil, lengthMs: nil,
                                                            release: release, beat: .init(bpm: 120), levelDb: -3))
     }
 
@@ -528,7 +528,7 @@ final class DJModeTests: XCTestCase {
         let d = NowPlayingDSP(burns: makeBurns())
         d.profileStemResolve = { $0 == song ? stems : nil }
         addTeardownBlock { @MainActor in d.disengage() }
-        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: 4, songId: song, play: true)
+        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: 4, songId: song, play: true, stemKey: song ?? "")
         try XCTSkipUnless(d.isReady, "no audio device on this test host")
         XCTAssertTrue(d.setStemMode(true))
         await waitUntil("stems on air") { d.stemsOnAir && d.stemHandover == nil }
@@ -576,7 +576,63 @@ final class DJModeTests: XCTestCase {
         if !r.dsp.isPlaying { r.dsp.resume() }
     }
 
-    /// DJ ⇒ Mix Mode; Mix Mode off ⇒ DJ off; no session ⇒ no-op; stop / a new play clear it.
+    /// Remembered DJ Mode is live, not just a lit switch: a new play goes to the DSP and arms.
+    func testANewPlayInRememberedDJModeEngagesAndArms() async throws {
+        let r = try rig(["a", "b", "c"])
+        try await startDJ(r, ["a", "b"])
+        r.seq.play([item("c"), item("a")])
+        XCTAssertTrue(r.seq.djMode.enabled)
+        await waitUntil("c engaged + armed") {
+            r.rips.nowPlaying?.songId == "c" && r.seq.mixEngaged && r.dsp.djArmed
+        }
+    }
+
+    /// The memory is shared through its seam (a relaunch), and turning DJ off is remembered too.
+    func testDJMemoryCrossesPlayersAndRemembersOff() throws {
+        var stored: NPModeMemory?
+        let a = try rig(["a"]), b = try rig(["b"])
+        for r in [a, b] {
+            r.seq.loadModeMemory = { stored }
+            r.seq.saveModeMemory = { stored = $0 }
+        }
+        a.seq.play([item("a")])
+        XCTAssertNil(stored, "playing is not a choice")
+        a.seq.setDJMode(true)
+        XCTAssertEqual(stored, NPModeMemory(mix: true, dj: true))
+        a.seq.stop()
+        XCTAssertEqual(stored, NPModeMemory(mix: true, dj: true))
+        b.seq.play([item("b")])
+        XCTAssertTrue(b.seq.djMode.enabled)
+        b.seq.setDJMode(false)
+        XCTAssertEqual(stored, NPModeMemory(mix: true, dj: false), "DJ off leaves Mix Mode as it is")
+        b.seq.play([item("b")])
+        XCTAssertFalse(b.seq.djMode.enabled)
+        XCTAssertTrue(b.seq.mixMode.enabled)
+    }
+
+    /// An album stays in track order in DJ Mode; the same rows from a playlist may be re-ordered.
+    func testDJModeNeverReordersAnAlbum() throws {
+        let ids = (0..<12).map { "t\($0)" }
+        let r = try rig(ids)
+        // Alternating tempos: the selector has every reason to regroup them.
+        r.seq.djSongFacts = { id in
+            var f = DJMode.SongFacts()
+            f.bpm = (Int(id.dropFirst()) ?? 0) % 2 == 0 ? 90 : 128
+            return f
+        }
+        r.seq.originProvider = { _ in (.playlist, "p") }
+        r.seq.play(ids.map(item))
+        r.seq.setDJMode(true)
+        r.seq.djReplan(reason: "test")
+        XCTAssertNotEqual(r.seq.queue.map(\.id), ids, "precondition: a playlist is re-ordered")
+        r.seq.originProvider = { _ in (.album, "alb") }
+        r.seq.play(ids.map(item))
+        XCTAssertTrue(r.seq.djMode.enabled)
+        r.seq.djReplan(reason: "test")
+        XCTAssertEqual(r.seq.queue.map(\.id), ids)
+    }
+
+    /// DJ ⇒ Mix Mode; Mix Mode off ⇒ DJ off; no session ⇒ no-op; stop ends it; a new play keeps it.
     func testDJImpliesMixModeAndMixOffTurnsItOff() async throws {
         let r = try rig(["a", "b"])
         r.seq.setDJMode(true)
@@ -592,9 +648,9 @@ final class DJModeTests: XCTestCase {
         XCTAssertFalse(r.dsp.djArmed)
         r.seq.setDJMode(true)
         r.seq.play([item("b")])
-        XCTAssertFalse(r.seq.djMode.enabled, "a new session starts with DJ Mode off")
-        r.seq.play([item("a"), item("b")])
-        r.seq.setDJMode(true)
+        XCTAssertTrue(r.seq.djMode.enabled, "a new session keeps DJ Mode on")
+        XCTAssertTrue(r.seq.mixMode.enabled)
+        XCTAssertNotNil(r.seq.djMode.planner, "with its selector seeded")
         r.seq.stop()
         XCTAssertFalse(r.seq.djMode.enabled)
         XCTAssertEqual(r.seq.djIndicator, .off)
@@ -1488,5 +1544,222 @@ extension DJModeTests {
         poor.deferrals = 40
         let aged = DJSetPlanner.plan(current: cur, upcoming: [poor] + good, state: .init(seed: 1), options: .allOn)
         XCTAssertEqual(aged.order.first, poor.uid, "a long-deferred row comes forward")
+    }
+}
+
+// MARK: - Silence at a song's edges (np-dj-mode §5b)
+
+extension DJModeTests {
+    /// Records where `id`'s sound is, as the background measurement would have.
+    private func storeSpan(_ r: Rig, _ id: String, _ start: Double, _ end: Double, of total: Double) throws {
+        let url = try XCTUnwrap(r.burns.localURL(forSong: id))
+        let key = try XCTUnwrap(LoudnessCache.key(songId: id, url: url))
+        r.seq.loudnessCache?.store(-14, span: .init(startSeconds: start, endSeconds: end, measuredSeconds: total), for: key)
+    }
+
+    func testSecondsLeftStopsAtTheLastSound() throws {
+        let (d, a, _) = try playingDSP(aSeconds: 20, at: 5)
+        d.pause()
+        let at = d.currentTime
+        XCTAssertEqual(d.djSecondsLeft, 20 - at, accuracy: 0.05)
+        d.djSoundEnd = 12
+        XCTAssertEqual(d.djSecondsLeft, 12 - at, accuracy: 0.05)
+        d.seek(toSongSeconds: 15)
+        XCTAssertEqual(d.djSecondsLeft, NowPlayingDSP.djInSilenceSeconds, accuracy: 0.05, "already in the silence: mix now")
+        d.seek(toSongSeconds: 19)
+        XCTAssertEqual(d.djSecondsLeft, 1, accuracy: 0.1, "never more than the file has")
+        d.djSoundEnd = 25
+        XCTAssertEqual(d.djSecondsLeft, 1, accuracy: 0.1, "an end past the file is ignored")
+        d.djSoundEnd = 12
+        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "A2", play: false)
+        XCTAssertNil(d.djSoundEnd, "it belongs to one song")
+    }
+
+    /// The auto blend is over before the silence starts, and the next song comes in at its music.
+    func testBlendFinishesBeforeTheSilenceAndEntersAtTheMusic() async throws {
+        let r = try rig(["q1", "q2"], seconds: 40)
+        try storeSpan(r, "q1", 0, 25, of: 40)
+        try storeSpan(r, "q2", 8, 40, of: 40)
+        try await startDJ(r, ["q1", "q2"])
+        XCTAssertEqual(r.dsp.djSoundEnd, 25)
+        r.dsp.seek(toSongSeconds: 21.5)
+        await waitUntil("the transition began") { r.dsp.djTransitioning }
+        XCTAssertLessThan(r.dsp.currentTime, 24)
+        await waitUntil("advanced") { r.seq.index == 1 && r.dsp.loadedSongId == "q2" }
+        XCTAssertGreaterThanOrEqual(r.dsp.currentTime, 7.4, "past the silent opening, with the lead-in")
+        XCTAssertLessThan(r.dsp.currentTime, 10)
+        let tail = try XCTUnwrap(r.dsp.tailPlayheadForTesting())
+        XCTAssertLessThan(tail + 0.6 * 1.1, 25.3, "the 0.6 s fade lands on sound, not on silence")
+        await waitUntil("done") { !r.dsp.djTransitioning }
+        XCTAssertEqual(r.seq.djTransitionCount, 1)
+        XCTAssertEqual(r.seq.djOpeningsSkipped, ["q2"], "logged once, when it happened")
+        XCTAssertNil(r.dsp.djSoundEnd, "q2 has no silence at its end")
+    }
+
+    /// The same with the song on its STEMS: the blend still ends before the silence.
+    func testBlendFinishesBeforeTheSilenceWithStemsOn() async throws {
+        let song = "st1"
+        let r = try rig([song, "q2"], seconds: 40)
+        // Saved stems as long as the song: the bundled 12 s part four times over.
+        let part = try StemAudioProbe.bundled("stem-noise-12s", in: Self.self)
+        let dir = try XCTUnwrap(r.burns.localURL(forSong: song)).deletingLastPathComponent()
+        for n in MixEngine.stemNames {
+            try (part + part + part + part).write(to: dir.appendingPathComponent("stem-\(song)-\(n).mp3"))
+        }
+        XCTAssertTrue(r.burns.stemsBurned(forSong: song))
+        try storeSpan(r, song, 0, 25, of: 40)
+        try storeSpan(r, "q2", 0, 40, of: 40)
+        try await startDJ(r, [song, "q2"])
+        XCTAssertTrue(r.dsp.setStemMode(true))
+        await waitUntil("stems on air") { r.dsp.stemsOnAir && r.dsp.stemHandover == nil && r.dsp.stemNodesPlayingForTesting() }
+        XCTAssertEqual(r.dsp.djSoundEnd, 25, "the stems keep the song's end")
+        XCTAssertEqual(r.dsp.djSecondsLeft, 25 - r.dsp.currentTime, accuracy: 0.2)
+        r.dsp.seek(toSongSeconds: 21.5)
+        await waitUntil("the transition began") { r.dsp.djTransitioning }
+        XCTAssertLessThan(r.dsp.currentTime, 24)
+        await waitUntil("advanced") { r.seq.index == 1 && r.dsp.loadedSongId == "q2" }
+        let tail = try XCTUnwrap(r.dsp.tailPlayheadForTesting())
+        XCTAssertLessThan(tail + 0.6 * 1.1, 25.3, "the 0.6 s fade lands on sound, not on silence")
+        await waitUntil("done") { !r.dsp.djTransitioning }
+        XCTAssertEqual(r.seq.djTransitionCount, 1)
+    }
+
+    /// A record playing on into its next song has no end to trim, even on the DSP; when the run
+    /// is broken the end comes back.
+    func testAlbumRunHasNoSoundEnd() async throws {
+        let r = try albumRig(side: ["v1", "v2"], songSeconds: 30, singles: ["s9"])
+        func span(_ id: String, _ startMs: Int?, _ lengthMs: Int?) throws {
+            let url = try XCTUnwrap(r.burns.localURL(forSong: id))
+            let key = try XCTUnwrap(LoudnessCache.key(songId: id, url: url, startMs: startMs, lengthMs: lengthMs))
+            r.seq.loudnessCache?.store(-14, span: .init(startSeconds: 0, endSeconds: 25, measuredSeconds: 30), for: key)
+        }
+        try span("v1", 0, 30_000)
+        r.seq.play(["v1", "v2", "s9"].map(item))
+        await waitUntil("v1 playing on the side") { r.rips.nowPlaying?.songId == "v1" }
+        r.seq.setMixMode(true)
+        r.seq.engageMix()
+        try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
+        await waitUntil("v1 on the DSP") { r.seq.mixEngaged }
+        r.seq.setDJMode(true)
+        XCTAssertEqual(r.seq.djIndicator, .noMix("album plays through"))
+        r.seq.applyDJSoundEnd()
+        XCTAssertNil(r.dsp.djSoundEnd, "the record plays on")
+        r.seq.removeUpcoming(uids: [r.seq.queue[1].uid])
+        r.seq.djReplan(reason: "test")
+        XCTAssertEqual(r.dsp.djSoundEnd, 25, "no longer a run: v1 mixes out before its silence")
+    }
+
+    /// Several songs asked for together are decoded one at a time, all of them.
+    func testLoudnessDecodesOneSongAtATime() async throws {
+        let cacheURL = FileManager.default.temporaryDirectory.appendingPathComponent("pdj-one-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: cacheURL) }
+        let cache = LoudnessCache(fileURL: cacheURL)
+        var tasks: [Task<LoudnessCache.Outcome, Never>] = []
+        for k in 0..<3 {
+            let url = try wav(20)
+            let key = try XCTUnwrap(LoudnessCache.key(songId: "one\(k)", url: url))
+            tasks.append(Task { await cache.analyze(key, url: url) })
+        }
+        for t in tasks {
+            guard case .measured(let v) = await t.value else { XCTFail("not measured"); continue }
+            XCTAssertNotNil(v)
+        }
+        XCTAssertEqual(cache.peakDecoding, 1)
+    }
+
+    func testSkipEntersAtTheMusic() async throws {
+        let r = try rig(["u1", "u2"], seconds: 40)
+        r.seq.djTimings = { DJMode.Timings(lead: 3, fade: 0.6, glide: 0.3, skipFade: 0.6) }
+        try storeSpan(r, "u1", 0, 40, of: 40)
+        try storeSpan(r, "u2", 8, 40, of: 40)
+        try await startDJ(r, ["u1", "u2"])
+        r.seq.skipNext()
+        await waitUntil("u2 engaged") { r.dsp.loadedSongId == "u2" }
+        XCTAssertGreaterThanOrEqual(r.dsp.currentTime, 7.4)
+        XCTAssertLessThan(r.dsp.currentTime, 10)
+    }
+
+    /// Nothing measured (or it couldn't tell): the blend and the entry are exactly today's.
+    func testUnknownSilenceChangesNothing() async throws {
+        let r = try rig(["v1", "v2"])                       // 8 s songs: too short to be judged
+        try await startDJ(r, ["v1", "v2"])
+        XCTAssertNil(r.dsp.djSoundEnd)
+        r.dsp.seek(toSongSeconds: 4)
+        XCTAssertFalse(r.dsp.djTransitioning, "4 s left: before the lead window")
+        r.dsp.seek(toSongSeconds: 4.8)
+        await waitUntil("advanced") { r.seq.index == 1 && r.dsp.loadedSongId == "v2" }
+        XCTAssertLessThan(r.dsp.currentTime, 2, "from its top")
+    }
+
+    /// The current song's measurement lands while it plays: the end moves then, the playhead doesn't.
+    func testSilenceMeasuredWhilePlaying() async throws {
+        let r = try rig(["m1", "m2"], seconds: 30)
+        try await startDJ(r, ["m1", "m2"])
+        let cache = try XCTUnwrap(r.seq.loudnessCache)
+        let key = try XCTUnwrap(LoudnessCache.key(songId: "m1", url: try XCTUnwrap(r.rips.nowPlaying?.url)))
+        await waitUntil("measured", timeout: 20) { cache.isSettledOrRunning(key) && !cache.isAnalyzing(key) }
+        XCTAssertNotNil(cache.span(for: key))
+        XCTAssertNil(r.dsp.djSoundEnd, "a tone to the very end has nothing to trim")
+        XCTAssertEqual(r.seq.index, 0)
+    }
+
+    /// DJ off: neither edge moves, even with the measurement there.
+    func testDJOffIgnoresTheSilence() async throws {
+        let r = try rig(["w1", "w2"], seconds: 40)
+        try storeSpan(r, "w1", 8, 25, of: 40)
+        r.seq.play([item("w1"), item("w2")])
+        await waitUntil("w1 playing") { r.rips.nowPlaying?.songId == "w1" }
+        r.seq.setMixMode(true)
+        XCTAssertNil(r.dsp.djSoundEnd)
+        XCTAssertLessThan(r.player.currentTime, 5, "from its top")
+        // …and turning DJ off drops an end it had set.
+        r.seq.setDJMode(true)
+        try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
+        await waitUntil("DJ knows the end") { r.dsp.djSoundEnd == 25 }
+        r.seq.setDJMode(false)
+        XCTAssertNil(r.dsp.djSoundEnd)
+    }
+
+    /// A plain (unmixed) start in DJ Mode begins at the music too; a song without a silent
+    /// opening begins at its top.
+    func testAFreshStartBeginsAtTheMusic() async throws {
+        let r = try rig(["y1", "y2", "y3"], seconds: 30)
+        var cfg = DJModeSettings.allOn
+        cfg.transitions = false
+        r.seq.djModeSettings = { cfg }
+        try storeSpan(r, "y1", 0, 30, of: 30)
+        try storeSpan(r, "y2", 8, 30, of: 30)
+        try storeSpan(r, "y3", 2, 30, of: 30)
+        try await startDJ(r, ["y1", "y2", "y3"])
+        await waitUntil("y1 is really playing") { r.dsp.currentTime > 0.3 }
+        r.seq.skipNext()
+        await waitUntil("y2 engaged") { r.dsp.loadedSongId == "y2" && r.seq.mixEngaged }
+        XCTAssertEqual(r.seq.djTransitionCount, 0)
+        XCTAssertGreaterThanOrEqual(r.dsp.currentTime, 7.4, "engaged at the music, not at the top")
+        // (a skip within a few ms of the last one can be undone by the now-playing adoption)
+        await waitUntil("y2 is really playing") { r.dsp.currentTime > 7.8 }
+        XCTAssertLessThan(r.dsp.currentTime, 11)
+        r.seq.skipNext()
+        await waitUntil("y3 engaged") { r.dsp.loadedSongId == "y3" && r.seq.mixEngaged }
+        XCTAssertLessThan(r.dsp.currentTime, 2, "2 s of silence plays as it is")
+    }
+
+    /// A restored session resumes where it was: only a position INSIDE the silent opening moves.
+    func testResumeMidSongIsNotMoved() async throws {
+        for (saved, range) in [(15_000, 14.5...18.0), (3_000, 7.4...11.0)] {
+            let r = try rig(["z1", "z2"], seconds: 30)
+            try storeSpan(r, "z1", 8, 30, of: 30)
+            let snap = PlaybackSessionStore.Snapshot(
+                sessionId: "pses_sil", source: .init(kind: "playlist", id: "p", name: "P"),
+                queue: ["z1", "z2"].map { .init(songId: $0, title: $0, artist: "A", lengthMs: 30_000, repeatCount: nil) },
+                index: 0, positionMs: saved, isPlaying: false, npMixMode: NPMixModeState(enabled: true),
+                djMode: DJModeState(enabled: true), updatedAt: Date().timeIntervalSince1970 * 1000)
+            r.seq.restore(from: snap)
+            r.seq.resumeFromHold()
+            try XCTSkipUnless(r.dsp.isReady || !r.dsp.isEngaged, "no audio device on this test host")
+            await waitUntil("engaged") { r.seq.mixEngaged && r.dsp.loadedSongId == "z1" }
+            await waitUntil("playing from \(range)") { range.contains(r.dsp.currentTime) }
+            r.seq.stop()
+        }
     }
 }

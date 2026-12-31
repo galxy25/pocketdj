@@ -107,6 +107,11 @@ final class RipsStore {
         var cutKey: String? = nil
         var cutBytes: Int? = nil
         var cutRippedAt: Double? = nil
+        /// ANALOG only: epoch-ms the song's boundaries on its side were CORRECTED. Written in the
+        /// SAME manifest write as the new `startMs` and the redone cut / stems / beat grid / lyrics,
+        /// each under a NEW key. Without it a changed `startMs` never moves a saved copy
+        /// (`BurnStore.Realignment`).
+        var realignedAt: Double? = nil
         // Beat-grid analysis (the mix-analysis indexer; all optional ⇒ back-compat). Measured on the
         // burned file the deck opens (digital mp3 / analog per-song cut), so `firstDownbeatMs` is
         // relative to the song's 0:00 and `beatGridBpm` is preferred over the catalog BPM for
@@ -384,6 +389,8 @@ final class RipsStore {
             }.value
             guard manifestResponseGen == gen else { return }   // a newer response arrived — defer to it
             if let decoded { manifest = decoded }
+            // Songs held back while in use get another chance even when nothing else changed.
+            if decoded != nil || !withheldIds.isEmpty { onManifestLoaded?() }
             pruneFinishedStemJobs()
         } catch { /* offline — keep whatever we have */ }
     }
@@ -395,7 +402,13 @@ final class RipsStore {
         for id in stemJobs.keys where isStemmed(id) { stemJobs[id] = nil }
     }
 
-    func setManifest(_ m: [String: ManifestEntry]) { manifest = m }   // test seam
+    func setManifest(_ m: [String: ManifestEntry]) { manifest = m; onManifestLoaded?() }   // test seam
+
+    /// Runs in the same turn a manifest is adopted (the burn store's boundary change-over).
+    @ObservationIgnored var onManifestLoaded: (() -> Void)?
+    /// Songs whose files on this device still belong to boundaries the library has corrected:
+    /// the library's redone stems and beat grid don't fit them, so they aren't offered.
+    var withheldIds: Set<String> = []
 
     /// Adopt a polled job view ONLY when it actually changed. The 2s `pollToReady` loop (and
     /// the 3s stem poll) re-published an IDENTICAL value each tick per in-flight rip — and the
@@ -448,7 +461,7 @@ final class RipsStore {
     /// `cachedURL`, so they resolve server-offline (pure public-S3 reads). Keys are stored
     /// explicitly, so the URL is correct regardless of mp3/flac format.
     func stemURLs(forSong songId: String) -> [String: URL]? {
-        Self.stemURLs(for: manifest[songId], ripsBase: ripsBase)
+        withheldIds.contains(songId) ? nil : Self.stemURLs(for: manifest[songId], ripsBase: ripsBase)
     }
     nonisolated static func stemURLs(for entry: ManifestEntry?, ripsBase: URL) -> [String: URL]? {
         guard let s = entry?.stems else { return nil }
@@ -466,7 +479,7 @@ final class RipsStore {
     /// Public URL of the per-beat analysis sidecar (`rips/analysis/<songId>.json`), nil when none.
     /// Built off the same public ripsBase as stems/cuts, so it resolves server-offline.
     func beatgridSidecarURL(forSong songId: String) -> URL? {
-        guard let key = manifest[songId]?.beatgrid, !key.isEmpty else { return nil }
+        guard !withheldIds.contains(songId), let key = manifest[songId]?.beatgrid, !key.isEmpty else { return nil }
         return ripsBase.appendingPathComponent(key)
     }
 
@@ -887,11 +900,12 @@ final class RipsStore {
     /// cue via `live == true` (the coordinator's rip provider records `lastCueDropped`).
     @discardableResult
     func play(_ song: (id: String, title: String, artist: String), startMs: Int? = nil,
-              atMs: Int? = nil, playback: Bool = false, leadIn: Bool = false) async throws -> NowPlaying {
+              atMs: Int? = nil, playback: Bool = false, leadIn: Bool = false,
+              maxWaitSeconds: Int? = nil) async throws -> NowPlaying {
         // BOUNDED: this is the interactive ▶ path. A queued rip must fail fast so the caller
         // can stream instead / advance honestly, never park mid-await (see the constant).
         let url = try await ensureURL(song.id, allowLive: true,
-                                      maxWaitSeconds: Self.interactivePlayWaitSeconds,
+                                      maxWaitSeconds: maxWaitSeconds ?? Self.interactivePlayWaitSeconds,
                                       playback: playback)
         // A CANCELLED play (a superseding skip / the set's stall hop) must not stamp
         // `nowPlaying`: the set ADOPTS a nowPlaying change as a jump onto that row, so a late
