@@ -76,7 +76,7 @@ final class CollectionsBackupsTests: XCTestCase {
         _ = try backups.backUpCurrent(local: document(["A"]), account: account, now: t0, reason: "before restore")
         let gate = backups.gate(local: document(["A"]), cloud: nil, account: account, playing: false, now: t0)
         XCTAssertEqual(gate, .proceed)
-        XCTAssertEqual(backups.entries(account: account).map(\.reason).sorted(), ["before restore", "first merge"])
+        XCTAssertEqual(backups.entries(account: account).compactMap(\.reason).sorted(), ["before restore", "first merge"])
     }
 
     /// Stores one backup, then a daily one for each of `days` following days, then prunes. The first backup is at t0.

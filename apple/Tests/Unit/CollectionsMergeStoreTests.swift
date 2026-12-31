@@ -1963,18 +1963,6 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertEqual(songIds(of: y.playlist(pl.id)), [dupSong2, dupSong3],
                        "Y keeps its removal and takes the addition")
     }
-}
-
-extension CollectionsSyncMerge {
-    /// Test seam for the merges written before the applied set. The local copy is taken to have been applied from `base`: its
-    /// applied set is base's member keys, tagged with this device (nil base: no applied set, as on a first run).
-    static func mergeAppliedFromBase(base: SyncJSON?, local: SyncJSON, cloud: SyncJSON?, context: Context) -> Output {
-        guard let base, case .object(var o) = local, o[appliedMembersKey] == nil else {
-            return merge(base: base, local: local, cloud: cloud, context: context)
-        }
-        o[appliedMembersKey] = appliedObject(of: base, device: context.deviceId ?? context.localDevice)
-        return merge(base: base, local: .object(o), cloud: cloud, context: context)
-    }
 
     /// Review item 1 and required tests: device X resolves a duplicate (keep the file) with the real resolve, then syncs
     /// with base = cloud = the document from before the resolve. Device Y, holding that same pre-resolve document, pulls
@@ -2184,3 +2172,14 @@ extension CollectionsSyncMerge {
     }
 }
 
+extension CollectionsSyncMerge {
+    /// Test seam for the merges written before the applied set. The local copy is taken to have been applied from `base`: its
+    /// applied set is base's member keys, tagged with this device (nil base: no applied set, as on a first run).
+    static func mergeAppliedFromBase(base: SyncJSON?, local: SyncJSON, cloud: SyncJSON?, context: Context) -> Output {
+        guard let base, case .object(var o) = local, o[appliedMembersKey] == nil else {
+            return merge(base: base, local: local, cloud: cloud, context: context)
+        }
+        o[appliedMembersKey] = appliedObject(of: base, device: context.deviceId ?? context.localDevice)
+        return merge(base: base, local: .object(o), cloud: cloud, context: context)
+    }
+}

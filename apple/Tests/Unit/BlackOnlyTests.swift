@@ -1151,7 +1151,7 @@ private final class BlackCreditsStub: URLProtocol {
 }
 
 /// A URLProtocol that fails every request: the rip/Apple paths these tests touch never reach the network.
-private final class NoNetProtocol: URLProtocol {
+final class NoNetProtocol: URLProtocol {
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() { client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet)) }

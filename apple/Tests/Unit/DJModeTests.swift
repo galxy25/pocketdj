@@ -1571,7 +1571,7 @@ extension DJModeTests {
         d.djSoundEnd = 25
         XCTAssertEqual(d.djSecondsLeft, 1, accuracy: 0.1, "an end past the file is ignored")
         d.djSoundEnd = 12
-        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "A2", play: false)
+        d.engage(url: a, startMs: nil, lengthMs: nil, atSeconds: 0, songId: "A2", play: false, stemKey: "A2")
         XCTAssertNil(d.djSoundEnd, "it belongs to one song")
     }
 
