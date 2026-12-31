@@ -721,8 +721,9 @@ final class CollectionsMergeStoreTests: XCTestCase {
     }
 
     /// Removals pulled into a restored library cost at most 400 bytes each (200 removals: 80,000 bytes). The cost follows the
-    /// removals, not the library: 400 removals must cost the same per removal, within 5%.
-    func testRemovalsWriteAtMost400BytesEachAndCostTheSamePerRemoval() throws {
+    /// removals, not the library: 400 removals must not cost more per removal than 200 do (within 5%). They cost less: both pulls
+    /// touch the same 160 playlists, and each playlist's own record scope is written once.
+    func testRemovalsWriteAtMost400BytesEachAndNeverCostMoreAtScale() throws {
         let two = try removalGrowth(removals: 200)
         let four = try removalGrowth(removals: 400)
         XCTAssertEqual(two.recordsBefore, 160, "before the pull: one kind record per restored playlist")
@@ -732,7 +733,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertLessThanOrEqual(two.growth, 200 * 400, "200 removals add \(two.growth) bytes: at most 400 per removal")
         XCTAssertLessThanOrEqual(four.growth, 400 * 400, "400 removals add \(four.growth) bytes: at most 400 per removal")
         let perTwo = Double(two.growth) / 200, perFour = Double(four.growth) / 400
-        XCTAssertLessThanOrEqual(abs(perFour - perTwo) / perTwo, 0.05,
+        XCTAssertLessThanOrEqual(perFour, perTwo * 1.05,
                                  "per-removal cost is \(perTwo) at 200 and \(perFour) at 400")
     }
 
@@ -915,6 +916,12 @@ final class CollectionsMergeStoreTests: XCTestCase {
                      "no removal record is written for a pulled song")
     }
 
+    /// A hand-written fixture as a real device would have uploaded it: one pass of the real merge, so the cloud copy carries
+    /// every key the merge always writes (empty lists, schemaVersion, the writer marker) and none it never writes.
+    private func asUploaded(_ doc: SyncJSON, context: CollectionsSyncMerge.Context) -> SyncJSON {
+        CollectionsSyncMerge.outgoing(CollectionsSyncMerge.merge(base: nil, local: doc, cloud: nil, context: context).document)
+    }
+
     /// The first path (in key order) where two documents differ, or nil when they are the same bytes.
     private func firstDifference(_ a: SyncJSON, _ b: SyncJSON, path: String = "$") -> String? {
         if a.canonicalData == b.canonicalData { return nil }
@@ -1004,9 +1011,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
     /// The applied set never leaves the device: the outgoing copy has no applied set, and the cloud comparison ignores it.
     func testOutgoingPayloadNeverCarriesTheAppliedSet() throws {
         let base = try songsDoc(["s1"])
-        var cloudObj = try songsDoc(["s1", "s2"]).objectValue ?? [:]
-        cloudObj["schemaVersion"] = .number(1)   // the merge always writes schemaVersion (max of both sides)
-        let cloud = SyncJSON.object(cloudObj)
+        let cloud = asUploaded(try songsDoc(["s1", "s2"]), context: racingContext)
         let out = mergeAs("x", base: base, local: localWithApplied(base, applied: base, device: "x"), cloud: cloud)
         XCTAssertNotNil(out.document.objectValue?[CollectionsSyncMerge.appliedMembersKey], "the local copy keeps the set")
         let outgoing = CollectionsSyncMerge.outgoing(out.document)
@@ -1085,14 +1090,16 @@ final class CollectionsMergeStoreTests: XCTestCase {
                                        "reason": .string("removal"), "rev": .number(1),
                                        "scope": .string("playlists/P/sequences/nodeId:c1#0/children"),
                                        "key": .string("songId:s1#0"), "after": .null])
-        guard case .object(var o) = conflictDoc(songs: [], present: true, rev: 2, restoredAt: nil) else { return XCTFail("shape") }
+        guard case .object(var o) = conflictDoc(songs: [], present: true, rev: 2, restoredAt: nil, at: stamp) else { return XCTFail("shape") }
         o["conflicts"] = .array([entry])
-        o["syncFormat"] = .number(Double(CollectionsSyncMerge.writerFormat))   // the merge always writes the marker
-        let doc = SyncJSON.object(o)
+        func context(_ device: String, at now: Double) -> CollectionsSyncMerge.Context {
+            CollectionsSyncMerge.Context(localDevice: device, cloudDevice: "other", localModifiedAtMs: 1,
+                                         cloudModifiedAtMs: 1, nowMs: now, deviceId: device)
+        }
+        let doc = asUploaded(.object(o), context: context("other", at: edge))
+        XCTAssertEqual(conflictEntries(doc).count, 1, "the cloud copy holds the entry")
         func merge(_ device: String, at now: Double) -> CollectionsSyncMerge.Output {
-            let ctx = CollectionsSyncMerge.Context(localDevice: device, cloudDevice: "other", localModifiedAtMs: 1,
-                                                   cloudModifiedAtMs: 1, nowMs: now, deviceId: device)
-            return CollectionsSyncMerge.merge(base: doc, local: doc, cloud: doc, context: ctx)
+            CollectionsSyncMerge.merge(base: doc, local: doc, cloud: doc, context: context(device, at: now))
         }
         let early = merge("A", at: edge)
         let late = merge("B", at: edge + hour)
