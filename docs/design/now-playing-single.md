@@ -30,6 +30,8 @@ and every await inside it re-checks the token (see "Token and task").
    engine and would kill a burned single. The helper also marks itself as "our own stop" so the ended
    callbacks it triggers do not reach `handleEnded` / `handleAppleMusicEnded` / `handleYouTubeEnded` and
    advance the set. Check per lane (reading, then the test) which stop fires which callback.
+   Every local row start (`SP:6138`, `:6158`, `:6188`, `:6222`, `:6237`) uses this same helper for Apple Music
+   and YouTube, so a YouTube row followed by a burned row cannot overlap (see the separate issue below).
 4. **Record the single** with `interruptingSingle = item` and a new `singleToken`. Set `singleTask` to the load.
 5. **Hand the card to the single**: `handOffCardToAppleMusic` (`SP:5498`) for Apple Music singles, the
    engine card for local ones.
@@ -155,12 +157,16 @@ The single is dropped on relaunch. The set returns held on the interrupted row a
 
 ## Relation to other branches
 
-- `fix/carplay-upnext` (`d8453411`) refreshes Up Next on the visible rows. When merged with this branch it must
+- `fix/carplay-upnext` (`d8c4916a`) refreshes Up Next on the visible rows. When merged with this branch it must
   also observe `interruptingSingle`, because the sounding index changes when a single starts or ends.
-- `feat/display-telemetry` (`de511473`) logs `adopt-exit notInQueue` (`SP:5430`) and has the single-aware
-  playing rule, so the single path can be checked in the field.
+- `feat/display-telemetry` (`ffdf016d`) logs `adopt-exit notInQueue` (`SP:5430`), has the single-aware playing
+  rule, and reports each confirmed mismatch once (`still-mismatched` and `resolved` lines in between), so the
+  single path can be checked in the field.
 
 ## A separate issue in today's shipped app (not a single)
+
+Land this first, as a small fix on its own, if review wants it separate: the same silence call at the five
+local-row starts. The single design's step 3 uses the same helper, so it is not a second mechanism.
 
 **YouTube row followed by a burned row can overlap, with no single involved.** Read from the code, not run:
 
@@ -170,8 +176,9 @@ The single is dropped on relaunch. The set returns held on the interrupted row a
   `coordinator.stop()` (`:441`).
 - So after a YouTube row, a burned row starts in `PlayerEngine` while the YouTube embed may still play.
 
-Proposal: a separate small fix that makes the local-row starts also stop the YouTube provider, after review. Not
-part of this design's implementation, and it needs its own repro.
+Also seen on the watch side (review-display, not run): after a YouTube row, `activeBackend` can stay `.youtube`
+while a burned row plays, so the watch's audio and playing checks read the YouTube provider. The same helper
+(which sets `activeBackend = nil`) fixes it when the local-row starts call it. The fix needs its own repro first.
 
 ## Tests
 
