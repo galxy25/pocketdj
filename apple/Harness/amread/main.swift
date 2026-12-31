@@ -257,7 +257,8 @@ func runSeed(_ seed: UInt64, legacy: Bool, steps: Int = 250) -> String? {
             if let r = srcOrder.randomElement(using: &rng), let id = cur[r], !doc.members.contains(id) {
                 doc.members.append(id)
                 deletedIds.remove(id)
-                // The store records a listener add in the shared snapshot (see addSong), so a later delete
+                // The store records a listener add in the shared snapshot only when the source has that song (see
+                // CollectionsStore.addSong), so a later delete
                 // is seen as "removed by the listener" and not as a new source song.
                 if !legacy && !doc.snapshot.contains(id) { doc.snapshot.append(id) }
             }

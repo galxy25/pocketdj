@@ -1540,6 +1540,17 @@ final class WriteBackSourceSyncTests: XCTestCase {
         return (s, cap)
     }
 
+    /// A listener's own add to a linked pocket (a song the source lacks) is written back, and it is NOT
+    /// recorded in the shared snapshot: recording it would make the write-back see it as already upstream.
+    @MainActor
+    func testOwnAddToLinkedPocketWritesBackAndStaysOutOfSnapshot() async {
+        let (s, cap) = await wired()
+        let p = s.convertToPocket(source: amSource("ipl_am", "AM Mix", ["sng_am1"]))
+        s.addSong("sng_own", to: AddTarget(kind: .pocket, id: p.id))
+        XCTAssertEqual(cap.calls.map(\.sid), ["sng_own"])
+        XCTAssertEqual(s.pocket(p.id)?.sourceSongIds, ["sng_am1"])
+    }
+
     /// A small batch enqueues immediately (parity with the per-add path), one call per
     /// eligible song, and never parks a confirmation. `sng_am1` proves the SNAPSHOT guard
     /// carries over to the batch path: removed locally then re-added, it's no longer a

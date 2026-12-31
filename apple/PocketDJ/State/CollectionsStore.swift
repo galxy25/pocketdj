@@ -347,10 +347,13 @@ final class CollectionsStore {
     /// them in `songIds` like any song and every consumer routes on the id PREFIX at
     /// resolve time (playable vs. rip/CSV). No `addStudioItem` twin is needed — this IS it.
     func addSong(_ songId: String, toPocket id: String) {
+        // Only a song the source ALREADY has is recorded in the snapshot (so a later pass does not treat it as
+        // new). A song the source lacks is the listener's own: recording it would make the write-back see it as
+        // already upstream, and would let a source pass treat it as its own.
+        let inSource = sourcePlaylist(forPocket: id)?.songIds.contains(songId) == true
         mutatePocket(id) {
             if !$0.songIds.contains(songId) { $0.songIds.append(songId) }
-            // A listener add is recorded in the shared snapshot, so a later source pass does not treat it as new.
-            if var snap = $0.sourceSongIds, !snap.contains(songId) { snap.append(songId); $0.sourceSongIds = snap }
+            if inSource, var snap = $0.sourceSongIds, !snap.contains(songId) { snap.append(songId); $0.sourceSongIds = snap }
         }
     }
     func addAlbum(_ albumId: String, toPocket id: String) {
