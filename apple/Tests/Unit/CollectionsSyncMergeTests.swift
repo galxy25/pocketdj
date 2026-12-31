@@ -394,6 +394,10 @@ final class CollectionsSyncMergeTests: XCTestCase {
         var updatedAt: Double
         var lastPlayedAt: Double?
         var members: [(node: String, song: String)]
+        /// Sticker nodes: a list-node kind the shipped build does not know (it drops them when it reads a document).
+        var stickers: [String] = []
+        /// A field the shipped build does not know (it drops it on read and on its next save).
+        var colour: String? = nil
     }
 
     /// A pocket in the simulation: its songs are plain string items (the merge identity is "s:<song>#n").
@@ -419,6 +423,9 @@ final class CollectionsSyncMergeTests: XCTestCase {
         var base: SyncJSON?
         /// The device's file: its last saved copy as bytes, applied set included (never sent). Every sync reads it back.
         var file: Data?
+        /// An old build's file has a save the shared copy does not have yet (its mtime is past its last push), so its next pass
+        /// pushes the file. The shipped build pushes on mtime, not on a content comparison (CloudSyncService.pushDirty).
+        var oldDirty = false
         init(name: String, isOld: Bool, clockOffset: Double) {
             self.name = name; self.isOld = isOld; self.clockOffset = clockOffset
         }
@@ -450,7 +457,10 @@ final class CollectionsSyncMergeTests: XCTestCase {
     private func pairsOf(_ doc: SyncJSON) -> Set<String> {
         let decoded = simDecode(doc)
         var out = Set<String>()
-        for pl in decoded.playlists { for m in pl.value.members { out.insert(pairKey(pl.key, m.song)) } }
+        for pl in decoded.playlists {
+            for m in pl.value.members { out.insert(pairKey(pl.key, m.song)) }
+            for st in pl.value.stickers { out.insert(pairKey(pl.key, "sticker:\(st)")) }
+        }
         for k in decoded.pockets { for s in k.value.songs { out.insert(pairKey(k.key, s)) } }
         return out
     }
@@ -478,7 +488,9 @@ final class CollectionsSyncMergeTests: XCTestCase {
             var o: [String: SyncJSON] = ["id": .string(id), "name": .string(p.name),
                                          "updatedAt": .number(p.updatedAt), "createdAt": .number(10)]
             if let played = p.lastPlayedAt { o["lastPlayedAt"] = .number(played) }
-            let children = p.members.map { SyncJSON.object(["nodeId": .string($0.node), "kind": .string("song"), "songId": .string($0.song)]) }
+            if let colour = p.colour { o["colour"] = .string(colour) }
+            var children = p.members.map { SyncJSON.object(["nodeId": .string($0.node), "kind": .string("song"), "songId": .string($0.song)]) }
+            children += p.stickers.map { SyncJSON.object(["nodeId": .string($0), "kind": .string("sticker")]) }
             o["sequences"] = .array([.object(["nodeId": .string("seq_\(id)"), "kind": .string("sequence"), "children": .array(children)])])
             list.append(.object(o))
         }
@@ -520,14 +532,18 @@ final class CollectionsSyncMergeTests: XCTestCase {
         var pls: [String: SimPlaylist] = [:]
         for item in d.objectValue?["playlists"]?.arrayValue ?? [] {
             guard let o = item.objectValue, let id = o["id"]?.stringValue else { continue }
-            let members: [(node: String, song: String)] = (o["sequences"]?.arrayValue ?? [])
-                .flatMap { $0.objectValue?["children"]?.arrayValue ?? [] }
-                .compactMap { c in
-                    guard let n = c.objectValue?["nodeId"]?.stringValue, let s = c.objectValue?["songId"]?.stringValue else { return nil }
-                    return (node: n, song: s)
-                }
+            let kids = (o["sequences"]?.arrayValue ?? []).flatMap { $0.objectValue?["children"]?.arrayValue ?? [] }
+            let members: [(node: String, song: String)] = kids.compactMap { c in
+                guard let n = c.objectValue?["nodeId"]?.stringValue, let s = c.objectValue?["songId"]?.stringValue else { return nil }
+                return (node: n, song: s)
+            }
+            let stickers = kids.compactMap { c -> String? in
+                guard c.objectValue?["kind"]?.stringValue == "sticker" else { return nil }
+                return c.objectValue?["nodeId"]?.stringValue
+            }
             pls[id] = SimPlaylist(name: o["name"]?.stringValue ?? "", updatedAt: o["updatedAt"]?.numberValue ?? 0,
-                                  lastPlayedAt: o["lastPlayedAt"]?.numberValue, members: members)
+                                  lastPlayedAt: o["lastPlayedAt"]?.numberValue, members: members,
+                                  stickers: stickers, colour: o["colour"]?.stringValue)
         }
         let tombs = (d.objectValue?["tombstones"]?.objectValue?["playlists"]?.objectValue ?? [:]).compactMapValues { $0.numberValue }
         var ledger: [String: [String: PlaylistRecord]] = [:]
@@ -543,13 +559,44 @@ final class CollectionsSyncMergeTests: XCTestCase {
         return (pls, tombs, ledger, pks, pockTombs)
     }
 
-    /// The content an old build would compare: everything but the marker and the tombstones it drops.
-    private func simOldContent(_ d: SyncJSON) -> SyncJSON {
-        guard case .object(var o) = d else { return d }
-        o["syncFormat"] = nil
-        o["tombstones"] = nil
-        o["memberRecords"] = nil     // an older build's typed model does not know the records (or their seen sets)
-        return .object(o)
+    /// The shipped build's (44893991) typed read of a document, as a function on bytes. It keeps the top-level keys, pocket and
+    /// playlist fields, and list-node fields its model has (CodingKeys), and it drops every list node whose kind it does not
+    /// know (its LossyDecodableArray). Its save writes what this returns, so whatever is dropped here is gone from the file.
+    private func oldBuildRead(_ data: Data) -> SyncJSON {
+        guard let root = try? SyncJSON.parse(data), case .object(let o) = root else { return .object([:]) }
+        let topKeys: Set<String> = ["schemaVersion", "pockets", "playlists", "setlists", "folders", "lastAddTarget", "recentAddTargets"]
+        let pocketKeys: Set<String> = ["id", "name", "kind", "description", "songIds", "albumIds", "childPocketIds", "notes",
+                                       "folderId", "songRepeats", "sourcePlaylistId", "sourceName", "sourceSongIds",
+                                       "sourceSyncEnabled", "sourceSyncedAt", "lastPlayedAt", "amSyncDirection", "cleanOnly",
+                                       "blackOnly", "recsEnabled", "amPlaylistId", "createdAt", "updatedAt"]
+        let playlistKeys: Set<String> = ["id", "name", "description", "sequences", "targetMs", "folderId", "sourcePlaylistId",
+                                         "sourceName", "sourceSongIds", "sourceSyncEnabled", "sourceSyncedAt", "amSyncDirection",
+                                         "cleanOnly", "blackOnly", "recsEnabled", "amPlaylistId", "lastPlayedAt", "createdAt",
+                                         "updatedAt"]
+        let nodeKeys: Set<String> = ["nodeId", "kind", "songId", "albumId", "pocketId", "text", "name", "targetMs", "children",
+                                     "note", "repeatCount"]
+        let knownKinds: Set<String> = ["song", "album", "pocket", "text", "sequence"]
+        func node(_ v: SyncJSON) -> SyncJSON? {
+            guard case .object(var n) = v, let kind = n["kind"]?.stringValue, knownKinds.contains(kind) else { return nil }
+            n = n.filter { nodeKeys.contains($0.key) }
+            if let kids = n["children"]?.arrayValue { n["children"] = .array(kids.compactMap(node)) }
+            return .object(n)
+        }
+        func entity(_ v: SyncJSON, keys: Set<String>, chapters: Bool) -> SyncJSON {
+            guard case .object(var e) = v else { return v }
+            e = e.filter { keys.contains($0.key) }
+            if chapters, let seqs = e["sequences"]?.arrayValue { e["sequences"] = .array(seqs.compactMap(node)) }
+            return .object(e)
+        }
+        var out: [String: SyncJSON] = [:]
+        for (key, value) in o where topKeys.contains(key) {
+            switch key {
+            case "pockets": out[key] = .array((value.arrayValue ?? []).map { entity($0, keys: pocketKeys, chapters: false) })
+            case "playlists": out[key] = .array((value.arrayValue ?? []).map { entity($0, keys: playlistKeys, chapters: true) })
+            default: out[key] = value
+            }
+        }
+        return .object(out)
     }
 
     /// One sync pass for one device. New builds merge; old builds overwrite the shared copy when they changed
@@ -564,13 +611,17 @@ final class CollectionsSyncMergeTests: XCTestCase {
                                                         pocketTombstones: d.isOld ? [:] : d.pocketTombstones).canonicalData)
         else { XCTFail("seed \(simSeed): a local copy did not survive its own encode"); return }
         if d.isOld {
-            let changed = d.base.map { simOldContent(local) != simOldContent($0) } ?? true
-            if changed || cloud == nil {
+            if d.oldDirty || cloud == nil {
+                // A failed push leaves the file dirty: the device pushes on a later pass, and does not pull over its own save.
+                if pushFails { return }
                 cloud = local
+                d.oldDirty = false
                 // An old build's write strips every delete record: a delete made before this write has lost its record.
                 for id in deletedPlaylistIds { oldWroteAfterDelete.insert(id) }
-            } else if let c = cloud {
-                let adopted = simDecode(c)
+            } else if let c = cloud, c != d.base {
+                // A pull writes the shared bytes as they are, and the typed model reads them: unknown parts stay in the file
+                // until this device's next save writes its typed model over them.
+                let adopted = simDecode(oldBuildRead(c.canonicalData))
                 d.playlists = adopted.playlists; d.tombstones = [:]
                 d.pockets = adopted.pockets; d.pocketTombstones = [:]
             }
@@ -664,7 +715,10 @@ final class CollectionsSyncMergeTests: XCTestCase {
             let d = devices[rng.next(3)]
             let stamp = now + d.clockOffset
             let ids = d.playlists.keys.sorted()
-            switch rng.next(10) {
+            let op = rng.next(11)
+            // An old build's local edit (cases 0-8) saves its typed model, so its next pass pushes the file.
+            if d.isOld && op <= 8 { d.oldDirty = true }
+            switch op {
             case 0, 1:
                 if let id = ids.first(where: { _ in true }).map({ _ in ids[rng.next(ids.count)] }) {
                     d.playlists[id]?.name = "name\(rng.next(5))"; d.playlists[id]?.updatedAt = stamp
@@ -713,6 +767,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
                             removed.insert(pairKey(id, m.song))
                             if !d.isOld { deletedByNewBuild.insert(pairKey(id, m.song)) }
                         }
+                        for st in p.stickers { removed.insert(pairKey(id, "sticker:\(st)")) }
                         if !d.isOld { deletedPlaylistAt[id] = opNo; deletedPlaylistIds.insert(id) }
                     }
                 }
@@ -785,6 +840,18 @@ final class CollectionsSyncMergeTests: XCTestCase {
                         for song in k.songs { added.insert(pairKey(fresh, song)) }
                         d.pocketBackup.removeValue(forKey: pid)
                     }
+                }
+            case 9:
+                // The new build's own node kind and field (the shipped build cannot read either; see oldBuildRead).
+                if !d.isOld, !ids.isEmpty {
+                    let id = ids[rng.next(ids.count)]
+                    if rng.next(2) == 0 {
+                        nextId += 1
+                        d.playlists[id]?.stickers.append("st\(nextId)")
+                    } else {
+                        d.playlists[id]?.colour = "c\(rng.next(4))"
+                    }
+                    d.playlists[id]?.updatedAt = stamp
                 }
             default:
                 let before = simEncode(d.playlists, d.isOld ? [:] : d.tombstones, marked: !d.isOld,
