@@ -4170,7 +4170,7 @@ final class SetlistPlayer {
     func applyDJSoundEnd() {
         guard let dsp, mixEngaged, isRunning, index < queue.count else { return }
         // (a record playing on into its next song has no end to mix out of)
-        guard djActive, !dsp.isStreamingMain, !djCurrentInAlbumRun(), let url = rips.nowPlaying?.url, url.isFileURL else {
+        guard djActive, !isSingleActive, !dsp.isStreamingMain, !djCurrentInAlbumRun(), let url = rips.nowPlaying?.url, url.isFileURL else {
             dsp.djSoundEnd = nil
             return
         }
