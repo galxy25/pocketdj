@@ -582,7 +582,9 @@ final class BlackOnlyTests: XCTestCase {
         seq.cleanOnlyDrop = { $0 == "sng_0000000000b3" }
         seq.blackOnlyOrigin = { _ in true }
         seq.play([item("sng_0000000000b1"), item("sng_0000000000b2"), item("sng_0000000000b3")], sourceSetlistId: "pls_clean")
-        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b2", "sng_0000000000b3"])  // play doesn't clean-drop
+        // The clean rule of the new queue's own collection sets the refused row aside at play (np-filters R2).
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b2"])
+        XCTAssertEqual(seq.setAside.map(\.item.id), ["sng_0000000000b3"])
         seq.setBlackOnlySession(false)                                       // OFF: the Black chip only
         XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b2"])
         XCTAssertEqual(seq.setAside.map(\.item.id), ["sng_0000000000b3"])
@@ -668,10 +670,14 @@ final class BlackOnlyTests: XCTestCase {
 
     /// Blind ON then OFF: the hold clears and rows are startable again (no stale hold, no filter).
     func testBlindOnThenOffRowsPlayAgain() {
+        // The Black chip belongs to a RUNNING queue (np-filters R1): start one with the list loaded, then the list drops.
         let seq = makeSequencer()
         seq.blackOnlyOrigin = { _ in true }
-        var loaded = false
+        var loaded = true
         seq.blackCreditsLoaded = { loaded }
+        seq.blackOnlyKeep = { _ in true }
+        seq.play([item("sng_0000000000f1"), item("sng_0000000000f2")], sourceSetlistId: "pls_black")
+        loaded = false
         seq.blackOnlyKeep = { _ in false }
         XCTAssertFalse(seq.mayStartRow(0))
         seq.setBlackOnlySession(false)
