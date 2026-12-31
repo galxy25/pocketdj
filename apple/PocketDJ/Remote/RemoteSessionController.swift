@@ -102,6 +102,9 @@ final class RemoteSessionController {
     /// Encoded-state budget (the messenger's payload limit, with headroom).
     static let maxStateBytes = 60_000
     static let minWindowAhead = 10
+    /// After a single ends, the re-baseline waits this long for the returning row to finish loading (then goes
+    /// ahead regardless). See `reconcileLocal`.
+    static let singleReturnSettleMs: Double = 4_000
     /// The fuzzy title/artist matcher runs only for the current row + this many after it.
     static let fuzzyLookahead = 3
     /// The host refills its model from its own local set when the upcoming tail runs this low.
@@ -231,6 +234,8 @@ final class RemoteSessionController {
     /// The single-edge and listener-ended counters at the last look with NO single sounding (nil = never looked).
     @ObservationIgnored private var singleEdgeSeen: Int?
     @ObservationIgnored private var listenerSeqBefore: Int?
+    /// When the re-baseline after a single's end started waiting for its returning row to load.
+    @ObservationIgnored private var returnWaitSince: Double?
     /// A new revision arrived: a position difference past the threshold is a session SEEK,
     /// applied at once (no strikes / cooldown).
     @ObservationIgnored private var seekOwed = false
@@ -345,7 +350,7 @@ final class RemoteSessionController {
         model = RemoteQueueModel()
         ridByUid = [:]; resolutionCache = [:]; expected = nil
         heldAfterEnd = nil; locallyFailed = []; pendingSeekMs = nil; lastPlayApply = nil
-        singleEdgeSeen = nil; listenerSeqBefore = nil
+        singleEdgeSeen = nil; listenerSeqBefore = nil; returnWaitSince = nil
         reportedUnavailable = nil
         stateRequested = [:]
         let hub = showcaseHub
@@ -859,6 +864,12 @@ final class RemoteSessionController {
         let singleEdges = target.singleEdgeSeq
         let listenerSeq = target.listenerEndedSingleSeq
         if let seen = singleEdgeSeen, seen != singleEdges, listenerSeqBefore == listenerSeq {
+            // The returning row is still LOADING: its landing must not be read as a seek. Wait, but only for a bounded
+            // time — a load that never lands must not leave this device out of the session.
+            let since = returnWaitSince ?? now
+            returnWaitSince = since
+            if target.isTransitioning, now - since < Self.singleReturnSettleMs { return }
+            returnWaitSince = nil
             expected = observe()
             pendingSeekMs = nil
             lastPlayApply = nil

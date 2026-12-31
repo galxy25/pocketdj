@@ -658,7 +658,25 @@ Known gaps found on review of 6ca3cd5d (review-display; line numbers from that c
 - `currentTrackMixable` and `mixAvailable` also gate the deck panel and platter. With an Apple Music single over a hand-off-ready Apple Music row, a scratch says it needs a downloaded copy. Stays open until phase 5.
 - `State/PocketRunStore.swift:400` pairs the row's run plan with `currentEventId()`, which is the single's event. A single past 90% counts the row as done and can trim one tail row early.
 - `NowPlayingPanel` played / Up Next and `Views/TVRootView.swift:522` (`queueSection`): while a single sounds, the interrupted row appears in neither list and not in the header.
+- A queue edit made on this device during a single is swallowed by the re-baseline and then reverted by `syncTail` (review-display, not fixed).
 - The remote wire row is misclassified: position and playing state are the single's, not only the title. See `RemoteSessionController` 928, 1071, 763, 909 (remote review, open for team-lead).
+
+## Next during a single, and the return to the set (Remote session)
+
+- A single on a device in a shared session is this device's own. Next and Previous end it and REJOIN the session: nothing
+  is sent. `singleTransport` ends the single without bumping `listenerEndedSingleSeq`, so Next never reaches the session as a
+  skip. Outside a session, Next behaves as designed.
+- A queue-row jump, a new set and Stop during a single are session actions: they end the single through `clearSingleIfActive`
+  (which bumps `listenerEndedSingleSeq`) and send once.
+- The return lands the set on the session's row: after a single ends, the speaker re-baselines and then reconciles once.
+  Choice: the re-baseline WAITS while the returning row is loading (`isTransitioning`), for at most
+  `RemoteSessionController.singleReturnSettleMs` (4 s), then goes ahead regardless. Why not a silent held landing: that needs
+  `SetlistPlayer`'s end path to choose `.held` whenever a session is attached, plus a held resume-position hook, which can't be
+  verified here without a compile. The bounded wait is smaller and keeps a load that never lands from stranding the device.
+- Tests (`RemoteSessionTests`): Next sends nothing and rejoins; a jump during a single is sent once; a natural end with a slow
+  load sends no seek; a load that never lands still rejoins; the session advancing during a single rejoins on the new row. The
+  double (`InMemoryRemoteTarget.singleEnds(loading:moveTo:userMove:byListener:)` and `finishLoad()`) keeps the load until the test
+  lands it. Not compiled or run.
 
 ## Device checklist (Levi's phone, not headless)
 

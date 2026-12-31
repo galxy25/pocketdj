@@ -240,6 +240,7 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
         shuffleEnabled = false
         pendingStartWillPlay = false
         isPlaying = !startPaused
+        pendingLoad = nil; isTransitioning = false
         if !startPaused { isSystemPaused = false }
         setPosition(atMs)
         transition(.remote)
@@ -249,6 +250,7 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
         guard let i = queue.firstIndex(where: { $0.uid == uid }), i > currentIndex else { return }
         log.append(atMs > 1_000 ? "jump@\(atMs)" : "jump")
         isSystemPaused = false                 // a jump loads (and sounds) the row
+        pendingLoad = nil; isTransitioning = false
         currentIndex = i
         setPosition(atMs > 1_000 ? atMs : 0)
         transition(.remote)
@@ -343,15 +345,38 @@ final class InMemoryRemoteTarget: RemotePlaybackTarget {
 
     /// The single ends. `byListener`: the listener ended it on purpose (a jump, a new set, Stop). The set's
     /// state comes back as it was kept.
-    func singleEnds(byListener: Bool) {
+    /// `byListener`: the listener's own action ended it (a jump, a new set, Stop) — counts as theirs. `moveTo` /
+    /// `userMove`: the set moved (a Next / Previous exit lands on another row, a user transition). `loading`: the
+    /// returning row is still loading — isTransitioning, position 0, nothing sounds — until `finishLoad()`. A load
+    /// that never lands stays that way until a jump or a play (or the test) resolves it.
+    func singleEnds(byListener: Bool = false, loading: Bool = false, moveTo index: Int? = nil, userMove: Bool = false) {
         guard isSingleActive, let kept = setStashed else { return }
         setStashed = nil
         isSingleActive = false
         if byListener { listenerEndedSingleSeq += 1 }
         singleEdgeSeq += 1
+        if let index, queue.indices.contains(index) { currentIndex = index }
+        if userMove { transition(.user) }
+        if loading {
+            pendingLoad = kept
+            isTransitioning = true
+            isPlaying = false
+            setPosition(0)
+        } else {
+            isPlaying = kept.isPlaying
+            setPosition(kept.positionMs)
+        }
+    }
+
+    /// The returning row has loaded: it sounds at the set's captured state.
+    func finishLoad() {
+        guard let kept = pendingLoad else { return }
+        pendingLoad = nil
+        isTransitioning = false
         isPlaying = kept.isPlaying
         setPosition(kept.positionMs)
     }
+    private var pendingLoad: (isPlaying: Bool, positionMs: Int)?
 
     // MARK: Simulated player-driven events (no listener involved)
 

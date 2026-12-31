@@ -556,6 +556,97 @@ final class RemoteSessionTests: XCTestCase {
         XCTAssertEqual(commandsSent(b), 0)
     }
 
+    /// Next during a single, in a session: nothing is sent, and the device lands back on the session's row.
+    func testNextDuringASingleInASessionSendsNothingAndRejoins() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2", "s3"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.currentId == "s1" }
+        b.controller.tick()
+        b.target.singleStarts(atMs: 0, playing: true)
+        b.target.singleEnds(loading: true, moveTo: 1, userMove: true)   // Next: the set's following row, still loading
+        for _ in 0..<2 { advance(500); b.controller.tick() }
+        b.target.finishLoad()
+        b.controller.tick()
+        await barrier(b, a)
+        XCTAssertEqual(commandsSent(b), 0, "Next is the device's own: nothing is sent")
+        XCTAssertEqual(b.currentId, "s1", "back on the session's row")
+    }
+
+    /// A queue-row jump during a single is a session action: it is sent once.
+    func testAJumpDuringASingleIsSentOnce() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2", "s3"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.currentId == "s1" }
+        b.controller.tick()
+        b.target.singleStarts(atMs: 0, playing: true)
+        b.target.singleEnds(byListener: true, moveTo: 2, userMove: true)   // the listener jumped to s3
+        b.controller.tick()
+        await barrier(b, a)
+        XCTAssertEqual(commandsSent(b), 1, "the jump is the listener's and is sent once")
+        if case .jumpTo? = sentCommands(b).first {} else { XCTFail("expected a jumpTo") }
+    }
+
+    /// A natural end whose returning row loads slowly: no seek while it loads, and none on its landing either.
+    func testANaturalEndWithASlowLoadSendsNoSeek() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying }
+        b.controller.tick()
+        let before = b.target.log.count
+        b.target.singleStarts(atMs: 0, playing: true)
+        advance(20_000)
+        b.target.singleEnds(loading: true)                  // back on the set's row, loading from 0
+        for _ in 0..<3 { advance(500); b.controller.tick() }
+        XCTAssertEqual(Array(b.target.log.dropFirst(before)), [], "nothing is applied while the row loads")
+        b.target.finishLoad()
+        b.controller.tick()
+        await barrier(b, a)
+        XCTAssertEqual(commandsSent(b), 0)
+        XCTAssertLessThanOrEqual(Array(b.target.log.dropFirst(before)).filter { $0 == "seek" }.count, 1)
+    }
+
+    /// A load that never lands: the device still rejoins once the bounded wait has passed.
+    func testALoadThatNeverLandsStillRejoinsTheSession() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying }
+        b.controller.tick()
+        b.target.singleStarts(atMs: 0, playing: true)
+        b.target.singleEnds(loading: true)                  // never finished
+        b.controller.tick()                                 // the wait starts on the first look
+        advance(RemoteSessionController.singleReturnSettleMs + 1_000)
+        b.controller.tick()                                 // the bounded wait is over: re-baseline and reconcile
+        a.controller.send(.skipNext)
+        await RemoteTestSupport.waitUntil { a.controller.model.currentRow?.songId == "s2" }
+        for _ in 0..<3 { advance(500); b.controller.tick() }
+        XCTAssertEqual(b.currentId, "s2", "the device is still in the session")
+        XCTAssertEqual(commandsSent(b), 0)
+    }
+
+    /// The session advances during a single; the device returns on the session's NEW row.
+    func testTheSessionAdvancingDuringASingleRejoinsOnTheNewRow() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2", "s3"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.currentId == "s1" }
+        b.controller.tick()
+        b.target.singleStarts(atMs: 0, playing: true)
+        a.controller.send(.skipNext)
+        await RemoteTestSupport.waitUntil { a.controller.model.currentRow?.songId == "s2" }
+        await barrier(a, b)
+        b.target.singleEnds(loading: true)
+        for _ in 0..<2 { advance(500); b.controller.tick() }
+        b.target.finishLoad()
+        b.controller.tick()
+        await barrier(b, a)
+        XCTAssertEqual(b.currentId, "s2", "rejoined on the session's new row")
+        XCTAssertEqual(commandsSent(b), 0)
+    }
+
     private func sentKinds(_ d: Device) -> [String] { d.link.sent.map(\.0.kind) }
 
     private func sentCommands(_ d: Device) -> [RemoteCommand] {
