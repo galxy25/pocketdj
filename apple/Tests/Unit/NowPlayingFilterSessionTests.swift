@@ -180,10 +180,11 @@ final class NowPlayingFilterSessionTests: XCTestCase {
         var snap = PlaybackSessionStore.Snapshot(
             sessionId: "pses_aside", source: .init(kind: "playlist", id: "pls_aside", name: "Aside"),
             queue: [.init(songId: "sng_0000000000b1", title: "Golden", artist: "Jill Scott", lengthMs: nil,
-                          repeatCount: nil, uid: u1, preLock: .init(variant: nil, editionCatalogId: "sng_0000000000b1_cat"))],
-            setAside: [.init(row: .init(songId: "sng_0000000000f9", title: "Slow", artist: "Cobalt", lengthMs: nil,
-                                        repeatCount: nil, uid: u2),
-                             anchor: u1, black: true, clean: false)],
+                          repeatCount: nil, uid: u1, preLock: PlaybackSessionStore.PreLockRow(variant: nil, editionCatalogId: "sng_0000000000b1_cat"))],
+            setAside: [PlaybackSessionStore.SetAsideRow(
+                row: PlaybackSessionStore.Row(songId: "sng_0000000000f9", title: "Slow", artist: "Cobalt", lengthMs: nil,
+                                              repeatCount: nil, uid: u2),
+                anchor: u1, black: true, clean: false)],
             index: 0, positionMs: 0, isPlaying: false, updatedAt: 0)
         snap.blackOnlyChoice = .on
         let seq = makeSequencer()
