@@ -1292,9 +1292,11 @@ final class SingleStateTests: XCTestCase {
         rig.seq.stop()
     }
 
-    /// A decided row (a collection row's tap) is final: its own edition and lock are kept as given.
+    /// A decided row (a collection row's tap) keeps its own edition and lock while no clean rule is in force. Over a
+    /// clean-only queue it plays the clean cut (np-filters W1: see NowPlayingFilterSessionTests).
     func testADecidedSingleKeepsItsOwnEditionAndLock() {
         let rig = cleanOnlyRig()
+        rig.seq.cleanOnlyOrigin = { _ in false }
         rig.seq.seedRunningSetForTests([item("a")])
         rig.seq.singleCloudLoadStubForTests = { _ in true }
         rig.seq.playSingle(SetlistPlayer.Item(id: "sng_0123456789ab", title: "N", artist: "A", variant: .explicit), decided: true)
