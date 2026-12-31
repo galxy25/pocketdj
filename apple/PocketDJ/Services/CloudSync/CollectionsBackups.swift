@@ -117,9 +117,12 @@ struct CollectionsBackups: Sendable {
         let fm = FileManager.default
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         excludeFromBackup()
-        let folder = root.appendingPathComponent(Self.stamp(now), isDirectory: true)
-        guard !fm.fileExists(atPath: folder.path) else {
-            throw Failure(reason: "a backup at this time already exists")
+        // Two backups in the same millisecond (a restore's backup, then a merge's) get a numbered folder, not a refusal.
+        var folder = root.appendingPathComponent(Self.stamp(now), isDirectory: true)
+        var suffix = 2
+        while fm.fileExists(atPath: folder.path) {
+            folder = root.appendingPathComponent("\(Self.stamp(now))-\(suffix)", isDirectory: true)
+            suffix += 1
         }
         do {
             try fm.createDirectory(at: folder, withIntermediateDirectories: false)

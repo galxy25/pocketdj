@@ -2021,6 +2021,8 @@ final class CollectionsMergeStoreTests: XCTestCase {
     func testTwoDevicesStoringTheSameVersionKeepOneEntry() throws {
         let x = makeStore(named: "ver-x.json")
         let y = makeStore(named: "ver-y.json")
+        // A current stamp: version entries older than the 180-day retention are pruned by the merge (1970 would be).
+        let stamp = nowMs
         let lib = x.createPlaylist("Mix", songIds: [dupSong1])
         x.flushDocumentNow()
         var base: SyncJSON? = nil
@@ -2030,8 +2032,8 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let p = try XCTUnwrap(x.playlist(lib.id))
         let child = Pocket(id: "pk_child", name: "Kid", songIds: [])
         let content = VersionContent(playlist: p, pockets: [child])
-        let key = x.storeVersion(kind: .playlist, id: lib.id, content: content, resolution: "kept", at: 5000)
-        _ = y.storeVersion(kind: .playlist, id: lib.id, content: content, resolution: "kept", at: 5000)
+        let key = x.storeVersion(kind: .playlist, id: lib.id, content: content, resolution: "kept", at: stamp)
+        _ = y.storeVersion(kind: .playlist, id: lib.id, content: content, resolution: "kept", at: stamp)
         _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
         _ = try devicePass(y, device: "y", base: &base, cloud: &cloud)
         _ = try devicePass(x, device: "x", base: &base, cloud: &cloud)
@@ -2046,6 +2048,8 @@ final class CollectionsMergeStoreTests: XCTestCase {
     func testSamePayloadWithOtherPocketsSurvivesTheMergeOnBothDevices() throws {
         let x = makeStore(named: "pk-x.json")
         let y = makeStore(named: "pk-y.json")
+        // A current stamp: version entries older than the 180-day retention are pruned by the merge (1970 would be).
+        let stamp = nowMs
         let lib = x.createPlaylist("Mix", songIds: [dupSong1])
         x.flushDocumentNow()
         var base: SyncJSON? = nil
@@ -2054,9 +2058,9 @@ final class CollectionsMergeStoreTests: XCTestCase {
         _ = try devicePass(y, device: "y", base: &base, cloud: &cloud)
         let p = try XCTUnwrap(x.playlist(lib.id))
         let kx = x.storeVersion(kind: .playlist, id: lib.id, content: VersionContent(playlist: p, pockets: [Pocket(id: "pk_a", name: "Kid", songIds: [])]),
-                                resolution: "kept", at: 5000)
+                                resolution: "kept", at: stamp)
         let ky = y.storeVersion(kind: .playlist, id: lib.id, content: VersionContent(playlist: p, pockets: [Pocket(id: "pk_b", name: "Kid", songIds: [])]),
-                                resolution: "kept", at: 5000)
+                                resolution: "kept", at: stamp)
         let keyX = try XCTUnwrap(kx)
         let keyY = try XCTUnwrap(ky)
         XCTAssertNotEqual(keyX, keyY, "other pockets give other keys")

@@ -50,7 +50,8 @@ final class DuplicateCompareModelTests: XCTestCase {
     }
 
     private func row(_ model: DuplicateCompareModel, _ n: Int) -> DuplicateCompareRow? {
-        model.rows.first { $0.title == sid(n) }
+        // Rows show the song's name once one is known, so find the row by its key (the id is "chapter|song:<id>|<n>").
+        model.rows.first { $0.id.contains("song:\(sid(n))|") }
     }
 
     // MARK: Rows and marks
