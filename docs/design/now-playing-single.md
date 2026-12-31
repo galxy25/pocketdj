@@ -317,8 +317,10 @@ when the backend is not Apple Music.
      loader until a caller that reaches them is shown.
    - Each local load calls `stopNonEngineLanes()` before it, as the set's local starts do.
 
-**Start window for a single.** Yes, a single opens a start window while a cloud resolve runs (runway for a locked phone or
-CarPlay). It must NOT arm `armResolveStall` or `armStartStall` as they are: they hop to the next row or advance the set.
+**Start window for a single.** A single's own window is its load timeout (12 s; `loadSingle`, SetlistPlayer.swift:~5660).
+While the single is set and not sounding, the set's watchdog is suspended: `watchdogSuspendedForSingle`, checked in
+`escalateStalledStart` and `watchdogHousekeeping`. NOT BUILT: the runway (background keep-alive) for a locked phone during
+the resolve. It must NOT arm `armResolveStall` or `armStartStall` as they are: they hop to the next row or advance the set.
 The single's own timeout replaces them (a single that never starts counts as failed before sound).
 
 **Failure and advance paths.** `playCurrent` is not the only way to move the set. These act on `queue[index]` or
@@ -388,8 +390,9 @@ What `playCurrent` does per start, and what a single loader would miss if it did
 - **Captures use the row uid** (`SingleCapture.rowUid: UUID`) and `followingUids`, resolved at exit time. Two rows of the
   same song have different uids, so they are told apart.
 - **History:** a single counts once, under its base id, on every lane (burned via `setNowPlaying`; cloud via `coordinator.onPlay`).
-  Going back to the interrupted row does not count again: `setNowPlaying(announce: false)`, and `coordinator.play` gets a
-  no-count flag (its `onPlay` at PC:308 is currently unconditional).
+  Going back to the interrupted row does not count again. NOT BUILT: the return counts a second play today (`coordinator.onPlay`
+  at PC:308 is unconditional and no no-count flag exists). Planned: `setNowPlaying(announce: false)` and a "continuing" flag
+  through the resume path.
 - **Studio and profile ids:** no listed caller is known to pass them. The loader refuses such a play with a log line until
   a caller is shown to reach it.
 - **Callers keep their chain:** Browse and Discover stay burned-then-rip (no Apple Music). Collection rows and YouTube search
@@ -546,10 +549,16 @@ Line numbers are approximate; re-grep `apple/PocketDJ/Playback/SetlistPlayer.swi
   the rig). `PlaybackSessionTests.testNonMemberSinglePlaysOverTheSetAndLeavesTheRowAlone` replaces the REPRO: the single
   sounds and the row stays put; the deck check waits for phase 3.
 
-Not in 1c-ii (open): the rip-failure signal (`rips.play` result) is not wired; a single over a cloud load that wins but
-never sounds is only caught by the adopt and lane-end paths, not by the timeout; `resumeSingle` restarts a stopped single
-from 0:00, not its position; the 16 pairings check structure, not which lane sounds (device); the gain test needs a DSP
-(device or phase 5); the `handleEnded` test still passes without `handleEnded`'s guard (advanceToNext catches it).
+Status of 1c-ii after the review rounds (not compiled yet):
+- Built: the rip-failure signal (3 s wait, `singleRipFailed`); resume from the saved position; the timeout counts until
+  sound (`waitForSingleArrival`); the token check before any lane starts; hold of a load that arrives while paused or
+  route-lost (`singleHoldSilent`); the stray-MusicKit guard (`singleUserPaused`); the toggle during a load; ▶ routed to
+  `resumeSingle` from a held set; the Backseat redirect (`redirectedToRemote(.playNow)`); the pure rules in `SingleRules`
+  (`isOwnSong`, `loadSucceeded`, `soundedInTime`, `silencesLateLane`).
+- Not built: the "continuing" flag (no second play count or history entry on return); the failed-load hold (a listener
+  pause is lost when the load fails, so the captured row may start playing); the keep-alive runway during the resolve.
+- Device only: which lane sounds; a late loser is audible for a moment on AM, rip and YouTube (no pre-sound hold exists).
+- The gain test is headless (`levelingWanted`), not an XCTSkip. The 16 pairings check stop-before-start ordering only.
 
 ## Checks still needed (after the code)
 

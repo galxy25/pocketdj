@@ -610,6 +610,54 @@ final class SingleStateTests: XCTestCase {
         XCTAssertFalse(log[start...].contains { $0.hasPrefix("stop:") }, "no stop after the start")
     }
 
+    func testTheSingleRulesDecideAdoptLoadStartAndLateLane() {
+        // Adopt: only a different song is a jump; the single's own song is not.
+        XCTAssertTrue(SingleRules.isOwnSong("x", nowPlaying: "x"))
+        XCTAssertFalse(SingleRules.isOwnSong("x", nowPlaying: "y"))
+        XCTAssertFalse(SingleRules.isOwnSong(nil, nowPlaying: "y"))
+        // Load: success needs this token, its own started lane, and no error from its own play.
+        XCTAssertTrue(SingleRules.loadSucceeded(tokenCurrent: true, laneStarted: true, errorMessage: nil))
+        XCTAssertFalse(SingleRules.loadSucceeded(tokenCurrent: false, laneStarted: true, errorMessage: nil))
+        XCTAssertFalse(SingleRules.loadSucceeded(tokenCurrent: true, laneStarted: false, errorMessage: nil))
+        XCTAssertFalse(SingleRules.loadSucceeded(tokenCurrent: true, laneStarted: true, errorMessage: "boom"))
+        // Start: sound inside the window only; a timeout is a failure even if sound comes later.
+        XCTAssertTrue(SingleRules.soundedInTime(sounded: true, timedOut: false))
+        XCTAssertFalse(SingleRules.soundedInTime(sounded: true, timedOut: true))
+        XCTAssertFalse(SingleRules.soundedInTime(sounded: false, timedOut: false))
+        // Late lane: only the superseded load's own lane, with no later start or generation bump, is silenced.
+        XCTAssertTrue(SingleRules.silencesLateLane(laneStartedToken: 3, token: 3, generationAtStart: 7, generationNow: 7))
+        XCTAssertFalse(SingleRules.silencesLateLane(laneStartedToken: 4, token: 3, generationAtStart: 7, generationNow: 7))
+        XCTAssertFalse(SingleRules.silencesLateLane(laneStartedToken: 3, token: 3, generationAtStart: 7, generationNow: 8))
+    }
+
+    func testAToggleDuringTheLoadPausesTheSingle() async {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 0)
+        rig.seq.singleCloudLoadStubForTests = { _ in try? await Task.sleep(nanoseconds: 100_000_000); return true }
+        rig.seq.playSingle(item("x"))
+        _ = rig.seq.routeListenerPlayPause()   // a toggle while nothing is audible yet: the first toggle pauses
+        XCTAssertTrue(rig.seq.singleUserPaused)
+        for _ in 0..<200 where rig.seq.singleLoadingForTests { try? await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertTrue(rig.seq.laneCallLogForTests.contains("hold:silent"), "the paused single arrives silent")
+    }
+
+    func testARemoteHoldOfASingleDoesNotParkTheSetRow() {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 0)
+        rig.seq.playSingle(item("x"))
+        rig.seq.holdSilentForRemote()
+        XCTAssertTrue(rig.seq.isSingleActive, "the single is still set")
+        XCTAssertFalse(rig.seq.isHeldForResume, "the set's row is not parked HELD by a single's hold")
+    }
+
+    func testABackseatControllerHandsASingleToTheSession() {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 0)
+        rig.seq.remoteControllerGate = { _ in true }   // this device is a controller: the session owns transport
+        rig.seq.playSingle(item("x"))
+        XCTAssertFalse(rig.seq.isSingleActive, "a controller does not start a local single")
+    }
+
     func testTheTrimStaysAtZeroDuringASingle() {
         // The gain decision, headless: a single is never leveled, DJ on or off. The set's row
         // is leveled again only once the single has ended.

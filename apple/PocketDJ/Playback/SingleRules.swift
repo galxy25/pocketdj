@@ -132,3 +132,28 @@ struct SingleToken: Equatable {
 
     func accepts(_ token: Int) -> Bool { token == current }
 }
+
+extension SingleRules {
+    /// Is this now-playing change the single's own song? Then it is not a jump, and no adopt follows.
+    static func isOwnSong(_ single: String?, nowPlaying: String?) -> Bool {
+        guard let single, let nowPlaying else { return false }
+        return single == nowPlaying
+    }
+
+    /// Did this load succeed? Only the token's own lane, started with no error from its own play, counts.
+    static func loadSucceeded(tokenCurrent: Bool, laneStarted: Bool, errorMessage: String?) -> Bool {
+        tokenCurrent && laneStarted && errorMessage == nil
+    }
+
+    /// Did the single sound inside its start window? A timeout before sound is a failure, even if the lane later sounds.
+    static func soundedInTime(sounded: Bool, timedOut: Bool) -> Bool {
+        sounded && !timedOut
+    }
+
+    /// A superseded load silences its own lane only while that lane is still the last one started and nothing has
+    /// started or moved on since (a set start or a newer single bumps the generation).
+    static func silencesLateLane(laneStartedToken: Int, token: Int, generationAtStart: Int, generationNow: Int) -> Bool {
+        laneStartedToken == token && generationAtStart == generationNow
+    }
+}
+

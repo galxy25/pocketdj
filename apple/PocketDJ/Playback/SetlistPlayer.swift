@@ -168,6 +168,7 @@ final class SetlistPlayer {
     @ObservationIgnored private(set) var singleUserPaused = false
     /// The last token whose lane actually started. A superseded start only silences its own lane.
     @ObservationIgnored private var laneStartedToken = -1
+    @ObservationIgnored private var laneStartedGeneration = -1
     /// The single's own position, sampled about once a second while it sounds. A restart resumes from it (0:00 only when unknown).
     @ObservationIgnored private var singleLastPositionMs: Int?
     /// Ordered lane calls for tests (empty and inert in Release): "stop:<lane>" from silenceAllLanes, "start:single" from attemptSingleLoad.
@@ -733,6 +734,7 @@ final class SetlistPlayer {
         // A start in flight would land OUT OF THE PHONE SPEAKER: cancel it and park the row HELD at
         // its position (reconnect resumes it). A sounding row is paused by the engine's own route
         // loss (AVPlayer / MusicKit pause themselves; the DSP is paused in `handleRouteLoss`).
+        if isSingleActive, singleLoading { singleHoldSilent = true }   // a single still loading arrives silent
         let held = isStartInFlight
         if held {
             cancelStartAndSilence(reason: "route-lost")
@@ -1039,7 +1041,11 @@ final class SetlistPlayer {
 
     /// The current row could not get to audio: hop to the next ON-DEVICE row (deferring this
     /// one right behind it), else advance — through the cascade breaker (`.auto`).
+    /// While a single is set and not sounding, the set's watchdog/supervisor is suspended: only the single's own window counts.
+    var watchdogSuspendedForSingle: Bool { isSingleActive && !isAudiblyPlaying }
+
     func escalateStalledStart(reason: String) {
+        guard !watchdogSuspendedForSingle else { return }
         guard isRunning, index < queue.count, !isHeldForResume, !pausedByCascade else { return }
         // Never move the set over a listener ⏸ / a call / a held Bluetooth drop.
         guard !listenerStoppedSound else {
@@ -1099,6 +1105,7 @@ final class SetlistPlayer {
     /// Each heartbeat: the periodic reconnect check (a speaker can come back as a configuration
     /// change the notification classifies loosely), stale route holds, and keep-alive caps.
     func watchdogHousekeeping(now: Date = Date()) {
+        guard !watchdogSuspendedForSingle else { return }
         if routeReconnect.pending != nil {
             if routeReconnect.expireIfStale(now: now) != nil {
                 keepAlive.release(.routeHold, why: "expired")
@@ -5386,10 +5393,13 @@ final class SetlistPlayer {
             _ = coordinator.appleMusic.nowPlaying?.songId
             _ = coordinator.activeBackend
         } onChange: { [weak self] in
-            // The stamp is taken when the adopt is queued (here), so a single that started earlier is not a stale stamp.
-            let stamp = self?.singleToken.current ?? -1
-            let wasSingle = self?.isSingleActive ?? false
-            Task { @MainActor in self?.adoptQueuedAfterChange(stamp: stamp, wasSingle: wasSingle) }
+            // The stamp is taken when the adopt is queued (here, on the main actor), so a single that started earlier is
+            // not a stale stamp.
+            MainActor.assumeIsolated {
+                let stamp = self?.singleToken.current ?? -1
+                let wasSingle = self?.isSingleActive ?? false
+                Task { @MainActor in self?.adoptQueuedAfterChange(stamp: stamp, wasSingle: wasSingle) }
+            }
         }
     }
 
@@ -5590,6 +5600,7 @@ final class SetlistPlayer {
     /// Start a song over the running set as a single (design "Design" steps 1–7). A refused play changes nothing.
     /// With no set running, the song plays as a one-song set.
     func playSingle(_ it: Item, startMs: Int? = nil) {
+        if redirectedToRemote(.playNow(it)) { return }   // a controller hands the single to the session, as playNow does
         // Refusals first: a refused play leaves the set and any single exactly as they were.
         if StudioFactory.isStudioId(it.id) || ProfileSourceStore.isProfileSongId(it.id) {
             DiagLog.shared.log("playback", "single refused: studio/profile rows are not singles yet song=\(it.id)")
@@ -5639,6 +5650,7 @@ final class SetlistPlayer {
     /// The load and its start window. The first outcome to settle wins; a late one is discarded by its token. The timer
     /// is unstructured on purpose, so a load that ignores cancellation cannot hold up the timeout.
     private func loadSingle(_ it: Item, startMs: Int?, token: Int) async {
+        guard singleToken.accepts(token) else { return }
         singleDecided = false
         singleTimer?.cancel()
         let timeout = singleStartTimeout
@@ -5674,16 +5686,26 @@ final class SetlistPlayer {
 
     /// Waits until this single's lane has arrived: sounding, or held silent (a held single does not wait for sound).
     private func waitForSingleArrival(token: Int) async -> Bool {
-        while singleToken.accepts(token) {
-            if singleSounded || singleHoldSilent || isAudiblyPlaying { return true }
+        while singleToken.accepts(token), !Task.isCancelled {
+            // Sound is the single's own first audio, or the backend's playing state on the cloud lanes. AVPlayer's rate
+            // is not used on the local lane: it reports a rate while still buffering.
+            let cloudSounding = (coordinator.activeBackend == .appleMusic || coordinator.activeBackend == .youtube) && isAudiblyPlaying
+            if SingleRules.soundedInTime(sounded: singleSounded || cloudSounding, timedOut: false) || singleHoldSilent { return true }
             try? await Task.sleep(nanoseconds: 50_000_000)
         }
         return false
     }
 
+    /// Marks that this token's lane has started, and the generation it started in.
+    private func markLaneStarted(token: Int) {
+        laneStartedToken = token
+        laneStartedGeneration = playGeneration
+    }
+
     /// A superseded start whose lane already went out is silenced, unless a newer single has started its own lane.
     private func silenceLateLane(token: Int) {
-        guard laneStartedToken < token else { return }
+        guard SingleRules.silencesLateLane(laneStartedToken: laneStartedToken, token: token,
+                                           generationAtStart: laneStartedGeneration, generationNow: playGeneration) else { return }
         logLane("stop:late")
         silenceAllLanes()
     }
@@ -5703,14 +5725,14 @@ final class SetlistPlayer {
                           endBoundaryMs: sharedFileEndBoundaryMs(it, startMs: start),
                           atMs: startMs, release: res.release,
                           leadIn: startMs == nil && albumLeadIn(it, startMs: start))
-            laneStartedToken = token
+            markLaneStarted(token: token)
             return await waitForSingleArrival(token: token) ? .loaded : .cancelled
         }
         #if DEBUG
         if let stub = singleCloudLoadStubForTests {
             let won = await stub(it)
             guard singleToken.accepts(token) else { silenceLateLane(token: token); return .cancelled }
-            laneStartedToken = token
+            markLaneStarted(token: token)
             return won ? .loaded : .failed
         }
         #endif
@@ -5722,7 +5744,7 @@ final class SetlistPlayer {
         guard singleToken.accepts(token) else { silenceLateLane(token: token); return .cancelled }
         // The error is this play's own (lastErrorMessage is cleared by the play); a row's leftover backend is not a result.
         guard coordinator.activeBackend != nil, coordinator.lastErrorMessage == nil else { return .failed }
-        laneStartedToken = token
+        markLaneStarted(token: token)
         if coordinator.activeBackend == .appleMusic { handOffCardToAppleMusic(for: it) }
         return await waitForSingleArrival(token: token) ? .loaded : .cancelled
     }
@@ -6971,6 +6993,7 @@ final class SetlistPlayer {
     /// Apple Music re-plays + seeks via the coordinator's cue seam). The playback surfaces
     /// (NowPlayingPanel / WidgetSync) route their play-toggle here while `isHeldForResume`.
     func resumeFromHold() {
+        if isSingleActive { _ = resumeSingle(); return }   // a single is never the set's held row
         guard isRunning, isHeldForResume else { return }
         blindPlayRequested = true   // the listener pressed ▶: a blind landing may resume this hold
         if isSingleActive { return }   // Now Playing single: the set does not move while a single plays (1c-i)
@@ -7483,7 +7506,8 @@ extension SetlistPlayer {
     /// and a pause while the single still loads makes it arrive silent.
     private func noteSingleListenerIntent(_ request: RemoteRedirect) {
         guard isSingleActive else { return }
-        var wantsPlay = !(isRunning && isAudiblyPlaying)
+        // A toggle flips the listener's flag (nothing is audible while the single loads); ⏸/▶ set it.
+        var wantsPlay = singleUserPaused
         if case .setPlaying(let on) = request { wantsPlay = on }
         singleUserPaused = !wantsPlay
         if !wantsPlay, singleLoading { singleHoldSilent = true }
@@ -7496,6 +7520,12 @@ extension SetlistPlayer {
     /// through `resumeFromHold` / the gate, i.e. to the session. Idempotent.
     func holdSilentForRemote() {
         guard isRunning else { return }
+        if isSingleActive {
+            // A single is not the set's row: silence it and keep it set; ▶ goes to resumeSingle (see resumeFromHold).
+            cancelStartAndSilence(reason: "remote-controller")
+            singleUserPaused = true
+            return
+        }
         if isHeldForResume, !isStartInFlight, !isAudiblyPlaying { return }
         let pos = isHeldForResume ? (pendingResumeMs ?? 0) : sessionPositionMs()
         cancelStartAndSilence(reason: "remote-controller")
