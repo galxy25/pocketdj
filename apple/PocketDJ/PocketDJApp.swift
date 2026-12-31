@@ -181,7 +181,7 @@ struct PocketDJApp: App {
         let originCollection = sp.capturedOrigin.flatMap { o -> String? in
             [.pocket, .playlist, .setlist].contains(o.kind) ? o.id : nil
         }
-        let current = sp.index < sp.queue.count && sp.queue[sp.index].matches(songId) ? sp.queue[sp.index] : nil
+        let current = sp.nowShowingItem.flatMap { $0.matches(songId) ? $0 : nil }
         return PlayHistoryStore.PlayContext(source: origin?.source ?? .setlist,
                                             contextId: sp.sourceSetlistId,
                                             contextName: origin?.name,
@@ -1231,6 +1231,8 @@ struct PocketDJApp: App {
                 // base would leave the file the player has open eligible for eviction.
                 ids.insert(sp.queue[sp.index].id)
                 ids.insert(sp.queue[sp.index].resolveId)
+                // And the file that sounds, when it is a single over the row.
+                if let shown = sp.nowShowingItem { ids.insert(shown.id); ids.insert(shown.resolveId) }
                 ids.formUnion(sp.protectedWindowSongIds())
             } else if let session = playbackSession {
                 // The held / persisted session's window — Mix Mode's (larger) one included.
@@ -1524,8 +1526,7 @@ struct PocketDJApp: App {
         }
         DisplayWatch.shared.sources = DisplayWatch.Sources(
             model: { [weak setlistPlayer, weak app] in
-                guard let p = setlistPlayer, p.isRunning, p.index < p.queue.count else { return nil }
-                let item = p.queue[p.index]
+                guard let p = setlistPlayer, let item = p.nowShowingItem else { return nil }
                 return DisplayLayer(songId: item.id,
                                     title: DisplayTitle.pick(catalogName: app?.songsById[item.id]?.name, queueTitle: item.title),
                                     coverAlbumId: app?.album(forSongId: item.id)?.id, at: .distantPast,

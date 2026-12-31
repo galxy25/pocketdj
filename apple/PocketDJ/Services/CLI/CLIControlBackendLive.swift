@@ -114,8 +114,7 @@ final class CLIControlBackendLive: CLIControlBackend {
         let p = player
         let ownerMix = services.mix.autoMixing
         let owner: CLIJSONValue = ownerMix ? .string("mix") : (p.isRunning ? .string("nowPlaying") : .null)
-        let currentId = p.currentSongId
-        let item = currentId.flatMap { id in p.queue.first { $0.id == id } }
+        let item = p.nowShowingItem   // what sounds: a single while one is set, else the row
         let song: CLIJSONValue = item.map { Self.songJSON($0.id, title: $0.title, artist: $0.artist) } ?? .null
         let upNext = p.queue.dropFirst(p.index + 1).prefix(10).map { Self.songJSON($0.id, title: $0.title, artist: $0.artist) }
         return .object([

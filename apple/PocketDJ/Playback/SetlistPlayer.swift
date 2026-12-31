@@ -232,10 +232,11 @@ final class SetlistPlayer {
     /// The song that SOUNDS: a caller's single while one is set, else the row. Identity readers (favorite, verdict,
     /// "this song", widget, CarPlay now-playing) use this. `currentSongId` stays the interrupted row for the set's own logic
     /// and the queue.
-    var nowShowingSongId: String? {
-        if isRunning, let single = interruptingSingle { return single.id }
-        return currentSongId
+    var nowShowingItem: Item? {
+        if isRunning, let single = interruptingSingle { return single }
+        return isRunning && index < queue.count ? queue[index] : nil
     }
+    var nowShowingSongId: String? { nowShowingItem?.id }
     /// True when `songId` is a member of the RUNNING queue. The Play-History hook uses this (not
     /// `currentSongId ==`) to attribute a play to the set: tapping a member row to jump ahead
     /// fires the play BEFORE the deferred `adoptNowPlayingIfJumped` moves the index, so a

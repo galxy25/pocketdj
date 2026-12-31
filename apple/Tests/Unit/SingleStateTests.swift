@@ -963,6 +963,19 @@ final class SingleStateTests: XCTestCase {
         XCTAssertNil(rig.seq.nowShowingSongId)
     }
 
+    func testNowShowingItemIsTheSingleWhileItSoundsAndTheRowAfterItEnds() {
+        let rig = makeRig()
+        rig.seq.seedRunningSetForTests([item("s1"), item("s2")], index: 1)
+        rig.seq.playSingle(item("x"))
+        XCTAssertEqual(rig.seq.nowShowingItem?.id, "x", "the deck, mini bar, CarPlay now-playing and the 👍/👎 target read this")
+        XCTAssertEqual(rig.seq.queue.map(\.id), ["s1", "s2"], "the queue is untouched by the single")
+        XCTAssertEqual(rig.seq.index, 1)
+        rig.seq.endSingleForTests()
+        XCTAssertEqual(rig.seq.nowShowingItem?.id, "s2", "after the single ends, what shows is the row again")
+        XCTAssertEqual(rig.seq.index, 1, "Up Next's index does not move")
+        rig.seq.stop()
+    }
+
     func testACallerTapOnTheSongOnIsAToggleAndAnotherSongIsNot() {
         let rig = makeRig()
         rig.rips.setNowPlaying(Self.nowPlaying("x"))

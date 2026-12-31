@@ -97,7 +97,7 @@ enum DiagAllowlist {
     static let state: Set<String> = deadAirBlock.union([
         "app.build", "app.platform", "app.phase", "app.uptimeS", "app.telemetry", "app.verboseLanes",
         "app.diagStatus", "app.logKey", "app.previousRun",
-        "setlist.running", "setlist.currentSongId", "setlist.currentTitle", "setlist.currentArtist",
+        "setlist.running", "setlist.currentSongId", "setlist.soundingSongId", "setlist.currentTitle", "setlist.currentArtist",
         "setlist.index", "setlist.queueCount", "setlist.upNext", "setlist.recent", "setlist.held",
         "setlist.pausedByCascade", "setlist.startPending", "setlist.mixEngaged", "setlist.stallHops",
         "setlist.djMode", "setlist.stemLock.enabled", "setlist.stemLock.stemsOn",

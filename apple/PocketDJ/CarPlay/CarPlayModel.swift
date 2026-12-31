@@ -188,9 +188,7 @@ final class CarPlayModel {
     /// playing right now. This pins that current track above the queue. Read straight off
     /// `queue[index]` (not `rips.nowPlaying`, which the Apple Music path never sets).
     func nowPlaying() -> UpNextItem? {
-        let p = services.setlistPlayer
-        guard p.isRunning, p.index < p.queue.count else { return nil }
-        let it = p.queue[p.index]
+        guard let it = services.setlistPlayer.nowShowingItem else { return nil }
         return UpNextItem(uid: it.uid, title: it.title, artist: it.artist, albumId: app.songsById[it.id]?.albumId)
     }
 

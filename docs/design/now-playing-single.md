@@ -600,6 +600,56 @@ Status of 1c-ii after the review rounds (not compiled yet):
 - Device check: an AM single over a set row, lock screen shows the single's title, artwork and elapsed time; the row's card is gone.
 - Repro for the YouTube → burned overlap before its separate fix.
 
+## Phase 3 reader table: what reads the row, and what reads what sounds
+
+Rule: anything that tells the listener what is playing, or acts on "this song" (title, artist, cover, album, song
+details, Add to Playlist, favourite, 👍/👎, share, length and progress, play/pause state, BPM and spin, reports shown)
+follows what sounds: `SetlistPlayer.nowShowingItem` / `nowShowingSongId`. The Up Next list, the row highlight,
+reorder, removal, session save, eviction of the row's own files, the watchdog and the supervisor keep the row.
+`SetlistPlayer.currentSongId` stays the interrupted row. Every line below was checked against the 6ca3cd5d diff.
+
+| Where | Reads | Decision | Why |
+|---|---|---|---|
+| `Playback/SetlistPlayer.swift:235-239` | `nowShowingItem`, `nowShowingSongId` | new | the single while one is set, else the row |
+| `Views/NowPlayingPanel.swift:714` | deck `currentItem` (used at 649–837: record, art, spin, progress, title, Add to Playlist, detail, reports shown) | moved | what sounds |
+| `Views/NowPlayingPanel.swift:980` | mini bar `current` | moved | title and artist of what sounds |
+| `Views/NowPlayingPanel.swift:1166` | seek access `item` and `songKey` (`index\|id`) | moved | length and progress; the key changes when the single starts |
+| `Views/NowPlayingPanel.swift:263` | "▶ ignored: start in flight" log | kept | the row being started |
+| `Views/NowPlayingMixPanel.swift:62` | Stems obtainable (`currentSongId`) | moved | stems on the song that sounds |
+| `Views/RecFeedbackControls.swift:119` | 👍/👎 target | moved | the verdict is on what sounds |
+| `Views/TVRootView.swift:450` | TV `current` | moved | what sounds |
+| `Views/JukeboxView.swift:340` | jukebox strip | moved | what sounds |
+| `Jukebox/JukeboxStore.swift:419` | jukebox state (on air, position) | moved | what sounds |
+| `Services/CLI/CLIControlBackendLive.swift:117` | CLI `nowPlaying()` song | moved | what sounds; `upNext` (`dropFirst(index+1)`) kept on the row |
+| `Services/Remote/RemoteCommandExecutor.swift:200-203` | state title, artist | moved | what sounds; `remaining`, `upNext` kept on the row |
+| `Intents/IntentServices.swift:567` | `currentRecTarget` (widget and CarPlay 👍/👎, Siri like) | moved | what sounds |
+| `Intents/IntentServices+Siri.swift:23` | Siri "this song" | moved | what sounds |
+| `Intents/IntentServices+Siri.swift:42, 91`, `Intents/NowPlayingSiriContext.swift:15`, `Intents/SiriEntities.swift:203` | inherit `currentSongId()` | inherit | they read the Siri "this song" above |
+| `CarPlay/CarPlayModel.swift:191` | `nowPlaying()` (the pinned current track) | moved | what sounds |
+| `CarPlay/CarPlayModel.swift:200` | `currentSongId()` (favorite, verdict, Up Next mark, snapshot songId) | moved | what sounds |
+| `CarPlay/CarPlayModel.swift:55` | `resumableSession()` "Continue" row | kept | a held session resumes the row |
+| `CarPlay/CarPlayModel.swift:208-226` | snapshot `index`, `rows`, Up Next | kept (index, rows); songId inherits 200 | the list is the row's |
+| `PocketDJApp.swift:184` | play-history context | moved | the play is what sounded |
+| `PocketDJApp.swift:1232-1233` | eviction protection: the row's ids | kept | the row's own files stay protected |
+| `PocketDJApp.swift:1235` | eviction protection: the sounding ids | added | the single's file is open |
+| `PocketDJApp.swift:1529` | DisplayWatch model | moved | the deck shows what sounds |
+| `Playback/WidgetSync.swift:202-203` | observation | added 203 | a single starting or ending republishes |
+| `Playback/WidgetSync.swift:260` | widget `currentBase` title and song | moved | `interruptingSingle ?? row` |
+| `Support/DiagSnapshots.swift:62-63` | `currentSongId` (row) and `soundingSongId` | both logged | the row and what sounds |
+| `Support/DiagRedactor.swift:100` | redaction list | added `setlist.soundingSongId` | same handling as the row's id |
+| `Playback/PlaybackWatchdog.swift:165` | `p.songId = setlist.currentSongId` | kept, no change | per instruction; no fault found on reading, not traced in full |
+| `Playback/PlaybackSupervisor.swift:186` | `p.songId = setlist.currentSongId` | kept, no change | per instruction; same note |
+| `Browse/QueueBuilderState.swift:260` | queue builder current row | kept | the builder edits the set's rows |
+| `Remote/RemoteWire.swift:140`, `Remote/RemotePlaybackTarget.swift:61, 91, 199`, `Remote/RemoteSessionController.swift:659, 902, 1018` | the SharePlay and remote snapshot of the row | kept, wire unchanged | the snapshot carries the queue row only; carrying a single needs a wire change, which is not made here. Remote listeners hear the row's title while a single sounds on the host. |
+| `Playback/SetlistPlayer.swift` (internal) | `queue[index]` / `currentSongId` in the set's own logic | kept | the row, by design |
+
+SetlistPlayer internal reads, by function (line numbers at 6ca3cd5d; all kept, the set's own logic):
+
+- Start, stall, watchdog, route: `singleLoadingSongId` 166, `currentSongId` 231, `nowShowingItem` 237, `reclaimFromStrayMusicKit` 635, `handleRouteLost` 763, `readyRowAvailable` 890, `armStartStall` 979, `sleep` 1004, 1018, `escalateStalledStart` 1086, 1090, `supervisorRetryInPlace` 1101, `watchdogHeal` 1122, `play` 1274, 1280, `rowPlayable` 1477, `editionSubstituteNote` 1685.
+- Skip, seek, queue: `skipNext` 1830, `skipPrevious` 1859, `upcomingUid` 2042, `isReplaceablePosition` 2099, `replaceableUpcomingRows` 2116–2118, `albumRun` 5211, `glideInSameFile` 5287, 5295, `jumpInSameFile` 5311, 5315, `seekAlbumFile` 5371, 5376, `best` 5411, `adoptNowPlayingIfJumped` 5480, 5484, 5485, 5507.
+- Mix, stem lock, FX lock, DJ: `currentTrackMixable` 2370–2383, `engageMix` 2408, `stemLockIndicator` 2614, 2634, 2678, 2681, `applyStemLockOnTrackStart` 2705, `applyLocksOnTrackStart` 2753, `fxLockIndicator` 2791, 2811, `effectControlsChangedByUser` 2848, `fxLockDidEngage` 2866, `applyFXLockOnTrackStart` 2878, `prefetchStepFinished` 2909, 2913, `replanPrefetch` 2958, `setMixMode` 3103, `mixModeIndicator` 3132, `handOffCurrentToLocal` 3208, `revertFailedHandOff` 3316, 3319, `retryOwedHandOff` 3342, `setDJMode` 3472, `djCurrentInAlbumRun` 3610, 3612, `djAlbumLinked` 3621, `applyDJOnTrackStart` 3643, `wireDJHooks` 3686, `djMakeTransition` 3769, `djSkipMix` 3834, 3839, 3861, `refuse` 3905, 3912, `djIncomingEngaged` 3949, 3950, `djIncomingFailed` 3976, `applyDJLeveling` 4059, `djAnalyze` 4107, `djScheduleAnalysis` 4147, 4148, 4160, `djAnalysisLanded` 4181, 4187, `djRowFixed` 4250, `djReplan` 4300, `smartRowFixed` 4440, `row` 4473, `acceptSmartRec` 4543–4546, `growingStreamFinished` 4756, 4757, `growingFallBack` 4796, 4797, `noteBufferStreamProgress` 4825, 4826, 4834, 4838, 4839, 4843, `engageGrowingFromStream` 4877. Open: the three lock and mode indicators (`stemLockIndicator`, `fxLockIndicator`, `mixModeIndicator`) still describe the row while a single sounds. Stems, FX and Mix are not engaged for a single until phase 5 decides it.
+- Hand-offs, Apple Music, playback start and end: `amHandOffCopyKindForTests` 4987, `appleMusicHandOffReady` 5013, `handOffFromAppleMusic` 5025, `handleMediaServicesReset` 5142, `captureForSingle` 5600, `backToCaptured` 5972, `handleEnded` 6081, 6085, `handleFailed` 6123, 6125, `handleAppleMusicEnded` 6150, 6154, 6156, `failed` 6196, 6198, `handleAppleMusicRestarted` 6226, `advanceToNext` 6288, `userWait` 6418, `waited` 6442–6457, `hopToOnDeviceRow` 6523, 6526, `played` 6598, `resumeAtMs` 6611, 6617, 6626, `playCurrent` 6671, 6695, `startedLocal` 6919, `cursor` 7103, `startCurrent` 7182, `currentDurationMs` 7372, `isRestartOfCurrent` 7390, `noteAdvanceAway` 7403, `positionTick` 7431 (phase 4 owns skipping position sampling while a single is set), `endRipWindowSession` 7494, `addAudibleSeconds` 7553, `haltCascade` 7744, `handleAppleMusicInterrupted` 7770, 7771.
+
 ## Device checklist (Levi's phone, not headless)
 
 Headless tests cover ordering, state and token rules. These need a real device:
