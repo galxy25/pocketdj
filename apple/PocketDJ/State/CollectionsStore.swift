@@ -64,6 +64,8 @@ final class CollectionsStore {
     /// even when their tasks are scheduled out of order.
     /// Bumped by every document save (see `save()`); read by the sync merge to detect edits made during a merge.
     @ObservationIgnored private(set) var saveVersion = 0
+    /// Bumped by every erase (clear). A merge pass that started before it writes nothing after it (MergeSeam.eraseCount).
+    @ObservationIgnored private(set) var eraseCount = 0
     /// Last-known "N songs · runtime" per collection, so the list never regresses to "0 songs"
     /// while the catalog is still decoding. @ObservationIgnored: recording into it happens while
     /// a view body READS the stats, and invalidating that body from inside itself would loop.
@@ -3683,6 +3685,7 @@ final class CollectionsStore {
         syncConflicts = []
         syncApplied = nil
         membershipRevision &+= 1
+        eraseCount &+= 1
         // Version-ordered like save(): a queued async write of the PRE-wipe document must not
         // resurrect the file after this delete, so the delete goes through the same writer.
         saveVersion &+= 1

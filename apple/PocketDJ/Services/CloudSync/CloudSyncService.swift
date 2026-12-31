@@ -80,6 +80,9 @@ final class CloudSyncService {
         /// result was computed off the main actor applies nothing if this moved while it ran. nil ⇒ the
         /// file's bytes are the only change signal.
         var version: (() -> Int)? = nil
+        /// The store's erase counter. Erase (clear) bumps it; a merge pass that started before an erase writes nothing after
+        /// it: no apply, no upload, no base. nil ⇒ the store has no erase.
+        var eraseCount: (() -> Int)? = nil
         /// Bring any copy (local, base or cloud) to the store's canonical form before it is merged:
         /// decode and re-encode through the store's own codec. Without it an older build's bytes
         /// (no default-filled fields) would look like edits to every entity on a first merge.
@@ -511,6 +514,9 @@ final class CloudSyncService {
         if !cloudChanged && !localDirty { return .idle }
 
         let baseData = baseExists ? try? Data(contentsOf: seam.baseURL) : nil
+        // An erase after this point cancels the pass: nothing it computed may be applied, uploaded or recorded as the base.
+        let erasedAtStart = seam.eraseCount?()
+        func erasedSinceStart() -> Bool { seam.eraseCount?() != erasedAtStart }
         var attempt = 0
         var editRetries = 0
         while attempt < 3 {
@@ -528,6 +534,7 @@ final class CloudSyncService {
 
             // Flush the store first, so the merge reads exactly what the user sees. The store version is
             // read right after the flush: any change after this point is an edit the merge must not overwrite.
+            if erasedSinceStart() { return .deferred }
             seam.prepareLocal?()
             let version = seam.version?()
             guard let localData = try? Data(contentsOf: entry.fileURL) else { return .deferred }
@@ -545,6 +552,11 @@ final class CloudSyncService {
                                   context: context)
             }.value
             guard let outcome else { return .deferred }
+            // Erased while the merge ran: the result is for a store that no longer exists. Drop it.
+            if erasedSinceStart() {
+                DiagLog.shared.log("sync", "erase during merge on \(key), pass cancelled")
+                return .deferred
+            }
 
             // The store changed while the merge ran: the result is stale. Discard it and rerun once on the
             // edited copy; a second change defers to the next pass. The file bytes are checked too, for
@@ -578,6 +590,7 @@ final class CloudSyncService {
             // is newer than it, so it stays dirty and rides the next pass. Reading it after the save
             // would mark that edit as already pushed and lose it.
             let uploadWatermark = fileMtimeMs(entry.fileURL) ?? stamp
+            if erasedSinceStart() { return .deferred }
             switch try await database.saveIfUnchanged(outgoing) {
             case .saved(let tag):
                 writeBase(outcome.pushBytes, to: seam)

@@ -82,7 +82,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
     private var counters: [String: EditCounter] = [:]
 
     private func device(_ name: String, cloud: SharedCloud, withSongs: Bool = false,
-                        mergeHook: MergeHook? = nil, checksLoss: Bool = false) -> Device {
+                        mergeHook: MergeHook? = nil, checksLoss: Bool = false, eraseCounter: EditCounter? = nil) -> Device {
         let dir = root.appendingPathComponent(name, isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appendingPathComponent("collections.json")
@@ -91,10 +91,12 @@ final class CloudSyncMergeEngineTests: XCTestCase {
                                    stateURL: dir.appendingPathComponent("state.json"))
         let counter = EditCounter()
         counters[name] = counter
+        let eraseClosure: (() -> Int)? = eraseCounter.map { erases in { erases.value } }
         svc.register("collections", fileURL: file, merge: CloudSyncService.MergeSeam(
             baseURL: base, prepareLocal: nil,
             applyMerged: { data in (try? data.write(to: file, options: .atomic)) != nil },
             version: { counter.value },
+            eraseCount: eraseClosure,
             merge: { b, l, c, ctx in
                 // The hook runs where the real merge runs: inside the merge pass, off the main actor.
                 mergeHook?.run()
@@ -524,6 +526,30 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: base.path))
         a.svc.clearLocalSyncState()
         XCTAssertFalse(FileManager.default.fileExists(atPath: base.path))
+    }
+
+    /// An erase while a merge pass runs cancels it: the pass applies nothing to the device's file, uploads nothing, and leaves
+    /// the cloud copy as it was. The erased device's file stays gone.
+    func testEraseDuringMergeCancelsThePassAndWritesNothing() async {
+        let cloud = SharedCloud()
+        let hook = MergeHook()
+        let erase = EditCounter()
+        let a = device("A", cloud: cloud, mergeHook: hook, eraseCounter: erase)
+        writeDoc(a, doc([playlist("X", name: "X")]))
+        await sync(a)                                              // the first pass pushes X
+        importPlaylist(a, "P")                                     // a local change for the next pass to merge
+        let savesBefore = await cloud.count()
+        let cloudBefore = await cloud.payload("collections")
+        let file = a.file
+        hook.set {
+            erase.bump()                                           // what clear() does: the counter moves, the file goes
+            try? FileManager.default.removeItem(at: file)
+            hook.set(nil)
+        }
+        await sync(a)
+        XCTAssertEqual(await cloud.count(), savesBefore, "an erased pass uploads nothing")
+        XCTAssertEqual(await cloud.payload("collections"), cloudBefore, "the cloud copy is untouched")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path), "the erased pass writes no file back")
     }
 }
 

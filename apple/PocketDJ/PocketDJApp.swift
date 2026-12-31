@@ -2205,6 +2205,7 @@ struct PocketDJApp: App {
             prepareLocal: { [weak collections] in collections?.flushDocumentNow() },
             applyMerged: { [weak collections] data in collections?.applyCloudDocument(data) ?? false },
             version: { [weak collections] in collections?.saveVersion ?? 0 },
+            eraseCount: { [weak collections] in collections?.eraseCount ?? 0 },
             normalize: { CollectionsStore.canonicalCloudBytes($0) },
             losesData: { CollectionsSyncMerge.typedRoundTripLoses($0) },
             outgoing: { CollectionsSyncMerge.outgoing($0) },
