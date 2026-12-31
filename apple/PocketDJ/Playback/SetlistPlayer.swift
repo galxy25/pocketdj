@@ -1501,6 +1501,14 @@ final class SetlistPlayer {
         return true
     }
 
+    /// W2: the notice for a Previously Played tap the running queue's chips refuse. nil ⇒ it may play.
+    private func playedRefusalNotice(_ songId: String) -> String? {
+        if singleCleanRefused(songId) { return Self.cleanOnlyRefusedNotice }
+        guard let keep = blackOnlyKeepPredicate(sourceSetlistId: sourceSetlistId) else { return nil }
+        if isBlind { return Self.blackOnlyNotListedNotice }
+        return keep(songId) ? nil : Self.blackOnlyRefusedNotice
+    }
+
     /// The keep test for a single direct play: the SAME predicate the runs use. Fail closed without one.
     private func singleSongRefused(_ songId: String) -> Bool {
         guard let keep = blackOnlyKeep else { return true }
@@ -2641,6 +2649,9 @@ final class SetlistPlayer {
         singleFailure = nil                 // the listener's next start clears the last single's failure
         callerSetSongId = nil
         guard isRunning else { return }
+        // np-filters W2: a Previously Played tap the running queue's chips refuse is left out with its notice; the
+        // current song keeps playing (no cut, no splice).
+        if let notice = playedRefusalNotice(raw.id) { postBlackOnlyNotice(notice); return }
         // Stamped before a Backseat redirect, so the clean-only lock travels on the wire.
         let item = stampListenerRows([raw]).first ?? raw
         if redirectedToRemote(.playNow(item)) { return }
