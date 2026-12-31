@@ -88,6 +88,8 @@ enum CollectionsSyncMerge {
     static let bookkeepingKeys: Set<String> = ["updatedAt", "lastPlayedAt", "sourceSyncedAt"]
     /// The subset of bookkeeping that is merged as a maximum (updatedAt is only a tie-break).
     static let maxedKeys = ["lastPlayedAt", "sourceSyncedAt"]
+    /// Apple Music link: its own three-way rule (see mergeLink).
+    static let linkKeys: Set<String> = ["amPlaylistId"]
 
     /// Whether each side's copy carries the writer marker (see writerMarkerKey). Removals are only trusted
     /// from a marked copy.
@@ -416,12 +418,37 @@ enum CollectionsSyncMerge {
                 if let m = [local[k], cloud[k]].compactMap({ $0?.numberValue }).max() { out[k] = .number(m) }
                 continue
             }
+            if linkKeys.contains(k) {
+                // A link is dropped only by a change to the link itself, never by an unrelated edit.
+                let (value, c) = mergeLink(base: base?[k], local: local[k], cloud: cloud[k], localWins: localWins)
+                if let value { out[k] = value }
+                clash = clash || c
+                continue
+            }
             let (value, c) = merge3(base: base?[k], local: local[k], cloud: cloud[k],
                                     localWins: localWins, trust: trust)
             if let value { out[k] = value }
             clash = clash || c
         }
         return (out, clash)
+    }
+
+    /// Three-way merge of a link (`amPlaylistId`). Absence on one side never removes it: a value present on either
+    /// side is kept. A change on one side against the base wins. Two different changes are a real clash.
+    private static func mergeLink(base: SyncJSON?, local: SyncJSON?, cloud: SyncJSON?,
+                                  localWins: Bool) -> (value: SyncJSON?, clash: Bool) {
+        switch (local, cloud) {
+        case (nil, nil): return (nil, false)
+        case let (l?, nil): return (l, false)
+        case let (nil, c?): return (c, false)
+        case let (l?, c?):
+            if l == c { return (l, false) }
+            if let base {
+                if l == base { return (c, false) }
+                if c == base { return (l, false) }
+            }
+            return (localWins ? l : c, true)
+        }
     }
 
     /// Three-way merge of one value. A side whose copy is unmarked (`trust` false) never removes a value:

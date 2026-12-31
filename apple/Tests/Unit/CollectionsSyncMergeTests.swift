@@ -312,6 +312,40 @@ final class CollectionsSyncMergeTests: XCTestCase {
         XCTAssertEqual(merged.objectValue?["lastAddTarget"], changed)
     }
 
+    // MARK: - Apple Music link (amPlaylistId)
+
+    private func pocket(_ id: String, name: String, updatedAt: Double, amPlaylistId: String?) -> SyncJSON {
+        var o: [String: SyncJSON] = ["id": .string(id), "name": .string(name), "updatedAt": .number(updatedAt),
+                                     "createdAt": .number(10)]
+        if let amPlaylistId { o["amPlaylistId"] = .string(amPlaylistId) }
+        return .object(o)
+    }
+
+    func testAmPlaylistIdSurvivesAnUnrelatedEditOnTheOtherSide() {
+        // This device renamed the pocket. The other copy (marked, same clock as the base) has no link. A link is
+        // dropped only by a change to the link itself, never by an unrelated edit, so the link stays.
+        let base = doc(pockets: [pocket("P", name: "A", updatedAt: 100, amPlaylistId: "pl.1")])
+        let local = doc(pockets: [pocket("P", name: "B", updatedAt: 200, amPlaylistId: "pl.1")])
+        let cloud = doc(pockets: [pocket("P", name: "A", updatedAt: 100, amPlaylistId: nil)])
+        let out = M.merge(base: base, local: local, cloud: cloud, context: ctx("A", "C"))
+        let p = out.document.objectValue?["pockets"]?.arrayValue?.first?.objectValue
+        XCTAssertEqual(p?["amPlaylistId"]?.stringValue, "pl.1")
+        XCTAssertEqual(p?["name"]?.stringValue, "B")
+        XCTAssertEqual(out.newConflicts, 0)
+    }
+
+    func testAmPlaylistIdChangedToDifferentValuesOnBothSidesIsOneConflict() {
+        // Both devices re-linked the pocket to different Apple Music playlists. The newer link wins, and the other
+        // link is kept as a conflict, not discarded.
+        let base = doc(pockets: [pocket("P", name: "A", updatedAt: 100, amPlaylistId: "pl.1")])
+        let local = doc(pockets: [pocket("P", name: "A", updatedAt: 300, amPlaylistId: "pl.2")])
+        let cloud = doc(pockets: [pocket("P", name: "A", updatedAt: 200, amPlaylistId: "pl.3")])
+        let out = M.merge(base: base, local: local, cloud: cloud, context: ctx("A", "C"))
+        let p = out.document.objectValue?["pockets"]?.arrayValue?.first?.objectValue
+        XCTAssertEqual(p?["amPlaylistId"]?.stringValue, "pl.2")
+        XCTAssertEqual(out.newConflicts, 1)
+    }
+
     // MARK: - Randomized devices (new and old builds, edits, plays, deletes, restores, offline gaps)
 
     private struct SimRng {
