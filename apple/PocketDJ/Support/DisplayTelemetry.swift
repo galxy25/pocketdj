@@ -183,6 +183,7 @@ final class DisplayWatch {
     var carplayLayer: () -> DisplayLayer? = { nil }
     private var lastCarplayStale: String?
     private var loop: Task<Void, Never>?
+    private(set) var carPlayConnected = false
     private var lastSong: String?
     private var lastAudio: String?
     private var songSince = Date.distantPast
@@ -202,9 +203,24 @@ final class DisplayWatch {
         }
     }
 
+    /// Stops on background, except while CarPlay is connected. A head unit is mostly used with the
+    /// phone locked, and the stale Up Next row is only found by the watch, so it must keep looking.
     func stop() {
+        guard !carPlayConnected else { return }
         loop?.cancel()
         loop = nil
+    }
+
+    /// CarPlay connect or disconnect. Connect starts the watch even in the background; disconnect stops
+    /// it only when the app is not active (a foreground watch keeps running and stops at the next background).
+    func setCarPlayConnected(_ on: Bool, appActive: Bool) {
+        carPlayConnected = on
+        if on {
+            start()
+        } else if !appActive {
+            loop?.cancel()
+            loop = nil
+        }
     }
 
     /// Foreground, CarPlay connect or disconnect: compare after a short settle.

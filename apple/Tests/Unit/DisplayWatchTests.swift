@@ -50,6 +50,26 @@ final class DisplayWatchTests: XCTestCase {
                                                shown: [], visible: []), [])
     }
 
+    /// The pending flag is what schedules the follow-up look. Before the fix nothing scheduled it.
+    func testFirstSightingIsPendingUntilItsSecondLook() {
+        var tracker = DisplayLookTracker()
+        let f = DisplayFinding(kind: .mismatch, place: "audio", field: .song, expected: "s1", actual: "s2")
+        XCTAssertEqual(tracker.observe([f], at: t0), [])
+        XCTAssertTrue(tracker.hasPending, "a first sighting must ask for a look")
+        XCTAssertEqual(tracker.observe([f], at: t0.addingTimeInterval(3)), [f])
+        XCTAssertFalse(tracker.hasPending)
+    }
+
+    /// The CarPlay watch keeps running in the background; the stop on background is skipped while connected.
+    func testCarPlayKeepsTheWatchRunningInTheBackground() {
+        let w = watch(model: { nil }, audio: { nil })
+        w.setCarPlayConnected(true, appActive: false)
+        w.stop()
+        XCTAssertTrue(w.carPlayConnected)
+        w.setCarPlayConnected(false, appActive: false)
+        XCTAssertFalse(w.carPlayConnected)
+    }
+
     // MARK: Look timing
 
     private func watch(model: @escaping () -> DisplayLayer?, audio: @escaping () -> DisplayLayer?,

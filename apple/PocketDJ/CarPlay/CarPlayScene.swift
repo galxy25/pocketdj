@@ -28,12 +28,14 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let controller = CarPlayController(interfaceController: interfaceController)
         self.controller = controller
         controller.start()
+        DisplayWatch.shared.setCarPlayConnected(true, appActive: UIApplication.shared.applicationState == .active)
     }
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didDisconnectInterfaceController interfaceController: CPInterfaceController) {
         DiagLog.shared.telemetry("car", "disconnect")
         controller = nil
+        DisplayWatch.shared.setCarPlayConnected(false, appActive: UIApplication.shared.applicationState == .active)
     }
 }
 
