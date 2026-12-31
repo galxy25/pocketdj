@@ -253,3 +253,17 @@ final class PlayCountLedger {
         return true
     }
 }
+
+/// The one place the caller choice lives (phase 2). `callersKeepTheQueue` true: a caller's song is a single over the
+/// running set, and the set keeps its queue (the default, until Levi decides). false: the caller's song replaces the set
+/// through `playNow`, as the set's own ▶ does. Callers use `startFromCaller`, never `playSingle` or `playNow` directly.
+enum CallerPolicy {
+    static let callersKeepTheQueue = true
+}
+
+extension SetlistPlayer {
+    /// A song a caller starts (Browse, Discover, collection rows, YouTube search, Studio audition when it is a single).
+    func startFromCaller(_ it: Item, startMs: Int? = nil) {
+        if CallerPolicy.callersKeepTheQueue { playSingle(it, startMs: startMs) } else { playNow(it) }
+    }
+}
