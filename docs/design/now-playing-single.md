@@ -396,8 +396,19 @@ What `playCurrent` does per start, and what a single loader would miss if it did
   (`stop`) clears it. Every count site asks `shouldCount(songId:)`: the coordinator's `onPlay` and the rips `onPlay`
   closures in PocketDJApp.swift (these cover cloud, Apple Music, YouTube, rip, burned, studio, profile and stem-cut starts).
   The track-start dead-air and log site (`logTrackStart`) asks `shouldLog`. A play the ledger does not know counts as before.
+  Rows that move in place (`retargetInPlace`: glide, vinyl advance, scrub; `djIncomingEngaged`: DJ arrival; the ADOPT jump to
+  a member row) call `moveRowPlay`: a different row or song is a new play, the same row on the same song keeps its counted
+  state. The growing-file start runs only inside `playCurrent`, so `startPlayCurrent` covers it.
+  Lanes and their count: `YouTubePlaybackProvider.tryPlay` returns on task cancel before `c.load` (`YouTubePlaybackProvider.swift:86`,
+  no generation ticket; it relies on task cancellation). DeadAirMeter direct calls at the dsp-lock, handoff and dsp-kind starts
+  (SetlistPlayer ~:2720, ~:3212, ~:4869, ~:5042) are not gated; they measure gaps, so a return counting as a start is accepted.
+  Not built (the counts here are headless only): the studio and profile set-side test (device checklist); the rip return
+  through the real rip lane (device checklist). There is no scrobble code in the app.
 - **Superseded wins:** a superseded play that already won its lane is settled by `SingleRules.staleWinAction` (leave, stop,
   or stop and restart the newest play once). Restart uses the requested cue position, not the live playhead.
+  Known edge, left as is: when the newest play is a superseded one with no newer `play()` (`supersedePendingPlay` only bumps
+  the token), `.leave` can keep stale audio, and `.stopAndRestart` can restart an older win, which then counts nothing.
+  The fix would stop the restart task on a set stop. Not in this branch.
 - **Studio and profile ids:** no listed caller is known to pass them. The loader refuses such a play with a log line until
   a caller is shown to reach it.
 - **Callers keep their chain:** Browse and Discover stay burned-then-rip (no Apple Music). Collection rows and YouTube search
