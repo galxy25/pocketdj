@@ -970,6 +970,25 @@ enum CollectionsSyncMerge {
 
     /// Applies every member removal record to a playlist copy, at any depth: an item whose ledger record says it was
     /// removed (present == false) is dropped. A surviving copy uses this so no known removal comes back.
+    /// Every (scope, key) a removal record can name inside one entity: each keyed item of each array, at any depth,
+    /// walked exactly as applyRemovals walks them. A restore revives all of them, so no kind of list (chapters, notes,
+    /// songs, any list added later) can keep a removal the restored copy still holds.
+    static func memberScopes(kind: String, id: String, _ entity: SyncJSON) -> [(scope: String, key: String)] {
+        var out: [(scope: String, key: String)] = []
+        func walk(_ v: SyncJSON, scope: String) {
+            for (field, value) in v.objectValue ?? [:] {
+                guard let items = value.arrayValue else { continue }
+                let fieldScope = scope + "/" + field
+                for (key, item) in keyedItems(items) {
+                    out.append((scope: fieldScope, key: key))
+                    walk(item, scope: fieldScope + "/" + key)
+                }
+            }
+        }
+        walk(entity, scope: "\(kind)/\(id)")
+        return out
+    }
+
     static func applyRemovals(_ playlist: SyncJSON, scope: String, ledger: MemberLedger) -> SyncJSON {
         guard case .object(var o) = playlist else { return playlist }
         for (field, value) in o {

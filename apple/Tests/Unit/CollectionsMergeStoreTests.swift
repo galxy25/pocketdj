@@ -127,4 +127,47 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let next = try syncPass(store, cloud: afterDelete, base: afterDelete)
         XCTAssertTrue(playlistIds(next).contains(pl.id), "a backup restore survives the next sync")
     }
+
+    /// A member removed and synced before the delete (its removal record already in the cloud) comes back in a restore
+    /// and stays: the restore revives every keyed item of the restored copy, not only the ones the device had recorded.
+    func testRestoreKeepsAMemberThatWasRemovedBeforeTheDelete() throws {
+        let store = makeStore()
+        let pl = store.createPlaylist("Two songs", songIds: ["s1", "s2"])
+        store.flushDocumentNow()
+        let backup = try Data(contentsOf: store.syncFileURL)
+        let synced = try SyncJSON.parse(backup)
+
+        store.removeSong("s2", fromPlaylist: pl.id)
+        let afterRemove = try syncPass(store, cloud: synced, base: synced)
+        store.applyCloudDocument(afterRemove.canonicalData)
+
+        store.deletePlaylist(pl.id)
+        let afterDelete = try syncPass(store, cloud: afterRemove, base: afterRemove)
+        store.applyCloudDocument(afterDelete.canonicalData)
+
+        try store.importCollection(data: backup)
+        let next = try syncPass(store, cloud: afterDelete, base: afterDelete)
+        let restored = (next.objectValue?["playlists"]?.arrayValue ?? []).first { $0.objectValue?["id"]?.stringValue == pl.id }
+        XCTAssertNotNil(restored, "the restored playlist survives")
+        XCTAssertEqual(CollectionsSyncMerge.memberKeys(kind: "playlists", restored ?? .null).count, 2,
+                       "the member removed before the delete is back")
+    }
+
+    /// Every keyed item of every list in a restored copy is a scope the restore revives: chapters, chapter members and notes.
+    func testMemberScopesCoverChaptersChapterMembersAndNotes() {
+        let entity: SyncJSON = .object([
+            "id": .string("P"),
+            "sequences": .array([.object([
+                "nodeId": .string("c1"),
+                "children": .array([.object(["songId": .string("s1")]), .object(["songId": .string("s2")])]),
+            ])]),
+            "notes": .array([.object(["id": .string("n1")])]),
+        ])
+        let scopes = CollectionsSyncMerge.memberScopes(kind: "playlists", id: "P", entity)
+        func has(_ scope: String, _ key: String) -> Bool { scopes.contains { $0.scope == scope && $0.key == key } }
+        XCTAssertTrue(has("playlists/P/sequences", "nodeId:c1#0"), "the chapter")
+        XCTAssertTrue(has("playlists/P/sequences/nodeId:c1#0/children", "songId:s1#0"), "a chapter member")
+        XCTAssertTrue(has("playlists/P/sequences/nodeId:c1#0/children", "songId:s2#0"), "a chapter member")
+        XCTAssertTrue(has("playlists/P/notes", "id:n1#0"), "a note")
+    }
 }

@@ -482,26 +482,21 @@ final class CollectionsStore {
         save()
     }
 
-    /// A restore or import puts a deleted playlist or pocket back on this device. The sync ledger has to say so, or the next
-    /// merge applies the old delete record and tombstone again. The item gets a present record above its delete, its tombstone
-    /// goes, and every removal record for one of its own members is revived above the removal. Each import path calls this
-    /// (importCollection, mergeBackupCollections, insertImported), so none of them can leave the ledger saying "deleted".
+    /// A restore or import puts a playlist or pocket on this device. The sync ledger has to say it is present, or the next
+    /// merge applies the old delete record, tombstone and removal records again. Everything inside the item gets a present
+    /// record at the next revision: the item itself, and every keyed item of every list at any depth (songs, albums, chapters,
+    /// chapter members, pocket notes, and any list added later), whether or not a removal record exists for it, since a
+    /// removal this device has not seen yet must not beat the restore. Each import path calls this (importCollection,
+    /// mergeBackupCollections, insertImported). A playlist's setlist tombstones are cleared where the setlists are restored.
     private func reviveInSyncLedger<T: Encodable>(_ kind: String, _ id: String, _ item: T) {
         guard let data = try? JSONEncoder().encode(item), let json = try? SyncJSON.parse(data) else { return }
-        let members = CollectionsSyncMerge.memberKeys(kind: kind, json)
         let t = Date().timeIntervalSince1970 * 1000
         syncTombstones[kind]?[id] = nil
         let rev = (syncMemberRecords[kind]?[id]?.rev ?? 0) + 1
         syncMemberRecords[kind, default: [:]][id] = MemberRecord(rev: rev, present: true, at: t, seenMembers: nil, unfinished: nil)
-        let prefix = "\(kind)/\(id)/"
-        for scope in Array(syncMemberRecords.keys) where scope.hasPrefix(prefix) {
-            // Pocket member scopes end in the field ("pockets/<id>/songIds"); the member key is "field/<key>" in memberKeys.
-            let field = scope.split(separator: "/").last.map(String.init) ?? ""
-            for (key, rec) in syncMemberRecords[scope] ?? [:] where !rec.present {
-                let memberKey = kind == "pockets" ? field + "/" + key : key
-                guard members.contains(memberKey) else { continue }
-                syncMemberRecords[scope]?[key] = MemberRecord(rev: rec.rev + 1, present: true, at: t, seenMembers: nil, unfinished: nil)
-            }
+        for (scope, key) in CollectionsSyncMerge.memberScopes(kind: kind, id: id, json) {
+            let next = (syncMemberRecords[scope]?[key]?.rev ?? 0) + 1
+            syncMemberRecords[scope, default: [:]][key] = MemberRecord(rev: next, present: true, at: t, seenMembers: nil, unfinished: nil)
         }
     }
 
@@ -3110,7 +3105,10 @@ final class CollectionsStore {
         for pl in incPlaylists { upsertPlaylist(pl); reviveInSyncLedger("playlists", pl.id, pl) }
         // Setlists are frozen snapshots — keep one only when its parent playlist is present (drop
         // orphans, as before); upsert dedupes by setlist id so a re-import doesn't duplicate them.
-        for sl in incSetlists where playlists.contains(where: { $0.id == sl.playlistId }) { upsertSetlist(sl) }
+        for sl in incSetlists where playlists.contains(where: { $0.id == sl.playlistId }) {
+            upsertSetlist(sl)
+            syncTombstones["setlists"]?[sl.id] = nil
+        }
         dropDanglingRefs()
         noteBlackFlags()     // an import/merge may carry or drop a "Black artists only" flag
         save()

@@ -255,8 +255,10 @@ adds to the imported-songs store.
 
 A restore or import of a deleted playlist or pocket writes the item back into the sync ledger with
 `reviveInSyncLedger` (`CollectionsStore.swift`, called from `importCollection`, `mergeBackupCollections` and
-`insertImported`): a present record above the delete, the tombstone dropped, and each removal record for one of the
-item's own members revived above the removal. Without this the next merge applied the old delete record again and
+`insertImported`): a present record above the delete, the tombstone dropped, and every keyed item of every list in the
+restored copy at any depth (members, chapters, chapter members, pocket notes; `CollectionsSyncMerge.memberScopes`) given a
+present record above whatever it held, whether or not a removal record exists. A removal this device has not pulled yet
+can still beat the restore, since only the local ledger's revisions are known here. Without this the next merge applied the old delete record again and
 deleted the restored item (`CollectionsMergeStoreTests.testRestoredPlaylistSurvivesTheNextSyncAfterItsDelete`,
 `testRestoredPlaylistFromBackupSurvivesTheNextSync`). Those tests drive the real store; they are NOT RUN yet.
 
