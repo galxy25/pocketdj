@@ -27,9 +27,9 @@ extension CollectionsStore {
     static let fileVersionId = "file"
     static let copyVersionPrefix = "copy:"
 
-    /// Merge, replace and undo are not in this build: a review found they can lose data. While false, every write path
-    /// that replaces a collection's contents or stores a version refuses and writes nothing. Tests set it true themselves.
-    static var versionActionsEnabled = false
+    /// The switch for merge, replace and undo of duplicate collections. While false, every write path that replaces a
+    /// collection's contents or stores a version refuses and writes nothing, and the screens are hidden.
+    static var versionActionsEnabled = true
 
     /// The duplicate group for a file that conflicts with a library copy, or nil when the file does not conflict
     /// (no copy, an identical copy, or a native collections file, which has its own merge path).
@@ -237,15 +237,16 @@ extension CollectionsStore {
                 libraryState = storeVersion(kind: group.kind, id: survivorId, content: libraryContent, resolution: "kept", at: now,
                                             foldPair: otherIsLibrary ? other.collectionId : nil)
             }
+            // Before the fold, as in a merge: written after it, this content would bring back links to the folded copy.
+            if !carriedNames.isEmpty {
+                _ = replaceContents(kind: group.kind, id: survivorId, with: withPockets(carried, pool: pool), at: now)
+            }
             var foldKey: String?
             if otherIsLibrary, let otherId = other.collectionId {
                 foldKey = foldCopyRecords(kind: group.kind, folded: otherContent, foldedId: otherId, into: survivorId,
                                           resolution: "kept", at: now)
             } else {
                 storeVersion(kind: group.kind, id: survivorId, content: otherContent, resolution: "kept", at: now)
-            }
-            if !carriedNames.isEmpty {
-                _ = replaceContents(kind: group.kind, id: survivorId, with: withPockets(carried, pool: pool), at: now)
             }
             settleIfClash(settleKey, "kept", now)
             save()

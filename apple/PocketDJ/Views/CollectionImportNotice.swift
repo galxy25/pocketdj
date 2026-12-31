@@ -200,7 +200,7 @@ private struct CollectionImportNoticeModifier: ViewModifier {
                     Button("Open") { onOpen(ref) }
                     Button("OK", role: .cancel) {}
                 case .conflict(_, let data):
-                    // Hidden in this build: the duplicate actions ship off (CollectionsStore.versionActionsEnabled).
+                    // Hidden while the duplicate actions are switched off (CollectionsStore.versionActionsEnabled).
                     if CollectionsStore.versionActionsEnabled {
                         Button("Compare") { compareData = data }
                     }
