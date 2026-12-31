@@ -1632,7 +1632,10 @@ async function runDigitalJob(job, song) {
         // capture (capture, transcode, upload) to the host and folds its RESULT. Local: unchanged.
         // --capture-job names this capture on the host so a stop can target exactly it (no broad pkill).
         const hostArgs = slot.host ? ['--capture-host', JSON.stringify(slot.host), '--capture-job', job.jobId] : [];
-        p = spawn('node', [CFG.worker, ...args, ...hostArgs], { cwd: REPO, detached: true });
+        // This Mac never plays a library row whose file is gone: that raises Music's "Locate" alert on
+        // the owner's screen. The refusal is `unplayable-row`, which sends the song to the other host.
+        const env = slot.host ? process.env : { RIP_REFUSE_FILELESS: '1', ...process.env };
+        p = spawn('node', [CFG.worker, ...args, ...hostArgs], { cwd: REPO, detached: true, env });
       }
       slot.child.p = p;
       p.stdout.on('data', (d) => process.stderr.write(d));

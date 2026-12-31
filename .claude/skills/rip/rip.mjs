@@ -292,13 +292,16 @@ const newestFileSince = (dir, sinceMs) => {
 // "(...)"/"[...]" version marker, whose length is within that tolerance (nearest wins; HLS rows
 // lose near-ties). Skipped for edition-required (explicit/clean) rips. No such row: play the named row as
 // before; the length guard then judges the capture.
+// Set by the rip server for captures on its own Mac: skip rows whose file is gone (see music-play-scripts).
+const REFUSE_FILELESS = process.env.RIP_REFUSE_FILELESS === '1';
 const MISSING_FILE_ERR = 'library row has no playable asset (its downloaded file is missing from this Mac)';
 function playByPersistentID(pid, expectedSec = 0, baseTitle = '') {
   const want = Number(expectedSec) > 0 ? Number(expectedSec) : 0;
-  const r = osa(playByIdScript(pid, { expectedSec: want, baseTitle, strictEdition: !!REQUIRE_EXPL }), PLAY_TIMEOUT_MS);
+  const r = osa(playByIdScript(pid, { expectedSec: want, baseTitle, strictEdition: !!REQUIRE_EXPL, refuseFileless: REFUSE_FILELESS }), PLAY_TIMEOUT_MS);
   if (r.ok && r.out === 'UNPLAYABLE') {
     return { ok: false, durationSec: 0, err: 'library row has no playable asset (empty kind) and no playable same-edition duplicate' };
   }
+  if (r.ok && r.out === 'MISSINGFILE') return { ok: false, durationSec: 0, blocked: true, err: MISSING_FILE_ERR };
   if (!r.ok) return playError(r);
   const [durS, playedPid, verdict] = String(r.out || '').split('|');
   if (playedPid && playedPid !== pid) {
@@ -325,8 +328,9 @@ function playError(r) {
 // a live edition lookup matches on (equal, or followed by a space and a version marker).
 function baseTitleOf(title) { return String(title || '').split(' (')[0].split(' [')[0].trim(); }
 function searchAndPlay(artist, title, expectedSec = 0) {
-  const r = osa(searchPlayScript(artist, title, { expectedSec }), PLAY_TIMEOUT_MS);
+  const r = osa(searchPlayScript(artist, title, { expectedSec, refuseFileless: REFUSE_FILELESS }), PLAY_TIMEOUT_MS);
   if (r.out === 'NONE') return { ok: false, durationSec: 0, err: 'no search match' };
+  if (r.out === 'MISSINGFILE') return { ok: false, durationSec: 0, blocked: true, err: MISSING_FILE_ERR };
   if (!r.ok) return playError(r);
   return { ok: true, durationSec: parseFloat(r.out) || 0, err: r.err };
 }

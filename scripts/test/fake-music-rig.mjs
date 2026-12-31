@@ -47,6 +47,7 @@ const playing = () => MODE === 'healthy' || (MODE === 'wedged-then-healthy' && h
 if (argv[0] === '-e') {                          // ---- osascript ----
   const script = argv[1] || '';
   note('osascript', script);
+  if (/return "MISSINGFILE"/.test(script)) note('refuses-fileless', '');
   if (/original file could not be found/.test(script)) { note('dismiss', ''); console.log(process.env.PDJ_FAKE_DIALOG || 'NONE'); process.exit(0); }
   if (/whose persistent ID is/.test(script) && (process.env.PDJ_FAKE_PLAY_HANG || process.env.PDJ_FAKE_PLAY_OUT)) {
     note('play-by-id', '');

@@ -8,6 +8,10 @@
 // raise Music's modal "original file could not be found / Locate" alert, which blocks the AppleEvent
 // and every song after it. So: prefer a row that has its file (or is a `shared track`, which streams),
 // fall back to a fileless one, and cancel the alert if it appears (DISMISS_LOCATE_SCRIPT).
+//
+// refuseFileless (the iMac, from the evening of 2026-12-30): never play a fileless row; answer
+// "MISSINGFILE" so the song goes to the other Mac with no alert on screen. In the server log at that
+// point such rows had ripped once on the iMac against about 28 failures, and 37 times on the Air.
 const IS_FILELESS_HANDLER = `on isFileless(a)
   tell application "Music"
     try
@@ -17,14 +21,15 @@ const IS_FILELESS_HANDLER = `on isFileless(a)
   return false
 end isFileless
 `;
+const REFUSE = '  if my isFileless(t) then return "MISSINGFILE"\n';
 export const PLAYABLE_CLAUSE = 'kind is not "" and cloud status is not no longer available';
 export const EDITION_TOL_S = 4;
 export function editionTolS(expectedSec) { return Math.max(EDITION_TOL_S, expectedSec * 0.02); }
 
-// Output: "UNPLAYABLE" | "<duration>|<persistent ID>|retired" | "<duration>|<persistent ID>|ok".
+// Output: "UNPLAYABLE" | "MISSINGFILE" (refuseFileless only) | "<duration>|<persistent ID>|retired" | "<duration>|<persistent ID>|ok".
 // strictEdition (explicit/clean rips): play exactly the named row or nothing. AppleScript cannot read
 // a row's explicit flag, so ANY duplicate swapped in could be the other edition.
-export function playByIdScript(pid, { expectedSec = 0, baseTitle = '', strictEdition = false, play = true } = {}) {
+export function playByIdScript(pid, { expectedSec = 0, baseTitle = '', strictEdition = false, play = true, refuseFileless = false } = {}) {
   const want = !strictEdition && Number(expectedSec) > 0 ? Number(expectedSec) : 0;
   const tol = want ? editionTolS(want) : 0;
   const swap = strictEdition ? '' : `
@@ -89,13 +94,13 @@ export function playByIdScript(pid, { expectedSec = 0, baseTitle = '', strictEdi
   end if
   set dur to (duration of t)
   set pidOut to (persistent ID of t)
-  ${play ? 'play t' : '-- dry: no play'}
+${refuseFileless ? REFUSE : ''}  ${play ? 'play t' : '-- dry: no play'}
   return (dur as text) & "|" & pidOut & "|" & verdict
 end tell`;
 }
 
 // Output: "NONE" | "<duration>". A fileless row loses to any match that is not fileless.
-export function searchPlayScript(artist, title, { expectedSec = 0, play = true } = {}) {
+export function searchPlayScript(artist, title, { expectedSec = 0, play = true, refuseFileless = false } = {}) {
   return `${IS_FILELESS_HANDLER}tell application "Music"
   set matches to (every track of library playlist 1 whose name is ${JSON.stringify(title)} and artist contains ${JSON.stringify(artist)} and ${PLAYABLE_CLAUSE})
   if (count of matches) is 0 then set matches to (every track of library playlist 1 whose name contains ${JSON.stringify(title)} and artist contains ${JSON.stringify(artist)} and ${PLAYABLE_CLAUSE})
@@ -123,7 +128,7 @@ export function searchPlayScript(artist, title, { expectedSec = 0, play = true }
   -- a much closer fileless match is the right EDITION; a live row of another length is not
   if t is missing value or (spare is not missing value and (best - bestSpare) > ${EDITION_TOL_S}) then set t to spare
   set dur to (duration of t)
-  ${play ? 'play t' : '-- dry: no play'}
+${refuseFileless ? REFUSE : ''}  ${play ? 'play t' : '-- dry: no play'}
   return dur as text
 end tell`;
 }

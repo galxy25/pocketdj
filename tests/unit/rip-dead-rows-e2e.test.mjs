@@ -97,6 +97,26 @@ describe('ordinary rips', () => {
   }, 60_000);
 });
 
+describe('a Mac that refuses fileless rows', () => {
+  it('reports the row without playing, searching or needing an alert cancelled', () => {
+    for (const edition of ['explicit', null]) {
+      const { result, log } = rip(`refuse-${edition}`, { edition, env: { RIP_REFUSE_FILELESS: '1', PDJ_FAKE_PLAY_OUT: 'MISSINGFILE' } });
+      expect(result.reason).toBe('unplayable-row');
+      expect(log).toContain('refuses-fileless');
+      expect(log).not.toContain('play-accepted');
+      expect(log).not.toMatch(/^dismiss/m);
+    }
+  }, 60_000);
+
+  it('checks the row it is about to play, after any swap and before the play', () => {
+    for (const s of [playByIdScript('A', { expectedSec: 219, refuseFileless: true }), playByIdScript('A', { strictEdition: true, refuseFileless: true }), searchPlayScript('A', 'B', { refuseFileless: true })]) {
+      const at = s.indexOf('return "MISSINGFILE"');
+      expect(at).toBeGreaterThan(s.lastIndexOf('set t to '));
+      expect(at).toBeLessThan(s.lastIndexOf('play t'));
+    }
+  });
+});
+
 describe('the AppleScript itself', () => {
   it('never refuses a row just because its file is missing: many of those still stream', () => {
     for (const s of [playByIdScript('A', { expectedSec: 219 }), playByIdScript('A', { strictEdition: true }), searchPlayScript('A', 'B')]) {
@@ -114,6 +134,8 @@ describe('the AppleScript itself', () => {
     const q = 'He said "hi" \\ there';
     const all = { strict: playByIdScript('AAAABBBBCCCC1111', { strictEdition: true }),
       swap: playByIdScript('AAAABBBBCCCC1111', { expectedSec: 219.3, baseTitle: q }),
+      refuse: playByIdScript('AAAABBBBCCCC1111', { expectedSec: 219.3, baseTitle: q, refuseFileless: true }),
+      refuseSearch: searchPlayScript(q, q, { expectedSec: 219, refuseFileless: true }),
       search: searchPlayScript(q, q, { expectedSec: 219 }), dismiss: DISMISS_LOCATE_SCRIPT, count: COUNT_DIALOGS_SCRIPT };
     for (const [n, src] of Object.entries(all)) {
       const r = spawnSync('/usr/bin/osacompile', ['-o', join(work, `${n}.scpt`), '-e', src], { encoding: 'utf8' });
