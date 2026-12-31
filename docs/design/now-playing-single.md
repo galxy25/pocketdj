@@ -465,6 +465,17 @@ Line numbers are at the commit that adds this section, in `apple/PocketDJ/Playba
   `SingleRules` (`applySingleOutcome`): `playing` starts the row, `paused`/`held` lands the row held, `finish` stops, and an
   empty queue on wrap is finish. Pause and play are unchanged in 1c-i: they act on the active lane.
 
+- **Latches checked (a guard must not skip a re-arm, a flag reset or a latch release):**
+  - `adoptNowPlayingIfJumped`: `observeNowPlaying()` re-arms BEFORE the guard (fixed in `f8985776`).
+  - `startPlayCurrent`: `djSkipPending = nil` and the one-shot `pendingStartCue` are consumed before the guard.
+  - `resumeFromHold`: `blindPlayRequested = true` is set before the guard.
+  - `advanceToNext`: `glideOnNextAdvance` and `naturalEndAdvance` are consumed before the guard (`djSkipPending` too).
+  - `playCurrent`: the guard clears `startQueued`, as its own first statement does when not cancelled.
+  - `handleEnded`, `handleFailed`, `handleAppleMusicEnded`, `handleYouTubeEnded`, `handleAppleMusicRestarted`,
+    `reclaimFromStrayMusicKit`, `startCurrent`: no re-arm or latch before the guard.
+- **Returning from a single:** the capture stores the row's plays-remaining (`SingleCapture.playsRemaining`). The
+  interrupted row gets it back; a following row arms its own count; a playing outcome clears the hold first.
+
 Tests: `SingleStateTests` covers the clear order, the first capture kept, the guards refusing with a single set, Next
 finishing the set, a held outcome landing without starting, the empty-queue wrap, a stale uid on both jumps, an empty
 play, a refused row (each leaves the single and its lane alone), and one accepted jump that clears it.

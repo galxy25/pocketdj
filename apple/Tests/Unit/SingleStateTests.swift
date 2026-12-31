@@ -254,4 +254,68 @@ final class SingleStateTests: XCTestCase {
 
         XCTAssertEqual(rig.seq.index, 0, "a single's own now-playing change does not move the set")
     }
+
+    func testAForeignPlayDuringASingleIsAdoptedOnceTheSingleClears() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2"), item("s3")]
+        rig.seq.seedRunningSetForTests(items, index: 0)
+        rig.seq.setSingleForTests(item("single"), capture: rig.seq.captureForSingleForTests())
+        rig.rips.setNowPlaying(Self.nowPlaying("s3"), announce: false)
+        rig.seq.adoptForSingleTests()
+        XCTAssertEqual(rig.seq.index, 0, "precondition: ignored while the single plays")
+
+        rig.seq.endSingleForTests()
+        rig.seq.adoptForSingleTests()
+
+        XCTAssertEqual(rig.seq.index, 2, "the observer re-armed during the single, so the jump is still adopted")
+    }
+
+    func testReturningToTheInterruptedRowKeepsThePlaysItHadWhenCaptured() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2")]
+        rig.seq.seedRunningSetForTests(items, index: 1)
+        rig.seq.setPlaysRemainingForTests(3)
+        let capture = rig.seq.captureForSingleForTests()
+        rig.seq.setSingleForTests(item("single"), capture: capture)
+        rig.seq.setPlaysRemainingForTests(1)   // the count moved while the single was set
+        rig.seq.endSingleForTests()
+
+        rig.seq.applySingleOutcomeForTests(SingleOutcome(target: .interruptedRow(positionMs: 0), state: .paused),
+                                           located: SingleLocation(rowStillInQueue: true, continueFrom: nil),
+                                           capture: capture!)
+
+        XCTAssertEqual(rig.seq.playsRemainingForTests, 3, "the returned row keeps the count it had when captured")
+    }
+
+    func testAFollowingRowArmsItsOwnPlaysRemaining() {
+        let rig = makeRig()
+        let items = [item("s1"), SetlistPlayer.Item(id: "s2", title: "s2", artist: "A", lengthMs: 200_000, repeatCount: 2)]
+        rig.seq.seedRunningSetForTests(items, index: 0)
+        rig.seq.setPlaysRemainingForTests(5)
+        let capture = rig.seq.captureForSingleForTests()!
+        rig.seq.setSingleForTests(item("single"), capture: capture)
+        rig.seq.endSingleForTests()
+
+        rig.seq.applySingleOutcomeForTests(SingleOutcome(target: .followingRow, state: .paused),
+                                           located: SingleLocation(rowStillInQueue: true, continueFrom: items[1].uid),
+                                           capture: capture)
+
+        XCTAssertEqual(rig.seq.index, 1)
+        XCTAssertEqual(rig.seq.playsRemainingForTests, 2, "the row the set moves onto arms its own count, not the old row's")
+    }
+
+    func testAPlayingOutcomeClearsTheHoldBeforeTheRowStarts() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2")]
+        rig.seq.seedRunningSetForTests(items, index: 0)
+        let capture = rig.seq.captureForSingleForTests()!
+        let located = SingleLocation(rowStillInQueue: true, continueFrom: items[1].uid)
+        // Hold the set first (a paused outcome starts nothing), as a route change during a single could.
+        rig.seq.applySingleOutcomeForTests(SingleOutcome(target: .followingRow, state: .paused), located: located, capture: capture)
+        XCTAssertTrue(rig.seq.isHeldForResume, "precondition: the set is held")
+
+        rig.seq.applySingleOutcomeForTests(SingleOutcome(target: .followingRow, state: .playing), located: located, capture: capture)
+
+        XCTAssertFalse(rig.seq.isHeldForResume, "a playing outcome leaves no hold on the row it starts")
+    }
 }

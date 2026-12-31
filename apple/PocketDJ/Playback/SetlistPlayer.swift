@@ -5495,7 +5495,8 @@ final class SetlistPlayer {
         let capture = SingleCapture(rowUid: queue[index].uid,
                                     followingUids: queue[(index + 1)...].map(\.uid),
                                     positionMs: sessionPositionMs(),
-                                    state: state)
+                                    state: state,
+                                    playsRemaining: currentPlaysRemaining)
         singleCapture = capture
         return capture
     }
@@ -5552,7 +5553,11 @@ final class SetlistPlayer {
         persistSession(positionMs: positionMs)
         // A row the set moves ONTO gets its own repeat count. The row it returns to keeps the count it had: a single
         // neither spends nor resets it.
-        if !backToCaptured { currentPlaysRemaining = CollectionMembership.normalizedRepeat(queue[i].repeatCount) }
+        if backToCaptured {
+            currentPlaysRemaining = capture.playsRemaining   // the count it had when the single started
+        } else {
+            currentPlaysRemaining = CollectionMembership.normalizedRepeat(queue[i].repeatCount)
+        }
         switch outcome.state {
         case .playing:
             exitHoldIfNeeded()   // a hold set during the single must not carry onto the row
@@ -5594,6 +5599,10 @@ final class SetlistPlayer {
 
     /// Test seam: an automatic advance, as a stall or a dead source makes it.
     func advanceForSingleTests() { advanceToNext() }
+
+    /// Test seam: the plays left on the current row.
+    func setPlaysRemainingForTests(_ n: Int) { currentPlaysRemaining = n }
+    var playsRemainingForTests: Int { currentPlaysRemaining }
 
     /// Test seam: the now-playing adoption, as the now-playing observer runs it.
     func adoptForSingleTests() { adoptNowPlayingIfJumped() }
@@ -6120,8 +6129,6 @@ final class SetlistPlayer {
     /// THE way to invoke `playCurrent` — every call site funnels through here so the
     /// cancel-the-previous rule can't be forgotten at one of them.
     private func startPlayCurrent(fresh: Bool = true, resumeAtMs: Int? = nil) {
-        if isSingleActive { return }   // Now Playing single: the set does not move while a single plays (1c-i)
-
         djSkipPending = nil                 // a (re)start supersedes any pending skip mix
         var resumeAtMs = resumeAtMs
         if resumeAtMs == nil, fresh, let cue = pendingStartCue {
@@ -6129,6 +6136,7 @@ final class SetlistPlayer {
             if Date().timeIntervalSince(cue.at) < 30, isRunning, index < queue.count,
                queue[index].id == cue.songId, cue.atMs > 0 { resumeAtMs = cue.atMs }
         }
+        if isSingleActive { return }   // Now Playing single: the set does not move while a single plays (1c-i)
         // Every from-0:00 start announces itself to the skip tracker (a restore-resume
         // re-enters MID-song, so it must not re-zero the high-water mark). For a track change
         // this is redundant (the play hooks re-arm the tracker via `record`); for the replay
@@ -6645,10 +6653,9 @@ final class SetlistPlayer {
     /// Apple Music re-plays + seeks via the coordinator's cue seam). The playback surfaces
     /// (NowPlayingPanel / WidgetSync) route their play-toggle here while `isHeldForResume`.
     func resumeFromHold() {
-        if isSingleActive { return }   // Now Playing single: the set does not move while a single plays (1c-i)
-
         guard isRunning, isHeldForResume else { return }
         blindPlayRequested = true   // the listener pressed ▶: a blind landing may resume this hold
+        if isSingleActive { return }   // Now Playing single: the set does not move while a single plays (1c-i)
         if redirectedToRemote(.setPlaying(true)) { return }
         DiagLog.shared.telemetry("action", "resume held session")
         noteUserTransport()

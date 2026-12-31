@@ -19,6 +19,9 @@ struct SingleCapture: Equatable {
     let followingUids: [UUID]
     let positionMs: Int
     let state: SetPlayState
+    /// The plays left on the row when the single started. The set returns to the row with this count: a single
+    /// neither spends nor resets it.
+    var playsRemaining: Int = 1
 
     /// Two singles in a row: the set still returns to what it was doing before the FIRST single.
     static func keepingFirst(_ existing: SingleCapture?, _ new: SingleCapture) -> SingleCapture {
