@@ -1544,14 +1544,52 @@ extension DJModeTests {
         r.seq.play([item("w1"), item("w2")])
         await waitUntil("w1 playing") { r.rips.nowPlaying?.songId == "w1" }
         r.seq.setMixMode(true)
-        try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
-        await waitUntil("engaged") { r.seq.mixEngaged }
         XCTAssertNil(r.dsp.djSoundEnd)
-        XCTAssertLessThan(r.dsp.currentTime, 5)
+        XCTAssertLessThan(r.player.currentTime, 5, "from its top")
         // …and turning DJ off drops an end it had set.
         r.seq.setDJMode(true)
+        try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
         await waitUntil("DJ knows the end") { r.dsp.djSoundEnd == 25 }
         r.seq.setDJMode(false)
         XCTAssertNil(r.dsp.djSoundEnd)
+    }
+
+    /// A plain (unmixed) start in DJ Mode begins at the music too; a song without a silent
+    /// opening begins at its top.
+    func testAFreshStartBeginsAtTheMusic() async throws {
+        let r = try rig(["y1", "y2", "y3"], seconds: 30)
+        var cfg = DJModeSettings.allOn
+        cfg.transitions = false
+        r.seq.djModeSettings = { cfg }
+        try storeSpan(r, "y1", 0, 30, of: 30)
+        try storeSpan(r, "y2", 8, 30, of: 30)
+        try storeSpan(r, "y3", 2, 30, of: 30)
+        try await startDJ(r, ["y1", "y2", "y3"])
+        r.seq.skipNext()
+        await waitUntil("y2 engaged") { r.dsp.loadedSongId == "y2" && r.seq.mixEngaged }
+        XCTAssertEqual(r.seq.djTransitionCount, 0)
+        await waitUntil("y2 at its music") { r.dsp.currentTime >= 7.4 && r.dsp.currentTime < 11 }
+        r.seq.skipNext()
+        await waitUntil("y3 engaged") { r.dsp.loadedSongId == "y3" && r.seq.mixEngaged }
+        XCTAssertLessThan(r.dsp.currentTime, 2, "2 s of silence plays as it is")
+    }
+
+    /// A restored session resumes where it was: only a position INSIDE the silent opening moves.
+    func testResumeMidSongIsNotMoved() async throws {
+        for (saved, range) in [(15_000, 14.5...18.0), (3_000, 7.4...11.0)] {
+            let r = try rig(["z1", "z2"], seconds: 30)
+            try storeSpan(r, "z1", 8, 30, of: 30)
+            let snap = PlaybackSessionStore.Snapshot(
+                sessionId: "pses_sil", source: .init(kind: "playlist", id: "p", name: "P"),
+                queue: ["z1", "z2"].map { .init(songId: $0, title: $0, artist: "A", lengthMs: 30_000, repeatCount: nil) },
+                index: 0, positionMs: saved, isPlaying: false, npMixMode: NPMixModeState(enabled: true),
+                djMode: DJModeState(enabled: true), updatedAt: Date().timeIntervalSince1970 * 1000)
+            r.seq.restore(from: snap)
+            r.seq.resumeFromHold()
+            try XCTSkipUnless(r.dsp.isReady || !r.dsp.isEngaged, "no audio device on this test host")
+            await waitUntil("engaged") { r.seq.mixEngaged && r.dsp.loadedSongId == "z1" }
+            await waitUntil("playing from \(range)") { range.contains(r.dsp.currentTime) }
+            r.seq.stop()
+        }
     }
 }

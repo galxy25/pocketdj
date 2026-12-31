@@ -3386,6 +3386,7 @@ final class SetlistPlayer {
             djReplanTask?.cancel(); djReplanTask = nil
             (loudnessCache ?? .shared).cancelAll()
             dsp?.disarmDJ()
+            dsp?.djSoundEnd = nil
             dsp?.setLevelingStatus(.inactive)
             analysis.cancelPending()
             if mixEngaged { dsp?.setLevel(db: 0, ramp: true) }
@@ -3412,6 +3413,7 @@ final class SetlistPlayer {
         djPlannedFacts = [:]
         djReplanPendingReason = nil
         dsp?.disarmDJ()
+        dsp?.djSoundEnd = nil
         dsp?.setLevelingStatus(.inactive)
     }
 
