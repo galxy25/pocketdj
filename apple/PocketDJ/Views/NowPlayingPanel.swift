@@ -832,10 +832,24 @@ struct NowPlayingDeckCluster: View {
     /// (a single-track play has no queue to shuffle/repeat).
     @ViewBuilder private var shuffleRepeatRow: some View {
         if sequencer.isRunning {
-            HStack {
-                shuffleToggle
-                Spacer()
-                repeatToggle
+            // Tier A (np-filters §4.2): the chips sit inline between shuffle and repeat when the row has room;
+            // otherwise they drop to their own row beneath it.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    shuffleToggle
+                    Spacer()
+                    ListeningFilterChips()
+                    Spacer()
+                    repeatToggle
+                }
+                VStack(spacing: 8) {
+                    HStack {
+                        shuffleToggle
+                        Spacer()
+                        repeatToggle
+                    }
+                    ListeningFilterChips()
+                }
             }
             .padding(.horizontal, 44)
         }

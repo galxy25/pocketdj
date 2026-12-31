@@ -135,12 +135,12 @@ struct BlackOnlyMenuToggle: View {
     @Environment(BlackArtistCredits.self) private var credits
 
     var body: some View {
-        Toggle(isOn: Binding(get: { sequencer.blackOnlySession },
-                             set: { sequencer.setBlackOnlySession($0) })) {
+        Toggle(isOn: Binding(get: { sequencer.blackOnlyActive(sourceSetlistId: sequencer.sourceSetlistId) },
+                             set: { on in Task { await sequencer.requestBlackOnly(on) } })) {
             Label("Black artists only", systemImage: "person.fill")
         }
         .accessibilityIdentifier("np-menu-black-only")
-        if sequencer.blackOnlySession, !credits.loaded {
+        if sequencer.blackOnlyActive(sourceSetlistId: sequencer.sourceSetlistId), !credits.loaded {
             Text("Black-artist list not loaded")
         }
     }
