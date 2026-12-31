@@ -2,6 +2,17 @@ import XCTest
 @testable import PocketDJ
 
 final class CollectionsSchemaTests: XCTestCase {
+
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
     func testRoundTrip() throws {
         var doc = CollectionsDocument()
         doc.pockets = [Pocket(id: "pkt_1", name: "Soul", songIds: ["sng_1"])]
@@ -120,6 +131,17 @@ final class CollectionsSchemaTests: XCTestCase {
 
 @MainActor
 final class CollectionsStoreTests: XCTestCase {
+
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
     private func store() -> CollectionsStore {
         CollectionsStore(fileURL: FileManager.default.temporaryDirectory
             .appendingPathComponent("pdj-test-\(UUID().uuidString).json"))
@@ -1060,6 +1082,17 @@ final class CollectionsStoreTests: XCTestCase {
 /// (playlist, song) pair is queued), so both the per-add path and the backfill count are exercised
 /// with no MusicKit, no account, and no network.
 final class WriteBackSourceSyncTests: XCTestCase {
+
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
 
     /// A catalog where sng_am1/sng_am2 carry Apple Music store ids and sng_plain does not.
     private static let amJSON = """

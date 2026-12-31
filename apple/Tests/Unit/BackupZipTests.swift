@@ -7,6 +7,17 @@ import ZIPFoundation
 /// schemaVersion 1|2 tolerance, and that a backup omitting items/art still imports.
 final class BackupZipTests: XCTestCase {
 
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     func testBackupExportNeverCarriesAmPlaylistId() throws {
         var pk = CollectionsFactory.makePocket("P", now: 1_000); pk.amPlaylistId = "p.AM1"
         var pl = CollectionsFactory.makePlaylist("L", now: 1_000); pl.amPlaylistId = "p.AM2"

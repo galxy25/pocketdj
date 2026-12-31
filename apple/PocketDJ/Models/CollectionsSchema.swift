@@ -840,8 +840,9 @@ enum CollectionsCodec {
         let doc = try JSONDecoder().decode(CollectionsDocument.self, from: data)
         return doc.schemaVersion < collectionsSchemaVersion ? CollectionsMigration.migrate(doc) : doc
     }
-    /// `mergeRecords` false (the "Merge playlists across devices" switch OFF) writes the document exactly as the
-    /// last-writer-wins build did: no writer marker, tombstones, conflicts, member records or applied set.
+    /// `mergeRecords` false (the "Merge playlists across devices" switch OFF) leaves out the merge's own keys: no writer marker,
+    /// tombstones, conflicts, member records or applied set. Other additive keys (Setlist.updatedAt, ImportedSongs tombstones) are
+    /// written as before: old builds ignore them, so they are accepted with the switch OFF.
     static func encode(_ doc: CollectionsDocument, mergeRecords: Bool = true) throws -> Data {
         // COMPACT, not pretty-printed. This document is re-encoded and rewritten in full on
         // every collection mutation, and on a real library it is big: measured 6.97 MB
