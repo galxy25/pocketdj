@@ -21,9 +21,11 @@ struct CollectionVersion: Identifiable, Equatable, Sendable {
     /// false: the version was written by a newer build and cannot be shown or used here.
     var readable: Bool
     let contentKey: String
+    /// For a `.conflict` origin: true when the entry is a stored version (reason "version"), false for a sync clash.
+    var isStored: Bool
 
     init(id: String, origin: Origin, collectionId: String?, content: VersionContent,
-         changedAt: Double? = nil, readable: Bool = true) {
+         changedAt: Double? = nil, readable: Bool = true, isStored: Bool = false) {
         self.id = id
         self.origin = origin
         self.collectionId = collectionId
@@ -31,6 +33,13 @@ struct CollectionVersion: Identifiable, Equatable, Sendable {
         self.changedAt = changedAt
         self.readable = readable
         self.contentKey = content.contentKey
+        self.isStored = isStored
+    }
+
+    /// A sync clash: a conflict entry that is not a stored version. Its switches are not forced on the library copy.
+    var isClash: Bool {
+        if case .conflict = origin { return !isStored }
+        return false
     }
 }
 
@@ -49,4 +58,6 @@ struct DuplicateGroup: Identifiable, Equatable {
     var importedFile: ParsedCollectionImport?
 
     var needsReview: Bool { reason != .sameName }
+    /// True when one of the versions is a sync clash (see `CollectionVersion.isClash`).
+    var hasSyncClash: Bool { versions.contains { $0.isClash } }
 }

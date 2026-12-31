@@ -637,6 +637,20 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
         XCTAssertEqual(store.pocket(parent.id)?.childPocketIds, [dB.id])
     }
 
+    /// The version group exposes which entries are sync clashes: a conflict entry that is not stored is a clash, a stored
+    /// version and a library copy are not. Fails if isClash is not derived from the origin and the stored flag.
+    func testOnlyAnUnstoredConflictEntryIsAClash() {
+        let clash = CollectionVersion(id: "c", origin: .conflict(key: "k"), collectionId: "x", content: VersionContent())
+        let stored = CollectionVersion(id: "s", origin: .conflict(key: "k"), collectionId: "x", content: VersionContent(),
+                                       isStored: true)
+        let library = CollectionVersion(id: "l", origin: .library, collectionId: "x", content: VersionContent())
+        XCTAssertTrue(clash.isClash)
+        XCTAssertFalse(stored.isClash)
+        XCTAssertFalse(library.isClash)
+        XCTAssertTrue(DuplicateGroup(id: "g", kind: .playlist, reason: .syncClash, survivorId: "x",
+                                     versions: [library, clash], importedFile: nil).hasSyncClash)
+    }
+
     /// The cloud document that carries one clash: the library copy, and the conflict entry for the other version.
     private func clashDocument(_ library: Playlist, clash: Playlist, at t: Double) throws -> Data {
         let payload = try SyncJSON.parse(JSONEncoder().encode(clash))

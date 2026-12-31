@@ -113,9 +113,9 @@ extension CollectionsStore {
         let name = libraryContent.playlist?.name ?? libraryContent.pocket?.name ?? ""
         let ref = CollectionRef(id: survivorId, kind: group.kind, name: name)
         let otherIsLibrary = Self.isLibraryCopy(other)
-        // A sync clash (a conflict entry that is not a stored version): its switches are forced on as the stricter
-        // setting (spec §5.8 is not applied to it), and it is settled. A stored version keeps the stricter-switch rule
-        // and is already settled, so it is not settled again here.
+        // A sync clash (a conflict entry that is not a stored version) does not force its switches on the library copy:
+        // the merge is not strictest-setting for it (`strictestSettings: !isClash`, spec §5.8), and it is settled here.
+        // A stored version and an import keep the stricter switch (the OR of the two), and a stored version is already settled.
         var settleKey: String?
         if case .conflict(let key) = other.origin, !isStoredVersion(key) { settleKey = key }
         let isClash = settleKey != nil
