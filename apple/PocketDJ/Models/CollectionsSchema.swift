@@ -769,6 +769,9 @@ struct MemberRecord: Codable, Equatable, Sendable {
     var seenMembers: [String]?
     /// Delete records only: true until the deleting device's next merge has finished the delete (its removals derived).
     var unfinished: Bool?
+    /// Kind records only: when this item was last restored (within the retention window, a delete or removal that beats
+    /// the restore goes to conflicts). Nil for an item never restored.
+    var restoredAt: Double?
 }
 
 enum CollectionsCodec {

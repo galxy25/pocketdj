@@ -506,7 +506,7 @@ final class CollectionsStore {
         guard known else { return }
         syncTombstones[kind]?[id] = nil
         syncMemberRecords[kind, default: [:]][id] = MemberRecord(rev: highest + 1, present: true, at: t,
-                                                                 seenMembers: nil, unfinished: nil)
+                                                                 seenMembers: nil, unfinished: nil, restoredAt: t)
         for (scope, key) in CollectionsSyncMerge.memberScopes(kind: kind, id: id, json) {
             guard let rec = syncMemberRecords[scope]?[key], !rec.present else { continue }
             syncMemberRecords[scope]?[key] = MemberRecord(rev: rec.rev + 1, present: true, at: t, seenMembers: nil, unfinished: nil)
@@ -519,7 +519,8 @@ final class CollectionsStore {
         let seen = CollectionsSyncMerge.memberKeys(kind: kind, local)
         let rev = (syncMemberRecords[kind]?[id]?.rev ?? 0) + 1
         syncMemberRecords[kind, default: [:]][id] = MemberRecord(rev: rev, present: false, at: t,
-                                                                  seenMembers: seen.sorted(), unfinished: true)
+                                                                  seenMembers: seen.sorted(), unfinished: true,
+                                                                  restoredAt: syncMemberRecords[kind]?[id]?.restoredAt)
     }
 
     /// Append a leaf node to a sequence (the default sequence when `sequenceId` is nil).

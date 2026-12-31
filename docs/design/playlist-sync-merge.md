@@ -264,8 +264,14 @@ Nothing is re-stamped. An id the ledger has never seen (a fresh id from `insertI
 restoring the same backup both keep the songs: each writes a present record above the other's untouched removal
 (`testTwoConcurrentRestoresOnDifferentDevicesKeepBothSongs`). Cost is bounded by the past removals.
 
-Known gap: a removal made on another device that has not been pulled yet can still beat the restore. Planned: when such
-a removal lands on an item restored in the last 180 days, keep it in `conflicts` so it can be recovered. Not built yet.
+Known gap, now routed to `conflicts`: a removal made on another device that has not been pulled yet can still beat the
+restore. The merge keeps the local copy in `conflicts` (device = the device that removed) when a member this device holds
+is removed by a record written AFTER the item's `restoredAt`, and the item was restored within the last 180 days
+(`CollectionsSyncMerge.recentRestoreAt`). A removal made before the restore is not a conflict; it stays removed.
+A delete that beats a restore inside the same window keeps the whole deleted copy in `conflicts` (device = this device).
+`restoredAt` is stamped on the kind record by `reviveInSyncLedger` and kept by every later record write. Tests:
+`CollectionsMergeStoreTests.testDeleteOverARecentRestoreGoesToConflicts`, `testRemovalFromARecentRestoreGoesToConflicts`.
+Not type-checked and not run yet.
 A 160 × 200 restore after 200 past removals adds well under 50 KB (`testRestoreOfALargeLibraryAddsLessThan50KB`). Without this the next merge applied the old delete record again and
 deleted the restored item (`CollectionsMergeStoreTests.testRestoredPlaylistSurvivesTheNextSyncAfterItsDelete`,
 `testRestoredPlaylistFromBackupSurvivesTheNextSync`). Those tests drive the real store; they are NOT RUN yet.

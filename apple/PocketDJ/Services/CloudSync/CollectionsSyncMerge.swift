@@ -132,6 +132,8 @@ enum CollectionsSyncMerge {
             var seen: [String]? = nil
             /// A delete this device made that its next merge has not finished yet (see finishUnfinishedDeletes).
             var unfinished: Bool = false
+            /// The time this item was last restored (kind records only; see reviveInSyncLedger). Kept across writes.
+            var restoredAt: Double? = nil
         }
 
         private(set) var records: [String: [String: Record]] = [:]
@@ -154,21 +156,25 @@ enum CollectionsSyncMerge {
                     let seen = (o["seenMembers"]?.arrayValue ?? []).compactMap(\.stringValue)
                     var unfinished = false
                     if case .bool(let u)? = o["unfinished"] { unfinished = u }
+                    var restoredAt: Double? = nil
+                    if let r = o["restoredAt"]?.numberValue, r.isFinite { restoredAt = r }
                     let rec = Record(rev: Int(revN), present: present, at: at, seen: o["seenMembers"] == nil ? nil : seen,
-                                     unfinished: unfinished)
-                    guard let cur = record(scope, id) else { records[scope, default: [:]][id] = rec; continue }
-                    if rec.rev > cur.rev || (rec.rev == cur.rev && rec.present && !cur.present) {
-                        records[scope, default: [:]][id] = rec
-                    }
+                                     unfinished: unfinished, restoredAt: restoredAt)
+                    guard var winner = record(scope, id) else { records[scope, default: [:]][id] = rec; continue }
+                    let cur = winner
+                    if rec.rev > cur.rev || (rec.rev == cur.rev && rec.present && !cur.present) { winner = rec }
+                    // The latest restore time is kept whichever record wins, so a later delete still knows the item was restored.
+                    winner.restoredAt = [rec.restoredAt, cur.restoredAt].compactMap { $0 }.max()
+                    records[scope, default: [:]][id] = winner
                 }
             }
         }
 
         /// Writes a record at an explicit revision (a playlist revived over its tombstone: tombstone rev + 1).
         func put(_ scope: String, _ id: String, present: Bool, rev: Int, seen: [String]? = nil, at: Double? = nil,
-                 unfinished: Bool = false) {
+                 unfinished: Bool = false, restoredAt: Double? = nil) {
             records[scope, default: [:]][id] = Record(rev: rev, present: present, at: at ?? nowMs, seen: seen,
-                                                      unfinished: unfinished)
+                                                      unfinished: unfinished, restoredAt: restoredAt)
         }
 
         /// Writes a record for a member at the next revision (highest seen + 1). Never derived from a clock.
@@ -196,6 +202,7 @@ enum CollectionsSyncMerge {
                     var o: [String: SyncJSON] = ["rev": .number(Double(r.rev)), "present": .bool(r.present), "at": .number(r.at)]
                     if let seen = r.seen { o["seenMembers"] = .array(seen.sorted().map { .string($0) }) }
                     if r.unfinished { o["unfinished"] = .bool(true) }
+                    if let ra = r.restoredAt { o["restoredAt"] = .number(ra) }
                     m[id] = .object(o)
                 }
                 scopes[scope] = .object(m)
@@ -354,7 +361,7 @@ enum CollectionsSyncMerge {
                             mergedTombs[id] = nil
                         } else if !memberKeys(kind: kind, kept).subtracting(Set(rec.seen ?? [])).isEmpty {
                             // An unseen member keeps the playlist; the keep is written as a present record at rev + 1.
-                            ledger.put(kind, id, present: true, rev: rec.rev + 1, at: rec.at)
+                            ledger.put(kind, id, present: true, rev: rec.rev + 1, at: rec.at, restoredAt: rec.restoredAt)
                             keep = kept
                             mergedTombs[id] = nil
                         }
@@ -388,14 +395,22 @@ enum CollectionsSyncMerge {
                         if memberKeys(kind: kind, merged).subtracting(Set(rec.seen ?? [])).isEmpty {
                             deleted = true
                         } else {
-                            ledger.put(kind, id, present: true, rev: rec.rev + 1, at: rec.at)
+                            ledger.put(kind, id, present: true, rev: rec.rev + 1, at: rec.at, restoredAt: rec.restoredAt)
                             mergedTombs[id] = nil
                         }
                     } else {
                         mergedTombs[id] = nil
                     }
                     if deleted {
-                        // Stays deleted: no keep, and the tombstone stays. Nothing to conflict.
+                        // Stays deleted: no keep, and the tombstone stays. A delete that beats a restore made within the
+                        // retention window keeps the deleted copy in conflicts, so it can be recovered.
+                        if recentRestoreAt(ledger.record(kind, id), nowMs: context.nowMs) != nil {
+                            let entry = conflictEntry(kind: kind, id: id, device: context.localDevice, payload: merged)
+                            if conflictKeys.insert(conflictKey(entry)).inserted {
+                                conflicts.append(entry)
+                                newConflicts += 1
+                            }
+                        }
                     } else {
                     keep = withMaxedBookkeeping(merged, x, y)
                     if let loser, let loserDevice {
@@ -411,6 +426,19 @@ enum CollectionsSyncMerge {
                     }
                 }
 
+                // A member this device still holds that another device removed AFTER a recent restore: the local copy goes to
+                // conflicts so the member can be recovered. A removal made before the restore is not a conflict.
+                if deleteRecordKinds.contains(kind), let l, let keep, let ra = recentRestoreAt(ledger.record(kind, id), nowMs: context.nowMs),
+                   memberScopes(kind: kind, id: id, l).contains(where: { s in
+                       guard let r = ledger.record(s.scope, s.key) else { return false }
+                       return !r.present && r.at > ra
+                   }), !memberKeys(kind: kind, keep).isSuperset(of: memberKeys(kind: kind, l)) {
+                    let entry = conflictEntry(kind: kind, id: id, device: context.cloudDevice, payload: l)
+                    if conflictKeys.insert(conflictKey(entry)).inserted {
+                        conflicts.append(entry)
+                        newConflicts += 1
+                    }
+                }
                 if deleteRecordKinds.contains(kind), let k = keep {
                     keep = applyRemovals(k, scope: "\(kind)/\(id)", ledger: ledger)
                 }
@@ -955,7 +983,8 @@ enum CollectionsSyncMerge {
                 // Deleted, then revived on this device before the merge: the local copy is the entity again. The delete is
                 // superseded (a present record at rev + 1). Removals are not derived: the copy as it is decides against base.
                 if localIds.contains(id) {
-                    ledger.put(kind, id, present: true, rev: (ledger.record(kind, id)?.rev ?? rec.rev) + 1, at: rec.at)
+                    ledger.put(kind, id, present: true, rev: (ledger.record(kind, id)?.rev ?? rec.rev) + 1, at: rec.at,
+                               restoredAt: rec.restoredAt)
                     continue
                 }
                 // A delete record with no seen keys (not written by this build) derives nothing: it is only cleared.
@@ -970,7 +999,8 @@ enum CollectionsSyncMerge {
                 }
                 // Only the record this device wrote is finished. A higher record from another device stays as it arrived.
                 if let cur = ledger.record(kind, id), cur.rev == rec.rev, !cur.present {
-                    ledger.put(kind, id, present: false, rev: rec.rev, seen: seen.sorted(), at: cur.at, unfinished: false)
+                    ledger.put(kind, id, present: false, rev: rec.rev, seen: seen.sorted(), at: cur.at, unfinished: false,
+                               restoredAt: cur.restoredAt)
                 }
             }
         }
@@ -1033,6 +1063,12 @@ enum CollectionsSyncMerge {
             out[kind] = .object(ids.mapValues { SyncJSON.number($0) })
         }
         return out
+    }
+
+    /// The restore time of an item restored within the member retention window, or nil.
+    static func recentRestoreAt(_ rec: MemberLedger.Record?, nowMs: Double) -> Double? {
+        guard let ra = rec?.restoredAt, nowMs - ra <= memberRecordRetentionMs else { return nil }
+        return ra
     }
 
     private static func conflictList(_ v: SyncJSON?) -> [SyncJSON] {

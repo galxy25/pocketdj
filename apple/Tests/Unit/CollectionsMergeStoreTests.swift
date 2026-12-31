@@ -380,13 +380,16 @@ final class CollectionsMergeStoreTests: XCTestCase {
 
     /// A playlist P with its kind record (rev, present, restoredAt) and optional member removal records.
     private func conflictDoc(songs: [String], present: Bool, rev: Int, restoredAt: Double?,
-                             removed: [String] = []) -> SyncJSON {
+                             removed: [String] = [], seen: [String]? = nil) -> SyncJSON {
         let children: [SyncJSON] = songs.map { .object(["songId": .string($0)]) }
         var kind: [String: SyncJSON] = ["rev": .number(Double(rev)), "present": .bool(present), "at": .number(1)]
         if let restoredAt { kind["restoredAt"] = .number(restoredAt) }
+        if let seen { kind["seenMembers"] = .array(seen.map { .string($0) }) }
         var records: [String: SyncJSON] = [:]
+        // A removal written after the restore (its time is later than restoredAt).
+        let removalAt = (restoredAt ?? 1) + 1
         for song in removed {
-            records["songId:\(song)#0"] = .object(["rev": .number(1), "present": .bool(false), "at": .number(1)])
+            records["songId:\(song)#0"] = .object(["rev": .number(1), "present": .bool(false), "at": .number(removalAt)])
         }
         var memberRecords: [String: SyncJSON] = ["playlists": .object(["P": .object(kind)])]
         if !records.isEmpty { memberRecords["playlists/P/sequences/nodeId:c1#0/children"] = .object(records) }
@@ -402,7 +405,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
     /// A delete that wins over a playlist restored within the retention window puts the whole copy in conflicts.
     func testDeleteOverARecentRestoreGoesToConflicts() {
         let now = Date().timeIntervalSince1970 * 1000
-        let local = conflictDoc(songs: [], present: false, rev: 3, restoredAt: now)
+        let local = conflictDoc(songs: [], present: false, rev: 3, restoredAt: now, seen: ["songId:s1#0"])
         let cloud = conflictDoc(songs: ["s1"], present: true, rev: 2, restoredAt: now)
         let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: racingContext).document
         XCTAssertEqual(playlistIds(merged), [])
