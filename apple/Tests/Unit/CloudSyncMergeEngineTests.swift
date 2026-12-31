@@ -757,6 +757,26 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertEqual(after, before, "the cloud copy is not written over while it holds an item this build cannot read")
     }
 
+    /// The partial restore, then a relaunch (a new service on the same folder and state), then a local edit and a pass:
+    /// the cloud copy is not written over while it holds an item this build cannot read.
+    func testPartialRestoreSurvivesARelaunchAndAnEditWithoutWritingTheCloudCopy() async throws {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData,
+                                  modifiedAtMs: clock, device: "newer")
+        let first = device("relaunch", cloud: cloud, checksLoss: true)
+        _ = await first.svc.restoreForOnboarding()
+        XCTAssertEqual(namesOf(first), ["Readable"], "the readable part is restored before the relaunch")
+
+        // Relaunch: a new service over the same folder and saved state.
+        let second = device("relaunch", cloud: cloud, checksLoss: true)
+        let before = await cloud.payload("collections")
+        writeDoc(second, doc(playlistsOf(second) + [playlist("local", name: "Local edit", updatedAt: clock)]))
+        await second.svc.syncNow()
+        let after = await cloud.payload("collections")
+        XCTAssertEqual(after, before, "after the relaunch and an edit, the cloud copy is not written over")
+        XCTAssertTrue(namesOf(second).contains("Local edit"), "the edit is kept locally")
+    }
+
     /// After the update, the next pass brings in the items that were unread and keeps the edit made meanwhile.
     func testPostUpdatePassBringsInTheUnreadItemsAndKeepsEdits() async throws {
         let cloud = SharedCloud()

@@ -1008,6 +1008,32 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertFalse(outgoing.contains("songId:s7#0"), "no removal record for s7")
     }
 
+    /// The Now Playing setlist is scratch: a store holding only it counts as empty, a real setlist does not.
+    func testNowPlayingSetlistDoesNotCountAsCollections() {
+        let store = makeStore()
+        _ = store.playNowPrepared([], totalMs: 0, name: "Now Playing")
+        XCTAssertTrue(store.holdsNoCollections, "only the Now Playing setlist is held")
+        _ = store.createPlaylist("Real", songIds: [])
+        XCTAssertFalse(store.holdsNoCollections, "a playlist is held")
+    }
+
+    /// The file-level check gives the same answer as the live one for a document holding only the Now Playing setlist.
+    func testFileWithOnlyTheNowPlayingSetlistHoldsNoCollections() throws {
+        let scratch = try jsonOf(#"{"syncFormat":2,"playlists":[],"setlists":[{"id":"set_now_playing","playlistId":"pls_now_playing","name":"Now","seed":"now-playing","tracks":[]}],"memberRecords":{}}"#)
+        XCTAssertTrue(CollectionsSyncMerge.holdsNoCollections(scratch.canonicalData))
+        let real = try jsonOf(#"{"syncFormat":2,"playlists":[],"setlists":[{"id":"S1","playlistId":"P","name":"Real","seed":"x","tracks":[]}],"memberRecords":{}}"#)
+        XCTAssertFalse(CollectionsSyncMerge.holdsNoCollections(real.canonicalData))
+    }
+
+    /// A partial apply over a store holding only the Now Playing setlist goes through, and the setlist survives it.
+    func testPartialApplyKeepsTheNowPlayingSetlist() throws {
+        let store = makeStore()
+        _ = store.playNowPrepared([], totalMs: 0, name: "Now Playing")
+        let readable = try songsDoc(["s1"])
+        XCTAssertTrue(store.applyPartialCloudDocument(readable.canonicalData), "a Now Playing setlist alone does not block the apply")
+        XCTAssertNotNil(store.nowPlayingSetlist(), "the device's Now Playing setlist is kept through the partial apply")
+    }
+
     /// The applied set never leaves the device: the outgoing copy has no applied set, and the cloud comparison ignores it.
     func testOutgoingPayloadNeverCarriesTheAppliedSet() throws {
         let base = try songsDoc(["s1"])

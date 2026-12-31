@@ -52,8 +52,11 @@ final class CollectionsStore {
     private(set) var syncTombstones: [String: [String: Double]] = [:]
     /// True when nothing in this store would be replaced by a cloud copy: no pocket, playlist, setlist, folder or tombstone.
     /// A partial restore is allowed only onto such a store.
+    /// True when the store holds nothing a cloud copy could lose. The Now Playing setlist is a per-session scratch set (it is
+    /// dropped on load and kept through a partial apply by applyCloudDocument), so it does not count.
     var holdsNoCollections: Bool {
-        pockets.isEmpty && playlists.isEmpty && setlists.isEmpty && folders.isEmpty && syncTombstones.values.allSatisfy { $0.isEmpty }
+        pockets.isEmpty && playlists.isEmpty && folders.isEmpty && syncTombstones.values.allSatisfy { $0.isEmpty }
+            && setlists.allSatisfy { $0.id == nowPlayingSetlistId || $0.playlistId == nowPlayingPlaylistId }
     }
     /// The partial apply, rechecked against the store's live state at the moment it writes: an edit made after the
     /// merge read the file is never replaced. Refuses (false) when anything is held.

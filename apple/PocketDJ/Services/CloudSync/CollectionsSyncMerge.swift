@@ -613,7 +613,17 @@ enum CollectionsSyncMerge {
         for (key, value) in doc where !derived.contains(key) {
             switch value {
             case .array(let items):
-                if !items.isEmpty { return false }
+                // The Now Playing setlist is per-session scratch, so it does not count (see CollectionsStore.holdsNoCollections).
+                if key == "setlists" {
+                    let real = items.filter { item in
+                        let fields = item.objectValue ?? [:]
+                        return fields["id"]?.stringValue != nowPlayingSetlistId
+                            && fields["playlistId"]?.stringValue != nowPlayingPlaylistId
+                    }
+                    if !real.isEmpty { return false }
+                } else if !items.isEmpty {
+                    return false
+                }
             case .object(let members):
                 if key == "tombstones" {
                     for kind in members.values {
