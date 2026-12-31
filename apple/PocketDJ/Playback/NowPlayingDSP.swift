@@ -625,7 +625,7 @@ final class NowPlayingDSP {
     /// playing). Opening the file is synchronous on the main actor — the same as `MixEngine.loadFile` /
     /// `StemPlayer.load`; a very large analog side could hitch here (see the header note).
     func engage(url: URL, startMs: Int?, lengthMs: Int?, atSeconds: Double, songId: String?,
-                play: Bool, release: (() -> Void)? = nil, stemKey: String? = nil) {
+                play: Bool, release: (() -> Void)? = nil, stemKey: String) {
         build()
         guard built else { release?(); return }
         guard let f = try? AVAudioFile(forReading: url) else { release?(); return }   // unreadable / corrupt
@@ -650,7 +650,7 @@ final class NowPlayingDSP {
         segEndFrame = segStart + count
         duration = Double(count) / sr
         loadedSongId = songId
-        stemSongId = stemKey ?? songId
+        stemSongId = stemKey
         stemsAvailable = stemSongId.map { stemsObtainable($0) } ?? false
         isEngaged = true
         startProbe()
@@ -679,7 +679,7 @@ final class NowPlayingDSP {
     @discardableResult
     func engageStreaming(_ s: MixStreamLoader.Stream, lengthMs: Int?, atSeconds: Double, songId: String?,
                          play: Bool, atTrackStart: Bool = true, requireRunway: Bool = false,
-                         stemKey: String? = nil) -> Bool {
+                         stemKey: String) -> Bool {
         build()
         guard built, !s.failed else { return false }
         // The AVAudioFile-decodes-by-EXTENSION trap: a growing file under a neutral name would open
@@ -709,7 +709,7 @@ final class NowPlayingDSP {
         mainStreamWindowMs = lengthMs
         duration = Double(lengthMs ?? Self.fallbackDurationMs) / 1000   // provisional until the header
         loadedSongId = songId
-        stemSongId = stemKey ?? songId
+        stemSongId = stemKey
         stemsAvailable = stemSongId.map { stemsObtainable($0) } ?? false
         isEngaged = true
         startProbe()
@@ -2507,6 +2507,9 @@ final class NowPlayingDSP {
     /// The incoming song a DJ transition mixes into (built by the host).
     struct DJIncoming {
         var songId: String
+        /// The stem key for the incoming row (`<base>_clean` for a locked clean-only explicit song,
+        /// else `songId`). Required: a stem load that forgets it would take the base song's stems.
+        var stemKey: String
         var url: URL
         /// The song's start within a shared analog album file (nil for a per-song file).
         var startMs: Int?
@@ -3005,7 +3008,7 @@ final class NowPlayingDSP {
         fileRelease = nil
         djEngagingIncoming = true
         engage(url: inc.url, startMs: inc.startMs, lengthMs: inc.lengthMs, atSeconds: 0, songId: inc.songId,
-               play: false, release: inc.release)
+               play: false, release: inc.release, stemKey: inc.stemKey)
         djEngagingIncoming = false
         guard isEngaged, loadedSongId == inc.songId, file != nil else {
             // (engage released the incoming's scope.) The host already advanced: it plays the
