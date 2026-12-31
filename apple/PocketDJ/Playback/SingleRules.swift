@@ -149,11 +149,4 @@ extension SingleRules {
     static func soundedInTime(sounded: Bool, timedOut: Bool) -> Bool {
         sounded && !timedOut
     }
-
-    /// A superseded load silences its own lane only while that lane is still the last one started and nothing has
-    /// started or moved on since (a set start or a newer single bumps the generation).
-    static func silencesLateLane(laneStartedToken: Int, token: Int, generationAtStart: Int, generationNow: Int) -> Bool {
-        laneStartedToken == token && generationAtStart == generationNow
-    }
 }
-

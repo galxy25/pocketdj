@@ -624,10 +624,6 @@ final class SingleStateTests: XCTestCase {
         XCTAssertTrue(SingleRules.soundedInTime(sounded: true, timedOut: false))
         XCTAssertFalse(SingleRules.soundedInTime(sounded: true, timedOut: true))
         XCTAssertFalse(SingleRules.soundedInTime(sounded: false, timedOut: false))
-        // Late lane: only the superseded load's own lane, with no later start or generation bump, is silenced.
-        XCTAssertTrue(SingleRules.silencesLateLane(laneStartedToken: 3, token: 3, generationAtStart: 7, generationNow: 7))
-        XCTAssertFalse(SingleRules.silencesLateLane(laneStartedToken: 4, token: 3, generationAtStart: 7, generationNow: 7))
-        XCTAssertFalse(SingleRules.silencesLateLane(laneStartedToken: 3, token: 3, generationAtStart: 7, generationNow: 8))
     }
 
     func testAToggleDuringTheLoadPausesTheSingle() async {
