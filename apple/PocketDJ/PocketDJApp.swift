@@ -1522,8 +1522,7 @@ struct PocketDJApp: App {
         }
         DisplayWatch.shared.sources = DisplayWatch.Sources(
             model: { [weak setlistPlayer, weak app] in
-                guard let p = setlistPlayer, p.isRunning, p.index < p.queue.count else { return nil }
-                let item = p.queue[p.index]
+                guard let p = setlistPlayer, let item = p.nowShowing else { return nil }
                 return DisplayLayer(songId: item.id,
                                     title: DisplayTitle.pick(catalogName: app?.songsById[item.id]?.name, queueTitle: item.title),
                                     coverAlbumId: app?.album(forSongId: item.id)?.id, at: .distantPast,

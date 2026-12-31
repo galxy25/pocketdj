@@ -116,8 +116,7 @@ struct NowPlayingFeedbackButtons: View {
         // queue/index would otherwise still read as the last recommendation that was running —
         // showing 👍/👎 for a song that stopped sounding the moment Mix took over.
         guard sequencer.isRunning, sequencer.isNowPlayingOwner,
-              sequencer.index < sequencer.queue.count else { return nil }
-        let id = sequencer.queue[sequencer.index].id
+              let id = sequencer.nowShowing?.id else { return nil }
         guard let scope = feedback?.scope(forPlaying: id) else { return nil }
         return (id, scope)
     }

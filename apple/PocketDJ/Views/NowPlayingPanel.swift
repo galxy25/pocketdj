@@ -711,10 +711,7 @@ struct NowPlayingDeckCluster: View {
 
     // MARK: - Current track
 
-    private var currentItem: SetlistPlayer.Item? {
-        guard sequencer.isRunning, sequencer.index < sequencer.queue.count else { return nil }
-        return sequencer.queue[sequencer.index]
-    }
+    private var currentItem: SetlistPlayer.Item? { sequencer.nowShowing }
     private var currentAlbum: IndexAlbum? {
         currentItem.flatMap { app.album(forSongId: $0.id) }
     }
@@ -980,10 +977,7 @@ struct NowPlayingMiniBar: View {
     /// Flips the collapse state back off (owned by RootView's @AppStorage).
     var expand: () -> Void
 
-    private var current: SetlistPlayer.Item? {
-        guard sequencer.isRunning, sequencer.index < sequencer.queue.count else { return nil }
-        return sequencer.queue[sequencer.index]
-    }
+    private var current: SetlistPlayer.Item? { sequencer.nowShowing }
 
     var body: some View {
         HStack(spacing: 16) {
@@ -1169,8 +1163,7 @@ struct NPSeekAccess {
     @MainActor
     static func live(sequencer: SetlistPlayer, player: PlayerEngine,
                      coordinator: PlaybackCoordinator) -> NPSeekAccess {
-        let item = sequencer.isRunning && sequencer.index < sequencer.queue.count
-            ? sequencer.queue[sequencer.index] : nil
+        let item = sequencer.nowShowing
         let am = coordinator.activeBackend == .appleMusic
         return NPSeekAccess(
             position: {

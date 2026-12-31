@@ -254,8 +254,7 @@ final class WidgetSync {
         // touches this player when a deck starts, so without this check the widget would keep
         // showing (and offering 👍/👎 on) whatever recommendation was running before a Mix
         // session took over — a song that stopped sounding the moment it did.
-        if setlist.isRunning, setlist.isNowPlayingOwner, setlist.index < setlist.queue.count {
-            let it = setlist.queue[setlist.index]
+        if setlist.isRunning, setlist.isNowPlayingOwner, let it = setlist.nowShowing {
             let up = setlist.upcoming.prefix(6).map {
                 NowPlayingSnapshot.Track(id: $0.uid.uuidString, songId: $0.id, title: $0.title, artist: $0.artist)
             }

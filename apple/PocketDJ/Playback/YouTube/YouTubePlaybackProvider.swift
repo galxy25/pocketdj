@@ -28,6 +28,9 @@ final class YouTubePlaybackProvider: TrackPlaybackProvider {
     private(set) var report: YouTubePlayerReport?
     private(set) var videoId: String?
     private(set) var songId: String?
+    /// Title and artist of the song that is playing (what Now Playing shows for a single).
+    private(set) var songTitle: String?
+    private(set) var songArtist: String?
     /// Shown on the overlay: why playback stopped ("Paused: YouTube plays while PocketDJ is open").
     private(set) var notice: String?
     /// The overlay is up (a YouTube song is loaded) — the view reads this.
@@ -90,6 +93,8 @@ final class YouTubePlaybackProvider: TrackPlaybackProvider {
         controller = c
         videoId = vid
         songId = song.id
+        songTitle = song.name
+        songArtist = song.artist
         notice = nil
         report = nil
         endFired = false
@@ -137,6 +142,8 @@ final class YouTubePlaybackProvider: TrackPlaybackProvider {
         #endif
         videoId = nil
         songId = nil
+        songTitle = nil
+        songArtist = nil
         report = nil
         notice = nil
     }

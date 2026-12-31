@@ -144,6 +144,18 @@ final class SetlistPlayer {
     @ObservationIgnored private var queueIdsMemo: Set<String>?
     /// Index into `queue` (NOT track.id — a song can repeat in a setlist).
     private(set) var index = 0
+    /// A song that is sounding over the running set but is NOT the queue row at `index` (a single
+    /// started from outside the queue: Browse ▶, a collection row, Discover, YouTube). nil ⇒ the row
+    /// at `index` is what sounds. The queue and `index` are left alone: Next continues the queue after
+    /// the interrupted row, Previous returns to it.
+    private(set) var interruptingSingle: Item?
+    /// THE one answer to "what is sounding" for every Now Playing surface (deck, mini bar, expanded
+    /// view, details, widget, CarPlay). Views read this, never `queue[index]` directly.
+    var nowShowing: Item? {
+        guard isRunning else { return nil }
+        if let single = interruptingSingle { return single }
+        return index < queue.count ? queue[index] : nil
+    }
     private(set) var isRunning = false
     /// True while THIS player's engine actually owns the system Now Playing card
     /// (`NowPlayingArbiter`) — the "is `queue`/`index` really what's audible" check.
@@ -1097,6 +1109,7 @@ final class SetlistPlayer {
     func play(_ items: [Item], sourceSetlistId: String? = nil, preStamped: Bool = false,
               startIndex: Int = 0, startPaused: Bool = false, startAtMs: Int? = nil,
               shuffleMode requestedShuffle: ShuffleMode = .off) {
+        interruptingSingle = nil
         // "Black artists only" with the list not loaded: notice, bounded async wait, then decide. Never
         // blocks; plays only if the list lands in time, and then the normal gate runs.
         if !items.isEmpty, blackOnlyActive(sourceSetlistId: sourceSetlistId),
@@ -1659,6 +1672,7 @@ final class SetlistPlayer {
 
     /// Stop the sequence + clear now-playing; resets so the toolbar flips back to Play.
     func stop() {
+        interruptingSingle = nil
         blindHeld = false; blindPlayRequested = false
         if isRunning { endRipWindowSession(reason: "stop") }
         cascade.reset(); pausedByCascade = false; playbackNotice = nil
@@ -1763,6 +1777,16 @@ final class SetlistPlayer {
         noteUserTransport()
         exitHoldIfNeeded()
         waitingForLive = false
+        // A single is sounding: Previous returns to the interrupted row itself, not the row before it.
+        if interruptingSingle != nil {
+            interruptingSingle = nil
+            if mayStartRow(index) {
+                noteTransition(.user)
+                persistSession(positionMs: 0)
+                startPlayCurrent()
+                return
+            }
+        }
         let leftUid = index < queue.count ? queue[index].uid : nil
         let originalIndex = index
         if index == 0 {
@@ -5320,6 +5344,7 @@ final class SetlistPlayer {
             // the coordinator instead. Track it (and the backend flip, which arrives one
             // main-actor turn later) so AM jumps adopt exactly like rip/burned ones.
             _ = coordinator.appleMusic.nowPlaying?.songId
+            _ = coordinator.youtube?.songId
             _ = coordinator.activeBackend
         } onChange: { [weak self] in
             Task { @MainActor in self?.adoptNowPlayingIfJumped() }
@@ -5353,11 +5378,16 @@ final class SetlistPlayer {
         // keying off the rip path alone left AM jumps unadopted (deck + widget stale on the
         // old track, transport routed to the idle engine, end guard silently stopping the set).
         let am = coordinator.activeBackend == .appleMusic
+        let yt = coordinator.activeBackend == .youtube
         // `matches` (not `id ==`): the sequencer's OWN substituted play resolves under the
         // VARIANT id ("sng_…_clean"), which must stay a no-op here — treating it as a foreign
         // jump would run `endMixEngagement` against our own track.
-        guard let npId = am ? coordinator.appleMusic.nowPlaying?.songId : rips.nowPlaying?.songId else { return }
+        guard let npId = am ? coordinator.appleMusic.nowPlaying?.songId
+                : (yt ? coordinator.youtube?.songId : rips.nowPlaying?.songId) else { return }
         if queue[index].matches(npId) {
+            // The row the deck shows is sounding again (the listener played the interrupted row):
+            // the single is over and the row is what plays.
+            interruptingSingle = nil
             // Telemetry only (no behaviour change): log the same-id case when the engine's id is a
             // variant of the row or occurs more than once in the queue. Plain repeats stay silent.
             let occurrences = queue.reduce(0) { $0 + ($1.matches(npId) ? 1 : 0) }
@@ -5373,7 +5403,10 @@ final class SetlistPlayer {
         // was re-stamped by the new play), so `liveClock: false` → the tracker's samples decide.
         // No double-fire with `playNow(_:)`: that path moves `index` first, so this guard makes
         // its adopt a no-op.
-        noteAdvanceAway(liveClock: false)
+        // A non-member single does NOT count the interrupted row as skipped (the listener did not skip
+        // it). The in-set jump below keeps its existing skip report.
+        let inSet = nearestOccurrence(of: npId, to: index)
+        if inSet != nil { noteAdvanceAway(liveClock: false) }
         // F4 (double-audio guard): ANY nowPlaying change to a DIFFERENT track means the AVPlayer / AM
         // now owns that track's audio (its play path already reclaimed the card) — so tear down any
         // orphaned DSP engagement here, BEFORE the not-in-set early return below. Otherwise a NON-member
@@ -5382,17 +5415,22 @@ final class SetlistPlayer {
         // set index untouched (matching pre-F4, where the single reused the same AVPlayer and stopped
         // the set audio); the in-set adopt below then proceeds unchanged.
         endMixEngagement()
-        // not in set / refused: index stays on the old row (the deck keeps showing queue[index])
-        guard let pos = nearestOccurrence(of: npId, to: index) else {
+        // Not in the set: the single plays over the run. `index` stays on the interrupted row; the shared
+        // `nowShowing` shows the single until the queue moves on (Next/Previous, the single's end, Stop).
+        guard let pos = inSet else {
             DisplayTelemetry.trace("adopt-exit notInQueue index=\(index) row=\(queue[index].id) engine=\(npId) "
                 + "backend=\(coordinator.activeBackend?.rawValue ?? "none")")
+            interruptingSingle = soundingItem(npId, am: am, yt: yt)
             return
         }
+        // A set row the black-only rule refuses: the audio is already sounding, so show it the same way.
         guard mayStartRow(pos) else {
             DisplayTelemetry.trace("adopt-exit refused index=\(index) pos=\(pos) row=\(queue[pos].id) engine=\(npId) "
                 + "backend=\(coordinator.activeBackend?.rawValue ?? "none")")
+            interruptingSingle = soundingItem(npId, am: am, yt: yt)
             return
         }
+        interruptingSingle = nil
         NPLog.trace("setlist ADOPT jump → index \(pos) id=\(npId) via \(am ? "appleMusic" : "rip")")
         noteUserTransport()          // a manual member play is the listener acting
         resetTrackAudible()
@@ -5423,6 +5461,26 @@ final class SetlistPlayer {
         applyLocksOnTrackStart(resumeAtMs: nil, liveClock: true)
     }
 
+    /// The single that took over the run has ended by itself: the queue goes on with the row after the
+    /// interrupted one (`advanceToNext` moves `index` from the interrupted row, so nothing else changes).
+    private func endInterruptingSingle() {
+        interruptingSingle = nil
+        glideOnNextAdvance = false
+        naturalEndAdvance = true
+        advanceToNext(.auto)
+    }
+
+    /// The item a single shows while it sounds: title and artist from whichever provider owns the audio.
+    private func soundingItem(_ id: String, am: Bool, yt: Bool) -> Item {
+        if am, let np = coordinator.appleMusic.nowPlaying {
+            return Item(id: id, title: np.title, artist: np.artist)
+        }
+        if yt {
+            return Item(id: id, title: coordinator.youtube?.songTitle ?? "", artist: coordinator.youtube?.songArtist ?? "")
+        }
+        return Item(id: id, title: rips.nowPlaying?.title ?? "", artist: rips.nowPlaying?.artist ?? "")
+    }
+
     /// Hand the system Now Playing card to the Apple Music stream for `it` — the shared tail
     /// of BOTH ways a set lands on an AM track (our own `playCurrent` and adopting a manual
     /// row ▶). On iOS/CarPlay MusicKit writes NOTHING to the card and swallows ⏭ (its queue
@@ -5451,12 +5509,20 @@ final class SetlistPlayer {
     /// auto-advances. A manual play of an IN-SET track is first adopted by
     /// `adoptNowPlayingIfJumped` (index moves onto it), so this guard then passes for it.
     private func handleEnded() {
-        guard isRunning, index < queue.count,
-              let npId = rips.nowPlaying?.songId, queue[index].matches(npId) else {
+        guard isRunning, index < queue.count, let npId = rips.nowPlaying?.songId else {
             // Display telemetry: an end the owner ignored. Without this line a silent set looks the same
             // as one that never reached its end.
             DisplayTelemetry.trace("end-rejected running=\(isRunning) index=\(index) count=\(queue.count) "
                 + "npId=\(rips.nowPlaying?.songId ?? "none") rowId=\(index < queue.count ? queue[index].id : "none")")
+            return
+        }
+        if let single = interruptingSingle {
+            if npId == single.id { endInterruptingSingle() }
+            return
+        }
+        guard queue[index].matches(npId) else {
+            DisplayTelemetry.trace("end-rejected running=\(isRunning) index=\(index) count=\(queue.count) "
+                + "npId=\(npId) rowId=\(index < queue.count ? queue[index].id : "none")")
             return
         }
         // Repeat-ONE (whole-session mode) takes precedence: replay the current track from the top.
@@ -5509,10 +5575,13 @@ final class SetlistPlayer {
     /// advance exactly like the in-app ⏭. Without the discriminator, repeat-one replayed the
     /// same track on every car ⏭ — the set could never advance from the wheel.
     private func handleAppleMusicEnded(reason: AppleMusicPlaybackProvider.EndReason) {
-        guard isRunning, index < queue.count,
-              coordinator.activeBackend == .appleMusic,
-              let npId = coordinator.appleMusic.nowPlaying?.songId,
-              queue[index].matches(npId) else { return }
+        guard isRunning, index < queue.count, coordinator.activeBackend == .appleMusic,
+              let npId = coordinator.appleMusic.nowPlaying?.songId else { return }
+        if let single = interruptingSingle {
+            if npId == single.id { endInterruptingSingle() }
+            return
+        }
+        guard queue[index].matches(npId) else { return }
         if reason == .neverStarted {
             // MusicKit accepted the play but the stream never started: a dead source — advance
             // (never replay it under repeat-one; that would sit silent forever).
@@ -5545,10 +5614,13 @@ final class SetlistPlayer {
 
     /// A YouTube row ended (or the video refused to play): the same advance rules as an Apple Music stream.
     private func handleYouTubeEnded(reason: YouTubePlaybackProvider.EndReason) {
-        guard isRunning, index < queue.count,
-              coordinator.activeBackend == .youtube,
-              let npId = coordinator.youtube?.songId,
-              queue[index].matches(npId) else { return }
+        guard isRunning, index < queue.count, coordinator.activeBackend == .youtube,
+              let npId = coordinator.youtube?.songId else { return }
+        if let single = interruptingSingle {
+            if npId == single.id { endInterruptingSingle() }
+            return
+        }
+        guard queue[index].matches(npId) else { return }
         if case .failed(let code) = reason {
             DiagLog.shared.log("playback", "advance: YouTube error \(code) song=\(queue[index].id) index=\(index)")
             advanceToNext()
@@ -5597,6 +5669,7 @@ final class SetlistPlayer {
         let natural = naturalEndAdvance
         naturalEndAdvance = false
         guard isRunning else { return }
+        interruptingSingle = nil            // the queue moves on from the interrupted row
         // Dead-air clock: an auto-advance is the between-tracks gap; a skip is listener-driven.
         DeadAirMeter.shared.transitionBegan(cause: cause == .user ? "skip" : "advance")
         switch cause {
@@ -6339,6 +6412,7 @@ final class SetlistPlayer {
     /// saved position; everything after that is a 100% normal run. No-op mid-run.
     func restore(from snap: PlaybackSessionStore.Snapshot) {
         guard !isRunning, !snap.queue.isEmpty else { return }
+        interruptingSingle = nil
         // The snapshot's session switch is honoured (the device flag may be unset after a reinstall).
         if snap.blackOnlySession == true, !blackOnlySession {
             blackOnlySession = true
@@ -6717,6 +6791,8 @@ final class SetlistPlayer {
     /// the tracker falls back to its sampled high-water mark.
     private func noteAdvanceAway(liveClock: Bool = true) {
         guard isRunning, index < queue.count else { return }
+        // A single is sounding over this row: the row was interrupted, not skipped by the listener.
+        guard interruptingSingle == nil else { return }
         // A LIVE HLS capture has no natural end — its "Next" affordance is the ONLY way
         // forward, and the listener has heard 100% of the audio that exists so far. Advancing
         // off it sits with the length-boundary advance on the not-a-skip list.

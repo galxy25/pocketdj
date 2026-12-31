@@ -430,12 +430,87 @@ final class SetlistPlayerSessionTests: XCTestCase {
         }
 
         let engineSong = rips.nowPlaying?.songId ?? "nil"
-        let deckSong = seq.queue[seq.index].id      // exactly what NowPlayingDeckCluster reads
+        let deckSong = seq.nowShowing?.id ?? "nil"  // exactly what the deck and every Now Playing surface read
         XCTAssertEqual(deckSong, engineSong,
-                       "REPRO: deck shows row \(deckSong) (index \(seq.index)) while \(engineSong) plays")
+                       "REPRO: deck shows \(deckSong) (index \(seq.index)) while \(engineSong) plays")
 
         seq.stop()
         cleanBurnedFiles(names)
+    }
+
+    // MARK: a single over a running set (fix/now-playing-single)
+
+    /// A three-row set (m1, m2, m3) started at `startIndex`, then a burned single (x, not in the set)
+    /// takes over. Returns once the sequencer has recorded the takeover.
+    private func singleOverSet(_ names: [String], startIndex: Int = 0) async
+        -> (seq: SetlistPlayer, player: PlayerEngine, rips: RipsStore, reported: ReportedIds) {
+        cleanBurnedFiles(names)
+        let rips = makeRips(); let burns = makeBurns(rips)
+        let player = PlayerEngine(); let store = makeStore()
+        let (seq, _) = makeSequencer(rips: rips, burns: burns, player: player, store: store)
+        for id in ["ps_m1", "ps_m2", "ps_m3", "ps_x"] { await burn(rips, burns, songId: id) }
+        let reported = ReportedIds()
+        seq.onAdvanceAway = { id, _, _ in reported.ids.append(id) }
+
+        seq.play([.init(id: "ps_m1", title: "M1", artist: "X"),
+                  .init(id: "ps_m2", title: "M2", artist: "X"),
+                  .init(id: "ps_m3", title: "M3", artist: "X")], startIndex: startIndex)
+        let rowSong = "ps_m\(startIndex + 1)"
+        await waitUntil("row \(rowSong) playing") { rips.nowPlaying?.songId == rowSong }
+
+        playLocalFile(burns.localURL(forSong: "ps_x")!, songId: "ps_x", title: "X1", artist: "X",
+                      startMs: nil, rips: rips, player: player)
+        await waitUntil("single took over") { seq.interruptingSingle?.id == "ps_x" }
+        return (seq, player, rips, reported)
+    }
+
+    /// Collects `onAdvanceAway` ids from a non-Sendable closure without a capture warning.
+    private final class ReportedIds { var ids: [String] = [] }
+
+    private let singleNames = ["ps_m1.mp3","ps_m1.txt","ps_m2.mp3","ps_m2.txt","ps_m3.mp3","ps_m3.txt",
+                               "ps_x.mp3","ps_x.txt"]
+
+    func testSingleTakeoverKeepsQueueAndShowsTheSingle() async {
+        let (seq, _, _, reported) = await singleOverSet(singleNames)
+        XCTAssertEqual(seq.index, 0, "the queue does not move")
+        XCTAssertEqual(seq.queue.count, 3)
+        XCTAssertEqual(seq.nowShowing?.id, "ps_x", "every Now Playing surface shows the single")
+        XCTAssertEqual(seq.nowShowing?.title, "X1")
+        XCTAssertFalse(reported.ids.contains("ps_m1"), "the interrupted row is not reported as skipped")
+        seq.stop()
+        cleanBurnedFiles(singleNames)
+    }
+
+    func testSingleEndContinuesWithTheRowAfterTheInterruptedOne() async {
+        let (seq, player, rips, _) = await singleOverSet(singleNames)
+        player.onTrackEnded?()                       // the single plays out
+        await waitUntil("queue continued on m2") { rips.nowPlaying?.songId == "ps_m2" }
+        XCTAssertEqual(seq.index, 1)
+        XCTAssertNil(seq.interruptingSingle)
+        XCTAssertEqual(seq.nowShowing?.id, "ps_m2")
+        seq.stop()
+        cleanBurnedFiles(singleNames)
+    }
+
+    func testNextDuringSingleGoesToTheRowAfterTheInterruptedOne() async {
+        let (seq, _, rips, reported) = await singleOverSet(singleNames)
+        seq.skipNext()
+        await waitUntil("next landed on m2") { rips.nowPlaying?.songId == "ps_m2" }
+        XCTAssertEqual(seq.index, 1)
+        XCTAssertNil(seq.interruptingSingle)
+        XCTAssertFalse(reported.ids.contains("ps_m1"), "the interrupted row is not reported as skipped")
+        seq.stop()
+        cleanBurnedFiles(singleNames)
+    }
+
+    func testPreviousDuringSingleReturnsToTheInterruptedRow() async {
+        let (seq, _, rips, _) = await singleOverSet(singleNames, startIndex: 1)
+        seq.skipPrevious()
+        await waitUntil("previous returned to m2") { rips.nowPlaying?.songId == "ps_m2" }
+        XCTAssertEqual(seq.index, 1, "Previous goes back to the interrupted row, not the row before it")
+        XCTAssertNil(seq.interruptingSingle)
+        seq.stop()
+        cleanBurnedFiles(singleNames)
     }
 
     // MARK: restore fidelity
