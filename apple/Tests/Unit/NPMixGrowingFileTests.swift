@@ -571,6 +571,25 @@ final class NPMixGrowingFileTests: XCTestCase {
         XCTAssertEqual(r.seq.index, 0)
     }
 
+    /// A YouTube row is sounding, then a growing-file row starts in Mix Mode: the DSP start silences the YouTube lane
+    /// (`stopNonEngineLanes`), so the YouTube song does not keep sounding under the growing file, and its end cannot advance the set.
+    func testGrowingFileStartSilencesASoundingYouTubeLane() async throws {
+        let data = try noise
+        let r = try seqRig(["a", "b"])
+        let youtube = YouTubePlaybackProvider()
+        r.coord.youtube = youtube
+        youtube.setSongForTests(id: "yt_live")
+        r.coord.setActiveBackendForTests(.youtube)
+        try feed(r.loader, "a", tempMP3("yta"), data, 0.05)
+        r.seq.play([item("a"), item("b")])
+        await waitUntil("a on the growing file") { r.seq.mixEngaged }
+        try XCTSkipUnless(r.dsp.isReady, "no audio device on this test host")
+        XCTAssertFalse(youtube.isActive, "the growing-file start stops the YouTube lane")
+        XCTAssertNil(r.coord.activeBackend, "the streaming backend is cleared")
+        XCTAssertEqual(r.seq.growingStartCount, 1)
+        XCTAssertEqual(r.seq.index, 0, "the YouTube end callback did not advance the set")
+    }
+
     /// Mix Mode OFF (the regression contract): the same row plays its plain presigned stream.
     func testMixModeOffPlaysThePlainStream() async throws {
         let data = try noise
