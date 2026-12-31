@@ -438,13 +438,12 @@ Only after phases 1–4 are READY. Conditions (lead and review-display):
 
 ## Phase 1c-i: what is in place (state, guards, transport; no load, no callers)
 
-Commits on `feat/play-single`: `5c565141` (state, capture, clear path), `2a069967` (guards), `eba8884a` (transport).
-Line numbers are at `eba8884a` in `apple/PocketDJ/Playback/SetlistPlayer.swift`.
+Line numbers are at the commit that adds this section, in `apple/PocketDJ/Playback/SetlistPlayer.swift`.
 
 - **State and clear path:** `interruptingSingle` (:151), `singleCapture`, `singleToken`, `singleTask`; `isSingleActive`,
   `captureForSingle` (keeps the first capture), `endSingle` (token advance, cancel task, supersede, `silenceAllLanes()`,
-  then clears state: silence runs while the guards still see a single), `clearSingleIfActive` (:5563). DEBUG seams are
-  in the same block.
+  then clears state: silence runs while the guards still see a single), `clearSingleIfActive` (:5563). DEBUG seams sit in
+  the same block.
 - **Guards (one line each, `if isSingleActive { return }`, or `return false` for the Bool functions):**
   - `reclaimFromStrayMusicKit` :564 (the stray-MusicKit reclaim, `onStrayPlay`)
   - `adoptNowPlayingIfJumped` :5356
@@ -453,14 +452,22 @@ Line numbers are at `eba8884a` in `apple/PocketDJ/Playback/SetlistPlayer.swift`.
   - `advanceToNext` :5756 (after the glide and natural-end flags are consumed, so no stale flags)
   - `startPlayCurrent` :6114 and `playCurrent` :6143 (the in-flight load also clears `startQueued`)
   - `resumeFromHold` :6639, `startCurrent` :6671 (▶, idle play, the panel and the CLI)
-  - The stall and live-backstop closures reach `advanceToNext` or `startPlayCurrent`, so they are covered at those points
-    (liveBackstop :6108).
-- **Clears before user starts and stops (one line each, no-op with no single):** `play(_:)` :1112, `stop()` :1675,
-  `jumpToUpcoming` :2193, `playNow` :2225, `jumpToPlayed` :2260.
-- **Transport:** `skipNext` :1751 and `skipPrevious` :1765 call `singleTransport`, which ends the single and applies
-  `SingleRules` (`applySingleOutcome`, `playing` starts the row, `paused`/`held` lands the row held, `finish` stops,
-  empty queue wrap = finish). Pause and play are not changed in 1c-i: they act on the active lane, which is the single's
-  lane once a single loads (1c-ii adds the cancel of the single's task on pause, and resume of the single on play).
+  - The live backstop (:6207) calls `advanceToNext`, and the stall closures reach `advanceToNext` or `startPlayCurrent`,
+    so they are covered at those points.
+- **Clears, each placed AFTER every refusal and before the first state change (a refused or no-op tap leaves the single
+  playing):**
+  - `play(_:)` :1141, after the empty-list guard, the black-only wait and the Backseat redirect
+  - `stop()` :1675, first line. `stop()` has no refusal and no redirect, so it always clears
+  - `jumpToUpcoming` :2197, after the stale-uid guard, `navRefuses` and the redirect
+  - `playNow` :2227, after `isRunning` and the redirect
+  - `jumpToPlayed` :2264, after the stale-uid guard, `navRefuses` and the redirect
+- **Transport:** `skipNext` :1749 and `skipPrevious` :1762 call `singleTransport`, which ends the single and applies
+  `SingleRules` (`applySingleOutcome`): `playing` starts the row, `paused`/`held` lands the row held, `finish` stops, and an
+  empty queue on wrap is finish. Pause and play are unchanged in 1c-i: they act on the active lane.
+
+Tests: `SingleStateTests` covers the clear order, the first capture kept, the guards refusing with a single set, Next
+finishing the set, a held outcome landing without starting, the empty-queue wrap, a stale uid on both jumps, an empty
+play, a refused row (each leaves the single and its lane alone), and one accepted jump that clears it.
 
 Not in 1c-i: `playSingle`, its load, the start window and timeout, the failure signals, the 16 pairings, the gain test.
 

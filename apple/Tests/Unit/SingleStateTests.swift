@@ -167,4 +167,60 @@ final class SingleStateTests: XCTestCase {
 
         XCTAssertFalse(rig.seq.isRunning, "the caller treats a wrap with nothing to wrap to as finish")
     }
+
+    /// A set with a single over it and a YouTube lane sounding: a refused tap must leave both alone.
+    private func singleOverSoundingLane(_ rig: Rig, items: [SetlistPlayer.Item], index i: Int) {
+        rig.seq.seedRunningSetForTests(items, index: i)
+        rig.youtube.setSongForTests(id: "yt_single")
+        rig.coord.setActiveBackendForTests(.youtube)
+        rig.seq.setSingleForTests(item("single"), capture: rig.seq.captureForSingleForTests())
+        XCTAssertTrue(rig.youtube.isActive, "precondition: the single's lane is sounding")
+    }
+
+    private func assertSingleStillPlaying(_ rig: Rig, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(rig.seq.isSingleActive, "\(message): the single is still set", file: file, line: line)
+        XCTAssertTrue(rig.youtube.isActive, "\(message): no lane was silenced", file: file, line: line)
+        XCTAssertEqual(rig.coord.activeBackend, .youtube, "\(message): the lane is still the active one", file: file, line: line)
+    }
+
+    func testStaleUidOnAJumpUpcomingLeavesTheSingleAndTheLaneAlone() {
+        let rig = makeRig()
+        singleOverSoundingLane(rig, items: [item("s1"), item("s2"), item("s3")], index: 0)
+        rig.seq.jumpToUpcoming(uid: UUID())
+        assertSingleStillPlaying(rig, "stale jump upcoming")
+    }
+
+    func testStaleUidOnAJumpPlayedLeavesTheSingleAndTheLaneAlone() {
+        let rig = makeRig()
+        singleOverSoundingLane(rig, items: [item("s1"), item("s2"), item("s3")], index: 2)
+        rig.seq.jumpToPlayed(uid: UUID())
+        assertSingleStillPlaying(rig, "stale rewind")
+    }
+
+    func testAnEmptyPlayLeavesTheSingleAndTheLaneAlone() {
+        let rig = makeRig()
+        singleOverSoundingLane(rig, items: [item("s1"), item("s2")], index: 0)
+        rig.seq.play([])
+        assertSingleStillPlaying(rig, "play of an empty list")
+    }
+
+    func testARefusedRowLeavesTheSingleAndTheLaneAlone() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2"), item("s3")]
+        singleOverSoundingLane(rig, items: items, index: 0)
+        rig.seq.blackOnlyOrigin = { _ in true }   // the black-only switch is on for this set
+        rig.seq.blackOnlyKeep = { $0 == "s1" }    // s2 is ruled out, so the jump is refused
+        rig.seq.jumpToUpcoming(uid: items[1].uid)
+        assertSingleStillPlaying(rig, "refused row")
+    }
+
+    func testAnAcceptedJumpEndsTheSingleAndSilencesTheLane() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2"), item("s3")]
+        singleOverSoundingLane(rig, items: items, index: 0)
+        rig.seq.jumpToUpcoming(uid: items[2].uid)
+        XCTAssertFalse(rig.seq.isSingleActive, "an accepted jump ends the single")
+        XCTAssertFalse(rig.youtube.isActive, "the single's lane is silenced before the row starts")
+        XCTAssertNil(rig.coord.activeBackend)
+    }
 }

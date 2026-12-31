@@ -1109,7 +1109,6 @@ final class SetlistPlayer {
     func play(_ items: [Item], sourceSetlistId: String? = nil, preStamped: Bool = false,
               startIndex: Int = 0, startPaused: Bool = false, startAtMs: Int? = nil,
               shuffleMode requestedShuffle: ShuffleMode = .off) {
-        clearSingleIfActive()   // a new set or row tap ends a single first (1c-i)
         // "Black artists only" with the list not loaded: notice, bounded async wait, then decide. Never
         // blocks; plays only if the list lands in time, and then the normal gate runs.
         if !items.isEmpty, blackOnlyActive(sourceSetlistId: sourceSetlistId),
@@ -1139,6 +1138,7 @@ final class SetlistPlayer {
         let startIndex = max(0, min(keptBeforeStart, items.count - 1))
         // A Backseat CONTROLLER plays nothing: the set goes to the session instead.
         if redirectedToRemote(.play(items, startIndex: startIndex)) { return }
+        clearSingleIfActive()   // a new set ends a single, after every refusal above (1c-i)
         // Telemetry funnel: EVERY "start playing this set" in the app lands here (rows, intents,
         // CarPlay, widgets), so one line captures them all — and doubles as the play-signal the
         // rec engine's remote analysis reads.
@@ -2190,11 +2190,11 @@ final class SetlistPlayer {
     /// — NOT recorded as played (history records on track start). An unknown/played uid is a
     /// safe no-op: the tap races playback by design (the queue can shift underneath it).
     func jumpToUpcoming(uid: UUID) {
-        clearSingleIfActive()   // a row tap ends a single first (1c-i)
         guard isRunning, index + 1 < queue.count,
               let pos = queue[(index + 1)...].firstIndex(where: { $0.uid == uid }) else { return }
         guard !navRefuses(target: pos) else { return }
         if redirectedToRemote(.jump(uid)) { return }
+        clearSingleIfActive()   // a jump that is accepted ends a single (1c-i)
         DiagLog.shared.telemetry("action", "jump to upcoming \(queue[pos].title)")
         // Jumping onto ANOTHER OCCURRENCE of the same song is a restart, not a skip of it.
         if !isRestartOfCurrent(queue[pos].id) { noteAdvanceAway() }
@@ -2222,9 +2222,9 @@ final class SetlistPlayer {
     /// The caller passes a fresh `Item` (a new uid): reusing the tapped row's would put a duplicate
     /// per-instance identity in the queue, which the uid-keyed live-queue edits rely on being unique.
     func playNow(_ item: Item) {
-        clearSingleIfActive()   // a row tap ends a single first (1c-i)
         guard isRunning else { return }
         if redirectedToRemote(.playNow(item)) { return }
+        clearSingleIfActive()   // an accepted play-now ends a single (1c-i)
         // Play-now of the SONG ALREADY PLAYING = "hear it from the top" — a restart the user
         // actively chose, never a skip verdict against the exact song they asked for again.
         if !isRestartOfCurrent(item.id) { noteAdvanceAway() }
@@ -2257,11 +2257,11 @@ final class SetlistPlayer {
     /// repeated ⏮ walks, one tap). Unknown/current/upcoming uids are a safe no-op — the tap
     /// races playback by design.
     func jumpToPlayed(uid: UUID) {
-        clearSingleIfActive()   // a row tap ends a single first (1c-i)
         guard isRunning, index > 0,
               let pos = queue[..<min(index, queue.count)].firstIndex(where: { $0.uid == uid }) else { return }
         guard !navRefuses(target: pos) else { return }
         if redirectedToRemote(.jump(uid)) { return }
+        clearSingleIfActive()   // an accepted rewind ends a single (1c-i)
         // Rewinding onto an EARLIER OCCURRENCE of the same song is a restart, not a skip of it.
         if !isRestartOfCurrent(queue[pos].id) { noteAdvanceAway() }
         noteUserTransport()
