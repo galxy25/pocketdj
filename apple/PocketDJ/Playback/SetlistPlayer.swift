@@ -5606,9 +5606,15 @@ final class SetlistPlayer {
 
     /// This device became a Remote CONTROLLER: a single over the set ends silently — no command, no row start. The
     /// controller's silence then holds the row like any set (`holdSilentForRemote`).
+    /// A controller ends a single silently. The set is HELD on the interrupted row at the position the single captured,
+    /// not at whatever the engine reads after the silence (the single's own position on Apple Music).
     func endSingleSilentlyForRemote() {
         guard isSingleActive else { return }
-        endSingle()
+        let captured = endSingle()
+        guard let c = captured else { return }
+        isHeldForResume = true
+        heldByRemote = true
+        pendingResumeMs = c.positionMs > 0 ? c.positionMs : nil
     }
 
     /// What the set itself is doing: while a single sounds, the state the set was captured in (the single's audio is

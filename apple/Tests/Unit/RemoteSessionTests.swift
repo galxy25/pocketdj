@@ -627,6 +627,24 @@ final class RemoteSessionTests: XCTestCase {
         XCTAssertEqual(b.currentId, "s1", "the device is still in the session")
     }
 
+    /// A held landing whose load never finishes: the device still follows the session's next row.
+    func testALoadThatNeverLandsStillFollowsTheSession() async {
+        let a = device("A"), b = device("B")
+        attachHost(a, seed: seed(["s1", "s2"]))
+        attachGuest(b)
+        await RemoteTestSupport.waitUntil { b.target.isPlaying }
+        b.controller.tick()
+        b.target.singleStarts(atMs: 0, playing: true)
+        b.target.singleEnds(loading: true)   // the held landing; the reconcile load never finishes
+        b.controller.tick()
+        advance(10_000)
+        b.controller.tick()
+        a.controller.send(.skipNext)
+        await RemoteTestSupport.waitUntil { a.controller.model.currentRow?.songId == "s2" }
+        for _ in 0..<3 { advance(500); b.controller.tick() }
+        XCTAssertEqual(b.currentId, "s2", "a load that never lands does not strand the device")
+    }
+
     /// The session advances during a single; the device returns on the session's NEW row.
     func testTheSessionAdvancingDuringASingleRejoinsOnTheNewRow() async {
         let a = device("A"), b = device("B")

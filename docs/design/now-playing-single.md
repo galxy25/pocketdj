@@ -689,7 +689,7 @@ Known gaps found on review of 6ca3cd5d (review-display; line numbers from that c
   `.advanced` from the pre-single row (`baselineFromBeforeSingle`).
 - Accepted: a PAUSED single keeps this device silent for the session until the listener acts (presses ▶ on the single, or
   ends it). The session plays on without it.
-- Not built (accepted in place of a held landing, see above): held silent exits for a natural end in a shared session.
+- Held exits: a natural end, failure, Next or Previous in a shared session lands held (see "Next during a single, and the return to the set"). A controller's silent end holds the row at the captured position.
 
 - Tests (`RemoteSessionTests`): Next sends nothing and rejoins; a jump during a single is sent once; a natural end with a slow
   load sends no seek; a load that never lands still rejoins; the session advancing during a single rejoins on the new row. The
