@@ -1442,7 +1442,8 @@ struct PlaylistDetailView: View {
 
     /// Manual sync + user feedback (runs regardless of the auto-sync toggles).
     private func syncFromSourceNow() {
-        if collections.syncPlaylistFromSourceNow(playlistId) {
+        let report = collections.syncPlaylistFromSourceNowReport(playlistId)
+        if report.changed {
             let source = playlist?.sourceName ?? "source"
             syncResult = "Updated from \(source)."
         } else if collections.sourcePlaylist(forPlaylist: playlistId) == nil {
@@ -1450,6 +1451,7 @@ struct PlaylistDetailView: View {
         } else {
             syncResult = "Already in sync."
         }
+        if let hold = report.holdMessage { syncResult = report.changed ? "\(syncResult) \(hold)" : hold }
     }
 
     /// `<sanitized name>.playlist.pdjcollection` — the extension is written EXPLICITLY, NOT left to
