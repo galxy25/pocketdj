@@ -13,7 +13,7 @@
 //   · a restart keeps the job id, lane, order and missingOn of queued work
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, chmodSync, unlinkSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, chmodSync, unlinkSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,7 +34,7 @@ const until = async (fn, ms = 30_000) => {
   }
 };
 
-const S = Array.from({ length: 56 }, (_, i) => `sng_farm${String(i + 1).padStart(8, '0')}`);
+const S = Array.from({ length: 66 }, (_, i) => `sng_farm${String(i + 1).padStart(8, '0')}`);
 const FLAG_NAMES = ['local-hold', 'remote-hold', 'local-wedge', 'remote-reason', 'local-reason', 'local-probe-fail', 'ssh-down'];
 
 let work, home, flags, fakeLog, sshLog, srv, base, serverLog = '', lastNowPost = 0;
@@ -53,6 +53,15 @@ afterEach(() => resetFlags());
 const events = () => (existsSync(fakeLog) ? readFileSync(fakeLog, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
 const starts = (song) => events().filter((e) => e.song === song && e.event === 'start');
 const hostRow = async (name) => (await getJson('/status')).captureHosts.find((h) => h.host === name);
+// Earlier tests can leave queued work behind; a test that holds the slots must start from an empty queue,
+// or the held slot takes an old job first and the test's own job waits behind it.
+const drainQueue = async (ms = 90_000) => {
+  const ok = await until(async () => {
+    const st = await getJson('/status');
+    return st.queueLanes.now === 0 && st.queueLanes.ahead === 0 && st.captureHosts.every((h) => !h.busy) ? st : null;
+  }, ms);
+  expect(ok, 'queue did not drain before the test').toBeTruthy();
+};
 const waitLocalOpen = () => until(async () => { const l = await hostRow('local'); return l && !l.pausedUntil ? true : null; }, 30_000);
 const isTerm = (j) => j.phase === 'ready' || j.phase === 'error';
 const waitTerminal = async (jobId, ms = 60_000) => {
@@ -84,6 +93,13 @@ const count = (re) => (serverLog.match(re) || []).length;
 const quietOver = () => sleep(Math.max(0, lastNowPost + QUIET_MS + 150 - Date.now()));
 const queueFile = (songId) => join(home, '.pocketdj', 'rips', 'queue', `${songId}.json`);
 const readQueue = (songId) => JSON.parse(readFileSync(queueFile(songId), 'utf8'));
+// What is on disk and what the server said, for a failing restart assertion (the queue folder is per test run)
+const diag = (songId) => {
+  const dir = join(home, '.pocketdj', 'rips', 'queue');
+  let listing = [];
+  try { listing = readdirSync(dir).map((n) => { const t = readFileSync(join(dir, n), 'utf8'); return n + ' => ' + t.slice(0, 300); }); } catch (e) { listing = [String(e)]; }
+  return `\n--- queue folder ---\n${listing.join('\n')}\n--- queue file ${songId} ---\n${(() => { try { return readQueue(songId) && JSON.stringify(readQueue(songId)); } catch (e) { return String(e); } })()}\n--- server log ---\n${serverLog}`;
+};
 
 // Boots the REAL rip server on a private port, against the same HOME (so queue files survive a restart).
 async function boot() {
@@ -369,18 +385,21 @@ describe('rip farm: restart continuity', () => {
   it('a restart keeps the job id, lane, order and missingOn of queued work', async () => {
     await quietOver();
     await waitLocalOpen();
+    await drainQueue();
     // iMac busy with a now job; the Air misses the song, so the song waits for the iMac (missingOn [air])
     setFlag('local-hold', true); setFlag('remote-hold', true);
     const busyLocal = await postNow(S[20]);
-    await until(() => starts(S[20]).length);
+    const startedNow = await until(() => starts(S[20]).length);
+    expect(startedNow, `POST said ${JSON.stringify(busyLocal)}\nSTATUS ${JSON.stringify(await getJson('/status'))}\n${diag(S[20])}\n${serverLog}`).toBeTruthy();
     setFlag('remote-hold', false);
     setFlag('remote-reason', true, 'no-match');
     const miss = await postNow(S[21]);               // S[20] holds the iMac; the Air says no-match
-    await until(() => { try { return readQueue(S[21]).missingOn?.includes('air'); } catch { return false; } }, 20_000);
+    expect(await until(() => { try { return readQueue(S[21]).missingOn?.includes('air'); } catch { return false; } }, 20_000), diag(S[21])).toBe(true);
     setFlag('remote-reason', false);
     setFlag('remote-hold', true);
     const pl = await post('/rip-collection', { songIds: [S[22], S[23]], ahead: true }); // S[22] on air (held)
-    await until(() => starts(S[22]).length);
+    expect(await until(() => starts(S[22]).length), diag(S[22])).toBeTruthy();
+    writeFileSync(join(work, 'pre-kill-S21.txt'), diag(S[21]));   // the queue as it is at the kill
     const q7 = readQueue(S[23]);
     expect(q7).toMatchObject({ lane: 'ahead', aheadWanted: true });
     const seq7 = q7.seq;
@@ -392,7 +411,7 @@ describe('rip farm: restart continuity', () => {
     await sleep(200);
     resetFlags();
     await boot();
-    expect((await getStatus(`/jobs/${miss.jobId}`)), serverLog).toBe(200);
+    expect((await getStatus(`/jobs/${miss.jobId}`)), `POST said ${JSON.stringify(miss)}` + diag(S[21])).toBe(200);
     expect((await getJson(`/jobs/${miss.jobId}`)).jobId).toBe(miss.jobId);
     expect((await getJson(`/jobs/${pl.results[1].jobId}`)).jobId).toBe(pl.results[1].jobId);
     expect(readQueue(S[23])).toMatchObject({ lane: 'ahead', aheadWanted: true, seq: seq7 });
@@ -523,9 +542,9 @@ describe('rip farm: re-review fixes (B, C, E)', () => {
     const a = await postNow(S[43]);
     const b = await postNow(S[44]);
     await until(() => starts(S[43]).length && starts(S[44]).length);
-    const pl = await post('/rip-collection', { songIds: [S[45], S[46], S[47]], ahead: true });
+    const pl = await post('/rip-collection', { songIds: [S[45], S[46], S[47]], ahead: true, playlistId: 'E1' });
     expect(pl.counts.queued).toBe(3);
-    const re = await post('/rip-collection', { songIds: [S[46]], ahead: true });
+    const re = await post('/rip-collection', { songIds: [S[46]], ahead: true, playlistId: 'E1' });
     expect(re.results[0].jobId).toBe(pl.results[1].jobId);
     const dropped = [pl.results[0].jobId, pl.results[2].jobId];
     const left = await Promise.all(dropped.map((id) => getJson('/jobs/' + id)));
@@ -611,4 +630,133 @@ describe('rip farm: re-review fixes (D, A), with a fast sync tick and a short lo
     const j = await waitFinal(r.jobId);
     expect(j.phase).toBe('ready');
   }, 90_000);
+});
+
+describe('rip farm: restart window (listener up, queue, manifest)', () => {
+  it('a queued job is visible at once after a restart while S3 is unavailable, and runs once the manifest loads', async () => {
+    await quietOver();
+    await waitLocalOpen();
+    setFlag('local-hold', true); setFlag('remote-hold', true);
+    const r = await postNow(S[55]);
+    await until(() => starts(S[55]).length);
+    try { srv.kill('SIGKILL'); } catch { /* gone */ }
+    await sleep(200);
+    resetFlags();
+    const awsFail = join(flags, 'aws-load-fail');
+    writeFileSync(awsFail, '1');                      // the manifest read fails like a dropped network
+    envCache.FAKE_AWS_LOAD_FAIL = awsFail;
+    envCache.RIP_TEST_MANIFEST_RETRY_MS = '1000';
+    await boot();
+    const res = await fetch(`${base}/jobs/${r.jobId}`, { headers: AUTH });
+    const seen = await res.json().catch(() => ({}));
+    expect(res.status, diag(S[55])).toBe(200);
+    expect(seen.jobId).toBe(r.jobId);
+    expect(seen.phase).toBe('queued');
+    unlinkSync(awsFail);                              // S3 answers: the retry timer loads the manifest, then the job runs
+    const j = await waitFinal(r.jobId, 60_000);
+    delete envCache.FAKE_AWS_LOAD_FAIL;
+    delete envCache.RIP_TEST_MANIFEST_RETRY_MS;
+    expect(j.phase, diag(S[55])).toBe('ready');
+  }, 120_000);
+
+  it('a corrupt queue record is kept aside and reported on restart, never silently skipped', async () => {
+    // the server is stopped before the bad record is written, so nothing can rewrite it first
+    try { srv.kill('SIGKILL'); } catch { /* gone */ }
+    await sleep(200);
+    resetFlags();
+    const bad = queueFile('sng_corrupt_probe');
+    writeFileSync(bad, '{"songId": "sng_corrupt_probe", "jobI');
+    await boot();
+    expect(existsSync(`${bad}.corrupt`), diag('sng_corrupt_probe')).toBe(true);
+    expect(existsSync(bad)).toBe(false);
+    expect(serverLog).toMatch(/is unreadable/);
+  }, 60_000);
+});
+
+// Playlist ids, backoff phases and the worker's on-disk error window (re-review items 2-5).
+describe('rip farm: playlists, backoff phases and the on-disk error window', () => {
+  it('two playlists: a re-post drops only its own songs, and a song listed by both stays until both drop it', async () => {
+    await quietOver();
+    await waitLocalOpen();
+    HOLD_BOTH();
+    const a = await postNow(S[43]);
+    const b = await postNow(S[44]);
+    await until(() => starts(S[43]).length && starts(S[44]).length);
+    const pA = await post('/rip-collection', { songIds: [S[56], S[57], S[58]], ahead: true, playlistId: 'A' });
+    const pB = await post('/rip-collection', { songIds: [S[56], S[59]], ahead: true, playlistId: 'B' });   // a second playlist, a second device
+    expect(pB.results[0].jobId).toBe(pA.results[0].jobId);                                             // the same song, not a new job
+    await post('/rip-collection', { songIds: [S[56]], ahead: true, playlistId: 'A' });               // A drops S[57], S[58]
+    const dropped = await Promise.all([pA.results[1].jobId, pA.results[2].jobId].map((id) => getJson('/jobs/' + id)));
+    expect(dropped.map((j) => j.error)).toEqual(['canceled', 'canceled']);
+    const stillB = await getJson('/jobs/' + pB.results[1].jobId);
+    expect(stillB.phase, 'S[59] is still listed by B').toBe('queued');
+    expect((await getJson('/jobs/' + pA.results[0].jobId)).phase, 'S[56] is listed by B too').toBe('queued');
+    await post('/rip-collection', { songIds: [S[59]], ahead: true, playlistId: 'B' });              // B drops S[56]
+    expect((await getJson('/jobs/' + pA.results[0].jobId)).phase, 'S[56] is still listed by A').toBe('queued');
+    RELEASE_BOTH();
+    const done = await waitAll([a.jobId, b.jobId, pA.results[0].jobId, pB.results[1].jobId]);
+    expect(done.map((j) => j.phase)).toEqual(['ready', 'ready', 'ready', 'ready']);
+  }, 90_000);
+
+  it('no playlist id (today\'s apps): a re-post never drops anything', async () => {
+    await quietOver();
+    await waitLocalOpen();
+    await drainQueue();
+    HOLD_BOTH();
+    const a = await postNow(S[43]);
+    const b = await postNow(S[44]);
+    expect(a.jobId, JSON.stringify(a)).toBeTruthy();
+    expect(b.jobId, JSON.stringify(b)).toBeTruthy();
+    await until(() => starts(S[43]).length && starts(S[44]).length);
+    const first = await post('/rip-collection', { songIds: [S[60], S[61]], ahead: true });
+    await post('/rip-collection', { songIds: [S[60]], ahead: true });
+    // not dropped: the song is still wanted (it may already be searching or ripping by now)
+    expect((await getJson('/jobs/' + first.results[1].jobId)).error).not.toBe('canceled');
+    RELEASE_BOTH();
+    const done = await waitAll([a.jobId, b.jobId, first.results[0].jobId, first.results[1].jobId]);
+    expect(done.map((j) => j.phase)).toEqual(['ready', 'ready', 'ready', 'ready']);
+  }, 90_000);
+
+  it('a re-post drops a song in a retry backoff; the re-post answers queued with willRetry, GET says error, and /status uses the client id', async () => {
+    await quietOver();
+    setFlag('local-reason', true, 'no-match');
+    setFlag('remote-reason', true, 'no-match');
+    const pl = await post('/rip-collection', { songIds: [S[62], S[63]], ahead: true, playlistId: 'C' });
+    const origin = pl.results[0].jobId;
+    expect(await inBackoff(origin), serverLog).toBeTruthy();
+    const again = await post('/rip-collection', { songIds: [S[62]], ahead: true, playlistId: 'C' });  // S[63] is dropped
+    const row = again.results[0];
+    expect(row.jobId).toBe(origin);
+    // the playlist re-post never spends a try early: the row says queued, with willRetry and retryAt
+    expect(row.willRetry).toBe(true);
+    expect(typeof row.retryAt).toBe('number');
+    const j = await getJson('/jobs/' + origin);
+    expect(j.phase).toBe('error');                       // GET keeps error during the backoff (the app stops there)
+    expect(j.willRetry).toBe(true);
+    const st = await getJson('/status');
+    expect(st.retrying.find((r) => r.songId === S[62])?.jobId).toBe(origin);
+    expect((await getJson('/jobs/' + pl.results[1].jobId)).error).toBe('canceled');
+    const beforeStarts = starts(S[62]).length;
+    setFlag('local-reason', false); setFlag('remote-reason', false);
+    const ok = await waitFinal(origin);
+    expect(ok.phase).toBe('ready');
+    expect(starts(S[62]).length).toBeGreaterThan(beforeStarts);
+  }, 90_000);
+
+  it('a worker\'s on-disk error is not final while its slot still holds the job', async () => {
+    await quietOver();
+    await waitLocalOpen();
+    setFlag('local-hold', true); setFlag('remote-hold', true);
+    const r = await postNow(S[64]);
+    await until(() => starts(S[64]).length);
+    // what a worker writes when it fails, before the server has decided on a retry
+    const dir = join(home, '.pocketdj', 'rips', 'jobs');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, `${r.jobId}.json`), JSON.stringify({ jobId: r.jobId, songId: S[64], phase: 'error', error: 'capture failed' }));
+    const mid = await getJson('/jobs/' + r.jobId);
+    expect(mid.phase, JSON.stringify(mid)).not.toBe('error');
+    RELEASE_BOTH();
+    const done = await waitTerminal(r.jobId);
+    expect(done.phase).toBe('ready');
+  }, 60_000);
 });

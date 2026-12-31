@@ -138,7 +138,11 @@ Now jobs always run before ahead jobs.
 - **`POST /rip`** `{songId, title, artist, appleMusicId, lengthMs}` → `{jobId, ...}`, now lane. Re-posting a song that is
   already queued or running joins that job (`status: inflight`). A now request for a queued ahead job promotes it to the now lane
   with the same `jobId`.
-- **`POST /rip-collection`** `{songIds:[...], ahead:true}` → `{results:[{songId,status,jobId,url,willRetry?,retryAt?}],counts}`.
+- **`POST /rip-collection`** `{songIds:[...], ahead:true, playlistId?}` → `{results:[{songId,status,jobId,url,willRetry?,retryAt?}],counts}`.
+  `playlistId` names the playlist that asked for the songs. Without it nothing is ever dropped for that request. With it, the
+  request's songs join the plan group `pl:<playlistId>`; a song queued or in backoff for a playlist that no longer lists it is
+  dropped (`error`, `canceled`). A song in two playlists stays until both drop it. A re-post of a playlist never fires a
+  backoff job early: its try cap is not burned.
   `status`: `queued` (new job), `inflight` (already queued or running, joined), `ready`, `unknown`. Re-POST the whole list in its
   new order when a playlist changes: queued ahead jobs re-plan to the new order, running jobs are untouched. Re-POST after a
   user retry to clear a song's library misses.
@@ -147,14 +151,39 @@ Now jobs always run before ahead jobs.
 - **`POST /rip-cancel`** `{songIds:[...], ahead:true}`: the playlist's own cancel. An ahead-lane job → `canceled`; a now-lane
   job → `kept` (a listener is waiting for it).
 - **`GET /jobs/<jobId>`**: `phase` is `queued`, `ripping`, `ready` or `error`. The id survives a restart. An `error` is final
-  only when `willRetry` is `false`. While `willRetry` is `true` the job keeps its id, is in its backoff, and `retryAt` (epoch ms)
+  only when `willRetry` is `false`. A job whose slot is still holding it reads `ripping`, even if its on-disk record says
+  `error` from an earlier attempt. While `willRetry` is `true` the job keeps its id, is in its backoff, and `retryAt` (epoch ms)
   says when the next try starts. After a good retry the job reads `ready` with no `error` or `willRetry` fields.
   `willRetry` and `retryAt` survive a restart.
 - **`GET /status`**: `queueLanes {now, ahead}`; `captureHosts[]` (`ready`, `pausedUntil`); `retrying: [{jobId, songId, attempt,
-  retryAt}]` (jobs in their backoff); `lastNowAt` (the last now Apple Music request, epoch ms, seeded from a resumed now job on restart).
+  retryAt}]` (jobs in their backoff; `jobId` is the id the client holds, i.e. the same id `GET /jobs/<jobId>` answers for); `lastNowAt` (the last now Apple Music request, epoch ms, seeded from a resumed now job on restart).
 
 A song that no host has in its library is retried until the try cap (`attempt` persists across restarts and host syncs);
 then it is `error` with `willRetry: false`. A successful host library sync clears that host's miss, since the song may have arrived.
+When a retry is scheduled the old job is first marked `error` (with `willRetry: true`) and a new internal job takes over; the
+client's id keeps answering for the chain.
+
+### Host rule (Air capture slot)
+
+- A host counts as **healthy** when it is not paused and is ready. A `draining` host is still healthy: it is finishing work.
+- A host that is unhealthy for longer than the **2-minute lost window** (`RIP_TEST_HOST_LOST_MS` in tests) counts as lost. A
+  sleeping or unreachable Air is never a failure of the song: it only means that host cannot take the work now.
+- An unhealthy host never blocks the iMac. The iMac keeps trying every queued job it can take.
+- A song counts as missing everywhere only when every configured host has answered a miss for it. Until then the miss waits
+  (bounded by the missing-wait window), so a flapping Air cannot hold a song forever.
+- **Restart:** after a restart, the **now** lane starts at once on the iMac. Only **ahead** (rip-ahead) dispatch on the local slot
+  waits for the first library sync of each configured host (`FIRST_SYNC_GRACE_MS`, 3 minutes). Test: "D: after a restart the
+  iMac takes no ahead capture before a configured host has synced once".
+
+### Restart
+
+- Queued and running jobs are restored from their queue records, keeping job id, lane, order, `missingOn`, `attempt`,
+  `willRetry`, `retryAt`, `planGroups` and `playlistId` plans.
+- The listener opens after the restore. While the manifest is unavailable, a queued job is still visible to `GET /jobs` with
+  its status (`awaitingManifest`); it is queued for work when the manifest loads. The manifest is retried on a timer.
+- A finished rip clears its own queue record. A queue record that cannot be parsed is renamed `<file>.corrupt` and logged as
+  unreadable, and the rest of the queue still restores.
+- Queue and job files are written atomically (temp file, then rename), so a kill mid-write leaves the old record.
 
 ## Feature 1 — Stream-through-rip
 
