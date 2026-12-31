@@ -1361,6 +1361,12 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
         await RemoteTestSupport.waitUntil { seen }
     }
 
+    /// The commands the link sent, decoded (kind and payload, not only the count).
+    private func sentCommands(_ link: LoopbackTransport) -> [RemoteCommand] {
+        link.sent.filter { $0.0.kind == RemoteMessageKind.command.rawValue }
+            .compactMap { $0.0.decode(RemoteCommandMessage.self)?.command }
+    }
+
     /// The guest is in a single over its first row (a capture of the set's row, playing).
     private func guestInASingle() async -> (Host, Guest) {
         let h = host()
@@ -1407,6 +1413,7 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
     func testPauseThenNextWithNoTickSendsNothing() async {
         let (_, g) = await guestInASingle()
         _ = g.seq.routeListenerPlayPause(.setPlaying(false))   // the listener's ⏸ during the single
+        XCTAssertTrue(g.seq.singleUserPaused, "the ⏸ paused the single")
         g.seq.skipNextForTests()
         g.controller.tick(); g.controller.tick()
         XCTAssertEqual(commandsSent(g.link), 0)
@@ -1419,21 +1426,33 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
         g.seq.skipNextForTests()            // the listener's Next after it
         g.controller.tick(); g.controller.tick()
         await barrier(g, h)
-        XCTAssertEqual(commandsSent(g.link), 1)
+        let sent = sentCommands(g.link)
+        XCTAssertEqual(sent.count, 1)
+        guard case .advanced(let fromRid)? = sent.first else { XCTFail("expected an advanced, got \(String(describing: sent.first))"); return }
+        XCTAssertEqual(fromRid, "r-s1")
         XCTAssertEqual(g.seq.queue.map(\.id), ["s1", "s2", "s3"])
         XCTAssertEqual(h.target.currentItem?.id, "s2")
     }
 
-    /// The session moved on to s3 during the guest's single over s1; the guest's Next in the window is still one command.
-    func testNextInTheWindowAfterTheSessionMovedOnSendsOneCommand() async {
+    /// The session moved on to s3 during the guest's single over s1, then the guest lands and presses Next.
+    /// Today's behaviour: the Next goes out as one advanced(fromRid: r-s1); the host is no longer on r-s1, so it
+    /// ignores that command and stays on s3. The device then follows the session's row (s3), and the queue keeps its rows.
+    /// GAP (device checklist): this Next is not applied to the session. Tracked as the baselineFromBeforeSingle one-liner.
+    func testNextInTheWindowAfterTheSessionMovedOnIsIgnoredAndFollowsTheSession() async {
         let (h, g) = await guestInASingle()
         h.target.userSkipNext(); h.target.userSkipNext()   // the session is on s3 while the guest is in its single
         h.controller.tick()
         g.seq.singleNaturalEndForTests()    // the landing
         g.seq.skipNextForTests()            // the listener's Next after it
         g.controller.tick(); g.controller.tick()
-        XCTAssertEqual(commandsSent(g.link), 1)
+        await barrier(g, h)
+        let sent = sentCommands(g.link)
+        XCTAssertEqual(sent.count, 1)
+        guard case .advanced(let fromRid)? = sent.first else { XCTFail("expected an advanced, got \(String(describing: sent.first))"); return }
+        XCTAssertEqual(fromRid, "r-s1")
+        XCTAssertEqual(h.target.currentItem?.id, "s3", "the host ignores an advanced from a row it has left")
         XCTAssertEqual(g.seq.queue.map(\.id), ["s1", "s2", "s3"])
+        XCTAssertEqual(g.seq.queue[g.seq.index].id, "s3", "the device rejoins the session's row")
     }
 
     /// A queue-row jump during a single: one command, and the single is cleared (no landing, so no didLand).
@@ -1443,7 +1462,10 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
         g.controller.tick(); g.controller.tick()
         XCTAssertFalse(g.seq.isSingleActive)
         await barrier(g, h)
-        XCTAssertEqual(commandsSent(g.link), 1)
+        let sent = sentCommands(g.link)
+        XCTAssertEqual(sent.count, 1)
+        guard case .jumpTo(let rid)? = sent.first else { XCTFail("expected a jumpTo, got \(String(describing: sent.first))"); return }
+        XCTAssertEqual(rid, "r-s3")
         XCTAssertEqual(h.target.currentItem?.id, "s3")
     }
 
@@ -1454,7 +1476,9 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
         g.controller.tick(); g.controller.tick()
         XCTAssertFalse(g.seq.isSingleActive)
         await barrier(g, h)
-        XCTAssertEqual(commandsSent(g.link), 1)
+        let sent = sentCommands(g.link)
+        XCTAssertEqual(sent.count, 1)
+        guard case .play? = sent.first else { XCTFail("expected a play, got \(String(describing: sent.first))"); return }
         XCTAssertEqual(h.target.currentItem?.id, "s4")
     }
 
