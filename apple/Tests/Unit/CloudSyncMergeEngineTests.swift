@@ -668,51 +668,6 @@ final class CloudSyncMergeEngineTests: XCTestCase {
                        "Imported songs not synced yet. Update PocketDJ on all your devices. Playlists not synced yet. PocketDJ will try again soon.")
         XCTAssertNil(CloudSyncService.deferredNotice([]))
     }
-}
-
-/// Returns once the service reports the erase pause, so a racing hook holds its await until the pause has really started.
-private func untilErasing(_ svc: CloudSyncService) async {
-    var spins = 0
-    while !(await svc.erasing) && spins < 100_000 { spins += 1; await Task.yield() }
-}
-
-/// Holds the task a racing hook starts, so the test can await its result after the pass.
-final class TaskBox: @unchecked Sendable {
-    private let lock = NSLock()
-    private var stored: Task<Bool, Never>?
-    func store(_ task: Task<Bool, Never>) { lock.lock(); stored = task; lock.unlock() }
-    var task: Task<Bool, Never>? { lock.lock(); defer { lock.unlock() }; return stored }
-}
-
-/// Counts store changes for a device's merge seam: bumped by every write the test makes, like CollectionsStore.saveVersion.
-final class EditCounter: @unchecked Sendable {
-    private let lock = NSLock()
-    private var n = 0
-    func bump() { lock.lock(); n += 1; lock.unlock() }
-    var value: Int { lock.lock(); defer { lock.unlock() }; return n }
-}
-
-/// An action that runs inside a device's merge pass. Set by a test after the device exists.
-final class MergeHook: @unchecked Sendable {
-    private let lock = NSLock()
-    private var action: (() -> Void)?
-    func set(_ next: (() -> Void)?) { lock.lock(); action = next; lock.unlock() }
-    func run() { lock.lock(); let current = action; lock.unlock(); current?() }
-}
-
-/// A user edit that lands in a device's file while a merge runs: a new playlist, a newer mtime, and a store-version bump.
-/// Free function so the merge thread can call it without touching the main actor.
-private func appendEdit(file: URL, id: String, mtimeMs: Double, counter: EditCounter) {
-    let current = (try? SyncJSON.parse(Data(contentsOf: file))) ?? .object([:])
-    var o = current.objectValue ?? [:]
-    var lists = o["playlists"]?.arrayValue ?? []
-    lists.append(.object(["id": .string(id), "name": .string("Edit \(id)"), "updatedAt": .number(mtimeMs),
-                          "createdAt": .number(10), "sequences": .array([])]))
-    o["playlists"] = .array(lists)
-    try? SyncJSON.object(o).canonicalData.write(to: file, options: .atomic)
-    try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: mtimeMs / 1000)],
-                                           ofItemAtPath: file.path)
-    counter.bump()
 
     // MARK: - A cloud copy this build cannot read whole
 
@@ -912,4 +867,49 @@ private func appendEdit(file: URL, id: String, mtimeMs: Double, counter: EditCou
         }
         try await assertKeepsLocalAndPushesNothing(dev, cloud, local: edited)
     }
+}
+
+/// Returns once the service reports the erase pause, so a racing hook holds its await until the pause has really started.
+private func untilErasing(_ svc: CloudSyncService) async {
+    var spins = 0
+    while !(await svc.erasing) && spins < 100_000 { spins += 1; await Task.yield() }
+}
+
+/// Holds the task a racing hook starts, so the test can await its result after the pass.
+final class TaskBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: Task<Bool, Never>?
+    func store(_ task: Task<Bool, Never>) { lock.lock(); stored = task; lock.unlock() }
+    var task: Task<Bool, Never>? { lock.lock(); defer { lock.unlock() }; return stored }
+}
+
+/// Counts store changes for a device's merge seam: bumped by every write the test makes, like CollectionsStore.saveVersion.
+final class EditCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var n = 0
+    func bump() { lock.lock(); n += 1; lock.unlock() }
+    var value: Int { lock.lock(); defer { lock.unlock() }; return n }
+}
+
+/// An action that runs inside a device's merge pass. Set by a test after the device exists.
+final class MergeHook: @unchecked Sendable {
+    private let lock = NSLock()
+    private var action: (() -> Void)?
+    func set(_ next: (() -> Void)?) { lock.lock(); action = next; lock.unlock() }
+    func run() { lock.lock(); let current = action; lock.unlock(); current?() }
+}
+
+/// A user edit that lands in a device's file while a merge runs: a new playlist, a newer mtime, and a store-version bump.
+/// Free function so the merge thread can call it without touching the main actor.
+private func appendEdit(file: URL, id: String, mtimeMs: Double, counter: EditCounter) {
+    let current = (try? SyncJSON.parse(Data(contentsOf: file))) ?? .object([:])
+    var o = current.objectValue ?? [:]
+    var lists = o["playlists"]?.arrayValue ?? []
+    lists.append(.object(["id": .string(id), "name": .string("Edit \(id)"), "updatedAt": .number(mtimeMs),
+                          "createdAt": .number(10), "sequences": .array([])]))
+    o["playlists"] = .array(lists)
+    try? SyncJSON.object(o).canonicalData.write(to: file, options: .atomic)
+    try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: mtimeMs / 1000)],
+                                           ofItemAtPath: file.path)
+    counter.bump()
 }
