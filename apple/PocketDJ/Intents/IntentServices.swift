@@ -341,20 +341,41 @@ final class IntentServices {
     func playMixCratesInNowPlaying(_ sources: [MixSource], names: [String], shuffle: Bool = true) -> Int {
         var seen = Set<String>()
         var ids: [String] = []
+        var variants: [String: SongVariant] = [:]
         for src in sources {
+            // A clean-only crate plays its `<base>_clean` edition for each explicit song (or drops
+            // it), exactly as Mix and the rip do: the variant rides in `variants`, keyed by base id.
             let part: [String]
+            let partVariants: [String: SongVariant]
             switch src {
-            case .pocket(let id):   part = collections.blackOnlyFiltered(collections.playableIds(forPocket: id),
-                                                                         on: collections.pocket(id)?.blackOnly == true)
-            case .playlist(let id): part = collections.blackOnlyFiltered(collections.playableIds(forPlaylist: id),
-                                                                         on: collections.playlist(id)?.blackOnly == true)
-            case .setlist(let id):  part = collections.playableIds(forSetlist: id)
+            case .pocket(let id):
+                let raw = collections.blackOnlyFiltered(collections.playableIds(forPocket: id),
+                                                        on: collections.pocket(id)?.blackOnly == true)
+                (part, partVariants) = Self.cleanOnlyRide(raw, cleanOnly: collections.pocket(id)?.cleanOnly == true, app: app)
+            case .playlist(let id):
+                let raw = collections.blackOnlyFiltered(collections.playableIds(forPlaylist: id),
+                                                        on: collections.playlist(id)?.blackOnly == true)
+                (part, partVariants) = Self.cleanOnlyRide(raw, cleanOnly: collections.playlist(id)?.cleanOnly == true, app: app)
+            case .setlist(let id):
+                (part, partVariants) = (collections.playableIds(forSetlist: id), [:])
             }
-            for id in part where seen.insert(id).inserted { ids.append(id) }
+            for id in part where seen.insert(SongVariant.baseId(id)).inserted {
+                ids.append(id)
+                if let v = partVariants[id] { variants[id] = v }
+            }
         }
         guard !ids.isEmpty else { return 0 }
         let name = names.isEmpty ? "Mix crates" : names.joined(separator: " + ")
-        guard let set = collections.playNow(songIds: ids, name: name, shuffle: ShuffleMode(booleanLiteral: shuffle), source: .mix),
+        // One crate keeps its origin (clean-only gating and the Now Playing source follow it); a union has none.
+        let origin: String? = {
+            guard sources.count == 1 else { return nil }
+            switch sources[0] {
+            case .pocket(let id), .playlist(let id): return id
+            case .setlist: return nil
+            }
+        }()
+        guard let set = collections.playNow(songIds: ids, name: name, shuffle: ShuffleMode(booleanLiteral: shuffle), source: .mix,
+                                            originId: origin, variants: variants),
               !set.tracks.isEmpty else { return 0 }
         // ONE audio owner after the hand-off (review MUST 1+2):
         //  • the downloader's start-on-landing arm must die — otherwise the first song that
@@ -367,6 +388,14 @@ final class IntentServices {
         DiagLog.shared.log("mixdl", "fallback → Now Playing: \(set.tracks.count) tracks from \(sources.count) crate(s)")
         startNowPlaying(set)
         return set.tracks.count
+    }
+
+    /// The clean-only ride for one crate's ids: base ids that survive, each with its clean variant.
+    /// A crate that is not clean-only passes through untouched.
+    static func cleanOnlyRide(_ ids: [String], cleanOnly: Bool, app: AppModel) -> ([String], [String: SongVariant]) {
+        guard cleanOnly else { return (ids, [:]) }
+        let r = CleanOnly.resolve(ids: ids, songsById: app.songsById)
+        return (r.ids, r.variants)
     }
 
     /// Start the sequencer on the freshly-upserted Now Playing setlist — the same
@@ -492,8 +521,9 @@ final class IntentServices {
                                    streamable: mix.canStream)
         var a = resolver.loadables(for: deckA)
         var b = deckA == deckB ? [] : resolver.loadables(for: deckB)
-        let aIds = Set(a.map(\.songId))
-        b.removeAll { aIds.contains($0.songId) }
+        // One song in both crates (a base in one, `<base>_clean` in the other) plays once.
+        let aIds = Set(a.map { SongVariant.baseId($0.songId) })
+        b.removeAll { aIds.contains(SongVariant.baseId($0.songId)) }
         guard !(a.isEmpty && b.isEmpty) else {
             // Same zero-start contract as the single-source guard above, over the union run.
             if allowPendingStart, let d = mixDownloader, d.isActive {

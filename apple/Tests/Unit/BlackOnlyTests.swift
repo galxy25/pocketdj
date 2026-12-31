@@ -91,6 +91,17 @@ final class BlackOnlyTests: XCTestCase {
         XCTAssertEqual(BlackOnly.filter(ids: ids, songsById: app.songsById, credits: .notLoaded), [])
     }
 
+    /// A clean-variant id (`<base>_clean`) is judged by its BASE song: a black artist's clean copy stays,
+    /// a white artist's clean copy drops. Before this, the raw id missed the catalog and the copy was refused.
+    func testFilterJudgesCleanVariantIdsByTheirBaseSong() async {
+        let app = await appModel()
+        let ids = ["sng_w2_clean", "sng_b1_clean", "sng_b2_clean", "sng_w1_clean"]
+        XCTAssertEqual(BlackOnly.filter(ids: ids, songsById: app.songsById, credits: loadedCredits()),
+                       ["sng_b1_clean", "sng_b2_clean"])
+        XCTAssertFalse(BlackOnly.isSkipped(song: app.songsById[SongVariant.baseId("sng_b1_clean")],
+                                           credits: loadedCredits()))
+    }
+
     func testUnresearchedCountsSongsAndDistinctArtists() async {
         let app = await appModel()
         let r = BlackOnly.unresearched(ids: ["sng_b1", "sng_w1", "sng_w2", "sng_w3", "sng_unknown"],

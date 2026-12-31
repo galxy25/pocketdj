@@ -1001,11 +1001,12 @@ struct PocketDJApp: App {
         mixDownloader.catalogSongCount = { [weak app] in app?.songsById.count ?? 0 }
         mixDownloader.catalogIsLoading = { [weak app] in app.map { $0.state != .loaded } ?? false }
         mixDownloader.otherAudioActive = { [weak setlistPlayer] in setlistPlayer?.isRunning == true }
+        // A clean-only crate's download ids are `<base>_clean`: the catalog knows the BASE song.
         mixDownloader.songLengthSeconds = { [weak app] id in
-            (app?.songsById[id]?.length).map { Double($0) / 1000 }   // catalog length is ms
+            (app?.songsById[SongVariant.baseId(id)]?.length).map { Double($0) / 1000 }   // catalog length is ms
         }
         mixDownloader.songTitleArtist = { [weak app] id in
-            let song = app?.songsById[id]
+            let song = app?.songsById[SongVariant.baseId(id)]
             return (title: song?.name ?? id, artist: song?.artist ?? "")
         }
         _mixDownloader = State(initialValue: mixDownloader)
@@ -1431,13 +1432,15 @@ struct PocketDJApp: App {
         // the ONLY favorites/catalog knowledge it gets — the current track's id comes from the
         // engine's own `nowPlayingSongId`, its catalog id from `songsById` (nil ⇒ still favorited
         // local-only). Same injection pattern as `artworkURLsProvider` above.
+        // The player may carry a clean variant id (`<base>_clean`): the favourite is the BASE song.
         player.toggleCurrentFavorite = { [weak player, weak favorites, weak app] in
-            guard let player, let favorites, let songId = player.nowPlayingSongId else { return }
+            guard let player, let favorites, let raw = player.nowPlayingSongId else { return }
+            let songId = SongVariant.baseId(raw)
             favorites.toggle(songId, appleMusicId: app?.songsById[songId]?.appleMusicId)
         }
         player.isCurrentFavorite = { [weak player, weak favorites] in
-            guard let player, let favorites, let songId = player.nowPlayingSongId else { return false }
-            return favorites.isFavorite(songId)
+            guard let player, let favorites, let raw = player.nowPlayingSongId else { return false }
+            return favorites.isFavorite(SongVariant.baseId(raw))
         }
         _favorites = State(initialValue: favorites)
         _favoritesSync = State(initialValue: favoritesSync)
