@@ -187,7 +187,8 @@ extension CollectionsStore {
             var undo: String?
             var gone = 0
             if changed {
-                undo = storeVersion(kind: group.kind, id: survivorId, content: libraryContent, resolution: "merged", at: now)
+                undo = storeVersion(kind: group.kind, id: survivorId, content: libraryContent, resolution: "merged", at: now,
+                                    foldPair: otherIsLibrary ? other.collectionId : nil)
                 gone = replaceContents(kind: group.kind, id: survivorId, with: after, at: now)
             }
             // A live copy is always folded into the survivor by a merge, even when the survivor's own content did not change.
@@ -210,7 +211,8 @@ extension CollectionsStore {
                 var undo: String?
                 var gone = 0
                 if changed {
-                    undo = storeVersion(kind: group.kind, id: survivorId, content: libraryContent, resolution: "replaced", at: now)
+                    undo = storeVersion(kind: group.kind, id: survivorId, content: libraryContent, resolution: "replaced", at: now,
+                                        foldPair: otherIsLibrary ? other.collectionId : nil)
                     gone = replaceContents(kind: group.kind, id: survivorId, with: after, at: now)
                 }
                 var foldKey: String?
@@ -232,7 +234,8 @@ extension CollectionsStore {
             // Undo of this decision is the library's own state before its switches changed, never the other version.
             var libraryState: String?
             if !carriedNames.isEmpty {
-                libraryState = storeVersion(kind: group.kind, id: survivorId, content: libraryContent, resolution: "kept", at: now)
+                libraryState = storeVersion(kind: group.kind, id: survivorId, content: libraryContent, resolution: "kept", at: now,
+                                            foldPair: otherIsLibrary ? other.collectionId : nil)
             }
             var foldKey: String?
             if otherIsLibrary, let otherId = other.collectionId {
@@ -340,9 +343,13 @@ extension CollectionsStore {
         let setlistIds = entry.objectValue?["setlists"]?.arrayValue?.compactMap { $0.stringValue } ?? []
         guard restoreFoldedCopyRecords(kind: stored.kind, content: stored.content, setlistIds: setlistIds) else { return nil }
         let now = Date().timeIntervalSince1970 * 1000
+        // The pre-fold entry is the survivor's own version carrying this fold's copy id as `foldPair`. Matched by that
+        // marker and the collection, never by the stamp: two entries can share one `at`, and a sync can reorder them.
+        let folded = entry.objectValue?["from"]?.stringValue
         for sibling in syncConflicts {
             guard let object = sibling.objectValue, object["reason"]?.stringValue == "version", object["from"] == nil,
-                  object["at"]?.numberValue == stored.at, let s = storedContent(sibling),
+                  let folded, object["foldPair"]?.stringValue == folded, let s = storedContent(sibling),
+                  s.kind == stored.kind, s.id == stored.id,
                   let live = libraryVersion(kind: s.kind, id: s.id), live.content.contentKey != s.content.contentKey
             else { continue }
             storeVersion(kind: s.kind, id: s.id, content: live.content, resolution: "replaced", at: now)

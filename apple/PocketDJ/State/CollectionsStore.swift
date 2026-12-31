@@ -3836,7 +3836,7 @@ final class CollectionsStore {
     @discardableResult
     func storeVersion(kind: CollectionImportKind, id: String, content: VersionContent,
                       resolution: String, at t: Double, from folded: String? = nil,
-                      setlistIds: [String] = []) -> String? {
+                      setlistIds: [String] = [], foldPair: String? = nil) -> String? {
         guard Self.versionActionsEnabled else { return nil }
         let entity: SyncJSON?
         switch kind {
@@ -3861,6 +3861,9 @@ final class CollectionsStore {
             fields["key"] = .string("pockets|" + Self.digestHex(pocketsJSON.canonicalData))
         }
         if let folded { fields["from"] = .string(folded) }
+        // The survivor's own pre-fold version, written in the same decision as the fold of `foldPair` (the copy's id). Undo
+        // of that fold restores this entry by this marker, not by its stamp or its place in the list.
+        if let foldPair { fields["foldPair"] = .string(foldPair) }
         if !setlistIds.isEmpty { fields["setlists"] = .array(setlistIds.map { .string($0) }) }
         let entry: SyncJSON = .object(fields)
         let key = CollectionsSyncMerge.conflictKey(entry)

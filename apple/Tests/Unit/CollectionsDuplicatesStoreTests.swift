@@ -497,6 +497,33 @@ final class CollectionsDuplicatesStoreTests: XCTestCase {
 
     /// Item D(2)+(3): the survivor's own child list names neither itself nor the folded copy after the fold, and the undo
     /// restores the survivor's link to the folded copy. Fails if the survivor's list is not cleaned or not stored first.
+    func testUndoOfAFoldLeavesAnUnrelatedPocketWhoseStoredVersionSharesTheStamp() async {
+        let store = CollectionsStore(fileURL: tempURL("fold-stamp"))
+        let a = store.createPocket("Dance", songIds: [songId(2)])
+        let b = store.createPocket("Dance", songIds: [songId(2)])
+        let c = store.createPocket("Other", songIds: [songId(3)])
+        let group = DuplicateGroup(id: "pk", kind: .pocket, reason: .sameName, survivorId: a.id,
+                                   versions: [store.libraryVersion(kind: .pocket, id: a.id)!,
+                                              store.libraryCopyVersion(kind: .pocket, id: b.id)!],
+                                   importedFile: nil)
+        let outcome = await store.resolve(group, .merge(baseVersion: "library", putBackRemoved: false))
+        guard case .done(_, _, _, _, _, _, let undo) = outcome, let undoKey = undo else {
+            return XCTFail("expected done with an undo, got \(outcome)")
+        }
+        // An unrelated pocket with a stored version stamped with the same time as the fold.
+        guard let foldAt = store.syncConflicts.compactMap(\.objectValue).first(where: { $0["from"] != nil })?["at"]?.numberValue
+        else { return XCTFail("the fold stored no entry") }
+        let original = store.pocket(c.id)!
+        store.storeVersion(kind: .pocket, id: c.id, content: VersionContent(pocket: original), resolution: "replaced", at: foldAt)
+        var renamed = original
+        renamed.name = "Renamed"
+        _ = store.replaceContents(kind: .pocket, id: c.id, with: VersionContent(pocket: renamed), at: now)
+
+        XCTAssertNotNil(store.undoVersion(undoKey))
+        XCTAssertEqual(store.pocket(c.id)?.name, "Renamed",
+                       "undo restores only the folded survivor, never another collection's stored version")
+    }
+
     func testAPocketFoldCleansTheSurvivorsChildListAndUndoRestoresTheLink() async {
         let store = CollectionsStore(fileURL: tempURL("fold-children"))
         let a = store.createPocket("Dance", songIds: [songId(2)])
