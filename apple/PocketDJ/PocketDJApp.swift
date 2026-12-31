@@ -1499,6 +1499,28 @@ struct PocketDJApp: App {
         DiagRemoteDebug.shared.attach(.live(
             setlist: setlistPlayer, player: player, coordinator: coordinator, dsp: nowPlayingDSP,
             session: playbackSession, history: playHistory, burns: burns, supervisor: playbackSupervisor))
+        // Display telemetry (docs/design/display-telemetry.md): the watch reads the model and the
+        // other layers through closures (no observation), and compares only while the app is active.
+        DisplayWatch.shared.sources = DisplayWatch.Sources(
+            model: { [weak setlistPlayer, weak app] in
+                guard let p = setlistPlayer, p.isRunning, p.index < p.queue.count else { return nil }
+                let item = p.queue[p.index]
+                return DisplayLayer(songId: item.id, title: item.title,
+                                    coverAlbumId: app?.album(forSongId: item.id)?.id, at: .distantPast)
+            },
+            audio: { [weak player] in
+                guard let id = player?.nowPlayingSongId else { return nil }
+                return DisplayLayer(songId: id, title: nil, coverAlbumId: nil, at: .distantPast)
+            },
+            card: {
+                guard let last = NowPlayingCardPublisher.shared.last, let title = last.title else { return nil }
+                return DisplayLayer(songId: nil, title: title, coverAlbumId: nil, at: last.at)
+            },
+            expect: { [weak mix, weak player] in
+                DisplayExpectations(mixOwnsCard: mix?.isRunning ?? false, audioResolving: false,
+                                    deckHeld: !(player?.isPlaying ?? false))
+            },
+            playing: { [weak player] in player?.isPlaying ?? false })
 
         // ── Apple Music playlist write-back ────────────────────────────────────
         // Adding a song to a SOURCE (Apple Music) playlist writes locally and queues the
@@ -2631,6 +2653,10 @@ struct PocketDJApp: App {
                     case .active:
                         // Remote debug: run-marker phase + an inbox poll on every foreground.
                         DiagRemoteDebug.shared.scenePhaseChanged(.active)
+                        DisplayWatch.shared.widgetLayer = { [weak ws = widgetSync] in ws?.displayLayer }
+                        DisplayWatch.shared.start()
+                        DisplayWatch.shared.noteEvent("foreground")
+                        DisplayStallProbe.shared.start()
                         streaming.onScenePhaseActive()
                         #if os(iOS)
                         RemoteControlServer.shared.noteForeground()
@@ -2719,6 +2745,8 @@ struct PocketDJApp: App {
                         // inside a background-task window; the run marker records the phase +
                         // whether playback is live (the next launch's clean/suspected-kill verdict).
                         DiagRemoteDebug.shared.scenePhaseChanged(.background)
+                        DisplayWatch.shared.stop()
+                        DisplayStallProbe.shared.stop()
                         DiagLog.shared.flushOnBackground()
                         mixSessions.flush()    // persist the latest session state before suspension
                         studio.flush()         // studio document too — same suspension-race doctrine

@@ -635,6 +635,8 @@ struct NowPlayingDeckCluster: View {
     /// The docked iPhone-landscape panel drops the deck art (too short); the
     /// expanded surface never does — the platter is its centerpiece.
     var hideRecord: Bool = false
+    /// Which surface this cluster reports as (the expanded view passes `.expanded`).
+    var reportAs: DisplaySurface = .deck
     var openDetail: (SetlistPlayer.Item) -> Void = { _ in }
 
     var body: some View {
@@ -780,6 +782,7 @@ struct NowPlayingDeckCluster: View {
             if currentItem?.smartRec == true { RecommendedBadge() }
         }
         .padding(.horizontal, 12)
+        .reportsShown(surface: reportAs, songId: currentItem?.id, title: currentItem.map { app.songsById[$0.id]?.name ?? $0.title }, coverAlbumId: currentAlbum?.id)
     }
 
     // MARK: - Transport
@@ -982,6 +985,7 @@ struct NowPlayingMiniBar: View {
                 .font(.subheadline.weight(.medium)).foregroundStyle(Theme.fg)
                 .lineLimit(1)
                 .accessibilityIdentifier("np-mini-title")
+                .reportsShown(surface: .miniBar, songId: current?.id, title: current?.title, coverAlbumId: nil)
             Spacer(minLength: 8)
             // The current track's ♥ — the same reusable control, compact. Hidden while idle.
             if let current {

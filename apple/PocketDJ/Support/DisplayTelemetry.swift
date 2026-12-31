@@ -1,0 +1,230 @@
+import SwiftUI
+
+// Display telemetry: the reporting store, the `.reportsShown` modifier and the main-thread
+// stall probe (docs/design/display-telemetry.md §1, §3, §6, §9).
+//
+// The store is a plain class, NOT @Observable. Nothing here can make a view redraw, and no view
+// reads it. Views only write to it, from `onChange` and appear/disappear, and only after the
+// change has been committed.
+
+@MainActor
+final class DisplayTelemetry {
+    static let shared = DisplayTelemetry()
+
+    private(set) var timeline = DisplayTimeline()
+    private(set) var visible: Set<DisplaySurface> = []
+    private(set) var shownBy: [DisplaySurface: DisplayShown] = [:]
+    private var looks = DisplayLookTracker()
+
+    /// Set by the caller when a surface appears or disappears. Also drops its last report on
+    /// disappear so a closed sheet can never look stale.
+    func surfaceAppeared(_ surface: DisplaySurface, at now: Date = Date()) {
+        visible.insert(surface)
+        timeline.append("surface \(surface.rawValue) appeared", at: now)
+    }
+
+    func surfaceDisappeared(_ surface: DisplaySurface, at now: Date = Date()) {
+        visible.remove(surface)
+        shownBy[surface] = nil
+        timeline.append("surface \(surface.rawValue) gone", at: now)
+    }
+
+    /// Called from `.reportsShown` after a view has committed a new value.
+    func committed(_ surface: DisplaySurface, songId: String?, title: String?, coverAlbumId: String?,
+                   at now: Date = Date()) {
+        let report = DisplayShown(surface: surface, songId: songId, title: title,
+                                  coverAlbumId: coverAlbumId, at: now)
+        shownBy[surface] = report
+        timeline.append("shown \(surface.rawValue) song=\(songId ?? "none")", at: now)
+    }
+
+    /// Runs one comparison and returns only the findings that survived the second look.
+    func compare(model: DisplayLayer?, audio: DisplayLayer?, card: DisplayLayer?, widget: DisplayLayer?,
+                 expect: DisplayExpectations = .none, at now: Date = Date()) -> [DisplayFinding] {
+        let raw = DisplayComparer.compare(model: model, audio: audio, card: card, widget: widget,
+                                          shown: Array(shownBy.values), visible: visible, expect: expect)
+        return looks.observe(raw, at: now)
+    }
+
+    /// Forget pending looks, for example when the song changes.
+    func resetLooks() { looks.reset() }
+}
+
+/// Reports what a view shows. Put ONE call on the view that renders the value, after the values
+/// it renders from. It fires on every committed change and on appear, and on disappear it tells
+/// the store the surface is gone.
+///
+///     .reportsShown(surface: .deck, songId: song?.id, title: song?.title, coverAlbumId: song?.albumId)
+extension View {
+    func reportsShown(surface: DisplaySurface, songId: String?, title: String?, coverAlbumId: String?) -> some View {
+        modifier(ReportsShownModifier(surface: surface, songId: songId, title: title, coverAlbumId: coverAlbumId))
+    }
+}
+
+private struct ReportsShownModifier: ViewModifier {
+    let surface: DisplaySurface
+    let songId: String?
+    let title: String?
+    let coverAlbumId: String?
+
+    /// One value that changes whenever any reported field changes.
+    private var stamp: String { "\(songId ?? "-")|\(title ?? "-")|\(coverAlbumId ?? "-")" }
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                DisplayTelemetry.shared.surfaceAppeared(surface)
+                DisplayTelemetry.shared.committed(surface, songId: songId, title: title, coverAlbumId: coverAlbumId)
+            }
+            .onChange(of: stamp) { _, _ in
+                DisplayTelemetry.shared.committed(surface, songId: songId, title: title, coverAlbumId: coverAlbumId)
+            }
+            .onDisappear { DisplayTelemetry.shared.surfaceDisappeared(surface) }
+    }
+}
+
+/// Watches for a frozen main thread. A background timer pings the main queue; a reply later than
+/// `threshold` is logged as `[hang] ms= phase= last=`. Runs only while the app is active and
+/// playing, so it adds no work in the background.
+final class DisplayStallProbe: @unchecked Sendable {
+    static let shared = DisplayStallProbe()
+    static let threshold: TimeInterval = 1.0
+    static let period: TimeInterval = 1.0
+
+    private let lock = NSLock()
+    private var running = false
+    private var thread: Thread?
+
+    /// Read on the main queue when a stall is measured, so the caller can say what was happening.
+    var phase: () -> String = { "unknown" }
+    var lastEvent: () -> String = { "none" }
+    /// Receives the finished line. Default writes to the diagnostic log.
+    var sink: (String) -> Void = { line in DiagLog.shared.log("display", line) }
+
+    func start() {
+        lock.lock(); defer { lock.unlock() }
+        guard !running else { return }
+        running = true
+        let t = Thread { [weak self] in
+            while let self, self.isRunning {
+                let sent = Date()
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    let delay = Date().timeIntervalSince(sent)
+                    if delay > Self.threshold {
+                        self.sink("[hang] ms=\(Int(delay * 1000)) phase=\(self.phase()) last=\(self.lastEvent())")
+                    }
+                }
+                Thread.sleep(forTimeInterval: Self.period)
+            }
+        }
+        t.name = "pdj-display-stall-probe"
+        thread = t
+        t.start()
+    }
+
+    func stop() {
+        lock.lock(); defer { lock.unlock() }
+        running = false
+        thread = nil
+    }
+
+    private var isRunning: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return running
+    }
+}
+
+/// Decides WHEN to compare (docs/design/display-telemetry.md §2) and turns findings into a log
+/// line and an incident. Runs only while the app is active, on a half-second tick. Reads the
+/// model through closures; reading it outside a view body registers no observation, so it cannot
+/// make a view redraw.
+@MainActor
+final class DisplayWatch {
+    struct Sources {
+        var model: () -> DisplayLayer?
+        var audio: () -> DisplayLayer?
+        var card: () -> DisplayLayer?
+        var expect: () -> DisplayExpectations
+        var playing: () -> Bool
+    }
+
+    static let shared = DisplayWatch()
+    static let tick: UInt64 = 500_000_000
+    static let songSettle: TimeInterval = 2
+    static let foregroundSettle: TimeInterval = 1
+    static let periodic: TimeInterval = 30
+
+    var sources: Sources?
+    /// Set from the active scene (the widget sync object lives on the App, not in the init scope).
+    var widgetLayer: () -> DisplayLayer? = { nil }
+    private var loop: Task<Void, Never>?
+    private var lastSong: String?
+    private var songSince = Date.distantPast
+    private var nextLook: Date?
+    private var lastPeriodic = Date.distantPast
+
+    func start() {
+        guard loop == nil else { return }
+        loop = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: DisplayWatch.tick)
+                guard let self else { return }
+                self.tick(Date())
+            }
+        }
+    }
+
+    func stop() {
+        loop?.cancel()
+        loop = nil
+    }
+
+    /// Foreground, CarPlay connect or disconnect: compare after a short settle.
+    func noteEvent(_ what: String, settle: TimeInterval = DisplayWatch.foregroundSettle) {
+        DisplayTelemetry.shared.timeline.append("event \(what)", at: Date())
+        nextLook = Date().addingTimeInterval(settle)
+    }
+
+    func tick(_ now: Date) {
+        guard let s = sources, let model = s.model() else { return }
+        if model.songId != lastSong {
+            lastSong = model.songId
+            songSince = now
+            DisplayTelemetry.shared.timeline.append("song now \(model.songId ?? "none") \(model.title ?? "")", at: now)
+            DisplayTelemetry.shared.resetLooks()
+            nextLook = now.addingTimeInterval(DisplayWatch.songSettle)
+        }
+        if let due = nextLook, now >= due {
+            nextLook = nil
+            look(now)
+        }
+        if s.playing(), now.timeIntervalSince(lastPeriodic) >= DisplayWatch.periodic {
+            lastPeriodic = now
+            look(now)
+        }
+    }
+
+    private func look(_ now: Date) {
+        guard let s = sources, let model = s.model() else { return }
+        var m = model
+        m.at = songSince
+        let findings = DisplayTelemetry.shared.compare(
+            model: m, audio: s.audio(), card: s.card(), widget: widgetLayer(), expect: s.expect(), at: now)
+        if findings.isEmpty {
+            DiagLog.shared.log("display", "ok song=\(model.songId ?? "none")")
+            return
+        }
+        for f in findings {
+            let line = "MISMATCH place=\(f.place) kind=\(f.kind.rawValue) field=\(f.field?.rawValue ?? "-") "
+                + "expected=\(DisplayRedact.clean(f.expected ?? "-", limit: 80)) "
+                + "actual=\(DisplayRedact.clean(f.actual ?? "-", limit: 80)) "
+                + "modelAgeS=\(Int(now.timeIntervalSince(songSince)))"
+            DiagLog.shared.log("display", line)
+            IncidentReporter.report(type: .displayStale,
+                                    context: ["songId": model.songId ?? "none",
+                                              "detail": "place=\(f.place) field=\(f.field?.rawValue ?? "-")"])
+        }
+        DiagLog.shared.log("display", "timeline " + DisplayTelemetry.shared.timeline.lines(last: 40).joined(separator: " | "))
+    }
+}

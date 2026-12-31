@@ -123,7 +123,7 @@ struct NowPlayingExpandedView: View {
     }
 
     private func deckCluster(recordSize: CGFloat) -> some View {
-        NowPlayingDeckCluster(recordSize: recordSize, openDetail: openSongDetail(for:))
+        NowPlayingDeckCluster(recordSize: recordSize, reportAs: .expanded, openDetail: openSongDetail(for:))
             .padding(.vertical, 8)
     }
 

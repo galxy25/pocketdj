@@ -38,6 +38,10 @@ struct IncidentType: RawRepresentable, Hashable, Sendable, ExpressibleByStringLi
     /// privacy notice (AMSyncDiag `[amsync]` lane).
     static let amSyncFailed: IncidentType = "am-sync-failed"
 
+    /// A screen, the lock-screen card or the widget showed a different song, title or cover than
+    /// the model, and a second look 3 s later still saw it (DisplayWatch, display-telemetry §3).
+    static let displayStale: IncidentType = "display-stale"
+
     /// Filename-safe form.
     var slug: String { String(rawValue.map { $0.isLetter || $0.isNumber || $0 == "-" ? $0 : "-" }.prefix(40)) }
 }
