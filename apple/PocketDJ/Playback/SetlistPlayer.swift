@@ -2982,10 +2982,13 @@ final class SetlistPlayer {
 
     /// Record what the session's modes are NOW — called only from the explicit switches.
     private func rememberModes() {
-        let now = NPModeMemory(mix: mixMode.enabled, dj: djMode.enabled)
-        guard storedModeMemory != now else { return }
-        modeMemoryFallback = now
-        saveModeMemory?(now)
+        store(modes: NPModeMemory(mix: mixMode.enabled, dj: djMode.enabled))
+    }
+
+    private func store(modes: NPModeMemory) {
+        guard storedModeMemory != modes else { return }
+        modeMemoryFallback = modes
+        saveModeMemory?(modes)
     }
     /// Bumped when the lane's state moves (a re-plan, a step finishing) — the buffer strip and
     /// the chip re-read the non-observable prefetcher through it.
@@ -3032,10 +3035,14 @@ final class SetlistPlayer {
     /// steps are cancelled; the Stem Lock's own plan, if any, carries on), the CURRENT track
     /// keeps whatever it is playing — an engaged DSP keeps its controls until the track ends —
     /// and buffered files stay temporary, expiring on schedule. No-op with no session.
-    func setMixMode(_ on: Bool) {
+    /// `remember: false` = turned on to serve another request (Siri muting a stem), not chosen.
+    func setMixMode(_ on: Bool, remember: Bool = true) {
         guard isRunning, mixMode.enabled != on, Self.mixModeSupported || !on else { return }
+        // Pin what is remembered BEFORE the switch: with nothing stored, the next launch's restore
+        // would otherwise read this session's Mix Mode as the listener's choice.
+        if !remember { store(modes: rememberedModes) }
         mixMode.enabled = on
-        rememberModes()
+        if remember { rememberModes() }
         handOffOwedUid = nil
         lastMixPlanLine = ""
         if on { UserDefaults.standard.set(true, forKey: "nowPlayingMixExpanded") }
