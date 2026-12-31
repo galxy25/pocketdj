@@ -1409,6 +1409,18 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
         XCTAssertEqual(g.seq.queue.map(\.id), ["s1", "s2", "s3"])
     }
 
+    /// The session moved on to s3 during the guest's single over s1; the guest's Next in the window is still one command.
+    func testNextInTheWindowAfterTheSessionMovedOnSendsOneCommand() async {
+        let (h, g) = await guestInASingle()
+        h.target.userSkipNext(); h.target.userSkipNext()   // the session is on s3 while the guest is in its single
+        h.controller.tick()
+        g.seq.singleNaturalEndForTests()    // the landing
+        g.seq.skipNextForTests()            // the listener's Next after it
+        g.controller.tick(); g.controller.tick()
+        XCTAssertEqual(commandsSent(g.link), 1)
+        XCTAssertEqual(g.seq.queue.map(\.id), ["s1", "s2", "s3"])
+    }
+
     /// A queue-row jump during a single: one command, and the single is cleared (no landing, so no didLand).
     func testAJumpDuringASingleIsSentOnce() async {
         let (_, g) = await guestInASingle()
