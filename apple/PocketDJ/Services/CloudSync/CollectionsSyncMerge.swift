@@ -1116,7 +1116,9 @@ enum CollectionsSyncMerge {
                 }
                 // Only the record this device wrote is finished. A higher record from another device stays as it arrived.
                 if let cur = ledger.record(kind, id), cur.rev == rec.rev, !cur.present {
-                    ledger.put(kind, id, present: false, rev: rec.rev, seen: seen.sorted(), at: cur.at, unfinished: false,
+                    // Another deleter's seen members (already joined into cur) stay in the record.
+                    let joinedSeen = seen.union(cur.seen ?? [])
+                    ledger.put(kind, id, present: false, rev: rec.rev, seen: joinedSeen.sorted(), at: cur.at, unfinished: false,
                                restoredAt: cur.restoredAt)
                 }
             }
