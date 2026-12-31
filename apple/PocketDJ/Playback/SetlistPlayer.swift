@@ -5356,8 +5356,17 @@ final class SetlistPlayer {
         // `matches` (not `id ==`): the sequencer's OWN substituted play resolves under the
         // VARIANT id ("sng_…_clean"), which must stay a no-op here — treating it as a foreign
         // jump would run `endMixEngagement` against our own track.
-        guard let npId = am ? coordinator.appleMusic.nowPlaying?.songId : rips.nowPlaying?.songId,
-              !queue[index].matches(npId) else { return }
+        guard let npId = am ? coordinator.appleMusic.nowPlaying?.songId : rips.nowPlaying?.songId else { return }
+        if queue[index].matches(npId) {
+            // Telemetry only (no behaviour change): log the same-id case when the engine's id is a
+            // variant of the row or occurs more than once in the queue. Plain repeats stay silent.
+            let occurrences = queue.reduce(0) { $0 + ($1.matches(npId) ? 1 : 0) }
+            if occurrences > 1 || queue[index].id != npId {
+                DisplayTelemetry.trace("adopt-same index=\(index) row=\(queue[index].id) engine=\(npId) "
+                    + "occurrences=\(occurrences) backend=\(coordinator.activeBackend?.rawValue ?? "none")")
+            }
+            return
+        }
         // A CONFIRMED foreign jump — the user played another row over the current track. This
         // sits BEFORE the not-in-set early return on purpose: a NON-member single taking over
         // is also "jumping to another row". The old track's clock is already gone (now-playing
@@ -5373,7 +5382,17 @@ final class SetlistPlayer {
         // set index untouched (matching pre-F4, where the single reused the same AVPlayer and stopped
         // the set audio); the in-set adopt below then proceeds unchanged.
         endMixEngagement()
-        guard let pos = nearestOccurrence(of: npId, to: index), mayStartRow(pos) else { return }   // not in set / refused
+        // not in set / refused: index stays on the old row (the deck keeps showing queue[index])
+        guard let pos = nearestOccurrence(of: npId, to: index) else {
+            DisplayTelemetry.trace("adopt-exit notInQueue index=\(index) row=\(queue[index].id) engine=\(npId) "
+                + "backend=\(coordinator.activeBackend?.rawValue ?? "none")")
+            return
+        }
+        guard mayStartRow(pos) else {
+            DisplayTelemetry.trace("adopt-exit refused index=\(index) pos=\(pos) row=\(queue[pos].id) engine=\(npId) "
+                + "backend=\(coordinator.activeBackend?.rawValue ?? "none")")
+            return
+        }
         NPLog.trace("setlist ADOPT jump → index \(pos) id=\(npId) via \(am ? "appleMusic" : "rip")")
         noteUserTransport()          // a manual member play is the listener acting
         resetTrackAudible()

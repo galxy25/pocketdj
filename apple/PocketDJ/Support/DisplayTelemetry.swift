@@ -50,6 +50,13 @@ final class DisplayTelemetry {
     /// Adds a line to the timeline. The timeline itself stays private to the store.
     func note(_ text: String, at now: Date) { timeline.append(text, at: now) }
 
+    /// One trace line into the timeline AND the diag log (`[display]` category). Callers pass ids
+    /// and state words only, never titles, lyrics, tokens or addresses.
+    static func trace(_ text: String) {
+        shared.note(text, at: Date())
+        DiagLog.shared.log("display", text)
+    }
+
     /// Forget pending looks, for example when the song changes.
     func resetLooks() { looks.reset() }
 }
@@ -154,6 +161,8 @@ final class DisplayWatch {
         var card: () -> DisplayLayer?
         var expect: () -> DisplayExpectations
         var playing: () -> Bool
+        /// Which backend owns the audio right now ("ripServer", "appleMusic", …; "none" when idle).
+        var backend: () -> String = { "none" }
     }
 
     static let shared = DisplayWatch()
@@ -167,6 +176,7 @@ final class DisplayWatch {
     var widgetLayer: () -> DisplayLayer? = { nil }
     private var loop: Task<Void, Never>?
     private var lastSong: String?
+    private var lastAudio: String?
     private var songSince = Date.distantPast
     private var nextLook: Date?
     private var lastPeriodic = Date.distantPast
@@ -195,6 +205,16 @@ final class DisplayWatch {
 
     func tick(_ now: Date) {
         guard let s = sources, let model = s.model() else { return }
+        let audioId = s.audio()?.songId
+        if audioId != lastAudio {
+            let from = lastAudio ?? "none"
+            lastAudio = audioId
+            // The engine's song changed. An adopt normally follows in the same turn; if the model
+            // still disagrees, the look below (one settle later) is the proof.
+            DisplayTelemetry.trace("audio-change from=\(from) to=\(audioId ?? "none") "
+                + "model=\(model.songId ?? "none") backend=\(s.backend())")
+            nextLook = now.addingTimeInterval(DisplayWatch.foregroundSettle)
+        }
         if model.songId != lastSong {
             lastSong = model.songId
             songSince = now
@@ -237,6 +257,22 @@ final class DisplayWatch {
 }
 
 extension DisplayWatch {
+    /// One line of all the layers at a scene change (`.background` / `.active`). The watch
+    /// stops in the background, so this is the only record of what each layer held when the
+    /// app went away and came back. Ages are seconds since each layer's last write.
+    func logSnapshot(_ tag: String, widgetPublishedAt: Date?, now: Date = Date()) {
+        func age(_ d: Date?) -> String { d.map { String(format: "%.1f", now.timeIntervalSince($0)) } ?? "-" }
+        guard let s = sources else { DisplayTelemetry.trace("snapshot \(tag) no-sources"); return }
+        let model = s.model()
+        let audio = s.audio()
+        let card = NowPlayingCardPublisher.shared.last
+        let text = "snapshot \(tag) model=\(model?.songId ?? "none") audio=\(audio?.songId ?? "none") "
+            + "backend=\(s.backend()) card=\(card?.writer ?? "none") cardTitle=\(DisplayRedact.clean(card?.title ?? "-", limit: 60)) "
+            + "cardAgeS=\(age(card?.at)) widget=\(widgetLayer()?.songId ?? "none") widgetAgeS=\(age(widgetPublishedAt)) "
+            + "playing=\(s.playing() ? 1 : 0)"
+        DisplayTelemetry.trace(text)
+    }
+
     /// The current comparison as one short line, for "Report a problem". Uses the raw findings
     /// (no second look) so the report shows what is wrong right now.
     func reportSnapshot(now: Date = Date()) -> (songId: String, comparison: String) {

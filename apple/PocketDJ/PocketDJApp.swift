@@ -1509,7 +1509,12 @@ struct PocketDJApp: App {
                                     title: DisplayTitle.pick(catalogName: app?.songsById[item.id]?.name, queueTitle: item.title),
                                     coverAlbumId: app?.album(forSongId: item.id)?.id, at: .distantPast)
             },
-            audio: { [weak player] in
+            audio: { [weak player, weak coordinator] in
+                // An Apple Music row owns the audio through its own provider, not the engine.
+                if coordinator?.activeBackend == .appleMusic {
+                    guard let id = coordinator?.appleMusic.nowPlaying?.songId else { return nil }
+                    return DisplayLayer(songId: id, title: nil, coverAlbumId: nil, at: .distantPast)
+                }
                 guard let id = player?.nowPlayingSongId else { return nil }
                 return DisplayLayer(songId: id, title: nil, coverAlbumId: nil, at: .distantPast)
             },
@@ -1521,7 +1526,8 @@ struct PocketDJApp: App {
                 DisplayExpectations(mixOwnsCard: mix?.isRunning ?? false, audioResolving: false,
                                     deckHeld: !(player?.isPlaying ?? false))
             },
-            playing: { [weak player] in player?.isPlaying ?? false })
+            playing: { [weak player] in player?.isPlaying ?? false },
+            backend: { [weak coordinator] in coordinator?.activeBackend?.rawValue ?? "none" })
 
         // ── Apple Music playlist write-back ────────────────────────────────────
         // Adding a song to a SOURCE (Apple Music) playlist writes locally and queues the
@@ -2655,6 +2661,7 @@ struct PocketDJApp: App {
                         // Remote debug: run-marker phase + an inbox poll on every foreground.
                         DiagRemoteDebug.shared.scenePhaseChanged(.active)
                         DisplayWatch.shared.widgetLayer = { [weak ws = widgetSync] in ws?.displayLayer }
+                        DisplayWatch.shared.logSnapshot("active", widgetPublishedAt: widgetSync.lastPublishedAt)
                         DisplayWatch.shared.start()
                         DisplayWatch.shared.noteEvent("foreground")
                         DisplayStallProbe.shared.start()
@@ -2746,6 +2753,7 @@ struct PocketDJApp: App {
                         // inside a background-task window; the run marker records the phase +
                         // whether playback is live (the next launch's clean/suspected-kill verdict).
                         DiagRemoteDebug.shared.scenePhaseChanged(.background)
+                        DisplayWatch.shared.logSnapshot("background", widgetPublishedAt: widgetSync.lastPublishedAt)
                         DisplayWatch.shared.stop()
                         DisplayStallProbe.shared.stop()
                         DiagLog.shared.flushOnBackground()

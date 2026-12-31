@@ -399,6 +399,45 @@ final class SetlistPlayerSessionTests: XCTestCase {
         cleanBurnedFiles(["ps_m1.mp3","ps_m1.txt","ps_m2.mp3","ps_m2.txt"])
     }
 
+    // MARK: REPRO — a non-member single over a running set (EXPECTED TO FAIL until the fix lands)
+
+    /// REPRO (expected to FAIL today, deliberately left failing). A single song that is NOT in the
+    /// running set starts (Browse ▶, a collection row). The engine and the lock screen move to it.
+    /// `adoptNowPlayingIfJumped` finds no queue row for it and returns, so `index` stays on the old
+    /// row. The deck reads `queue[index]` only, so it keeps the old song while the audio plays the
+    /// single. The assertion below is what the deck SHOULD show: the song that is actually playing.
+    func testREPRO_NonMemberSinglePlayLeavesDeckOnOldRow() async {
+        let names = ["ps_m1.mp3","ps_m1.txt","ps_m2.mp3","ps_m2.txt","ps_x.mp3","ps_x.txt"]
+        cleanBurnedFiles(names)
+        let rips = makeRips(); let burns = makeBurns(rips)
+        let player = PlayerEngine(); let store = makeStore()
+        let (seq, _) = makeSequencer(rips: rips, burns: burns, player: player, store: store)
+        await burn(rips, burns, songId: "ps_m1")
+        await burn(rips, burns, songId: "ps_m2")
+        await burn(rips, burns, songId: "ps_x")
+
+        seq.play([.init(id: "ps_m1", title: "M1", artist: "X"),
+                  .init(id: "ps_m2", title: "M2", artist: "X")])
+        await waitUntil("track 0 playing") { rips.nowPlaying?.songId == "ps_m1" }
+
+        // The single: ps_x is NOT a member of the running set.
+        playLocalFile(burns.localURL(forSong: "ps_x")!, songId: "ps_x", title: "X1", artist: "X",
+                      startMs: nil, rips: rips, player: player)
+        await waitUntil("set saw the single and logged its exit") {
+            DisplayTelemetry.shared.timeline.lines(last: 5).contains {
+                $0.contains("adopt-exit notInQueue") && $0.contains("engine=ps_x")
+            }
+        }
+
+        let engineSong = rips.nowPlaying?.songId ?? "nil"
+        let deckSong = seq.queue[seq.index].id      // exactly what NowPlayingDeckCluster reads
+        XCTAssertEqual(deckSong, engineSong,
+                       "REPRO: deck shows row \(deckSong) (index \(seq.index)) while \(engineSong) plays")
+
+        seq.stop()
+        cleanBurnedFiles(names)
+    }
+
     // MARK: restore fidelity
 
     func testRestoreRebuildsDeckHeldWithoutAudio() {
