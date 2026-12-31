@@ -108,6 +108,23 @@ final class CollectionsSyncMergeTests: XCTestCase {
         XCTAssertEqual(merged.objectValue?["tombstones"]?.objectValue?["playlists"]?.objectValue?["Y"]?.numberValue, now - 1_000)
     }
 
+    /// A deletes folder F and takes P out of it. B renames P while it is still in F, with a newer edit. The folder is gone
+    /// everywhere, so P must land at the top level, not inside a folder nobody can see.
+    func testPlaylistInADeletedFolderGoesToTheTopLevel() {
+        let folder = SyncJSON.object(["id": .string("F"), "name": .string("F"),
+                                      "createdAt": .number(1), "updatedAt": .number(1)])
+        let base = doc(playlists: [playlist("P", name: "P", updatedAt: 100, extra: ["folderId": .string("F")])],
+                       unknown: ["folders": .array([folder])])
+        let a = doc(playlists: [playlist("P", name: "P", updatedAt: 200)],
+                    tombstones: ["folders": ["F": now - 1_000]])
+        let b = doc(playlists: [playlist("P", name: "Renamed", updatedAt: 300, extra: ["folderId": .string("F")])],
+                    unknown: ["folders": .array([folder])])
+        let merged = mergeBothWays(base: base, a: a, b: b)
+        XCTAssertEqual(names(merged, "folders"), [])
+        XCTAssertEqual(names(merged), ["P"], "the playlist survives the folder deletion")
+        XCTAssertNil(playlist(in: merged, "P")?["folderId"], "no playlist is left inside a deleted folder")
+    }
+
     func testDeleteOnOneDeviceWhileOtherEdits() {
         let base = doc(playlists: [playlist("Y", name: "Doomed")])
         let cloud = doc(tombstones: ["playlists": ["Y": now - 1_000]])
