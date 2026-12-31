@@ -142,6 +142,9 @@ final class CloudSyncService {
     var needsNewerVersion: Bool { !partialKeys.isEmpty }
     /// Whether the last restore brought in a readable part of a copy with items this build cannot read (the card and the summary line).
     private(set) var restoreShowedPartial = false
+    /// Set with `restoreShowedPartial` when the last restore brought in nothing at all: the copy is there, and this build reads none
+    /// of it. The card then says "Update PocketDJ" and never "Restored".
+    private(set) var restoreFoundNothingReadable = false
     private(set) var lastError: String?
     /// Last observed account availability (drives the Settings ▸ Profile status line).
     private(set) var accountAvailable: Bool?
@@ -336,6 +339,7 @@ final class CloudSyncService {
         defer { syncing = false }
         lastError = nil
         restoreShowedPartial = false
+        restoreFoundNothingReadable = false
         lastPassAt = Date().timeIntervalSince1970 * 1000
         let available = await database.accountAvailable()
         accountAvailable = available
@@ -355,7 +359,10 @@ final class CloudSyncService {
                 // never replaced: local items the cloud lacks stay and go up. Only a device with no local copy pulls.
                 if let seam = entry.merge, fileMtimeMs(entry.fileURL) != nil {
                     switch try await syncMergeEntry(entry, seam: seam, cloudMs: meta[entry.key], mayPush: true) {
-                    case .deferred(let reason): deferred.append((key: entry.key, reason: reason))
+                    case .deferred(let reason):
+                        deferred.append((key: entry.key, reason: reason))
+                        // The cloud copy is one this build cannot read whole, and the local copy was kept (not replaced): the update card still shows.
+                        if reason == .unsupported { unreadableKeys.append(entry.key) }
                     case .pulled, .pushed: pulled.append(entry.key)
                     case .idle: break
                     }
@@ -385,6 +392,7 @@ final class CloudSyncService {
             lastSyncAt = Date()
             // Nothing pulled while something was deferred is not "nothing to restore": the copy is there, this build cannot take it yet.
             restoreShowedPartial = pulled.contains { partialKeys.contains($0) } || !unreadableKeys.isEmpty
+            restoreFoundNothingReadable = restoreShowedPartial && pulled.isEmpty
             var text: String
             if !pulled.isEmpty {
                 text = "Restored \(pulled.joined(separator: ", "))"

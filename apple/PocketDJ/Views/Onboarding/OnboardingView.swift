@@ -125,6 +125,7 @@ private struct OnboardingProfileStage: View {
         case restoring
         case restoreFailed
         case restoredPartly
+        case updateNeeded               // the copy is in iCloud, but this build reads none of it
         case cloudUnreachable           // .unknown / .noAccount → explain + continue
         case onDevice                   // sync off → name + continue
     }
@@ -206,6 +207,14 @@ private struct OnboardingProfileStage: View {
                         .font(.callout).foregroundStyle(Theme.fgDim)
                     Button("Continue") { onboarding.advance() }
                 }
+            case .updateNeeded:
+                OnboardingCard {
+                    Label("Update PocketDJ", systemImage: "arrow.down.app")
+                        .font(.headline)
+                    Text("Your collections are in iCloud, but they were saved by a newer version of PocketDJ. Update the app to bring them in.")
+                        .font(.callout).foregroundStyle(Theme.fgDim)
+                    Button("Continue") { onboarding.advance() }
+                }
             case .restoreFailed:
                 OnboardingCard {
                     Label("Restore didn't finish", systemImage: "exclamationmark.icloud")
@@ -265,7 +274,13 @@ private struct OnboardingProfileStage: View {
         // store re-decoded from the pulled file, so the name shows up everywhere.
         if await cloudSync.restoreForOnboarding() != nil {
             name = profile.name
-            if cloudSync.restoreShowedPartial { phase = .restoredPartly } else { onboarding.advance() }
+            if cloudSync.restoreFoundNothingReadable {
+                phase = .updateNeeded
+            } else if cloudSync.restoreShowedPartial {
+                phase = .restoredPartly
+            } else {
+                onboarding.advance()
+            }
         } else {
             phase = .restoreFailed
         }

@@ -790,6 +790,17 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertNotNil(pulled, "the restore completes")
         XCTAssertTrue(namesOf(dev).isEmpty, "nothing readable is restored")
         XCTAssertTrue(dev.svc.restoreShowedPartial, "the update card, not the empty new-user state")
+        XCTAssertTrue(dev.svc.restoreFoundNothingReadable, "nothing was brought in, so the card says update and never restored")
+    }
+
+    /// The partial case keeps the "restored" card: some items came in, so the service does not report nothing readable.
+    func testPartialRestoreIsNotNothingReadable() async throws {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData, modifiedAtMs: clock, device: "newer")
+        let dev = device("partialState", cloud: cloud, checksLoss: true)
+        _ = await dev.svc.restoreForOnboarding()
+        XCTAssertTrue(dev.svc.restoreShowedPartial)
+        XCTAssertFalse(dev.svc.restoreFoundNothingReadable, "the readable playlist came in, so the card says restored, not update")
     }
 
     /// After the update, the next pass brings in the items that were unread and keeps the edit made meanwhile.
@@ -852,14 +863,16 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         return .object(root)
     }
 
-    /// A restore from an unreadable copy keeps the local content and pushes nothing, and says nothing was brought in.
+    /// A restore from an unreadable copy keeps the local content and pushes nothing. Nothing came in from the cloud, and the
+    /// cloud copy is one this build cannot read, so the card is the update card (nothing readable), not "restored".
     private func assertKeepsLocalAndPushesNothing(_ dev: Device, _ cloud: SharedCloud, local: Data) async throws {
         let before = await cloud.payload("collections")
         _ = await dev.svc.restoreForOnboarding()
         let after = await cloud.payload("collections")
         XCTAssertEqual(after, before, "nothing is pushed over the cloud copy")
         XCTAssertEqual(try Data(contentsOf: dev.file), local, "the local content is kept as it was")
-        XCTAssertFalse(dev.svc.restoreShowedPartial, "nothing was brought in, so no partial-restore notice")
+        XCTAssertTrue(dev.svc.restoreShowedPartial, "the cloud copy is unreadable, so the update card shows")
+        XCTAssertTrue(dev.svc.restoreFoundNothingReadable, "nothing came in from the cloud, so the card says update, not restored")
     }
 
     /// A readable part holding only a setlist is applied once. A later restore sees a local copy that now holds the setlist,
@@ -880,6 +893,8 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: dev.file), afterFirst, "a later restore does not apply the setlist-only part again")
     }
 
+    /// A local file holding only a Now Playing setlist, against an unreadable cloud copy. The merge path returns `.deferred(.unsupported)`;
+    /// removing the `unreadableKeys.append` under that case in `restoreForOnboarding` makes this test fail (restoreShowedPartial stays false).
     func testDeviceHoldingOnlyASetlistKeepsItAndWritesNothing() async throws {
         let cloud = SharedCloud()
         await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData, modifiedAtMs: clock, device: "newer")
