@@ -94,7 +94,8 @@ final class CloudSyncMergeEngineTests: XCTestCase {
 
     private func device(_ name: String, cloud: SharedCloud, withSongs: Bool = false,
                         mergeHook: MergeHook? = nil, checksLoss: Bool = false, eraseCounter: EditCounter? = nil,
-                        flushFails: Bool = false, readableHook: HopGate? = nil, withProfile: Bool = false) -> Device {
+                        flushFails: Bool = false, readableHook: HopGate? = nil, readCheckHook: HopGate? = nil,
+                        withProfile: Bool = false) -> Device {
         let dir = root.appendingPathComponent(name, isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appendingPathComponent("collections.json")
@@ -127,7 +128,11 @@ final class CloudSyncMergeEngineTests: XCTestCase {
                 return CollectionsSyncMerge.mergeAppliedFromBase(base: b, local: l, cloud: c, context: ctx).document
             },
             // The app wires the typed-model check (PocketDJApp); tests opt in so other fixtures keep their behavior.
-            losesData: checksLoss ? { CollectionsSyncMerge.typedRoundTripLoses($0) } : { _ in false }))
+            // readCheckHook runs inside the first typed-model check, which the no-base readable check (off the main actor) makes.
+            losesData: checksLoss ? { json in
+                readCheckHook?.run()
+                return CollectionsSyncMerge.typedRoundTripLoses(json)
+            } : { _ in false }))
         if withProfile {
             // A plain document (no merge seam), as the profile is registered in the app.
             svc.register("profile", fileURL: dir.appendingPathComponent("profile.json"))
@@ -678,6 +683,47 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: dev.file.path), "nothing is applied to the local file")
         XCTAssertFalse(dev.svc.restoreShowedPartial, "the erased restore reports no partial copy")
         XCTAssertFalse(dev.svc.needsNewerVersion, "no partial key is recorded")
+    }
+
+    /// The partial path in syncMergeEntry: a local copy that holds nothing, no base, and a cloud copy this build reads only in part.
+    /// Its readable-part hop runs off the main actor. An erase that starts and finishes during the hop applies nothing, so the local
+    /// copy keeps the bytes it had before the pass. Removing the stillValid check in that path lets applyPartial's own recheck decide
+    /// alone, and the test still passes, so this test covers the erase check, not the holds-nothing recheck.
+    func testEraseDuringTheSyncPassPartialPathHopAppliesNothing() async {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData, modifiedAtMs: clock, device: "newer")
+        let gate = HopGate()
+        let erase = EditCounter()
+        let dev = device("partialPassHopErase", cloud: cloud, checksLoss: true, eraseCounter: erase, readableHook: gate)
+        writeDoc(dev, doc([]))                        // the local copy holds nothing, and there is no base
+        let before = try? Data(contentsOf: dev.file)
+        let pass = Task { await dev.svc.syncNow() }
+        let reached = await hopReached(gate)
+        erase.bump()
+        gate.release.signal()
+        await pass.value
+        XCTAssertTrue(reached, "the partial path's hop reached readablePart (it did not, so the rest of the test proves nothing)")
+        XCTAssertEqual(try? Data(contentsOf: dev.file), before, "the local copy is unchanged after the erase")
+        XCTAssertFalse(dev.svc.needsNewerVersion, "no partial key is recorded")
+    }
+
+    /// The holds-nothing check comes first, and the readable check runs off the main actor after it. A local edit that lands while
+    /// that check is held is kept: the pass defers, and the cloud's readable part does not replace the edit. (The applyPartial
+    /// recheck would also refuse the write, so this test does not alone prove the recheck after the await; it proves the edit survives.)
+    func testLocalEditDuringTheReadableCheckIsKept() async {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData, modifiedAtMs: clock, device: "newer")
+        let gate = HopGate()
+        let dev = device("readCheckEdit", cloud: cloud, checksLoss: true, readCheckHook: gate)
+        writeDoc(dev, doc([]))                        // the local copy holds nothing, and there is no base
+        let pass = Task { await dev.svc.syncNow() }
+        let reached = await hopReached(gate)
+        writeDoc(dev, doc([playlist("L", name: "Local edit")]))   // the user edits while the check is held
+        gate.release.signal()
+        await pass.value
+        XCTAssertTrue(reached, "the readable check was reached (it was not, so the rest of the test proves nothing)")
+        let names = readDoc(dev).objectValue?["playlists"]?.arrayValue?.compactMap { $0.objectValue?["name"]?.stringValue } ?? []
+        XCTAssertEqual(names, ["Local edit"], "the local edit survives; the cloud's readable part does not replace it")
     }
 
     /// The same erase during the hop, on the pass path: a device with no local copy pulls a partly readable copy through
