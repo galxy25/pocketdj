@@ -1558,10 +1558,10 @@ final class WriteBackSourceSyncTests: XCTestCase {
         let (s, _) = await wired()
         let p = s.convertToPocket(source: amSource("ipl_am", "AM Mix", ["sng_am1", "sng_am2"]))
         _ = s.syncConvertedCollections(with: [amSource("ipl_am", "AM Mix", ["sng_am1", "sng_am2"])])   // seed
-        s.addSong("sng_own", to: AddTarget(kind: .pocket, id: p.id))
+        s.addSong("sng_plain", to: AddTarget(kind: .pocket, id: p.id))
         XCTAssertEqual(s.syncConvertedCollections(with: [amSource("ipl_am", "AM Mix", [])]), 0)        // held
         let after = s.pocket(p.id)!
-        XCTAssertEqual(Set(after.songIds), ["sng_am1", "sng_am2", "sng_own"])
+        XCTAssertEqual(Set(after.songIds), ["sng_am1", "sng_am2", "sng_plain"])
         XCTAssertEqual(after.sourceSongIds, ["sng_am1", "sng_am2"])
     }
 
