@@ -479,4 +479,72 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(merged.objectValue?["conflicts"]?.arrayValue?.count ?? 0, 1,
                                     "the removed member is kept in conflicts for recovery")
     }
+
+    // MARK: Chapters (the sequences of a playlist)
+
+    private func chapterDoc(_ chapters: [(id: String, songs: [String])],
+                            records: [String: [String: SyncJSON]] = [:]) -> SyncJSON {
+        let seqs: [SyncJSON] = chapters.map { ch in
+            SyncJSON.object([
+                "nodeId": .string(ch.id), "kind": .string("sequence"), "name": .string(ch.id),
+                "children": .array(ch.songs.map { s in
+                    SyncJSON.object(["nodeId": .string("n-\(s)"), "kind": .string("song"), "songId": .string(s)])
+                }),
+            ])
+        }
+        var memberRecords: [String: SyncJSON] = [
+            "playlists": .object(["P": .object(["rev": .number(1), "present": .bool(true), "at": .number(1)])]),
+        ]
+        for (scope, members) in records { memberRecords[scope] = .object(members) }
+        return .object([
+            "schemaVersion": .number(1),
+            "playlists": .array([.object(["id": .string("P"), "name": .string("P"), "createdAt": .number(1),
+                                          "updatedAt": .number(1), "sequences": .array(seqs)])]),
+            "memberRecords": .object(memberRecords),
+        ])
+    }
+
+    private func chapterIds(_ doc: SyncJSON) -> [String] {
+        (doc.objectValue?["playlists"]?.arrayValue?.first?.objectValue?["sequences"]?.arrayValue ?? [])
+            .compactMap { $0.objectValue?["nodeId"]?.stringValue }
+    }
+
+    private func chapterSongs(_ doc: SyncJSON, _ chapter: String) -> Set<String> {
+        let seqs = doc.objectValue?["playlists"]?.arrayValue?.first?.objectValue?["sequences"]?.arrayValue ?? []
+        guard let ch = seqs.first(where: { $0.objectValue?["nodeId"]?.stringValue == chapter }) else { return [] }
+        return Set((ch.objectValue?["children"]?.arrayValue ?? []).compactMap { $0.objectValue?["songId"]?.stringValue })
+    }
+
+    /// Chapter B is deleted on this device (it saw s2 only); a stale device added s3 to B. s3 moves to the end of the previous
+    /// chapter A, s2 is removed, and the stale chapter copy goes to conflicts.
+    func testChapterDeleteKeepsAnUnseenMemberInThePreviousChapter() {
+        let local = chapterDoc([(id: "a", songs: ["s1"])], records: [
+            "playlists/P/sequences": ["nodeId:b#0": .object(["rev": .number(1), "present": .bool(false), "at": .number(2),
+                                                           "seenMembers": .array([.string("songId:s2#0")])])],
+            "playlists/P/sequences/nodeId:b#0/children":
+                ["songId:s2#0": .object(["rev": .number(1), "present": .bool(false), "at": .number(2)])],
+        ])
+        let cloud = chapterDoc([(id: "a", songs: ["s1"]), (id: "b", songs: ["s2", "s3"])])
+        let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: racingContext).document
+        XCTAssertEqual(chapterIds(merged), ["a"], "the deleted chapter is gone")
+        XCTAssertEqual(chapterSongs(merged, "a"), ["s1", "s3"], "the unseen member moves to the end of the previous chapter")
+        XCTAssertGreaterThanOrEqual(merged.objectValue?["conflicts"]?.arrayValue?.count ?? 0, 1,
+                                    "the stale chapter copy goes to conflicts")
+    }
+
+    /// Deleting a chapter writes its removal with the members the deleter saw, and a removal record for each of them.
+    func testRemovingAChapterWritesItsRemovalAndMemberRecords() throws {
+        let store = makeStore()
+        let pid = store.createPlaylist("P", songIds: ["s1"]).id
+        store.addSequence("B", toPlaylist: pid)
+        let bId = try XCTUnwrap(store.playlist(pid)?.sequences.last?.nodeId)
+        store.addSong("s2", toPlaylist: pid, sequenceId: bId)
+        store.removeSequence(bId, fromPlaylist: pid)
+        store.flushDocumentNow()
+        let doc = try CollectionsCodec.decode(Data(contentsOf: store.syncFileURL))
+        let chapter = try XCTUnwrap(doc.memberRecords?["playlists/\(pid)/sequences"]?["nodeId:\(bId)#0"])
+        XCTAssertFalse(chapter.present)
+        XCTAssertEqual(chapter.seenMembers, ["songId:s2#0"])
+        XCTAssertEqual(doc.memberRecords?["playlists/\(pid)/sequences/nodeId:\(bId)#0/children"]?["songId:s2#0"]?.present, false)
+    }
 }
