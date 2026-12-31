@@ -547,7 +547,10 @@ final class CollectionsSyncMergeTests: XCTestCase {
                         d.tombstones[id] = stamp
                         // A deleted playlist is a whole-playlist decision (the tombstone rule): if the other side edited it
                         // meanwhile, the playlist and its members survive by design. So its members are not a member removal.
-                        for m in p.members {
+                        // A whole-playlist delete takes every member the playlist has, including one the shared copy holds
+                        // that this device never saw (a whole-playlist decision, not a member removal). Judgment call, flagged in the design doc.
+                        let onShared = cloud.map { simDecode($0).playlists[id]?.members ?? [] } ?? []
+                        for m in p.members + onShared {
                             removed.insert(pairKey(id, m.song))
                             if !d.isOld { deletedByNewBuild.insert(pairKey(id, m.song)) }
                         }
@@ -555,15 +558,24 @@ final class CollectionsSyncMergeTests: XCTestCase {
                 }
             case 7:
                 if let id = d.backup.keys.sorted().first, let p = d.backup.removeValue(forKey: id) {
-                    // The restored copy lacks the members this device last saw in its base and that the backup does not
-                    // hold: against its base, its own copy removed them, so they are removals made on a new build.
-                    let seen = d.base.map { simDecode($0).playlists[id]?.members.map { $0.song } ?? [] } ?? []
-                    for song in seen where !p.members.contains(where: { $0.song == song }) {
-                        removed.insert(pairKey(id, song))
-                        if !d.isOld { removedByNewBuild.insert(pairKey(id, song)) }
-                    }
-                    d.playlists[id] = SimPlaylist(name: p.name, updatedAt: stamp, lastPlayedAt: nil, members: p.members)
+                    // A restore never removes anything: the playlist keeps its members (other devices may have added some
+                    // after the deletion). Only this playlist's base entry changes, to the restored copy.
+                    // Union of the backup and what the playlist holds on this device now (a member added after the delete
+                    // on this device is kept, not overwritten by the backup).
+                    var merged = p.members
+                    let backupSongs = Set(p.members.map { $0.song })
+                    for m in d.playlists[id]?.members ?? [] where !backupSongs.contains(m.song) { merged.append(m) }
+                    d.playlists[id] = SimPlaylist(name: p.name, updatedAt: stamp, lastPlayedAt: nil, members: merged)
                     d.tombstones[id] = nil
+                    // The restored copy becomes this device's base for the playlist, so a removal the listener makes after
+                    // the restore derives a removal record, and the restore itself derives nothing.
+                    let restoredJSON = simEncode([id: d.playlists[id]!], [:], marked: !d.isOld).objectValue?["playlists"]?.arrayValue?.first
+                    if case .object(var bo)? = d.base, case .array(var pls)? = bo["playlists"], let rj = restoredJSON {
+                        pls.removeAll { $0.objectValue?["id"]?.stringValue == id }
+                        pls.append(rj)
+                        bo["playlists"] = .array(pls)
+                        d.base = .object(bo)
+                    }
                     for m in p.members { reAdded.insert(pairKey(id, m.song)) }
                 }
             default:
