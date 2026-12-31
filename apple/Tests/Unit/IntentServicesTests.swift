@@ -545,32 +545,74 @@ final class IntentServicesTests: XCTestCase {
         let (services, _, _) = await makeServices()
         let result = try await services.askDJ("play red clay by cobalt")
         XCTAssertEqual(result, .played("Red Clay"))
+        XCTAssertEqual(services.setlistPlayer.queue.map(\.id), ["sng_6", "sng_7"], "the album's tracks were queued")
+        XCTAssertTrue(services.setlistPlayer.isRunning)
     }
 
     func testAskDJAlbumTitleWithoutArtistPlays() async throws {
         let (services, _, _) = await makeServices()
         let result = try await services.askDJ("play brass era")
         XCTAssertEqual(result, .played("Brass Era"))
+        XCTAssertEqual(services.setlistPlayer.queue.map(\.id), ["sng_4", "sng_5"])
     }
 
     func testAskDJUnmatchedRequestThrowsAndPlaysNothing() async throws {
         let (services, _, _) = await makeServices()
+        let before = services.setlistPlayer.queue.map(\.id)
         do {
             _ = try await services.askDJ("play zzqxv wyrmbleth")
             XCTFail("an unmatched request must not play anything")
         } catch let e as DJRequestError {
             XCTAssertEqual(e, .noMatch)
         }
+        XCTAssertEqual(services.setlistPlayer.queue.map(\.id), before, "nothing was queued")
+        XCTAssertFalse(services.setlistPlayer.isRunning)
     }
 
     func testAskDJSilenceThrowsAndPlaysNothing() async throws {
         let (services, _, _) = await makeServices()
+        let before = services.setlistPlayer.queue.map(\.id)
         do {
             _ = try await services.askDJ("hey dj")
             XCTFail("'hey dj' alone must not play anything")
         } catch let e as DJRequestError {
             XCTAssertEqual(e, .noMatch)
         }
+        XCTAssertEqual(services.setlistPlayer.queue.map(\.id), before, "nothing was queued")
+        XCTAssertFalse(services.setlistPlayer.isRunning)
+    }
+
+    /// Black-only ON with nothing wired keeps nothing. "Red Clay" is refused: the request says why, queues
+    /// nothing, and the set that was already running keeps its queue and its origin.
+    /// Removing the filter (or the skippedByFilter answer) would replace the running set.
+    func testAskDJBlackOnlyRefusalLeavesTheRunningSetAlone() async throws {
+        let (services, _, _) = await makeServices()
+        let first = try await services.askDJ("play night drive by aria")
+        XCTAssertEqual(first, .played("Night Drive"))
+        let queueBefore = services.setlistPlayer.queue.map(\.id)
+        let originBefore = services.setlistPlayer.sourceSetlistId
+        services.setlistPlayer.setBlackOnlySession(true)
+        do {
+            _ = try await services.askDJ("play red clay by cobalt")
+            XCTFail("a refused album must not be announced as played")
+        } catch let e as DJRequestError {
+            XCTAssertEqual(e, .skippedByFilter)
+        }
+        XCTAssertEqual(services.setlistPlayer.queue.map(\.id), queueBefore, "the running set's queue is unchanged")
+        XCTAssertEqual(services.setlistPlayer.sourceSetlistId, originBefore, "the running set keeps its origin")
+        services.setlistPlayer.setBlackOnlySession(false)
+    }
+
+    /// Black-only ON with only Cobalt's songs allowed: "Red Clay" plays, and only its allowed tracks are queued.
+    /// Removing the per-track filter would queue the album's songs and the test would see them.
+    func testAskDJBlackOnlyPlaysOnlyTheAllowedTracks() async throws {
+        let (services, _, _) = await makeServices()
+        services.setlistPlayer.blackOnlyKeep = { id in id == "sng_6" }
+        services.setlistPlayer.setBlackOnlySession(true)
+        let result = try await services.askDJ("play red clay by cobalt")
+        XCTAssertEqual(result, .played("Red Clay"))
+        XCTAssertEqual(services.setlistPlayer.queue.map(\.id), ["sng_6"])
+        services.setlistPlayer.setBlackOnlySession(false)
     }
 
     func testAskDJAskLineNamesChoicesWithDates() {
