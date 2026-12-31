@@ -264,6 +264,67 @@ final class DuplicateCompareModelTests: XCTestCase {
         XCTAssertFalse(model.keepLine.contains("stays on"), "got: \(model.keepLine)")
     }
 
+    /// Two live copies with one name: the survivor is "library", the other is "copy:pl_copy" (one song).
+    private func sameNameGroup() -> DuplicateGroup {
+        let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
+        let copy = playlist("pl_copy", "Mix", chapters: [("Main", [2])])
+        return DuplicateGroup(id: "same", kind: .playlist, reason: .sameName, survivorId: "pl_lib",
+                              versions: [CollectionVersion(id: "library", origin: .library, collectionId: "pl_lib",
+                                                           content: VersionContent(playlist: lib)),
+                                         CollectionVersion(id: "copy:pl_copy", origin: .library, collectionId: "pl_copy",
+                                                           content: VersionContent(playlist: copy))],
+                              importedFile: nil)
+    }
+
+    func testKeepThisInASameNameGroupWaitsForAConfirmationThatNamesTheCopy() async {
+        let store = FakeDuplicateStore()
+        store.outcome = doneOutcome()
+        let model = model(sameNameGroup(), store: store)
+
+        XCTAssertTrue(model.confirmsRemoval)
+        await model.keepSelected()
+        XCTAssertTrue(store.actions.isEmpty, "nothing is removed before the confirmation")
+        XCTAssertEqual(model.pendingRemoval, .keep(version: "library"))
+        XCTAssertEqual(model.removedCopy?.name, "Mix")
+        XCTAssertEqual(model.removedCopy?.songs, 1)
+
+        await model.confirmRemoval()
+        XCTAssertEqual(store.actions, [.keep(version: "library")])
+        XCTAssertNil(model.pendingRemoval)
+        XCTAssertEqual(model.message, "Kept this version. Removed the copy \"Mix\" (1 song). Undo brings it back.")
+    }
+
+    func testMergeUniqueInASameNameGroupSaysWhatIsRemovedAfterTheTap() async {
+        let store = FakeDuplicateStore()
+        store.outcome = doneOutcome(added: 0, undo: "k1")
+        let model = model(sameNameGroup(), store: store)
+
+        await model.mergeUnique()
+        XCTAssertTrue(store.actions.isEmpty)
+        await model.confirmRemoval()
+
+        XCTAssertEqual(model.message,
+                       "Merged. 0 songs added. Removed the copy \"Mix\" (1 song). Undo brings it back.")
+        XCTAssertEqual(model.undoKey, "k1")
+    }
+
+    func testKeepBothInASameNameGroupIsTheDefaultAndNeedsNoConfirmation() async {
+        let store = FakeDuplicateStore()
+        store.outcome = doneOutcome()
+        let model = model(sameNameGroup(), store: store)
+
+        await model.keepBoth()
+
+        XCTAssertEqual(store.actions, [.keepAll])
+        XCTAssertNil(model.pendingRemoval)
+    }
+
+    func testTheKeepLineNamesTheCopyThatKeepThisRemovesWhenTheLibraryIsSelected() {
+        let model = model(sameNameGroup(), store: FakeDuplicateStore())
+
+        XCTAssertEqual(model.keepLine, "Keep this removes the copy \"Mix\" (1 song). Undo brings it back.")
+    }
+
     func testKeepLineOnACopySaysTheMainPlaylistTakesItsSongsAndTheCopyIsRemoved() {
         let lib = playlist("pl_lib", "Mix", chapters: [("Main", [1])])
         let copy = playlist("pl_copy", "Mix", chapters: [("Main", [2])])
@@ -277,8 +338,8 @@ final class DuplicateCompareModelTests: XCTestCase {
 
         model.select(1)
 
-        XCTAssertTrue(model.keepLine.hasPrefix("Your main playlist takes this copy's songs. The version it had is saved, so you can undo."),
-                      "got: \(model.keepLine)")
+        XCTAssertEqual(model.keepLine, "Keep this makes your main playlist take this copy's songs and removes the copy "
+                       + "\"Mix\" (1 song). Undo brings it back.")
     }
 
     func testKeepLineSaysASwitchThatIsOnInTheOtherVersionStaysOn() {
