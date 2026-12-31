@@ -1886,6 +1886,34 @@ final class SetlistPlayerTests: XCTestCase {
         cleanBurnedFiles(["sng_0000000000a1.mp3", "sng_0000000000a1.txt", "sng_0000000000a2.mp3", "sng_0000000000a2.txt"])
     }
 
+    /// A scrub back that no seek reported (Apple Music and YouTube scrub inside their own players) is still
+    /// the listener's position: the skip after it stores the position they scrubbed to, not the old high one.
+    func testBackwardScrubWithoutASeekReportIsTheExit() async {
+        let rips = makeRips(); let burns = makeBurns(rips)
+        await burn(rips, burns, songId: "sng_0000000000a1")
+        await burn(rips, burns, songId: "sng_0000000000a2")
+        let player = PlayerEngine()
+        let coord = makeCoordinator(rips: rips, player: player)
+        let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
+        let clock = installPerfClock()
+        let store = PerformanceStore(directory: makePerformanceDir())
+        store.loadNow()
+        seq.performance = store
+        seq.play([.init(id: "sng_0000000000a1", title: "One", artist: "A"),
+                  .init(id: "sng_0000000000a2", title: "Two", artist: "A")])
+        await waitUntil("track 0 playing") { rips.nowPlaying?.songId == "sng_0000000000a1" }
+        clock.advance(120_000)
+        seq.performanceWillBackground()     // sampled at 2:00
+        clock.song = 10_000                 // scrubbed back to 0:10 with no seek() report
+        seq.performanceWillBackground()     // the next sample reads 0:10
+        clock.advance(30_000)               // listened to 0:40
+        seq.playNow(.init(id: "sng_0000000000a2", title: "Two", artist: "A"))
+        await waitUntil("track 1 playing") { rips.nowPlaying?.songId == "sng_0000000000a2" }
+        XCTAssertEqual(store.plays.first?.transition?.atMs, 40_000, "the scrubbed position, not the old 2:00")
+        seq.stop()
+        cleanBurnedFiles(["sng_0000000000a1.mp3", "sng_0000000000a1.txt", "sng_0000000000a2.mp3", "sng_0000000000a2.txt"])
+    }
+
     /// A seek back is a real move: a skip after it stores the later, smaller position.
     func testSeekBackThenSkipStoresTheLaterPosition() async {
         let rips = makeRips(); let burns = makeBurns(rips)
