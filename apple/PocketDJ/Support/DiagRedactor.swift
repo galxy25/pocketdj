@@ -181,7 +181,8 @@ enum DiagAllowlist {
         s.formUnion(["type", "at", "device", "build", "trigger", "context.reason",
                               "context.songId", "context.backend", "context.detail", "context.hops",
                               "context.seconds", "context.previousRun", "context.source", "context.lane",
-                              "context.status", "context.error", "context.stage", "recentLog"])
+                              "context.status", "context.error", "context.stage", "context.comparison", "context.timeline",
+                              "recentLog"])
         s.formUnion(state.map { "state.\($0)" })
         s.formUnion(history.map { "history.\($0)" })
         return s

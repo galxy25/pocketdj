@@ -1505,7 +1505,8 @@ struct PocketDJApp: App {
             model: { [weak setlistPlayer, weak app] in
                 guard let p = setlistPlayer, p.isRunning, p.index < p.queue.count else { return nil }
                 let item = p.queue[p.index]
-                return DisplayLayer(songId: item.id, title: item.title,
+                return DisplayLayer(songId: item.id,
+                                    title: DisplayTitle.pick(catalogName: app?.songsById[item.id]?.name, queueTitle: item.title),
                                     coverAlbumId: app?.album(forSongId: item.id)?.id, at: .distantPast)
             },
             audio: { [weak player] in

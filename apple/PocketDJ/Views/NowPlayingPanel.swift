@@ -637,6 +637,8 @@ struct NowPlayingDeckCluster: View {
     var hideRecord: Bool = false
     /// Which surface this cluster reports as (the expanded view passes `.expanded`).
     var reportAs: DisplaySurface = .deck
+    /// The words from "Report a problem" (display-telemetry §7). Cleared by the alert.
+    @State private var reportMessage: String?
     var openDetail: (SetlistPlayer.Item) -> Void = { _ in }
 
     var body: some View {
@@ -666,6 +668,9 @@ struct NowPlayingDeckCluster: View {
                     .contextMenu {
                         Button { if let item = currentItem { openDetail(item) } } label: {
                             Label("Song details", systemImage: "info.circle")
+                        }
+                        Button { reportMessage = DisplayReport.send() } label: {
+                            Label("Report a problem", systemImage: "exclamationmark.bubble")
                         }
                         if let item = currentItem { AddToPlaylistMenu(item: .song(item.id)) }
                         if let share = currentShareText {
@@ -773,7 +778,7 @@ struct NowPlayingDeckCluster: View {
 
     @ViewBuilder private var header: some View {
         VStack(spacing: 2) {
-            Text(currentItem.map { app.songsById[$0.id]?.name ?? $0.title } ?? "—")
+            Text(currentItem.map { DisplayTitle.pick(catalogName: app.songsById[$0.id]?.name, queueTitle: $0.title) } ?? "—")
                 .font(.headline).foregroundStyle(Theme.fg).lineLimit(1)
                 .accessibilityIdentifier("np-title")
             Text(currentItem?.artist ?? "")
@@ -782,7 +787,8 @@ struct NowPlayingDeckCluster: View {
             if currentItem?.smartRec == true { RecommendedBadge() }
         }
         .padding(.horizontal, 12)
-        .reportsShown(surface: reportAs, songId: currentItem?.id, title: currentItem.map { app.songsById[$0.id]?.name ?? $0.title }, coverAlbumId: currentAlbum?.id)
+        .reportsShown(surface: reportAs, songId: currentItem?.id, title: currentItem.map { DisplayTitle.pick(catalogName: app.songsById[$0.id]?.name, queueTitle: $0.title) }, coverAlbumId: currentAlbum?.id)
+        .displayReportAlert($reportMessage)
     }
 
     // MARK: - Transport
@@ -981,11 +987,11 @@ struct NowPlayingMiniBar: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            Text(current?.title ?? "—")
+            Text(current.map { DisplayTitle.pick(catalogName: app.songsById[$0.id]?.name, queueTitle: $0.title) } ?? "—")
                 .font(.subheadline.weight(.medium)).foregroundStyle(Theme.fg)
                 .lineLimit(1)
                 .accessibilityIdentifier("np-mini-title")
-                .reportsShown(surface: .miniBar, songId: current?.id, title: current?.title, coverAlbumId: nil)
+                .reportsShown(surface: .miniBar, songId: current?.id, title: current.map { DisplayTitle.pick(catalogName: app.songsById[$0.id]?.name, queueTitle: $0.title) }, coverAlbumId: nil)
             Spacer(minLength: 8)
             // The current track's ♥ — the same reusable control, compact. Hidden while idle.
             if let current {

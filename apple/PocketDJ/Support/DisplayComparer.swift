@@ -11,6 +11,21 @@ enum DisplaySurface: String, Sendable, CaseIterable {
     case deck, miniBar, expanded, details, tv
 }
 
+/// What the picture on screen is, as the cover view reports it after its own commit.
+/// `blank` (nothing drawn, placeholder showing) and `failed` (the load errored) are separate
+/// from a wrong picture, which is `drawn` with a different album id.
+enum DisplayCoverResult: String, Sendable {
+    case drawn, blank, failed, loading, unknown
+}
+
+/// The one place that picks the title text a surface shows. The deck header and the model layer
+/// both call this, so a catalog name that differs from the queue title is not a mismatch.
+enum DisplayTitle {
+    static func pick(catalogName: String?, queueTitle: String) -> String {
+        catalogName ?? queueTitle
+    }
+}
+
 /// One layer's account of what is playing. `at` is when that layer last published or changed.
 struct DisplayLayer: Equatable, Sendable {
     var songId: String?
@@ -27,6 +42,7 @@ struct DisplayShown: Equatable, Sendable {
     var songId: String?
     var title: String?
     var coverAlbumId: String?
+    var coverResult: DisplayCoverResult = .unknown
     var at: Date
 }
 
@@ -54,7 +70,9 @@ struct DisplayExpectations: Equatable, Sendable {
 
 /// One thing the comparer found in a single pass.
 struct DisplayFinding: Equatable, Sendable, Hashable {
-    enum Kind: String, Sendable, Hashable { case mismatch, missing }
+    /// `mismatch`: a value differs. `missing`: a visible surface has no report, or its cover is
+    /// blank. `failed`: its cover load errored. These are separate on purpose.
+    enum Kind: String, Sendable, Hashable { case mismatch, missing, failed }
     var kind: Kind
     /// "deck", "miniBar", … for a surface; "audio", "card", "widget" for a layer.
     var place: String
@@ -73,7 +91,7 @@ enum DisplayComparer {
 
     /// Compare every visible surface and every other layer to the model.
     /// - Parameters:
-    ///   - model: `SetlistPlayer.queue[index]` as read by the caller (nil when nothing is queued).
+    ///   - model: the queue item as the deck shows it (`DisplayTitle.pick` for the title), nil when nothing is queued.
     ///   - audio, card, widget: the other layers' last accounts (nil when that layer has not published).
     ///   - shown: reports from visible surfaces only. The caller passes each visible surface.
     ///   - visible: surfaces that are on screen now. A visible surface with no report is `missing`.
@@ -84,12 +102,17 @@ enum DisplayComparer {
                         shown: [DisplayShown],
                         visible: Set<DisplaySurface>,
                         expect: DisplayExpectations = .none) -> [DisplayFinding] {
-        // Nothing queued means nothing should be on screen. Nothing to compare against.
-        guard let model, let modelSong = model.songId else { return [] }
         var out: [DisplayFinding] = []
 
-        // Visible surfaces. The details sheet belongs to the song it was opened for, so it is
-        // never compared against the model.
+        // The details sheet belongs to the song it was opened for, so it is not compared against
+        // the model. Only its own cover is checked: blank or failed.
+        if visible.contains(.details), let report = shown.last(where: { $0.surface == .details }) {
+            out += detailsCoverFinding(report)
+        }
+
+        // Nothing queued means nothing should be on screen. Nothing to compare against.
+        guard let model, let modelSong = model.songId else { return out }
+
         for surface in DisplaySurface.allCases where visible.contains(surface) && surface != .details {
             guard let report = shown.last(where: { $0.surface == surface }) else {
                 out.append(DisplayFinding(kind: .missing, place: surface.rawValue, field: nil,
@@ -107,6 +130,19 @@ enum DisplayComparer {
         if !expect.mixOwnsCard, let card, let f = layerFinding(card, model, .card) { out.append(f) }
         if let widget, let f = layerFinding(widget, model, .widget) { out.append(f) }
         return out
+    }
+
+    private static func detailsCoverFinding(_ report: DisplayShown) -> [DisplayFinding] {
+        switch report.coverResult {
+        case .blank:
+            return [DisplayFinding(kind: .missing, place: DisplaySurface.details.rawValue, field: .cover,
+                                   expected: "picture", actual: "blank")]
+        case .failed:
+            return [DisplayFinding(kind: .failed, place: DisplaySurface.details.rawValue, field: .cover,
+                                   expected: "picture", actual: "failed")]
+        case .drawn, .loading, .unknown:
+            return []
+        }
     }
 
     /// A lock-screen card or widget may publish only a title, so the title is the fallback when
@@ -142,9 +178,22 @@ enum DisplayComparer {
             out.append(DisplayFinding(kind: .mismatch, place: surface.rawValue, field: .title,
                                       expected: t, actual: s))
         }
-        if let c = model.coverAlbumId, let s = report.coverAlbumId, c != s {
-            out.append(DisplayFinding(kind: .mismatch, place: surface.rawValue, field: .cover,
-                                      expected: c, actual: s))
+        if let want = model.coverAlbumId {
+            switch report.coverResult {
+            case .drawn:
+                if let got = report.coverAlbumId, got != want {
+                    out.append(DisplayFinding(kind: .mismatch, place: surface.rawValue, field: .cover,
+                                              expected: want, actual: got))
+                }
+            case .blank:
+                out.append(DisplayFinding(kind: .missing, place: surface.rawValue, field: .cover,
+                                          expected: want, actual: "blank"))
+            case .failed:
+                out.append(DisplayFinding(kind: .failed, place: surface.rawValue, field: .cover,
+                                          expected: want, actual: "failed"))
+            case .loading, .unknown:
+                break
+            }
         }
         return out
     }

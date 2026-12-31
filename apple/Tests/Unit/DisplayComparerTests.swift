@@ -184,24 +184,118 @@ final class DisplayComparerTests: XCTestCase {
     }
 }
 
-final class DisplayHealPolicyTests: XCTestCase {
-    func testHealsOncePerSong() {
-        var p = DisplayHealPolicy()
-        XCTAssertTrue(p.mayHeal(songId: "s1", fingerDown: false, sheetOpen: false))
-        XCTAssertFalse(p.mayHeal(songId: "s1", fingerDown: false, sheetOpen: false))
-        XCTAssertTrue(p.mayHeal(songId: "s2", fingerDown: false, sheetOpen: false))
+/// Title pick, cover results, the details sheet, and "a stale report stays stale".
+/// Written before the first compile; not yet built.
+@MainActor
+final class DisplayTitleAndCoverTests: XCTestCase {
+    private let t0 = Date(timeIntervalSince1970: 2_000_000)
+
+    private func modelFor(catalog: String?, queue: String, album: String? = "a1") -> DisplayLayer {
+        DisplayLayer(songId: "s1", title: DisplayTitle.pick(catalogName: catalog, queueTitle: queue),
+                     coverAlbumId: album, at: t0)
     }
 
-    func testNeverWhileAFingerIsDownOrASheetIsOpen() {
-        var p = DisplayHealPolicy()
-        XCTAssertFalse(p.mayHeal(songId: "s1", fingerDown: true, sheetOpen: false))
-        XCTAssertFalse(p.mayHeal(songId: "s1", fingerDown: false, sheetOpen: true))
-        // A refused attempt does not use up the song's one heal.
-        XCTAssertTrue(p.mayHeal(songId: "s1", fingerDown: false, sheetOpen: false))
+    private func report(_ surface: DisplaySurface = .deck, id: String? = "s1", title: String?,
+                        album: String? = "a1", result: DisplayCoverResult = .drawn) -> DisplayShown {
+        DisplayShown(surface: surface, songId: id, title: title, coverAlbumId: album,
+                     coverResult: result, at: t0)
     }
 
-    func testResultLogValues() {
-        XCTAssertEqual(DisplayHealResult.healed.logValue, "true")
-        XCTAssertEqual(DisplayHealResult.stillStale.logValue, "false")
+    private func run(_ m: DisplayLayer, _ shown: [DisplayShown], visible: Set<DisplaySurface> = [.deck]) -> [DisplayFinding] {
+        DisplayComparer.compare(model: m, audio: nil, card: nil, widget: nil, shown: shown, visible: visible)
+    }
+
+    // The false positive from the first build: the deck header shows the catalog name, the queue
+    // holds a different title. Both go through DisplayTitle.pick, so they agree.
+    func testCatalogNameDifferingFromQueueTitleIsNotAMismatch() {
+        let m = modelFor(catalog: "Catalog Name", queue: "Queue Title")
+        XCTAssertEqual(m.title, "Catalog Name")
+        XCTAssertEqual(run(m, [report(title: "Catalog Name")]), [])
+    }
+
+    func testFallsBackToQueueTitleWhenNoCatalogName() {
+        let m = modelFor(catalog: nil, queue: "Queue Title")
+        XCTAssertEqual(m.title, "Queue Title")
+        XCTAssertEqual(run(m, [report(title: "Queue Title")]), [])
+    }
+
+    func testStaleSongIdIsAMismatch() {
+        let m = modelFor(catalog: "Catalog Name", queue: "Queue Title")
+        let f = run(m, [report(id: "old", title: "Old Song")])
+        XCTAssertEqual(f.map(\.field), [.song])
+    }
+
+    func testSameIdWithOldTitleIsAMismatch() {
+        let m = modelFor(catalog: nil, queue: "New Title")
+        let f = run(m, [report(title: "Old Title")])
+        XCTAssertEqual(f.map(\.field), [.title])
+        XCTAssertEqual(f.first?.expected, "New Title")
+        XCTAssertEqual(f.first?.actual, "Old Title")
+    }
+
+    // MARK: Cover
+
+    func testWrongPictureIsAMismatch() {
+        let f = run(modelFor(catalog: nil, queue: "T"), [report(title: "T", album: "a2", result: .drawn)])
+        XCTAssertEqual(f.map(\.field), [.cover])
+        XCTAssertEqual(f.first?.kind, .mismatch)
+    }
+
+    func testBlankCoverIsSeparateFromAWrongPicture() {
+        let f = run(modelFor(catalog: nil, queue: "T"), [report(title: "T", album: nil, result: .blank)])
+        XCTAssertEqual(f.first?.kind, .missing)
+        XCTAssertEqual(f.first?.field, .cover)
+        XCTAssertEqual(f.first?.actual, "blank")
+    }
+
+    func testFailedLoadIsSeparateAgain() {
+        let f = run(modelFor(catalog: nil, queue: "T"), [report(title: "T", album: nil, result: .failed)])
+        XCTAssertEqual(f.first?.kind, .failed)
+    }
+
+    func testLoadingOrUnknownCoverIsQuiet() {
+        XCTAssertEqual(run(modelFor(catalog: nil, queue: "T"), [report(title: "T", album: nil, result: .loading)]), [])
+        XCTAssertEqual(run(modelFor(catalog: nil, queue: "T"), [report(title: "T", album: nil, result: .unknown)]), [])
+    }
+
+    // MARK: Details sheet
+
+    func testDetailsSheetIsNotComparedToTheModelButItsBlankCoverIsReported() {
+        let m = modelFor(catalog: nil, queue: "T")
+        let other = report(.details, id: "other", title: "Other", album: nil, result: .blank)
+        let f = run(m, [report(title: "T"), other], visible: [.deck, .details])
+        XCTAssertEqual(f.count, 1)
+        XCTAssertEqual(f.first?.place, "details")
+        XCTAssertEqual(f.first?.field, .cover)
+    }
+
+    func testDetailsSheetWithDrawnCoverIsQuiet() {
+        let f = run(modelFor(catalog: nil, queue: "T"),
+                    [report(title: "T"), report(.details, id: "other", title: "Other", album: "a9", result: .drawn)],
+                    visible: [.deck, .details])
+        XCTAssertEqual(f, [])
+    }
+
+    // MARK: A stale report stays stale
+
+    /// The compare reads only the reports the views committed. A model that moved on, with the
+    /// view's report left at the old song, must be a mismatch and must not be silently fixed.
+    func testReportStaysOldWhenTheViewStopsRedrawing() {
+        let store = DisplayTelemetry()
+        store.committed(.deck, songId: "old", title: "Old", coverAlbumId: "a0", coverResult: .drawn, at: t0)
+        store.surfaceAppeared(.deck, at: t0)
+        let model = DisplayLayer(songId: "new", title: "New", coverAlbumId: "a1", at: t0.addingTimeInterval(1))
+        let raw = DisplayComparer.compare(model: model, audio: nil, card: nil, widget: nil,
+                                          shown: Array(store.shownBy.values), visible: store.visible)
+        XCTAssertEqual(raw.first?.field, .song, "the old report still says old, so it is reported")
+        XCTAssertEqual(store.shownBy[.deck]?.songId, "old", "nothing overwrites the committed value")
+    }
+
+    func testReportIsRemovedWhenTheSurfaceDisappears() {
+        let store = DisplayTelemetry()
+        store.surfaceAppeared(.expanded, at: t0)
+        store.committed(.expanded, songId: "s1", title: "T", coverAlbumId: nil, at: t0)
+        store.surfaceDisappeared(.expanded, at: t0)
+        XCTAssertNil(store.shownBy[.expanded], "a closed view can never look stale")
     }
 }

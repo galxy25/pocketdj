@@ -31,9 +31,10 @@ final class DisplayTelemetry {
 
     /// Called from `.reportsShown` after a view has committed a new value.
     func committed(_ surface: DisplaySurface, songId: String?, title: String?, coverAlbumId: String?,
+                   coverResult: DisplayCoverResult = .unknown,
                    at now: Date = Date()) {
         let report = DisplayShown(surface: surface, songId: songId, title: title,
-                                  coverAlbumId: coverAlbumId, at: now)
+                                  coverAlbumId: coverAlbumId, coverResult: coverResult, at: now)
         shownBy[surface] = report
         timeline.append("shown \(surface.rawValue) song=\(songId ?? "none")", at: now)
     }
@@ -56,8 +57,10 @@ final class DisplayTelemetry {
 ///
 ///     .reportsShown(surface: .deck, songId: song?.id, title: song?.title, coverAlbumId: song?.albumId)
 extension View {
-    func reportsShown(surface: DisplaySurface, songId: String?, title: String?, coverAlbumId: String?) -> some View {
-        modifier(ReportsShownModifier(surface: surface, songId: songId, title: title, coverAlbumId: coverAlbumId))
+    func reportsShown(surface: DisplaySurface, songId: String?, title: String?, coverAlbumId: String?,
+                     coverResult: DisplayCoverResult = .unknown) -> some View {
+        modifier(ReportsShownModifier(surface: surface, songId: songId, title: title, coverAlbumId: coverAlbumId,
+                                      coverResult: coverResult))
     }
 }
 
@@ -66,18 +69,19 @@ private struct ReportsShownModifier: ViewModifier {
     let songId: String?
     let title: String?
     let coverAlbumId: String?
+    let coverResult: DisplayCoverResult
 
     /// One value that changes whenever any reported field changes.
-    private var stamp: String { "\(songId ?? "-")|\(title ?? "-")|\(coverAlbumId ?? "-")" }
+    private var stamp: String { "\(songId ?? "-")|\(title ?? "-")|\(coverAlbumId ?? "-")|\(coverResult.rawValue)" }
 
     func body(content: Content) -> some View {
         content
             .onAppear {
                 DisplayTelemetry.shared.surfaceAppeared(surface)
-                DisplayTelemetry.shared.committed(surface, songId: songId, title: title, coverAlbumId: coverAlbumId)
+                DisplayTelemetry.shared.committed(surface, songId: songId, title: title, coverAlbumId: coverAlbumId, coverResult: coverResult)
             }
             .onChange(of: stamp) { _, _ in
-                DisplayTelemetry.shared.committed(surface, songId: songId, title: title, coverAlbumId: coverAlbumId)
+                DisplayTelemetry.shared.committed(surface, songId: songId, title: title, coverAlbumId: coverAlbumId, coverResult: coverResult)
             }
             .onDisappear { DisplayTelemetry.shared.surfaceDisappeared(surface) }
     }
@@ -226,5 +230,24 @@ final class DisplayWatch {
                                               "detail": "place=\(f.place) field=\(f.field?.rawValue ?? "-")"])
         }
         DiagLog.shared.log("display", "timeline " + DisplayTelemetry.shared.timeline.lines(last: 40).joined(separator: " | "))
+    }
+}
+
+extension DisplayWatch {
+    /// The current comparison as one short line, for "Report a problem". Uses the raw findings
+    /// (no second look) so the report shows what is wrong right now.
+    func reportSnapshot(now: Date = Date()) -> (songId: String, comparison: String) {
+        guard let s = sources, let model = s.model() else { return ("none", "nothing queued") }
+        var m = model
+        m.at = songSince
+        let tel = DisplayTelemetry.shared
+        let raw = DisplayComparer.compare(model: m, audio: s.audio(), card: s.card(), widget: widgetLayer(),
+                                          shown: Array(tel.shownBy.values), visible: tel.visible,
+                                          expect: s.expect(), at: now)
+        let findings = raw.map { "\($0.kind.rawValue):\($0.place).\($0.field?.rawValue ?? "-")" }
+        let shown = tel.shownBy.values.map { "\($0.surface.rawValue)=\($0.songId ?? "none")" }.sorted()
+        let text = "model=\(model.songId ?? "none") shown=[\(shown.joined(separator: ","))] "
+            + "findings=[\(findings.joined(separator: ","))] modelAgeS=\(Int(now.timeIntervalSince(songSince)))"
+        return (model.songId ?? "none", DisplayRedact.clean(text, limit: 600))
     }
 }
