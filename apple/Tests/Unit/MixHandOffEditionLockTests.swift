@@ -166,7 +166,47 @@ final class MixHandOffEditionLockTests: XCTestCase {
         XCTAssertEqual(rig.services.playMixCratesInNowPlaying([.playlist(pl.id)], names: ["Ordinary"], shuffle: false), 2)
         XCTAssertEqual(row(rig.sequencer.queue, "sng_c")?.variant, .explicit)
         XCTAssertNotEqual(row(rig.sequencer.queue, "sng_c")?.editionLocked, true)
-        XCTAssertEqual(row(rig.sequencer.queue, "sng_e")?.variant, .explicit)
+        // sng_e has no explicit id, so its primary cut is the edition: no variant, no lock.
+        XCTAssertNil(row(rig.sequencer.queue, "sng_e")?.variant)
         XCTAssertNotEqual(row(rig.sequencer.queue, "sng_e")?.editionLocked, true)
+    }
+
+    // MARK: Set view restart and the stored lock
+
+    /// A union started from Now Playing, then started again from its set view (SetlistDetailView's ▶ Play,
+    /// which builds items with `playableItems`): the clean-only crate's rows stay clean and locked.
+    func testUnionRestartedFromSetViewKeepsCleanRowClean() async throws {
+        let rig = await makeRig()
+        let clean = rig.collections.createPocket("Clean Pocket", songIds: ["sng_c", "sng_e"])
+        rig.collections.setCleanOnly(true, forPocket: clean.id)
+        let ordinary = rig.collections.createPlaylist("Ordinary")
+        rig.collections.addSong("sng_o", toPlaylist: ordinary.id)
+        XCTAssertEqual(rig.services.playMixCratesInNowPlaying([.pocket(clean.id), .playlist(ordinary.id)],
+                                                              names: ["Clean", "Ordinary"], shuffle: false), 3)
+
+        let set = try XCTUnwrap(rig.collections.nowPlayingSetlist())
+        rig.sequencer.play(SetlistDetailView.playableItems(set.tracks),
+                           sourceSetlistId: rig.collections.nowPlayingSetlistId)
+        assertCleanLocked(rig.sequencer.queue)
+        XCTAssertEqual(row(rig.sequencer.queue, "sng_o")?.variant, .explicit)
+        XCTAssertNotEqual(row(rig.sequencer.queue, "sng_o")?.editionLocked, true)
+        rig.sequencer.stop()
+    }
+
+    func testEditionLockRoundTripsThroughCodable() throws {
+        var track = SetlistTrack(songId: "sng_c", artist: "Aria", name: "Clean Primary", bpm: nil, camelot: nil,
+                                 lengthMs: 200_000)
+        track.editionLocked = true
+        let back = try JSONDecoder().decode(SetlistTrack.self, from: try JSONEncoder().encode(track))
+        XCTAssertEqual(back.editionLocked, true)
+        XCTAssertTrue(back.playsLocked)
+    }
+
+    /// Rows saved before the lock existed have no key: they decode unlocked, and only a carried variant locks them.
+    func testTrackDataWithoutTheLockDecodesUnlocked() throws {
+        let old = Data(#"{"songId":"sng_c","artist":"Aria","name":"Clean Primary","source":"explicit"}"#.utf8)
+        let track = try JSONDecoder().decode(SetlistTrack.self, from: old)
+        XCTAssertNil(track.editionLocked)
+        XCTAssertFalse(track.playsLocked)
     }
 }
