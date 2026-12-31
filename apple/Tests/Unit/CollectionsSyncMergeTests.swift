@@ -417,8 +417,8 @@ final class CollectionsSyncMergeTests: XCTestCase {
         var ledger: [String: [String: PlaylistRecord]] = [:]
         var backup: [String: SimPlaylist] = [:]
         var base: SyncJSON?
-        /// This device's own applied set, as its file holds it (written by its last merge; never sent).
-        var applied: SyncJSON?
+        /// The device's file: its last saved copy as bytes, applied set included (never sent). Every sync reads it back.
+        var file: Data?
         init(name: String, isOld: Bool, clockOffset: Double) {
             self.name = name; self.isOld = isOld; self.clockOffset = clockOffset
         }
@@ -554,9 +554,15 @@ final class CollectionsSyncMergeTests: XCTestCase {
 
     /// One sync pass for one device. New builds merge; old builds overwrite the shared copy when they changed
     /// and otherwise adopt it (dropping the marker and the tombstones they do not know).
-    private func simSync(_ d: SimDevice, cloud: inout SyncJSON?, now: Double, check: (Set<String>, Set<String>) -> Void) {
-        let local = simEncode(d.playlists, d.isOld ? [:] : d.tombstones, marked: !d.isOld, ledger: d.isOld ? [:] : d.ledger,
-                              pockets: d.pockets, pocketTombstones: d.isOld ? [:] : d.pocketTombstones)
+    /// `pushFails`: the push does not land (a failed upload, or a kill between the save and the push). The device keeps
+    /// its saved file and its base, and restarts from the file.
+    private func simSync(_ d: SimDevice, cloud: inout SyncJSON?, now: Double, pushFails: Bool = false,
+                         check: (Set<String>, Set<String>) -> Void) {
+        // The local copy goes through bytes too: what the store writes is what the next sync reads.
+        guard let local = try? SyncJSON.parse(simEncode(d.playlists, d.isOld ? [:] : d.tombstones, marked: !d.isOld,
+                                                        ledger: d.isOld ? [:] : d.ledger, pockets: d.pockets,
+                                                        pocketTombstones: d.isOld ? [:] : d.pocketTombstones).canonicalData)
+        else { XCTFail("seed \(simSeed): a local copy did not survive its own encode"); return }
         if d.isOld {
             let changed = d.base.map { simOldContent(local) != simOldContent($0) } ?? true
             if changed || cloud == nil {
@@ -571,12 +577,15 @@ final class CollectionsSyncMergeTests: XCTestCase {
             d.base = cloud
             return
         }
-        // The device's own applied set rides in its local copy (as its file holds it). No stand-in from the base: a device
-        // that has no set yet derives nothing, as on the first run.
+        // The device's own applied set rides in its local copy, read back from its file bytes. No stand-in from the base:
+        // a device with no saved set yet derives nothing, as on the first run.
         var localWithSet = local
-        if let applied = d.applied, case .object(var o) = local {
-            o[CollectionsSyncMerge.appliedMembersKey] = applied
-            localWithSet = .object(o)
+        if let fileData = d.file {
+            guard let saved = try? SyncJSON.parse(fileData) else { XCTFail("seed \(simSeed): the file did not parse"); return }
+            if let applied = saved.objectValue?[CollectionsSyncMerge.appliedMembersKey], case .object(var o) = local {
+                o[CollectionsSyncMerge.appliedMembersKey] = applied
+                localWithSet = .object(o)
+            }
         }
         let ctx = CollectionsSyncMerge.Context(localDevice: d.name, cloudDevice: "shared", localModifiedAtMs: now,
                                                cloudModifiedAtMs: now, nowMs: now)
@@ -584,12 +593,17 @@ final class CollectionsSyncMergeTests: XCTestCase {
         let records = merged.objectValue?["memberRecords"]?.objectValue ?? [:]
         XCTAssertFalse(records.values.contains { scope in (scope.objectValue ?? [:]).values.contains { $0.objectValue?["unfinished"] != nil } },
                        "a merged copy never carries an unfinished delete (playlists or pockets)")
-        // The pushed copy leaves without the set; the device keeps its own set (its file holds the merged copy with it).
-        let outgoing = CollectionsSyncMerge.outgoing(merged)
-        cloud = outgoing
-        d.applied = merged.objectValue?[CollectionsSyncMerge.appliedMembersKey]
-        d.base = outgoing
-        let decoded = simDecode(merged)
+        // The save: the file holds the merged copy with the set. Then the push (the pushed copy leaves without the set).
+        let mergedBytes = merged.canonicalData
+        d.file = mergedBytes
+        if !pushFails {
+            let outgoing = CollectionsSyncMerge.outgoing(merged)
+            cloud = outgoing
+            d.base = outgoing
+        }
+        // The in-memory state is what a restart would read back from the file.
+        guard let reloaded = try? SyncJSON.parse(mergedBytes) else { XCTFail("seed \(simSeed): the saved file did not parse"); return }
+        let decoded = simDecode(reloaded)
         d.playlists = decoded.playlists; d.tombstones = decoded.tombstones; d.ledger = decoded.ledger
         d.pockets = decoded.pockets; d.pocketTombstones = decoded.pocketTombstones
     }
@@ -601,10 +615,12 @@ final class CollectionsSyncMergeTests: XCTestCase {
     }
 
     /// Per seed: the playlists deleted by a new build, and those whose delete record an old build's write has since stripped.
+    private var simSeed: UInt64 = 0
     private var deletedPlaylistIds = Set<String>()
     private var oldWroteAfterDelete = Set<String>()
 
     private func runSimulation(seed: UInt64) {
+        simSeed = seed
         deletedPlaylistIds = []
         oldWroteAfterDelete = []
         var rng = SimRng(state: seed &* 2654435761 &+ 1)
@@ -774,7 +790,8 @@ final class CollectionsSyncMergeTests: XCTestCase {
                 let before = simEncode(d.playlists, d.isOld ? [:] : d.tombstones, marked: !d.isOld,
                                        pockets: d.pockets, pocketTombstones: d.isOld ? [:] : d.pocketTombstones)
                 let cloudBefore = cloud
-                simSync(d, cloud: &cloud, now: stamp) { _, _ in }
+                // One sync in four fails to push (or is killed between the save and the push).
+                simSync(d, cloud: &cloud, now: stamp, pushFails: rng.next(4) == 0) { _, _ in }
                 if !d.isOld { checkNewDeviceKeepsMembers(d, before: before, after: cloudBefore == nil ? nil : cloud) }
             }
         }
