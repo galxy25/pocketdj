@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 // ============================================================================
 // MARK: - Duplicates: the list of what needs a look
