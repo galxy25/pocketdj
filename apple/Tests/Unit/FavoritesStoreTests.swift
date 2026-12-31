@@ -12,6 +12,17 @@ import XCTest
 @MainActor
 final class FavoritesStoreTests: XCTestCase {
 
+    /// This class exercises the sync path, which is ON by default in tests (the shipped default is OFF; see CloudSyncService).
+    override class func setUp() {
+        super.setUp()
+        CloudSyncService.mergeAcrossDevicesDefault = true
+    }
+
+    override class func tearDown() {
+        CloudSyncService.mergeAcrossDevicesDefault = CloudSyncService.mergeAcrossDevicesShipped
+        super.tearDown()
+    }
+
     /// A store on a private temp file. `json`, when supplied, pre-seeds the on-disk
     /// document so a test can pin timestamps instead of racing the wall clock.
     private func makeStore(_ json: String? = nil) -> FavoritesStore {

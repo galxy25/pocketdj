@@ -7,6 +7,26 @@ import XCTest
 /// projection to false while keeping raw nil; reset returns to UNSET.
 @MainActor
 final class SettingsExplicitPreferenceTests: XCTestCase {
+    /// The switch stores only an explicit choice. Saving settings without touching it writes no key, so a later build that ships
+    /// a different default still reaches this device; once chosen, the value is stored and survives a reload.
+    /// Breakage: persist the resolved value (as before) → the key is present after the untouched save and the first assert fails.
+    func testMergeAcrossDevicesStoresOnlyAnExplicitChoice() throws {
+        let defaults = UserDefaults(suiteName: "test.\(UUID())")!
+        let untouched = SettingsStore(defaults: defaults)
+        XCTAssertEqual(untouched.mergeAcrossDevices, CloudSyncService.mergeAcrossDevicesShipped)
+        untouched.persist()
+        let stored = try XCTUnwrap(defaults.data(forKey: "pdj.settings.v1"))
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: stored) as? [String: Any])
+        XCTAssertNil(object["mergeAcrossDevices"], "an untouched switch writes no key")
+        untouched.mergeAcrossDevices = !CloudSyncService.mergeAcrossDevicesShipped
+        untouched.persist()
+        let chosen = try XCTUnwrap(defaults.data(forKey: "pdj.settings.v1"))
+        let chosenObject = try XCTUnwrap(JSONSerialization.jsonObject(with: chosen) as? [String: Any])
+        XCTAssertNotNil(chosenObject["mergeAcrossDevices"], "a chosen switch is written")
+        XCTAssertEqual(SettingsStore(defaults: defaults).mergeAcrossDevices, !CloudSyncService.mergeAcrossDevicesShipped,
+                       "the chosen value survives a reload")
+    }
+
     private func freshDefaults() -> UserDefaults {
         UserDefaults(suiteName: "test.\(UUID().uuidString)")!
     }
