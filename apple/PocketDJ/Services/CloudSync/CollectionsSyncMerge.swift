@@ -377,13 +377,15 @@ enum CollectionsSyncMerge {
                     // A local-only copy is checked against the base as if the cloud still held the base: this device's own
                     // member removals are derived here, so a cloud copy that lacks the entity cannot hide them.
                     var kept = x
-                    if l != nil, let b {
+                    // With no base, the applied set still says what this device applied under this entity, so its removals are
+                    // derived too (seed 346: a copy another device's old build dropped from the cloud, then removed here).
+                    if l != nil, b != nil || !ledger.appliedScopes(prefix: "\(kind)/\(id)/").isEmpty {
                         // The stand-in cloud copy carries the local copy's bookkeeping, so the stamps stay as they are.
-                        var standIn = b.objectValue ?? [:]
+                        var standIn = (b ?? x).objectValue ?? [:]
                         for k in bookkeepingKeys { standIn[k] = x.objectValue?[k] }
                         // Merged directly (not through resolveBoth): the stand-in is unchanged from the base, so no stale rule
                         // applies, and the local copy's fields and members are kept as they are.
-                        let (fields, _) = mergeObjects(base: b.objectValue, local: x.objectValue ?? [:],
+                        let (fields, _) = mergeObjects(base: b?.objectValue, local: x.objectValue ?? [:],
                                                        cloud: standIn, localWins: true, trust: trust,
                                                        scope: "\(kind)/\(id)", ledger: ledger)
                         kept = .object(fields)

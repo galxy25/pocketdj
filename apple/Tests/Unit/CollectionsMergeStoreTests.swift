@@ -880,6 +880,25 @@ final class CollectionsMergeStoreTests: XCTestCase {
                      "no removal record is written for a pulled song")
     }
 
+    /// The first path (in key order) where two documents differ, or nil when they are the same bytes.
+    private func firstDifference(_ a: SyncJSON, _ b: SyncJSON, path: String = "$") -> String? {
+        if a.canonicalData == b.canonicalData { return nil }
+        if let oa = a.objectValue, let ob = b.objectValue {
+            for k in Set(oa.keys).union(ob.keys).sorted() {
+                guard let x = oa[k], let y = ob[k] else { return "\(path).\(k) (on one side only)" }
+                if let d = firstDifference(x, y, path: "\(path).\(k)") { return d }
+            }
+            return path
+        }
+        if let aa = a.arrayValue, let ab = b.arrayValue, aa.count == ab.count {
+            for i in aa.indices {
+                if let d = firstDifference(aa[i], ab[i], path: "\(path)[\(i)]") { return d }
+            }
+            return path
+        }
+        return path
+    }
+
     private func playlistSongs(_ doc: SyncJSON) -> [String] {
         firstChapterChildren(doc).compactMap { $0.objectValue?["songId"]?.stringValue }
     }
@@ -916,6 +935,37 @@ final class CollectionsMergeStoreTests: XCTestCase {
                        "the merge writes its applied set for the next pass")
     }
 
+    /// Seed 346: an old build's push dropped playlist P from the cloud copy, so this pass has no base for P. This device applied
+    /// s7 under P and then removed it. The removal must still be derived (a removal record for s7), or the next pass forgets it
+    /// and another device's copy brings s7 back.
+    func testOneSidedCopyWithNoBaseStillDerivesItsAppliedRemovals() throws {
+        let applied = try songsDoc(["s6", "s7"])
+        let local = try songsDoc(["s6"])
+        let out = mergeAs("x", base: nil, local: localWithApplied(local, applied: applied, device: "x"), cloud: nil)
+        XCTAssertEqual(playlistSongs(out.document), ["s6"], "s7 stays removed")
+        // The outgoing copy, not the whole document: the applied set lists s7 by design and would hide the difference.
+        let outgoing = String(decoding: CollectionsSyncMerge.outgoing(out.document).canonicalData, as: UTF8.self)
+        XCTAssertTrue(outgoing.contains("songId:s7#0"), "the removal of s7 is written down, so the next pass keeps it")
+    }
+
+    /// Seed 346, negative: no base and no applied scopes for the playlist derives nothing.
+    func testOneSidedCopyWithNoBaseAndNoAppliedSetDerivesNothing() throws {
+        let local = try songsDoc(["s6"])
+        let out = mergeAs("x", base: nil, local: local, cloud: nil)
+        XCTAssertEqual(playlistSongs(out.document), ["s6"])
+        let outgoing = String(decoding: CollectionsSyncMerge.outgoing(out.document).canonicalData, as: UTF8.self)
+        XCTAssertFalse(outgoing.contains("songId:s7#0"), "nothing was applied under the playlist, so nothing is derived")
+    }
+
+    /// Seed 346, negative: applied scopes with nothing removed leave the playlist unchanged.
+    func testAppliedScopesWithNothingRemovedLeaveTheCopyUnchanged() throws {
+        let both = try songsDoc(["s6", "s7"])
+        let out = mergeAs("x", base: nil, local: localWithApplied(both, applied: both, device: "x"), cloud: nil)
+        XCTAssertEqual(playlistSongs(out.document), ["s6", "s7"])
+        let outgoing = String(decoding: CollectionsSyncMerge.outgoing(out.document).canonicalData, as: UTF8.self)
+        XCTAssertFalse(outgoing.contains("songId:s7#0"), "no removal record for s7")
+    }
+
     /// The applied set never leaves the device: the outgoing copy has no applied set, and the cloud comparison ignores it.
     func testOutgoingPayloadNeverCarriesTheAppliedSet() throws {
         let base = try songsDoc(["s1"])
@@ -926,7 +976,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertNotNil(out.document.objectValue?[CollectionsSyncMerge.appliedMembersKey], "the local copy keeps the set")
         let outgoing = CollectionsSyncMerge.outgoing(out.document)
         XCTAssertNil(outgoing.objectValue?[CollectionsSyncMerge.appliedMembersKey], "the outgoing copy has no set")
-        XCTAssertFalse(out.differsFromCloud, "the merge equals the cloud copy except for the set")
+        XCTAssertFalse(out.differsFromCloud, "the merge equals the cloud copy except for the set; first difference: \(firstDifference(out.outgoingDocument, CollectionsSyncMerge.outgoing(cloud)) ?? "none")")
     }
 
     /// The set changes only when a merge is applied: a local edit keeps the stored set as it was.
@@ -1013,13 +1063,13 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let late = merge("B", at: edge + hour)
         XCTAssertEqual(conflictEntries(early.document).count, 1, "exactly at the edge is still kept")
         XCTAssertEqual(conflictEntries(late.document).count, 0, "an hour past the edge is pruned")
-        XCTAssertFalse(early.differsFromCloud, "A uploads nothing")
-        XCTAssertFalse(late.differsFromCloud, "B uploads nothing for the prune alone")
+        XCTAssertFalse(early.differsFromCloud, "A uploads nothing; first difference: \(firstDifference(early.outgoingDocument, doc) ?? "none")")
+        XCTAssertFalse(late.differsFromCloud, "B uploads nothing for the prune alone; first difference: \(firstDifference(late.outgoingDocument, doc) ?? "none")")
     }
 
     /// The same five removals cost the same bytes in a 20-song playlist and a 200-song playlist.
     func testFiveRemovalsCostTheSameInA20SongAndA200SongPlaylist() {
-        let fixedNow = nowMs   // both sizes share one instant: a live clock would change the digits between the two calls
+        let fixedNow = nowMs.rounded(.down)   // one whole-millisecond instant for both sizes: fixed-width digits, equal bytes
         func entryBytes(_ n: Int) -> Int {
             let songs = (0..<n).map { String(format: "s%03d", $0) }
             let removed = Array(songs.prefix(5))
@@ -1128,22 +1178,45 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertTrue(holdsNode(cloud, "fut1"))
     }
 
-    /// A pulled copy of P (songs s1, s2), then the file's applied set stamped by `stamp`, then this device removes s1 (not pushed)
-    /// and runs a pass against the cloud copy that still holds s1. Returns the cloud copy after the pass.
-    private func cloudAfterUnpushedRemoval(named name: String, stamp: (inout [String: SyncJSON]) -> Void) throws -> SyncJSON? {
+    /// A pulled copy of P (songs s1, s2). This device removes s1 and flushes (not pushed), then the file's applied set is stamped
+    /// by `stamp`. The file no longer holds s1 but the set still does (a local edit keeps the set). The store reopens and runs
+    /// a pass with no base against the cloud copy that still holds s1. Returns the cloud copy after the pass.
+    private func cloudAfterRemovalThenStampAndReopen(named name: String, stamp: (inout [String: SyncJSON]) -> Void) throws -> SyncJSON? {
         let cloudDoc = try jsonOf(playlistWithSongs)
         try assertShape(cloudDoc, songs: ["s1", "s2"])
         let x = makeStore(named: name)
         XCTAssertTrue(x.applyCloudDocument(cloudDoc.canonicalData))
         x.flushDocumentNow()
-        guard case .object(var o) = try SyncJSON.parse(Data(contentsOf: x.syncFileURL)),
+        x.removeSong("s1", fromPlaylist: "P")
+        x.flushDocumentNow()
+        let written = try Data(contentsOf: x.syncFileURL)
+        let text = String(decoding: written, as: UTF8.self)
+        XCTAssertFalse(text.contains("\"s1\""), "the file no longer holds the song")
+        guard case .object(var o) = try SyncJSON.parse(written),
               case .object(var applied)? = o[CollectionsSyncMerge.appliedMembersKey] else { XCTFail("no applied set in the file"); return nil }
+        let heldBefore = (applied["scopes"]?.objectValue ?? [:]).values.contains { ($0.arrayValue ?? []).contains { $0.stringValue == "songId:s1#0" } }
+        XCTAssertTrue(heldBefore, "the applied set still holds the removed song before it is stamped")
         stamp(&applied)
         o[CollectionsSyncMerge.appliedMembersKey] = .object(applied)
         try SyncJSON.object(o).canonicalData.write(to: x.syncFileURL)
         let y = makeStore(named: name)
-        y.removeSong("s1", fromPlaylist: "P")
         var base: SyncJSON? = nil
+        var cloud: SyncJSON? = cloudDoc
+        _ = try runPass(y, device: DeviceIdentity.current, base: &base, cloud: &cloud)
+        return cloud
+    }
+
+    /// The other order: the store reopens first, then this device removes s1 (after reopening), then runs a pass. The base is the
+    /// cloud copy, as after a first pass. Returns the cloud copy after the pass.
+    private func cloudAfterReopenThenRemoval(named name: String) throws -> SyncJSON? {
+        let cloudDoc = try jsonOf(playlistWithSongs)
+        try assertShape(cloudDoc, songs: ["s1", "s2"])
+        let x = makeStore(named: name)
+        XCTAssertTrue(x.applyCloudDocument(cloudDoc.canonicalData))
+        x.flushDocumentNow()
+        let y = makeStore(named: name)
+        y.removeSong("s1", fromPlaylist: "P")
+        var base: SyncJSON? = cloudDoc
         var cloud: SyncJSON? = cloudDoc
         _ = try runPass(y, device: DeviceIdentity.current, base: &base, cloud: &cloud)
         return cloud
@@ -1153,24 +1226,30 @@ final class CollectionsMergeStoreTests: XCTestCase {
     /// newer build's set, another schema, or no build number derives nothing, so the removed song comes back from the cloud.
     func testAppliedSetTrustOnReopen() throws {
         let current = pinnedBuild
-        let same = try cloudAfterUnpushedRemoval(named: "trust-same.json") { _ in }
+        let same = try cloudAfterRemovalThenStampAndReopen(named: "trust-same.json") { _ in }
         XCTAssertFalse(holdsNode(same, "n-s1"), "the same build's set: the unpushed removal is followed (the paired positive)")
-        let older = try cloudAfterUnpushedRemoval(named: "trust-older.json") { $0["build"] = .number(Double(current - 1)) }
+        let older = try cloudAfterRemovalThenStampAndReopen(named: "trust-older.json") { $0["build"] = .number(Double(current - 1)) }
         XCTAssertFalse(holdsNode(older, "n-s1"), "an older build's set: the unpushed removal is followed")
-        let newer = try cloudAfterUnpushedRemoval(named: "trust-newer.json") { $0["build"] = .number(Double(current + 1)) }
+        let newer = try cloudAfterRemovalThenStampAndReopen(named: "trust-newer.json") { $0["build"] = .number(Double(current + 1)) }
         XCTAssertTrue(holdsNode(newer, "n-s1"), "a newer build's set derives nothing")
-        let schema = try cloudAfterUnpushedRemoval(named: "trust-schema.json") {
+        let schema = try cloudAfterRemovalThenStampAndReopen(named: "trust-schema.json") {
             $0["schema"] = .number(Double(collectionsSchemaVersion + 1))
         }
         XCTAssertTrue(holdsNode(schema, "n-s1"), "another schema derives nothing")
-        let unnumbered = try cloudAfterUnpushedRemoval(named: "trust-nobuild.json") { $0["build"] = .string("not a number") }
+        let unnumbered = try cloudAfterRemovalThenStampAndReopen(named: "trust-nobuild.json") { $0["build"] = .string("not a number") }
         XCTAssertTrue(holdsNode(unnumbered, "n-s1"), "a set without a whole-number build derives nothing")
-        let otherFormat = try cloudAfterUnpushedRemoval(named: "trust-format.json") {
+        let otherFormat = try cloudAfterRemovalThenStampAndReopen(named: "trust-format.json") {
             $0["format"] = .number(Double(appliedSetFormatVersion + 1))
         }
         XCTAssertTrue(holdsNode(otherFormat, "n-s1"), "another applied-set format derives nothing")
-        let noFormat = try cloudAfterUnpushedRemoval(named: "trust-noformat.json") { $0["format"] = nil }
+        let noFormat = try cloudAfterRemovalThenStampAndReopen(named: "trust-noformat.json") { $0["format"] = nil }
         XCTAssertTrue(holdsNode(noFormat, "n-s1"), "a set with no format derives nothing")
+    }
+
+    /// The other order (reopen, then remove, then pass, with a base): a removal made after reopening is followed by the same build.
+    func testARemovalMadeAfterReopeningIsFollowed() throws {
+        let cloud = try cloudAfterReopenThenRemoval(named: "trust-after-reopen.json")
+        XCTAssertFalse(holdsNode(cloud, "n-s1"), "a removal made after reopening is followed")
     }
 
     /// Every member kind and scope in one fixed document, with its applied keys written out. A change to how members are keyed
