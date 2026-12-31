@@ -60,6 +60,10 @@ final class CarPlayController {
     private var artCache: [String: UIImage] = [:]
     /// The currently-pushed Up Next list, kept so an edit can refresh it in place.
     private var upNextTemplate: CPListTemplate?
+    /// What the Up Next "Now Playing" row last showed (display telemetry compares it to the model).
+    private var upNextRowSongId: String?
+    private var upNextRowTitle: String?
+    private var upNextRowAt = Date.distantPast
     /// The Playlists tab + its (expensive, catalog-walked) row section, kept so the one-row
     /// "Continue" section above them can be added/removed without rebuilding the rows.
     private var playlistsTemplate: CPListTemplate?
@@ -77,6 +81,7 @@ final class CarPlayController {
     init(interfaceController: CPInterfaceController) {
         self.interfaceController = interfaceController
         CarPlayController.current = self
+        DisplayWatch.shared.carplayLayer = { [weak self] in self?.upNextDisplayLayer() }
     }
 
     func start() {
@@ -986,7 +991,7 @@ final class CarPlayController {
 
     /// Push the upcoming-queue list (Now Playing "Up Next" button → here).
     func showUpNext() {
-        let template = CPListTemplate(title: "Up Next", sections: upNextSections())
+        let template = CPListTemplate(title: "Up Next", sections: upNextSections(why: "open"))
         upNextTemplate = template
         interfaceController.pushTemplate(template, animated: true, completion: nil)
     }
@@ -995,16 +1000,32 @@ final class CarPlayController {
     /// so PocketDJ's own CarPlay UI shows what's playing NOW, not just what's next (the system
     /// Now Playing card is separate). Omitted when idle. Tapping the current row opens the full
     /// Now Playing template.
-    private func upNextSections() -> [CPListSection] {
+    private func upNextSections(why: String) -> [CPListSection] {
         var sections: [CPListSection] = []
-        if let current = model?.nowPlaying() {
+        let current = model?.nowPlaying()
+        if let current {
             let li = CPListItem(text: current.title, detailText: current.artist)
             li.handler = { [weak self] _, completion in self?.showNowPlaying(); completion() }
             loadArtwork(albumId: current.albumId, into: li)
             sections.append(CPListSection(items: [li], header: "Now Playing", sectionIndexTitle: nil))
         }
         sections.append(upNextSection())
+        noteUpNextRow(why: why, songId: current == nil ? nil : model?.nowPlayingSongId(), title: current?.title)
         return sections
+    }
+
+    /// Record what the Now Playing row was built with, and trace it (display telemetry, docs/design/display-telemetry.md).
+    private func noteUpNextRow(why: String, songId: String?, title: String?) {
+        upNextRowSongId = songId
+        upNextRowTitle = title
+        upNextRowAt = Date()
+        DisplayTelemetry.trace("carplay upnext \(why) row=\(songId ?? "none") title=\(DisplayRedact.clean(title ?? "-", limit: 60))")
+    }
+
+    /// The Up Next row as the watch compares it. Nil when the Up Next list is not on the stack.
+    func upNextDisplayLayer() -> DisplayLayer? {
+        guard let t = upNextTemplate, interfaceController.templates.contains(where: { $0 === t }) else { return nil }
+        return DisplayLayer(songId: upNextRowSongId, title: upNextRowTitle, coverAlbumId: nil, at: upNextRowAt)
     }
 
     private func upNextSection() -> CPListSection {
@@ -1063,7 +1084,7 @@ final class CarPlayController {
     }
 
     /// Rebuild the Up Next list in place after an edit.
-    private func refreshUpNext() { upNextTemplate?.updateSections(upNextSections()) }
+    private func refreshUpNext() { upNextTemplate?.updateSections(upNextSections(why: "refresh")) }
 
     private func toast(_ message: String) {
         let ok = CPAlertAction(title: "OK", style: .default) { [weak self] _ in

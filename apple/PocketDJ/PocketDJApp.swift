@@ -1531,7 +1531,10 @@ struct PocketDJApp: App {
                                     deckHeld: !(player?.isPlaying ?? false))
             },
             playing: { [weak player] in player?.isPlaying ?? false },
-            backend: { [weak coordinator] in coordinator?.activeBackend?.rawValue ?? "none" })
+            backend: { [weak coordinator] in coordinator?.activeBackend?.rawValue ?? "none" },
+            setlist: { [weak setlistPlayer] in
+                setlistPlayer.map { String(UInt(bitPattern: ObjectIdentifier($0).hashValue), radix: 16) } ?? "none"
+            })
 
         // ── Apple Music playlist write-back ────────────────────────────────────
         // Adding a song to a SOURCE (Apple Music) playlist writes locally and queues the

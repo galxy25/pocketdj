@@ -203,6 +203,9 @@ final class CarPlayModel {
         return p.queue[p.index].id
     }
 
+    /// The current track's song id, for display telemetry (the Up Next row compares against it).
+    func nowPlayingSongId() -> String? { currentSongId() }
+
     // MARK: - Favorite (the ♥ on the CarPlay Now Playing template)
 
     /// Is the currently-playing track favorited? Drives the heart button's filled/outline glyph.

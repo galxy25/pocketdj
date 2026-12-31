@@ -163,6 +163,8 @@ final class DisplayWatch {
         var playing: () -> Bool
         /// Which backend owns the audio right now ("ripServer", "appleMusic", …; "none" when idle).
         var backend: () -> String = { "none" }
+        /// Identity of the SetlistPlayer instance, so a second instance shows in the snapshot.
+        var setlist: () -> String = { "none" }
     }
 
     static let shared = DisplayWatch()
@@ -174,6 +176,9 @@ final class DisplayWatch {
     var sources: Sources?
     /// Set from the active scene (the widget sync object lives on the App, not in the init scope).
     var widgetLayer: () -> DisplayLayer? = { nil }
+    /// What the CarPlay Up Next "Now Playing" row last showed; nil when no Up Next list is on the stack.
+    var carplayLayer: () -> DisplayLayer? = { nil }
+    private var lastCarplayStale: String?
     private var loop: Task<Void, Never>?
     private var lastSong: String?
     private var lastAudio: String?
@@ -234,6 +239,7 @@ final class DisplayWatch {
 
     private func look(_ now: Date) {
         guard let s = sources, let model = s.model() else { return }
+        checkCarPlayRow(model: model, now: now)
         var m = model
         m.at = songSince
         let findings = DisplayTelemetry.shared.compare(
@@ -257,6 +263,25 @@ final class DisplayWatch {
 }
 
 extension DisplayWatch {
+    /// The CarPlay Up Next "Now Playing" row is built only when CarPlay builds or refreshes the
+    /// list. While the list is on the stack, a row that names another song than the model is stale.
+    /// Logged once per (row, model) pair so a long stale stretch does not repeat every look.
+    func checkCarPlayRow(model: DisplayLayer, now: Date) {
+        guard let row = carplayLayer(), let rowId = row.songId, let modelId = model.songId else {
+            lastCarplayStale = nil
+            return
+        }
+        if rowId == modelId {
+            lastCarplayStale = nil
+            return
+        }
+        let key = "\(rowId)>\(modelId)"
+        guard key != lastCarplayStale else { return }
+        lastCarplayStale = key
+        DiagLog.shared.log("display", "carplay upnext stale row=\(rowId) model=\(modelId) "
+            + "rowAgeS=\(Int(now.timeIntervalSince(row.at)))")
+    }
+
     /// One line of all the layers at a scene change (`.background` / `.active`). The watch
     /// stops in the background, so this is the only record of what each layer held when the
     /// app went away and came back. Ages are seconds since each layer's last write.
@@ -269,6 +294,7 @@ extension DisplayWatch {
         let text = "snapshot \(tag) model=\(model?.songId ?? "none") audio=\(audio?.songId ?? "none") "
             + "backend=\(s.backend()) card=\(card?.writer ?? "none") cardTitle=\(DisplayRedact.clean(card?.title ?? "-", limit: 60)) "
             + "cardAgeS=\(age(card?.at)) widget=\(widgetLayer()?.songId ?? "none") widgetAgeS=\(age(widgetPublishedAt)) "
+            + "setlist=\(s.setlist()) carplay=\(carplayLayer()?.songId ?? "none") carplayAgeS=\(age(carplayLayer()?.at)) "
             + "playing=\(s.playing() ? 1 : 0)"
         DisplayTelemetry.trace(text)
     }

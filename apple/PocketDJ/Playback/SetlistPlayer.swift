@@ -5452,7 +5452,13 @@ final class SetlistPlayer {
     /// `adoptNowPlayingIfJumped` (index moves onto it), so this guard then passes for it.
     private func handleEnded() {
         guard isRunning, index < queue.count,
-              let npId = rips.nowPlaying?.songId, queue[index].matches(npId) else { return }
+              let npId = rips.nowPlaying?.songId, queue[index].matches(npId) else {
+            // Display telemetry: an end the owner ignored. Without this line a silent set looks the same
+            // as one that never reached its end.
+            DisplayTelemetry.trace("end-rejected running=\(isRunning) index=\(index) count=\(queue.count) "
+                + "npId=\(rips.nowPlaying?.songId ?? "none") rowId=\(index < queue.count ? queue[index].id : "none")")
+            return
+        }
         // Repeat-ONE (whole-session mode) takes precedence: replay the current track from the top.
         // Only on a NATURAL end — an explicit ⏭ / dead source goes through `advanceToNext`.
         if effectiveRepeatMode == .one, mayStartRow(index) {
