@@ -432,6 +432,22 @@ enum CollectionsSyncMerge {
                 if deleteRecordKinds.contains(kind), let k = keep {
                     keep = applyRemovals(k, scope: "\(kind)/\(id)", ledger: ledger)
                 }
+                // A removed chapter keeps the members its deleter never saw: they move to the previous chapter. The stale copy of
+                // the chapter goes to conflicts, so nothing is lost even when no chapter can take the member.
+                if kind == "playlists", let k = keep {
+                    var sources: [(device: String, playlist: SyncJSON)] = []
+                    if let l { sources.append((context.localDevice, l)) }
+                    if let c { sources.append((context.cloudDevice, c)) }
+                    let (reseated, losers) = reseatUnseenChapterMembers(k, sources: sources, playlistId: id, ledger: ledger)
+                    keep = reseated
+                    for loser in losers {
+                        let entry = conflictEntry(kind: kind, id: id, device: loser.device, payload: loser.playlist)
+                        if conflictKeys.insert(conflictKey(entry)).inserted {
+                            conflicts.append(entry)
+                            newConflicts += 1
+                        }
+                    }
+                }
                 // A member this device still holds that a removal took away, inside an item restored within the last 180 days:
                 // the local copy goes to conflicts so the member can be recovered. No clock comparison (devices' clocks differ);
                 // an extra entry is harmless, a missing one is not.
@@ -1065,6 +1081,52 @@ enum CollectionsSyncMerge {
             out[kind] = .object(ids.mapValues { SyncJSON.number($0) })
         }
         return out
+    }
+
+    /// Chapters (the playlist's sequences) removed by a removal record: a member the deleter never saw is moved to the end of the
+    /// previous chapter in the sources' order that is still present, else to the first remaining chapter. Members the merged
+    /// playlist already holds are not moved twice. Returns the playlist and the source copies that held unseen members (conflicts).
+    static func reseatUnseenChapterMembers(_ playlist: SyncJSON, sources: [(device: String, playlist: SyncJSON)],
+                                           playlistId: String, ledger: MemberLedger)
+        -> (SyncJSON, losers: [(device: String, playlist: SyncJSON)]) {
+        guard var obj = playlist.objectValue else { return (playlist, []) }
+        let scope = "playlists/\(playlistId)/sequences"
+        var result = obj["sequences"]?.arrayValue ?? []
+        // Chapter order as the sources have it (local first); the first copy of a chapter is the one that is moved from.
+        var order: [String] = []
+        var copies: [String: (device: String, playlist: SyncJSON, chapter: SyncJSON)] = [:]
+        for src in sources {
+            for seq in src.playlist.objectValue?["sequences"]?.arrayValue ?? [] {
+                guard let nid = seq.objectValue?["nodeId"]?.stringValue else { continue }
+                if copies[nid] == nil { copies[nid] = (src.device, src.playlist, seq); order.append(nid) }
+            }
+        }
+        var losers: [(device: String, playlist: SyncJSON)] = []
+        for nid in order {
+            let presentIds = result.compactMap { $0.objectValue?["nodeId"]?.stringValue }
+            guard !presentIds.contains(nid), let copy = copies[nid],
+                  let rec = ledger.record(scope, "nodeId:\(nid)#0"), !rec.present else { continue }
+            let seen = Set(rec.seen ?? [])
+            let kids = copy.chapter.objectValue?["children"]?.arrayValue ?? []
+            var toMove: [SyncJSON] = []
+            for node in kids {
+                let keys = memberKeys(ofPlaylist: .object(["children": .array([node])]))
+                if keys.isSubset(of: seen) { continue }
+                if keys.isSubset(of: memberKeys(ofPlaylist: .object(["sequences": .array(result)]))) { continue }
+                toMove.append(node)
+            }
+            guard !toMove.isEmpty else { continue }
+            losers.append((copy.device, copy.playlist))
+            let idx = order.firstIndex(of: nid) ?? 0
+            let previous = order[..<idx].reversed().first(where: { presentIds.contains($0) })
+            guard let targetId = previous ?? presentIds.first,
+                  let ti = result.firstIndex(where: { $0.objectValue?["nodeId"]?.stringValue == targetId }),
+                  case .object(var target) = result[ti] else { continue }
+            target["children"] = .array((target["children"]?.arrayValue ?? []) + toMove)
+            result[ti] = .object(target)
+        }
+        obj["sequences"] = .array(result)
+        return (.object(obj), losers)
     }
 
     /// The restore time of an item restored within the member retention window, or nil.
