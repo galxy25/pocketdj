@@ -315,4 +315,66 @@ final class CollectionsMergeStoreTests: XCTestCase {
         XCTAssertEqual(CollectionsSyncMerge.memberKeys(kind: "playlists", playlist ?? .null).count, 2,
                        "both restored songs survive the second device's merge")
     }
+
+    /// A stale device that still holds a song removed before a restore whose backup does NOT hold that song keeps it removed:
+    /// the removal record is untouched by the restore.
+    func testStaleDeviceKeepsASongTheRestoredCopyLacks() throws {
+        let store = makeStore()
+        let pl = store.createPlaylist("Lacks", songIds: ["z", "a"])
+        store.flushDocumentNow()
+        let synced = try SyncJSON.parse(Data(contentsOf: store.syncFileURL))
+        let staleFile = try synced.canonicalData
+        store.removeSong("z", fromPlaylist: pl.id)
+        let removed = try syncPass(store, cloud: synced, base: synced)
+        store.applyCloudDocument(removed.canonicalData)
+        let backup = try Data(contentsOf: store.syncFileURL)      // the backup holds the removal: no z
+        store.deletePlaylist(pl.id)
+        let afterDelete = try syncPass(store, cloud: removed, base: removed)
+        store.applyCloudDocument(afterDelete.canonicalData)
+        try store.importCollection(data: backup)
+        let cloud = try syncPass(store, cloud: afterDelete, base: afterDelete)
+
+        let stale = makeStore(named: "stale-lacks.json")
+        try staleFile.write(to: stale.syncFileURL, options: .atomic)
+        let stale2 = makeStore(named: "stale-lacks.json")
+        let merged = try syncPass(stale2, cloud: cloud, base: synced)
+        let playlist = (merged.objectValue?["playlists"]?.arrayValue ?? []).first { $0.objectValue?["id"]?.stringValue == pl.id }
+        XCTAssertEqual(CollectionsSyncMerge.memberKeys(kind: "playlists", playlist ?? .null).count, 1,
+                       "a song the restored copy lacks stays removed on the stale device")
+    }
+
+    /// Pure merge: a delete at the same revision as a restore is a tie, and the present record wins.
+    func testDeleteTiedWithARestorePresentWins() {
+        let (local, cloud) = racingRecords(localPresent: false, localRev: 2, cloudPresent: true, cloudRev: 2)
+        let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud,
+                                                context: racingContext).document
+        XCTAssertEqual(playlistIds(merged), ["P"], "a tie keeps the playlist")
+    }
+
+    /// Pure merge: a delete above the restore wins, and the playlist goes.
+    func testHigherDeleteWinsOverARestore() {
+        let (local, cloud) = racingRecords(localPresent: false, localRev: 3, cloudPresent: true, cloudRev: 2)
+        let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud,
+                                                context: racingContext).document
+        XCTAssertEqual(playlistIds(merged), [], "a delete above the restore removes the playlist")
+    }
+
+    private var racingContext: CollectionsSyncMerge.Context {
+        CollectionsSyncMerge.Context(localDevice: "this", cloudDevice: "other", localModifiedAtMs: 1, cloudModifiedAtMs: 1,
+                                     nowMs: Date().timeIntervalSince1970 * 1000)
+    }
+
+    /// Two documents holding playlist P, each with one kind record for it.
+    private func racingRecords(localPresent: Bool, localRev: Int, cloudPresent: Bool, cloudRev: Int) -> (SyncJSON, SyncJSON) {
+        func doc(present: Bool, rev: Int) -> SyncJSON {
+            .object([
+                "schemaVersion": .number(1),
+                "playlists": .array([.object(["id": .string("P"), "name": .string("P"), "createdAt": .number(1),
+                                              "updatedAt": .number(1), "sequences": .array([])])]),
+                "memberRecords": .object(["playlists": .object(["P": .object([
+                    "rev": .number(Double(rev)), "present": .bool(present), "at": .number(1)])])]),
+            ])
+        }
+        return (doc(present: localPresent, rev: localRev), doc(present: cloudPresent, rev: cloudRev))
+    }
 }
