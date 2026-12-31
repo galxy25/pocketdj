@@ -401,4 +401,90 @@ final class SingleStateTests: XCTestCase {
         XCTAssertEqual(rig.seq.queue.map(\.uid), again.map(\.uid), "an escalation during a single must not reorder the set")
         XCTAssertEqual(rig.seq.index, 0)
     }
+
+    func testPlaySingleOverASetKeepsTheRowAndSetsTheSingle() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2"), item("s3")]
+        rig.seq.seedRunningSetForTests(items, index: 1)
+
+        rig.seq.playSingle(item("x"))
+
+        XCTAssertTrue(rig.seq.isSingleActive)
+        XCTAssertEqual(rig.seq.interruptingSingle?.id, "x")
+        XCTAssertEqual(rig.seq.singleCaptureForTests?.rowUid, items[1].uid, "the row the set is on is captured")
+        XCTAssertEqual(rig.seq.queue.map(\.uid), items.map(\.uid), "a single never touches the queue")
+        XCTAssertEqual(rig.seq.index, 1)
+        rig.seq.endSingleForTests()
+    }
+
+    func testAStudioRowIsRefusedAsASingleAndTheSetIsUntouched() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2")]
+        rig.seq.seedRunningSetForTests(items, index: 0)
+
+        rig.seq.playSingle(item("smp_refused"))
+
+        XCTAssertFalse(rig.seq.isSingleActive, "studio rows are not singles yet")
+        XCTAssertEqual(rig.seq.index, 0)
+        XCTAssertTrue(rig.seq.isRunning)
+    }
+
+    func testASecondSingleReplacesTheFirstAndTheSetStillReturnsToTheSameRow() {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2"), item("s3")]
+        rig.seq.seedRunningSetForTests(items, index: 1)
+
+        rig.seq.playSingle(item("first"))
+        let first = rig.seq.singleCaptureForTests
+        rig.seq.playSingle(item("second"))
+
+        XCTAssertEqual(rig.seq.interruptingSingle?.id, "second", "the second single wins")
+        XCTAssertEqual(rig.seq.singleCaptureForTests, first, "the first capture is what the set returns to")
+        rig.seq.endSingleForTests()
+    }
+
+    func testASingleThatNeverStartsResumesTheCapturedRowHeld() async {
+        let rig = makeRig()
+        let items = [item("s1"), item("s2"), item("s3")]
+        rig.seq.seedRunningSetForTests(items, index: 1)
+        rig.seq.singleStartTimeoutOverrideForTests = 50_000_000   // 50 ms start window for the test
+        rig.seq.playSingle(item("x"))
+        XCTAssertTrue(rig.seq.isSingleActive)
+
+        for _ in 0..<200 where rig.seq.isSingleActive {
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
+
+        XCTAssertFalse(rig.seq.isSingleActive, "a single that never starts is failed before sound")
+        XCTAssertEqual(rig.seq.index, 1, "the set returns to the captured row")
+        XCTAssertTrue(rig.seq.isHeldForResume, "the row was paused when the single started, so it comes back held")
+        XCTAssertEqual(rig.seq.queue.map(\.uid), items.map(\.uid))
+    }
+
+    /// The 16 pairings of {burned, rip, Apple Music, YouTube} single over the four kinds of row. Headless, this checks the
+    /// set's structure for each pairing: the single is set, the captured row is the one the set was on, and the queue is
+    /// untouched. Which lane SOUNDS is device-only (the lanes need real audio and a signed-in Apple Music), so it is not
+    /// asserted here.
+    func testEveryPairingKeepsTheSetStructure() {
+        let kinds = ["burned", "rip", "am", "yt"]
+        for single in kinds {
+            for row in kinds {
+                let rig = makeRig()
+                let items = [item("\(row)_1"), item("\(row)_2"), item("\(row)_3")]
+                rig.seq.seedRunningSetForTests(items, index: 1)
+
+                rig.seq.playSingle(item("\(single)_single"))
+
+                XCTAssertTrue(rig.seq.isSingleActive, "\(single) over \(row)")
+                XCTAssertEqual(rig.seq.singleCaptureForTests?.rowUid, items[1].uid, "\(single) over \(row)")
+                XCTAssertEqual(rig.seq.queue.map(\.uid), items.map(\.uid), "\(single) over \(row)")
+                rig.seq.endSingleForTests()
+                XCTAssertEqual(rig.seq.index, 1, "\(single) over \(row): clearing does not move the set")
+            }
+        }
+    }
+
+    func testTheTrimStaysAtZeroDuringASingle() throws {
+        throw XCTSkip("Needs a DSP engine (NowPlayingDSP.levelTrimGainDb); this rig has none. Phases 1-4 never engage the DSP for a single, so the gain is checked on device.")
+    }
 }

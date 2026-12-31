@@ -55,7 +55,8 @@ final class RemoteCommandExecutor {
                                                                        : "paused in the middle of a blend; resume, then next")
             }
             // Past the last song a skip ENDS the set, and a stopped phone soon stops answering.
-            guard p.index + 1 < p.queue.count || p.repeatMode == .all else {
+            // A single over the set: Next ends it and moves on, even from the last row (the single's exit decides).
+            guard p.index + 1 < p.queue.count || p.repeatMode == .all || p.interruptingSingle != nil else {
                 throw CLIControlFailure.unavailable("this is the last song; start something else instead")
             }
             p.keepAlive.release(.remote, why: "next")

@@ -509,6 +509,48 @@ and a stall hop refused with a single set (queue and index unchanged).
 
 Not in 1c-i: `playSingle`, its load, the start window and timeout, the failure signals, the 16 pairings, the gain test.
 
+## Phase 1c-ii: what is in place (playSingle, loader, lanes, resume)
+
+Line numbers are approximate; re-grep `apple/PocketDJ/Playback/SetlistPlayer.swift`. Parse-checked only, nothing compiled.
+
+- **`playSingle(_:startMs:)`** (after `clearSingleIfActive`, "Now Playing single — playSingle and its loader (1c-ii)"):
+  refuses studio ids (`smp_`, `lp_`, `ptn_`, `tk_`) and profile ids with a log line; runs `singleSongMayPlay` with
+  `proceed:`; with no set running plays the song as a one-song set; then captures (`captureForSingle`), clears the cascade
+  halt (`cascade.reset()`, `pausedByCascade = false`), `exitHoldIfNeeded()`, cancels the row's pending work (play task,
+  start queue, generation, stall and live-backstop tasks, start window), sets `interruptingSingle` and the token BEFORE
+  `silenceAllLanes()` (so callbacks from the silence find a single and are ignored), then starts `singleTask`.
+- **Loader:** `loadSingle` races `attemptSingleLoad` against a start timeout (12 s; DEBUG override
+  `singleStartTimeoutOverrideForTests`) in a task group. The first to finish wins. A load that does not win in time is
+  "failed before sound". `attemptSingleLoad` plays a burned file with `playLocalFile` (the edition decision, the
+  shared-file end boundary, the lead-in, the listener's offset as `atMs:`, and no lock or leveling). Anything else goes
+  through `coordinator.play(id:…variant:)`; a chain that wins with no active backend is a failure, and an Apple Music win
+  hands the card over (`handOffCardToAppleMusic`).
+- **Failure before sound:** `singleFailedBeforeSound` runs `singleTransport(.failedBeforeSound)`: the captured row comes
+  back at its saved position, paused stays paused. `singleTransport` now calls `noteUserTransport()` only for Next and
+  Previous, so a failure does not reset the cascade.
+- **Lane ends while a single is set** (`singleLaneEnded`): `handleEnded`, `handleFailed`, `handleAppleMusicEnded`,
+  `handleYouTubeEnded` act only when the lane's song is the single's own (`Item.matches`). Before sound (`singleSounded`
+  is set by `handleFirstAudio`), `.neverStarted` / `.failed` resume the row; after sound, a failure or natural end is a
+  natural end; an Apple Music `.systemSkip` (car or lock-screen ⏭) is Next.
+- **Resume:** `resumeSingle` is used by idle play (`onIdlePlay`), `startCurrent` (▶, which still returns false) and
+  `reclaimFromStrayMusicKit`. It leaves a load in flight alone (`singleLoading`), resumes Apple Music, YouTube or the
+  engine when one is loaded, and otherwise restarts the single's load from its start.
+- **Adopt queued by a change** (`adoptQueuedAfterChange`): `observeNowPlaying` stamps the token and whether a single was
+  set when the change is queued. The adopt Task adopts only when neither changed, so a single's own song is never a jump.
+  Otherwise it re-arms the observer and returns.
+- **Mix and local hand-off:** `engageMix` and `handOffCurrentToLocal` return when a single is set.
+- **Remote Next:** `Services/Remote/RemoteCommandExecutor.swift` allows Next while a single is set, even from the last row.
+- **Tests (`SingleStateTests`):** the capture and single set by `playSingle`; a studio refusal; a second single replacing
+  the first with the first capture kept; a single that never starts (50 ms window) resumes the held row; the 16-pairing
+  structure (headless: single set, captured row, queue untouched, for each pair); the gain test is an `XCTSkip` (no DSP in
+  the rig). `PlaybackSessionTests.testNonMemberSinglePlaysOverTheSetAndLeavesTheRowAlone` replaces the REPRO: the single
+  sounds and the row stays put; the deck check waits for phase 3.
+
+Not in 1c-ii (open): the rip-failure signal (`rips.play` result) is not wired; a single over a cloud load that wins but
+never sounds is only caught by the adopt and lane-end paths, not by the timeout; `resumeSingle` restarts a stopped single
+from 0:00, not its position; the 16 pairings check structure, not which lane sounds (device); the gain test needs a DSP
+(device or phase 5); the `handleEnded` test still passes without `handleEnded`'s guard (advanceToNext catches it).
+
 ## Checks still needed (after the code)
 
 - Real-app repro: jump onto a cloud row while a single plays (the cloud-jump test is the unit version).

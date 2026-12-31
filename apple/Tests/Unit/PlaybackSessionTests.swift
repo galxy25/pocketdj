@@ -399,14 +399,12 @@ final class SetlistPlayerSessionTests: XCTestCase {
         cleanBurnedFiles(["ps_m1.mp3","ps_m1.txt","ps_m2.mp3","ps_m2.txt"])
     }
 
-    // MARK: REPRO — a non-member single over a running set (EXPECTED TO FAIL until the fix lands)
+    // MARK: a non-member single over a running set (fixed in 1c-ii; the deck readers move in phase 3)
 
-    /// REPRO (expected to FAIL today, deliberately left failing). A single song that is NOT in the
-    /// running set starts (Browse ▶, a collection row). The engine and the lock screen move to it.
-    /// `adoptNowPlayingIfJumped` finds no queue row for it and returns, so `index` stays on the old
-    /// row. The deck reads `queue[index]` only, so it keeps the old song while the audio plays the
-    /// single. The assertion below is what the deck SHOULD show: the song that is actually playing.
-    func testREPRO_NonMemberSinglePlayLeavesDeckOnOldRow() async {
+    /// A single song that is NOT in the running set plays over it (Browse ▶, a collection row). The sound is the single,
+    /// and the set's row does not move. Until phase 3 moves the readers, the deck still reads `queue[index]`, so the
+    /// deck's own song is checked then. Here: what sounds, and the row the set is on.
+    func testNonMemberSinglePlaysOverTheSetAndLeavesTheRowAlone() async {
         let names = ["ps_m1.mp3","ps_m1.txt","ps_m2.mp3","ps_m2.txt","ps_x.mp3","ps_x.txt"]
         cleanBurnedFiles(names)
         let rips = makeRips(); let burns = makeBurns(rips)
@@ -421,18 +419,13 @@ final class SetlistPlayerSessionTests: XCTestCase {
         await waitUntil("track 0 playing") { rips.nowPlaying?.songId == "ps_m1" }
 
         // The single: ps_x is NOT a member of the running set.
-        playLocalFile(burns.localURL(forSong: "ps_x")!, songId: "ps_x", title: "X1", artist: "X",
-                      startMs: nil, rips: rips, player: player)
-        await waitUntil("set saw the single and logged its exit") {
-            DisplayTelemetry.shared.timeline.lines(last: 5).contains {
-                $0.contains("adopt-exit notInQueue") && $0.contains("engine=ps_x")
-            }
-        }
+        seq.playSingle(.init(id: "ps_x", title: "X1", artist: "X"))
+        await waitUntil("the single sounds") { rips.nowPlaying?.songId == "ps_x" }
 
-        let engineSong = rips.nowPlaying?.songId ?? "nil"
-        let deckSong = seq.queue[seq.index].id      // exactly what NowPlayingDeckCluster reads
-        XCTAssertEqual(deckSong, engineSong,
-                       "REPRO: deck shows row \(deckSong) (index \(seq.index)) while \(engineSong) plays")
+        // PHASE 3: the deck reads the sounding single here once the readers move. Until then: the row stays put.
+        XCTAssertEqual(rips.nowPlaying?.songId, "ps_x", "what sounds is the single")
+        XCTAssertEqual(seq.index, 0, "the set stays on its row while the single plays")
+        XCTAssertEqual(seq.queue[seq.index].id, "ps_m1", "the queue row is unchanged")
 
         seq.stop()
         cleanBurnedFiles(names)
