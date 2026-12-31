@@ -494,21 +494,40 @@ enum CollectionsSyncMerge {
                                     localWins: Bool, trust: Trust) -> (items: [SyncJSON], clash: Bool) {
         let lk = keyedItems(local), ck = keyedItems(cloud), bk = keyedItems(base ?? [])
         let lmap = Dictionary(lk, uniquingKeysWith: { a, _ in a })
-        let cmap = Dictionary(ck, uniquingKeysWith: { a, _ in a })
+        var cmap = Dictionary(ck, uniquingKeysWith: { a, _ in a })
         let bmap = Dictionary(bk, uniquingKeysWith: { a, _ in a })
+        // Apple Music source sync gives the same song or album a random nodeId on each device. An item that
+        // matches nothing by key (on neither side, nor in the base) pairs with an unmatched item on the other side
+        // with the same song/album id, in occurrence order. The pair is one item: the winning side's copy is kept.
+        var paired: [String: String] = [:]          // cloud key -> local key
+        var freeLocal = lk.filter { cmap[$0.key] == nil && bmap[$0.key] == nil }
+        for c in ck where lmap[c.key] == nil && bmap[c.key] == nil {
+            guard let sid = contentIdOf(c.value), let at = freeLocal.firstIndex(where: { contentIdOf($0.value) == sid })
+            else { continue }
+            paired[c.key] = freeLocal[at].key
+            freeLocal.remove(at: at)
+        }
+        let pairedLocal = Set(paired.values)
+        for (ckey, lkey) in paired {
+            cmap[lkey] = cmap[ckey]
+            cmap[ckey] = nil
+        }
         var keep: [String: SyncJSON] = [:]
         var clash = false
         var keys = Set(lmap.keys).union(cmap.keys)
         keys.formUnion(bmap.keys)
         for k in keys {
             let l = lmap[k], c = cmap[k]
-            let b = bmap[k]
-            let (value, cl) = merge3(base: b, local: l, cloud: c, localWins: localWins, trust: trust)
+            if let l, let c, pairedLocal.contains(k) {
+                keep[k] = localWins ? l : c            // one item seen on both sides: the winner's copy, no clash
+                continue
+            }
+            let (value, cl) = merge3(base: bmap[k], local: l, cloud: c, localWins: localWins, trust: trust)
             if let value { keep[k] = value }
             clash = clash || cl
         }
-        let winnerOrder = (localWins ? lk : ck).map(\.key)
-        let otherOrder = (localWins ? ck : lk).map(\.key)
+        let winnerOrder = (localWins ? lk : ck).map { paired[$0.key] ?? $0.key }
+        let otherOrder = (localWins ? ck : lk).map { paired[$0.key] ?? $0.key }
         var order = winnerOrder.filter { keep[$0] != nil }
         var placed = Set(order)
         for (i, k) in otherOrder.enumerated() where keep[k] != nil && !placed.contains(k) {
@@ -521,6 +540,12 @@ enum CollectionsSyncMerge {
             placed.insert(k)
         }
         return (order.compactMap { keep[$0] }, clash)
+    }
+
+    /// The song or album an item refers to, if any (a child node of a playlist or pocket).
+    private static func contentIdOf(_ v: SyncJSON) -> String? {
+        guard case .object(let o) = v else { return nil }
+        return o["songId"]?.stringValue ?? o["albumId"]?.stringValue
     }
 
     /// Items paired with a stable identity key. Repeated identities get an occurrence suffix.

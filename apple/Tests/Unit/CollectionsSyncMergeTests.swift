@@ -346,6 +346,23 @@ final class CollectionsSyncMergeTests: XCTestCase {
         XCTAssertEqual(out.newConflicts, 1)
     }
 
+    func testAppleMusicRandomNodeIdsDoNotDuplicateASong() {
+        // Apple Music source sync gives the same song a random nodeId on each device. Both devices added s1 on
+        // their own (no base). It must appear once, not once per nodeId.
+        func amPlaylist(_ node: String) -> SyncJSON {
+            let child = SyncJSON.object(["nodeId": .string(node), "kind": .string("song"), "songId": .string("s1")])
+            let seq = SyncJSON.object(["nodeId": .string("seq_p1"), "kind": .string("sequence"), "children": .array([child])])
+            return .object(["id": .string("p1"), "name": .string("Mix"), "updatedAt": .number(100),
+                            "createdAt": .number(10), "sequences": .array([seq])])
+        }
+        let out = M.merge(base: nil, local: doc(playlists: [amPlaylist("ax1")]),
+                          cloud: doc(playlists: [amPlaylist("bx9")]), context: ctx("A", "B"))
+        let children = out.document.objectValue?["playlists"]?.arrayValue?.first?.objectValue?["sequences"]?
+            .arrayValue?.first?.objectValue?["children"]?.arrayValue ?? []
+        XCTAssertEqual(children.count, 1)
+        XCTAssertEqual(out.newConflicts, 0)
+    }
+
     func testPocketInADeletedFolderGoesToTheTopLevel() {
         // A folder deleted elsewhere must not hide a pocket: its folderId is cleared, as for playlists.
         let p = SyncJSON.object(["id": .string("P"), "name": .string("A"), "updatedAt": .number(100),
