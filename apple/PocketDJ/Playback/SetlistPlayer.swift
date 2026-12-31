@@ -5451,8 +5451,11 @@ final class SetlistPlayer {
     /// `player.stop()` does not touch the DSP engine, so `endMixEngagement()` is called too.
     func silenceAllLanes() {
         coordinator.stopNonEngineLanes()          // clears activeBackend and stops a tracked AM or YouTube lane
-        // A superseded Apple Music play (activeBackend already nil) can still sound: stop it too.
-        if coordinator.appleMusic.isPlaying { coordinator.appleMusic.stop() }
+        // A superseded Apple Music play (activeBackend already nil) can still sound: stop it too. `isPlaying` is a
+        // mirror that can be stale, so a stamped now-playing song counts as sounding as well.
+        if coordinator.appleMusic.isPlaying || coordinator.appleMusic.nowPlaying != nil {
+            coordinator.appleMusic.stop()
+        }
         player.stop()
         endMixEngagement()
     }

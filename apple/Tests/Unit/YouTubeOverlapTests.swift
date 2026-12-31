@@ -100,6 +100,19 @@ final class YouTubeOverlapTests: XCTestCase {
         XCTAssertNil(rig.coord.activeBackend, "no streaming backend took over")
     }
 
+    /// A superseded Apple Music play (activeBackend nil, the provider still has a now-playing song): silencing
+    /// every lane stops it, so no Apple Music audio keeps sounding under a single.
+    func testSilenceAllLanesStopsASupersededAppleMusicPlay() {
+        let rig = makeRig()
+        rig.coord.setActiveBackendForTests(nil)
+        rig.coord.appleMusic.setNowPlayingForTests(.init(songId: "am_old", title: "Old", artist: "A", artworkURL: nil))
+        XCTAssertNotNil(rig.coord.appleMusic.nowPlaying, "precondition: Apple Music is sounding")
+
+        rig.seq.silenceAllLanes()
+
+        XCTAssertNil(rig.coord.appleMusic.nowPlaying, "the superseded Apple Music play is stopped")
+    }
+
     /// A skip while the YouTube match is still running cancels that play: the song must never load.
     func testSkipDuringMatchingNeverLoadsTheYouTubeSong() async {
         let youtube = YouTubePlaybackProvider()

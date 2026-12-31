@@ -297,16 +297,44 @@ when the backend is not Apple Music.
 
 ### Where `playSingle` calls in
 
-`playSingle(_:startMs:)` is a new function next to `playNow` (SP:2231), which stays as the set's own path. It:
-- captures the row first (step 1 of "Design"), then exits the hold (`exitHoldIfNeeded`, SP:~6516),
-- cancels `playTask`, `startQueued`, the stall tasks, bumps `playGeneration`, and calls `coordinator.supersedePendingPlay()`,
-- calls `silenceAllLanes()` (step 4), which is `stopNonEngineLanes()` plus AM stop plus `player.stop()` and `endMixEngagement()`,
-- sets `interruptingSingle` and `singleToken`, and sets `singleTask`,
-- then loads: for a cloud song it calls `coordinator.play(...)` (row 7's chain) and for a burned song it calls the engine's
-  `playLocalFile` (the same call as rows 3 and 4) with `startMs`. It never touches `queue` or `index`.
+`playSingle(_:startMs:)` is a new function next to `playNow` (SP:2231), which stays as the set's own path. Order:
+1. Capture the row (step 1 of "Design"), then `exitHoldIfNeeded()` (SP:~6516).
+2. Cancel `playTask`, `startQueued`, the stall tasks, bump `playGeneration`, and call `coordinator.supersedePendingPlay()`.
+3. Call `silenceAllLanes()` (step 4): `stopNonEngineLanes()`, then a superseded Apple Music stop (`isPlaying || nowPlaying != nil`),
+   then `player.stop()` and `endMixEngagement()`.
+4. Set `interruptingSingle`, bump `singleToken`, and set `singleTask`. Never touch `queue` or `index`.
+5. Load, by kind:
+   - **Cloud (Apple Music, rip, YouTube):** `coordinator.play(...)` (row 7's chain). The Apple Music card is handed over
+     AFTER the play wins, because `handOffCardToAppleMusic` needs `activeBackend == .appleMusic`. So for Apple Music the
+     order is: `coordinator.play` wins → `handOffCardToAppleMusic(for:)` → the single's first audio. Design steps 6 and 7
+     therefore swap for Apple Music; the card hand-off is not before the load.
+   - **Burned file:** resolve with `burns.localURLForPlayback(forSong:decision:)` using `it.editionDecision`. Then
+     `playLocalFile(res.url, songId:, title:, artist:, startMs: burns.startMs(forSong: res.id), rips:, player:,
+     endBoundaryMs: sharedFileEndBoundaryMs(it, startMs: start), atMs: <the listener's offset, if any>, release: res.release,
+     leadIn: albumLeadIn(it, startMs: start))`. The listener's offset goes to `atMs:`, not `startMs:` (`startMs` is the
+     shared-file song offset). Without the end boundary, a vinyl side plays past the song.
+   - **Studio and profile:** load through the same extraction as the set (`studioResolve` / `profileResolve` returning url
+     and release), then `playLocalFile` with no segment boundary. A single loads them the same way the set does, so no
+     separate rule.
+   - Each local load calls `stopNonEngineLanes()` before it, as the set's local starts do.
 
-Neither branch of `playSingle` calls `playCurrent`, so no failure there can advance the set; the single's own failure
-rules (see "Failed before sound") replace `advanceToNext` for it.
+**Start window for a single.** Yes, a single opens a start window while a cloud resolve runs (runway for a locked phone or
+CarPlay). It must NOT arm `armResolveStall` or `armStartStall` as they are: they hop to the next row or advance the set.
+The single's own timeout replaces them (a single that never starts counts as failed before sound).
+
+**Failure and advance paths.** `playCurrent` is not the only way to move the set. These act on `queue[index]` or
+`activeBackend` and can also match a single of the row's own song:
+- `handleEnded` (`SP:~5453`, from `player.onTrackEnded`)
+- `handleFailed` (`SP:~5504`, from `player.onFailed`)
+- `handleAppleMusicEnded` (`SP:~5522`)
+- `handleYouTubeEnded` (`SP:~5558`)
+- the AM restarted hook and the watchdog (`watchdogHeal`, `supervisorRetryInPlace`)
+- `advanceToNext` itself
+
+Each of these gets the single check as its FIRST line: if `interruptingSingle != nil` (and the callback's token is current),
+route to the single's rules; otherwise the callback is ignored. A single of another song must not be silently rejected by
+the queue guard. As a net, `startPlayCurrent` and `advanceToNext` also return early while a single is set, unless the call
+comes from a user start, which clears the single first.
 
 ## Does a single need playCurrent? (the loader question)
 
