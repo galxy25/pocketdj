@@ -1,0 +1,189 @@
+import XCTest
+@testable import PocketDJ
+
+/// The Now Playing listening filters, session rules (docs/design/np-filters.md §3, §8.1-8.3, §8.10 15a-15e).
+/// Each test drives `SetlistPlayer` through the same seams the app wires. Black-artist songs are the ids in
+/// `blackIds`; `cleanDrop` marks an explicit song with no clean cut.
+@MainActor
+final class NowPlayingFilterSessionTests: XCTestCase {
+
+    private static let blackIds: Set<String> = ["sng_0000000000b1", "sng_0000000000b2"]
+    private static let cleanDrop: Set<String> = ["sng_0000000000e1"]
+
+    private func item(_ id: String) -> SetlistPlayer.Item { .init(id: id, title: id, artist: "A") }
+
+    private func makeSequencer() -> SetlistPlayer {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [NoNetProtocol.self]
+        let rips = RipsStore(ripsBase: URL(string: "https://rips.test")!, session: URLSession(configuration: config))
+        let burnsURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-npfilters-burn-\(UUID().uuidString).json")
+        let burns = BurnStore(rips: rips, fileURL: burnsURL)
+        let player = PlayerEngine()
+        let am = AppleMusicPlaybackProvider(provider: AppleMusicProvider())
+        let coord = PlaybackCoordinator(ripProvider: RipServerPlaybackProvider(rips: rips, player: player),
+                                        appleMusic: am)
+        let seq = SetlistPlayer(player: player, rips: rips, burns: burns, coordinator: coord)
+        seq.blackOnlyKeep = { id in Self.blackIds.contains(id) }
+        seq.cleanOnlyDrop = { id in Self.cleanDrop.contains(id) }
+        return seq
+    }
+
+    // MARK: 15a. A new Play resets the session; the rows and the queue are unchanged by it
+
+    func testNewPlayClearsBothChoicesAndSaysSoOnce() {
+        let seq = makeSequencer()
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000f2")])
+        seq.setBlackOnlySession(true)
+        seq.setCleanOnlySession(true)
+        XCTAssertEqual(seq.blackOnlyChoice, .on)
+        XCTAssertEqual(seq.cleanOnlyChoice, .on)
+
+        seq.play([item("sng_0000000000f2"), item("sng_0000000000b2")])
+        XCTAssertNil(seq.blackOnlyChoice, "a new Play starts with the chip off")
+        XCTAssertNil(seq.cleanOnlyChoice, "a new Play starts with the chip off")
+        XCTAssertEqual(seq.playbackNotice, "New queue. Black artists only and Clean versions only are off.")
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000f2", "sng_0000000000b2"], "the new queue plays in full")
+    }
+
+    func testNewPlayNamesOnlyTheChoiceThatWasOn() {
+        let seq = makeSequencer()
+        seq.play([item("sng_0000000000f2"), item("sng_0000000000b1")])
+        seq.setCleanOnlySession(true)
+        seq.play([item("sng_0000000000f2")])
+        XCTAssertEqual(seq.playbackNotice, "New queue. Clean versions only is off.")
+    }
+
+    func testAddingToTheQueueKeepsTheChoices() {
+        let seq = makeSequencer()
+        seq.play([item("sng_0000000000b1")])
+        seq.setBlackOnlySession(true)
+        seq.appendToQueue([item("sng_0000000000b2")])
+        XCTAssertEqual(seq.blackOnlyChoice, .on, "adding a song is the same session")
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b2"])
+    }
+
+    func testStopEndsTheSessionAndItsChoices() {
+        let seq = makeSequencer()
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000f2")])
+        seq.setBlackOnlySession(true)
+        seq.stop()
+        XCTAssertNil(seq.blackOnlyChoice)
+        XCTAssertTrue(seq.setAside.isEmpty)
+    }
+
+    func testRefusedPlayLeavesTheOldSessionAsItWas() {
+        let seq = makeSequencer()
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000f2")])
+        seq.setBlackOnlySession(true)
+        seq.play([])                                     // nothing to play: the guard refuses before any reset
+        XCTAssertEqual(seq.blackOnlyChoice, .on)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1"])
+    }
+
+    // MARK: 15c / Up Next. A chip changes what is upcoming, and only that.
+
+    func testUpNextAfterTogglingBlackOnAndOffReturnsTheRowsInPlace() {
+        let seq = makeSequencer()
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000f2"), item("sng_0000000000b2"), item("sng_0000000000f3")])
+        XCTAssertEqual(upNext(seq), ["sng_0000000000f2", "sng_0000000000b2", "sng_0000000000f3"])
+
+        seq.setBlackOnlySession(true)
+        XCTAssertEqual(upNext(seq), ["sng_0000000000b2"], "the non-black upcoming rows are set aside")
+        XCTAssertEqual(seq.setAside.map(\.item.id), ["sng_0000000000f2", "sng_0000000000f3"])
+
+        seq.setBlackOnlySession(false)
+        XCTAssertEqual(upNext(seq), ["sng_0000000000f2", "sng_0000000000b2", "sng_0000000000f3"],
+                       "off puts the rows back where they were")
+        XCTAssertTrue(seq.setAside.isEmpty)
+    }
+
+    private func upNext(_ seq: SetlistPlayer) -> [String] {
+        Array(seq.queue[(seq.index + 1)...]).map(\.id)
+    }
+
+    // MARK: 15 / playlist-owned setting: the chip is lit, and off is for this session only
+
+    func testPlaylistOwnedFilterOffIsForThisSessionOnly() {
+        let seq = makeSequencer()
+        seq.blackOnlyOrigin = { $0 == "pls_black" }
+        let rows = [item("sng_0000000000b1"), item("sng_0000000000f2"), item("sng_0000000000b2"), item("sng_0000000000f3")]
+        seq.play(rows, sourceSetlistId: "pls_black")
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b2"], "the playlist's own setting filters it")
+        XCTAssertTrue(seq.listeningFilterStatus.black.on)
+        XCTAssertTrue(seq.listeningFilterStatus.black.fromPlaylist, "the chip is lit, and says why")
+
+        seq.setBlackOnlySession(false)                   // the session-only override
+        XCTAssertFalse(seq.listeningFilterStatus.black.on)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000f2", "sng_0000000000b2", "sng_0000000000f3"],
+                       "off returns the playlist's left-out rows")
+        XCTAssertTrue(seq.blackOnlyOrigin?("pls_black") == true, "the playlist keeps its own saved setting")
+
+        seq.play(rows, sourceSetlistId: "pls_black")     // the next session filters again
+        XCTAssertNil(seq.blackOnlyChoice)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b2"])
+    }
+
+    // MARK: 15 / emptied queue and Undo
+
+    func testEmptiedQueueSaysNothingLeftAndUndoPutsTheRowsBack() {
+        let seq = makeSequencer()
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000f2"), item("sng_0000000000f3")])
+        seq.setBlackOnlySession(true)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1"], "the current song is not touched")
+        XCTAssertEqual(seq.filterProblem, .nothingLeft)
+        XCTAssertEqual(seq.listeningFilterStatus.leftOutBlack, 2)
+
+        seq.undoFilterProblem()
+        XCTAssertFalse(seq.listeningFilterStatus.black.on)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000f2", "sng_0000000000f3"])
+        XCTAssertNil(seq.filterProblem)
+    }
+
+    // MARK: 15 / a single song while a filter is on plays
+
+    func testSingleSongTappedWhileFilterOnStartsANewSessionAndIsNotRefused() {
+        setenv("PDJ_HOLD_PLAYBACK", "1", 1)
+        defer { unsetenv("PDJ_HOLD_PLAYBACK") }
+        let seq = makeSequencer()
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000b2")])
+        seq.setBlackOnlySession(true)
+        seq.playSingle(item("sng_0000000000f2"))
+        XCTAssertNil(seq.blackOnlyChoice, "a single is a new Play: the chip goes off")
+        XCTAssertNotEqual(seq.playbackNotice, SetlistPlayer.blackOnlyRefusedNotice, "the single is not refused")
+    }
+
+    // MARK: 8.3 Clean chip: explicit songs with a clean cut switch; explicit songs without one wait
+
+    func testCleanChipSetsAsideTheRowsWithNoCleanCutAndTurningItOffReturnsThem() {
+        let seq = makeSequencer()
+        seq.play([item("sng_0000000000b1"), item("sng_0000000000e1"), item("sng_0000000000b2")])
+        seq.setCleanOnlySession(true)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000b2"])
+        XCTAssertEqual(seq.setAside.map(\.item.id), ["sng_0000000000e1"])
+        XCTAssertEqual(seq.listeningFilterStatus.leftOutClean, 1)
+        XCTAssertTrue(seq.queue[1].editionLocked, "an upcoming row the chip kept is locked to the clean rule")
+        XCTAssertTrue(seq.queue[1].sessionClean, "and the chip is the one that made the lock")
+
+        seq.setCleanOnlySession(false)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000b1", "sng_0000000000e1", "sng_0000000000b2"])
+        XCTAssertFalse(seq.queue[2].editionLocked, "turning the chip off undoes only its own lock")
+        XCTAssertFalse(seq.queue[2].sessionClean)
+    }
+
+    // MARK: Off, and the rows of the Black chip while Clean is on
+
+    func testEachChipTurnsOffOnlyItsOwnRows() {
+        let seq = makeSequencer()
+        seq.play([item("sng_0000000000f1"), item("sng_0000000000f2"), item("sng_0000000000e1"), item("sng_0000000000b1")])
+        seq.setBlackOnlySession(true)
+        seq.setCleanOnlySession(true)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000f1", "sng_0000000000b1"],
+                       "the current row stays; Black keeps only its own songs, and Clean adds its lock to what is left")
+        XCTAssertEqual(seq.setAside.map(\.item.id), ["sng_0000000000f2", "sng_0000000000e1"])
+        seq.setBlackOnlySession(false)
+        XCTAssertEqual(seq.queue.map(\.id), ["sng_0000000000f1", "sng_0000000000f2", "sng_0000000000b1"],
+                       "black off returns its rows; the explicit song with no clean cut still waits for clean")
+        XCTAssertEqual(seq.setAside.map(\.item.id), ["sng_0000000000e1"])
+    }
+}

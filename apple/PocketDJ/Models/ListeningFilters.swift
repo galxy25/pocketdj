@@ -91,3 +91,30 @@ enum ListeningFilters {
         return (out, waiting)
     }
 }
+
+/// What a filter's problem line says until it is resolved (np-filters §4.5).
+enum FilterProblem: Equatable {
+    /// Nothing upcoming is left; rows are set aside by a filter that is on. Undo puts them back.
+    case nothingLeft
+    /// The Black artists list did not load in time, so the filter stayed off.
+    case listDidNotLoad
+}
+
+/// Everything the Now Playing surfaces need to draw the two listening-filter chips (np-filters §8.5). Built by
+/// `SetlistPlayer.listeningFilterStatus`; surfaces read this and never read the underlying flags.
+struct ListeningFilterStatus: Equatable {
+    struct One: Equatable {
+        /// In force for this session, whichever layer turned it on.
+        var on: Bool
+        /// On because the playing playlist saves the setting, and this session has made no choice of its own.
+        var fromPlaylist: Bool
+    }
+    var black: One
+    var clean: One
+    /// False when nothing is playing: the chips are disabled.
+    var hasSession: Bool
+    var problem: FilterProblem?
+    /// Rows set aside by each filter.
+    var leftOutBlack: Int
+    var leftOutClean: Int
+}
