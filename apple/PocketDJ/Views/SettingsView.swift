@@ -333,6 +333,9 @@ struct SettingsView: View {
                         if on { Task { await cloudSync.syncNow() } }
                     }))
                     .accessibilityIdentifier("profile-merge-across-devices-toggle")
+                Text("New: merges playlists from every device. Turning it on makes a dated backup of your playlists first.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                 HStack {
                     Button {
                         Task { await cloudSync.syncNow() }
