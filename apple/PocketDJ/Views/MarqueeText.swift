@@ -128,8 +128,8 @@ struct MarqueeBody: View {
 
     var body: some View {
         content
-            // The container is the width this view was PROPOSED, measured on the framed content
-            // in every branch. A plan that changed the measured width would flip back and forth.
+            // The container is the width this view was PROPOSED (or its text's width, if that is less), measured on the
+            // framed content in every branch. A plan that changed the measured width would flip back and forth.
             .background(GeometryReader { proxy in
                 Color.clear.preference(key: MarqueeContainerKey.self, value: proxy.size.width)
             })
@@ -150,7 +150,11 @@ struct MarqueeBody: View {
             }
     }
 
-    /// Both branches are framed to exactly the proposed width (`minWidth: 0` matters: without it a
+    /// The widest this view asks for: its text on one line. A short title takes only its own width, so what follows it in a
+    /// row (the explicit badge) stays beside it.
+    private var widest: CGFloat { natural > 0 ? CGFloat(natural) : .infinity }
+
+    /// Both branches use the same frame: the proposed width, but no wider than the text (`minWidth: 0` matters: without it a
     /// frame takes the width of a wider child, so the container would grow and the plan would flip).
     @ViewBuilder private var content: some View {
         switch plan {
@@ -161,14 +165,14 @@ struct MarqueeBody: View {
                 .multilineTextAlignment(alignment)
                 .lineLimit(plan == .wrap ? 2 : 1)
                 .marqueeIdentifier(identifier)
-                .frame(minWidth: 0, maxWidth: .infinity, alignment: frameAlignment)
+                .frame(minWidth: 0, maxWidth: widest, alignment: frameAlignment)
         case .scroll:
             HStack(spacing: CGFloat(MarqueePlan.gap)) {
                 scrollCopy(primary: true)
                 scrollCopy(primary: false)
             }
             .offset(x: offset)
-            .frame(minWidth: 0, maxWidth: .infinity, alignment: rightToLeft ? .trailing : .leading)
+            .frame(minWidth: 0, maxWidth: widest, alignment: rightToLeft ? .trailing : .leading)
             .clipped()
             // Only the edge the text is hidden behind fades. At rest at the start, the start edge
             // stays solid: the text's first letters are never faded.

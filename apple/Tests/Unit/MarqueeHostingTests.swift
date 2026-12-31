@@ -62,8 +62,10 @@ final class MarqueeHostingTests: XCTestCase {
                 controller.view.layoutIfNeeded()
                 _ = pump(until: { false }, timeout: 0.05)
             }
-            XCTAssertFalse(recorder.measures.isEmpty)
-            XCTAssertTrue(recorder.measures.allSatisfy { isScroll($0.plan) && $0.container == Double(width) },
+            // Before the first layout the view reports .still at width 0; everything from the first .scroll on must hold.
+            let settled = recorder.measures.drop { !isScroll($0.plan) }
+            XCTAssertFalse(settled.isEmpty)
+            XCTAssertTrue(settled.allSatisfy { isScroll($0.plan) && $0.container == Double(width) },
                           "every layout pass must keep .scroll at the given width: \(recorder.measures)")
             XCTAssertEqual(recorder.measures.count, settledCount, "no further plan or width transitions")
         }
@@ -77,7 +79,8 @@ final class MarqueeHostingTests: XCTestCase {
                           "a short title must be .still")
             controller.view.setNeedsLayout()
             controller.view.layoutIfNeeded()
-            XCTAssertEqual(recorder.measures.last?.container, Double(width))
+            XCTAssertTrue(pump(until: { (recorder.measures.last?.container ?? 0) > 0 && (recorder.measures.last?.container ?? 999) < 60 }),
+                          "a short title takes only its own width, so a badge stays beside it: \(recorder.measures)")
             XCTAssertEqual(recorder.measures.last?.plan, .still)
         }
     }

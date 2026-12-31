@@ -381,11 +381,10 @@ struct SongRowData {
         self.bpm = song.bpm
         self.key = song.key
         self.camelot = song.camelot
-        // DISPLAY ONLY, and the same figure the playlist total counts for this song: its own length,
-        // else its pointer or vinyl segment, else the 210 s default a set uses. Playback never reads
+        // DISPLAY ONLY: the song's own length, else its pointer or vinyl segment. A song with none of those shows no length
+        // here: the totals count it as 210 s, but a row must not show that estimate as if it were real. Playback never reads
         // this field (the play items are built from `song.length` or the set's `perPlayMs`).
         self.lengthMs = CollectionCatalog.knownLengthMs(of: song, album: album)
-            ?? RealizeEngine.defaultTrackMs
         self.explicit = song.explicit == true
         self.startMs = nil   // analog offset resolves from the rips manifest entry
         self.album = album
