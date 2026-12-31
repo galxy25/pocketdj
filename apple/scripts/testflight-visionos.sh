@@ -113,6 +113,7 @@ echo "==> Done. Build $BUILD_NUMBER uploaded (visionOS); it'll appear in TestFli
 
 # Release notes: written in the background after the upload succeeded. Never blocks or fails the upload (RELEASE_NOTES=0 disables).
 if [ "${RELEASE_NOTES:-1}" != "0" ] && [ -n "$SHIP_COMMIT" ] && [ -f "$APPLE_DIR/../scripts/release_notes.py" ]; then
+  python3 "$APPLE_DIR/../scripts/release_notes.py" base --platform visionos || true   # prints a WARNING when no base is recorded
   NOTES_LOG_DIR="$HOME/.pocketdj/release-notes/logs"; mkdir -p "$NOTES_LOG_DIR" 2>/dev/null || true
   nohup python3 "$APPLE_DIR/../scripts/release_notes.py" ship --platform visionos --build "$BUILD_NUMBER" --commit "$SHIP_COMMIT" \
     >>"$NOTES_LOG_DIR/ship-visionos-$BUILD_NUMBER.log" 2>&1 </dev/null &
