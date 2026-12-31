@@ -1375,6 +1375,7 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
         await RemoteTestSupport.waitUntil { g.controller.state != nil }   // the held landing needs the session's state
         g.controller.tick()
         g.seq.settleSuppressedStartForTests()
+        await RemoteTestSupport.waitUntil { !g.seq.isStartInFlight }
         g.seq.setSingleForTests(Self.item("x"),
                                 capture: SingleCapture(rowUid: g.seq.queue[0].uid,
                                                        followingUids: [g.seq.queue[1].uid, g.seq.queue[2].uid],
@@ -1463,6 +1464,7 @@ final class SingleRemoteRealPlayerTests: XCTestCase {
         XCTAssertEqual(fromRid, "r-s1")
         XCTAssertEqual(h.target.currentItem?.id, "s3", "the host ignores an advanced from a row it has left")
         XCTAssertEqual(g.seq.queue.map(\.id), ["s1", "s2", "s3"])
+        await RemoteTestSupport.waitUntil { g.seq.queue[g.seq.index].id == "s3" }   // the device follows the session's row
         XCTAssertEqual(g.seq.queue[g.seq.index].id, "s3", "the device rejoins the session's row")
     }
 
