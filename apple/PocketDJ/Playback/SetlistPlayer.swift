@@ -519,6 +519,9 @@ final class SetlistPlayer {
     @ObservationIgnored private var perfCarried = false
     @ObservationIgnored private var perf = PerformanceAccumulator(clock: { PerformanceClock.now() })
     @ObservationIgnored private var perfLastSongId: String?
+    /// True while the DSP is disengaging: its stem and automation callbacks must not settle the play
+    /// (the playhead and settings already belong to the listener's next state).
+    @ObservationIgnored private var performanceTeardown = false
 
     /// F4 SEAM (wired at app init): reads whether a Mix-tab session (deck / Auto-DJ) is active —
     /// `MixEngine.isRunning || autoMixing`. A Mix session and the Now Playing mix panel are mutually
@@ -1019,8 +1022,8 @@ final class SetlistPlayer {
         guard performance != nil else { return }
         dsp?.onListenerMove = { [weak self] m in self?.performanceListenerMove(m) }
         dsp?.onWillSeek = { [weak self] _, to in self?.performanceSeek(engineToMs: to) }
-        dsp?.onAutomationChanged = { [weak self] _ in self?.performanceSettle() }
-        dsp?.onStemsOnAirChanged = { [weak self] in self?.performanceSettle() }
+        dsp?.onAutomationChanged = { [weak self] _ in self?.performanceSettleUnlessTearingDown() }
+        dsp?.onStemsOnAirChanged = { [weak self] in self?.performanceSettleUnlessTearingDown() }
         player.onWillSeek = { [weak self] _, to in self?.performanceSeek(engineToMs: to) }
     }
 
@@ -1088,6 +1091,11 @@ final class SetlistPlayer {
         stopPerformanceTick()
         perfLastSongId = songId ?? perfLastSongId
         if let play { performanceStored(play) }
+    }
+
+    private func performanceSettleUnlessTearingDown() {
+        guard !performanceTeardown else { return }
+        performanceSettle()
     }
 
     /// Settle the position at a track change (before `index` moves). Settings stay as the last settle left them.
@@ -3072,8 +3080,10 @@ final class SetlistPlayer {
         performanceSettle()
         dsp?.onReachedEnd = nil
         clearGrowingCallbacks(dsp)
+        performanceTeardown = true
         dsp?.disengage()
         dsp?.resetControls()
+        performanceTeardown = false
         mixEngaged = false
         growingUid = nil
         growingLeftStream = nil
@@ -8392,7 +8402,9 @@ extension SetlistPlayer {
         let c: TransitionCause = remoteApplyDepth > 0 ? .remote : cause
         // The row the transition lands on (the index has already moved). Not for a set that ended in place.
         // A Next past the last row under Repeat-all lands on the top row (`advanceToNext` wraps after this).
-        let landing: Int? = index < queue.count ? index : (effectiveRepeatMode == .all && !queue.isEmpty ? 0 : nil)
+        // The wrap target is row 0 only when nothing reshuffles it and row 0 can start (Black-only may refuse it).
+        let wraps = effectiveRepeatMode == .all && !queue.isEmpty && !shuffleEnabled && rowPlayable(0)
+        let landing: Int? = index < queue.count ? index : (wraps ? 0 : nil)
         let next: Item? = landing.map { queue[$0] }
         let to: Item? = next?.id == perf.openBaseSongId ? nil : next
         let facts = to.flatMap { djFacts($0) }

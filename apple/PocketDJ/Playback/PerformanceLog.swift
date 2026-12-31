@@ -339,6 +339,8 @@ struct PerformanceAccumulator {
     static let browsingRepeatMs = 5_000
     /// Slack on the seek guard: 2x playback speed plus one second.
     static let seekSlackMs = 1_000
+    /// A playhead reading at or under this, behind the open stretch, is a reset to the start, not a scrub.
+    static let resetFloorMs = 1_000
 
     /// The play in flight.
     struct OpenPlay {
@@ -445,17 +447,24 @@ struct PerformanceAccumulator {
         guard var o = open else { return }
         // A playhead behind the open stretch is not a move: MusicKit resets it at the end of a track. Only a
         // seek moves the stretch back (`seek`), so a reset never records a false exit.
-        if songMs >= o.spanFromMs { closeSpan(&o, at: songMs) }
+        if Self.isMove(songMs, from: o.spanFromMs) { closeSpan(&o, at: songMs) }
         o.settings = settings
         o.automated = automated
         o.carried = carried
         open = o
     }
 
+    /// A playhead reading that moves the stretch. Forward always does. Backward does too, unless it looks like
+    /// a reset to the start (MusicKit clears its position at the end of a track). A scrub back that a seek did
+    /// not report (Apple Music, YouTube) lands past the reset floor and is taken.
+    static func isMove(_ songMs: Int, from spanFromMs: Int) -> Bool {
+        songMs >= spanFromMs || songMs > resetFloorMs
+    }
+
     /// The settle at a track change: closes the stretch in progress at `songMs` and keeps the settings the
     /// last settle recorded. The playhead may already belong to the next row or be reset, so it reads no settings.
     mutating func settlePosition(songMs: Int) {
-        guard var o = open, songMs >= o.spanFromMs else { return }
+        guard var o = open, Self.isMove(songMs, from: o.spanFromMs) else { return }
         closeSpan(&o, at: songMs)
         open = o
     }

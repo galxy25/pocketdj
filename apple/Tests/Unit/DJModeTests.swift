@@ -1787,6 +1787,36 @@ extension DJModeTests {
         XCTAssertEqual(try XCTUnwrap(first.transition).settingsAtExit.rate, 1.1, accuracy: 1e-3)
     }
 
+    /// A DSP song that ends with its stems on air keeps the stems in its exit settings: the stems going
+    /// off during the disengage is teardown, not the listener's change.
+    func testDSPNaturalEndWithStemsKeepsThemAtExit() async throws {
+        let song = "st1"
+        let r = try rig([song, "q2"], seconds: 40)
+        let part = try StemAudioProbe.bundled("stem-noise-12s", in: Self.self)
+        let dir = try XCTUnwrap(r.burns.localURL(forSong: song)).deletingLastPathComponent()
+        for n in MixEngine.stemNames {
+            try (part + part + part + part).write(to: dir.appendingPathComponent("stem-\(song)-\(n).mp3"))
+        }
+        let dsDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pdj-dsp-stem-end-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dsDir) }
+        let store = PerformanceStore(directory: dsDir)
+        store.loadNow()
+        r.seq.performance = store
+        try await startDJ(r, [song, "q2"])
+        XCTAssertTrue(r.dsp.setStemMode(true))
+        await waitUntil("stems on air") { r.dsp.stemsOnAir }
+        r.dsp.setRate(1.1)
+        let end = try XCTUnwrap(r.dsp.onReachedEnd, "the DSP reports its end to the set")
+        end()
+        await waitUntil("advanced past the song") { r.seq.index == 1 }
+        r.seq.stop()
+        let first = try XCTUnwrap(store.plays.first { $0.songId == song }, "the ended song's play is stored")
+        let exit = try XCTUnwrap(first.transition).settingsAtExit
+        XCTAssertTrue(exit.stemMode, "the stems were on air at the end")
+        XCTAssertEqual(exit.rate, 1.1, accuracy: 1e-3)
+    }
+
     private func runDJFadeAndStore(_ r: Rig, ids: [String], afterFadeSeconds: Double = 2.5)
         async throws -> [PerformancePlay] {
         let dir = FileManager.default.temporaryDirectory
