@@ -75,7 +75,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let local = try SyncJSON.parse(Data(contentsOf: store.syncFileURL))
         let ctx = CollectionsSyncMerge.Context(localDevice: "this", cloudDevice: "other", localModifiedAtMs: 1,
                                                cloudModifiedAtMs: 1, nowMs: Date().timeIntervalSince1970 * 1000)
-        return CollectionsSyncMerge.merge(base: base, local: local, cloud: cloud, context: ctx).document
+        return CollectionsSyncMerge.mergeAppliedFromBase(base: base, local: local, cloud: cloud, context: ctx).document
     }
 
     private func playlistIds(_ doc: SyncJSON) -> [String] {
@@ -402,7 +402,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
     /// Pure merge: a delete at the same revision as a restore is a tie, and the present record wins.
     func testDeleteTiedWithARestorePresentWins() {
         let (local, cloud) = racingRecords(localPresent: false, localRev: 2, cloudPresent: true, cloudRev: 2)
-        let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud,
+        let merged = CollectionsSyncMerge.mergeAppliedFromBase(base: nil, local: local, cloud: cloud,
                                                 context: racingContext).document
         XCTAssertEqual(playlistIds(merged), ["P"], "a tie keeps the playlist")
     }
@@ -410,7 +410,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
     /// Pure merge: a delete above the restore wins, and the playlist goes.
     func testHigherDeleteWinsOverARestore() {
         let (local, cloud) = racingRecords(localPresent: false, localRev: 3, cloudPresent: true, cloudRev: 2)
-        let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud,
+        let merged = CollectionsSyncMerge.mergeAppliedFromBase(base: nil, local: local, cloud: cloud,
                                                 context: racingContext).document
         XCTAssertEqual(playlistIds(merged), [], "a delete above the restore removes the playlist")
     }
@@ -464,7 +464,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let now = Date().timeIntervalSince1970 * 1000
         let local = conflictDoc(songs: [], present: false, rev: 3, restoredAt: now, seen: ["songId:s1#0"], copy: false)
         let cloud = conflictDoc(songs: ["s1"], present: true, rev: 2, restoredAt: now)
-        let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: racingContext).document
+        let merged = CollectionsSyncMerge.mergeAppliedFromBase(base: nil, local: local, cloud: cloud, context: racingContext).document
         XCTAssertEqual(playlistIds(merged), [])
         XCTAssertGreaterThanOrEqual(merged.objectValue?["conflicts"]?.arrayValue?.count ?? 0, 1,
                                     "the deleted copy is kept in conflicts for recovery")
@@ -475,7 +475,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let now = Date().timeIntervalSince1970 * 1000
         let local = conflictDoc(songs: ["s1"], present: true, rev: 2, restoredAt: now)
         let cloud = conflictDoc(songs: [], present: true, rev: 2, restoredAt: now, removed: ["s1"])
-        let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: racingContext).document
+        let merged = CollectionsSyncMerge.mergeAppliedFromBase(base: nil, local: local, cloud: cloud, context: racingContext).document
         XCTAssertGreaterThanOrEqual(merged.objectValue?["conflicts"]?.arrayValue?.count ?? 0, 1,
                                     "the removed member is kept in conflicts for recovery")
     }
@@ -549,7 +549,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
                 ["songId:s2#0": .object(["rev": .number(1), "present": .bool(false), "at": .number(2)])],
         ])
         let cloud = chapterDoc([(id: "a", songs: ["s1"]), (id: "b", songs: ["s2", "s3"])])
-        let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: racingContext).document
+        let merged = CollectionsSyncMerge.mergeAppliedFromBase(base: nil, local: local, cloud: cloud, context: racingContext).document
         XCTAssertEqual(chapterIds(merged), ["a"], "the deleted chapter is gone")
         XCTAssertEqual(chapterSongs(merged, "a"), ["s1", "s3"], "the unseen member moves to the end of the previous chapter")
         XCTAssertGreaterThanOrEqual(merged.objectValue?["conflicts"]?.arrayValue?.count ?? 0, 1,
@@ -579,7 +579,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let now = Date().timeIntervalSince1970 * 1000
         let local = conflictDoc(songs: ["s1"], present: true, rev: 2, restoredAt: now)
         let cloud = conflictDoc(songs: [], present: true, rev: 2, restoredAt: now, removed: ["s1"])
-        let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: racingContext).document
+        let merged = CollectionsSyncMerge.mergeAppliedFromBase(base: nil, local: local, cloud: cloud, context: racingContext).document
         let entries = conflictEntries(merged)
         XCTAssertEqual(entries.count, 1)
         XCTAssertNil(entries.first?.objectValue?["payload"]?.objectValue?["sequences"], "the whole playlist is not stored")
@@ -593,9 +593,9 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let cloud = conflictDoc(songs: [], present: true, rev: 2, restoredAt: now, removed: ["s1"])
         let otherDevice = CollectionsSyncMerge.Context(localDevice: "this", cloudDevice: "third", localModifiedAtMs: 1,
                                                        cloudModifiedAtMs: 1, nowMs: now)
-        let a = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: racingContext).document
-        let b = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: otherDevice).document
-        let both = CollectionsSyncMerge.merge(base: nil, local: a, cloud: b, context: racingContext).document
+        let a = CollectionsSyncMerge.mergeAppliedFromBase(base: nil, local: local, cloud: cloud, context: racingContext).document
+        let b = CollectionsSyncMerge.mergeAppliedFromBase(base: nil, local: local, cloud: cloud, context: otherDevice).document
+        let both = CollectionsSyncMerge.mergeAppliedFromBase(base: nil, local: a, cloud: b, context: racingContext).document
         XCTAssertEqual(conflictEntries(both).count, 1)
     }
 
@@ -616,10 +616,10 @@ final class CollectionsMergeStoreTests: XCTestCase {
             o["conflicts"] = .array([e])
             return .object(o)
         }
-        let old = CollectionsSyncMerge.merge(base: nil, local: doc(entry(at: now - 181 * 24 * 3600 * 1000)), cloud: nil,
+        let old = CollectionsSyncMerge.mergeAppliedFromBase(base: nil, local: doc(entry(at: now - 181 * 24 * 3600 * 1000)), cloud: nil,
                                              context: racingContext).document
         XCTAssertEqual(conflictEntries(old).count, 0, "older than 180 days is pruned")
-        let fresh = CollectionsSyncMerge.merge(base: nil, local: doc(entry(at: now - 24 * 3600 * 1000)), cloud: nil,
+        let fresh = CollectionsSyncMerge.mergeAppliedFromBase(base: nil, local: doc(entry(at: now - 24 * 3600 * 1000)), cloud: nil,
                                                context: racingContext).document
         XCTAssertEqual(conflictEntries(fresh).count, 1, "a fresh entry is kept")
     }
@@ -637,7 +637,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
                                                                "item": songNode("s1"), "rev": .number(1)])])])])
         guard case .object(var o) = conflictDoc(songs: ["s1"], present: true, rev: 2, restoredAt: nil) else { return XCTFail("shape") }
         o["conflicts"] = .array([entry])
-        let merged = CollectionsSyncMerge.merge(base: nil, local: .object(o), cloud: nil, context: racingContext).document
+        let merged = CollectionsSyncMerge.mergeAppliedFromBase(base: nil, local: .object(o), cloud: nil, context: racingContext).document
         XCTAssertEqual(conflictEntries(merged).count, 0, "the member is present again, so its entry goes")
     }
 
@@ -648,7 +648,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let cloud = chapterDoc([(id: "a", songs: ["s1"]), (id: "b", songs: [])], records: [
             "playlists/P/sequences/nodeId:b#0/children": ["songId:s1#0": removalRecord()],
         ], restoredAt: now)
-        let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: racingContext).document
+        let merged = CollectionsSyncMerge.mergeAppliedFromBase(base: nil, local: local, cloud: cloud, context: racingContext).document
         XCTAssertTrue(removedSlots(merged).contains { $0.scope.contains("nodeId:b#0") }, "chapter b's occurrence is recoverable")
     }
 
@@ -660,7 +660,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
         let cloud = chapterDocNodes([(id: "a", children: [])], records: [
             "playlists/P/sequences/nodeId:a#0/children": ["nodeId:note1#0": removalRecord()],
         ], restoredAt: now)
-        let merged = CollectionsSyncMerge.merge(base: nil, local: local, cloud: cloud, context: racingContext).document
+        let merged = CollectionsSyncMerge.mergeAppliedFromBase(base: nil, local: local, cloud: cloud, context: racingContext).document
         XCTAssertTrue(removedSlots(merged).contains { $0.key == "nodeId:note1#0" }, "the removed note is recoverable")
     }
 
@@ -888,7 +888,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
         _ = store.createPlaylist("Before", songIds: ["s1"])
         store.flushDocumentNow()
         let doc = try SyncJSON.parse(Data(contentsOf: store.syncFileURL))
-        XCTAssertTrue(store.applyCloudDocument(CollectionsSyncMerge.merge(base: nil, local: doc, cloud: nil,
+        XCTAssertTrue(store.applyCloudDocument(CollectionsSyncMerge.mergeAppliedFromBase(base: nil, local: doc, cloud: nil,
             context: CollectionsSyncMerge.Context(localDevice: "this", cloudDevice: "other", localModifiedAtMs: 1,
                                                   cloudModifiedAtMs: 1, nowMs: 1, deviceId: "this")).document.canonicalData))
         let before = try SyncJSON.parse(Data(contentsOf: store.syncFileURL)).objectValue?[CollectionsSyncMerge.appliedMembersKey]
@@ -897,5 +897,17 @@ final class CollectionsMergeStoreTests: XCTestCase {
         store.flushDocumentNow()
         let after = try SyncJSON.parse(Data(contentsOf: store.syncFileURL)).objectValue?[CollectionsSyncMerge.appliedMembersKey]
         XCTAssertEqual(before, after, "a local edit does not change the applied set")
+    }
+}
+
+extension CollectionsSyncMerge {
+    /// Test seam for the merges written before the applied set. The local copy is taken to have been applied from `base`: its
+    /// applied set is base's member keys, tagged with this device (nil base: no applied set, as on a first run).
+    static func mergeAppliedFromBase(base: SyncJSON?, local: SyncJSON, cloud: SyncJSON?, context: Context) -> Output {
+        guard let base, case .object(var o) = local, o[appliedMembersKey] == nil else {
+            return merge(base: base, local: local, cloud: cloud, context: context)
+        }
+        o[appliedMembersKey] = appliedObject(of: base, device: context.deviceId ?? context.localDevice)
+        return merge(base: base, local: .object(o), cloud: cloud, context: context)
     }
 }

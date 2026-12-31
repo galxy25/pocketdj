@@ -62,7 +62,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
     /// One sync pass for a device: merge its local copy with the shared copy; the merged copy becomes both the
     /// device's local copy and its base, as the store does after a pass.
     private func sync(_ name: String, local: inout SyncJSON, base: inout SyncJSON?, cloud: inout SyncJSON?) {
-        let merged = M.merge(base: base, local: local, cloud: cloud, context: ctx(name, "shared")).document
+        let merged = M.mergeAppliedFromBase(base: base, local: local, cloud: cloud, context: ctx(name, "shared")).document
         local = merged; base = merged; cloud = merged
     }
 
@@ -250,7 +250,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
             "p2": .object(["rev": .number(1), "present": .bool(false), "at": .number(now), "seenMembers": .array([.string("songId:s2#0")])]),
             "p3": .object(["rev": .number(2.5), "present": .bool(false), "at": .number(now)]),
         ])])
-        let merged = M.merge(base: nil, local: .object(o), cloud: nil, context: ctx("A", "B")).document
+        let merged = M.mergeAppliedFromBase(base: nil, local: .object(o), cloud: nil, context: ctx("A", "B")).document
         XCTAssertEqual(playlistIds(merged), ["p1"], "the corrupt-rev record for p1 is ignored, so p1 is kept")
         XCTAssertEqual(merged.objectValue?["memberRecords"]?.objectValue?["playlists"]?.objectValue?["p1"], nil,
                        "a skipped record is not written back")
@@ -307,7 +307,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
         pl["folderId"] = .string("f1")
         o["playlists"] = .array([.object(pl)])
         o["tombstones"] = .object(["folders": .object(["f1": .number(now)])])
-        let merged = M.merge(base: nil, local: .object(o), cloud: nil, context: ctx("A", "B")).document
+        let merged = M.mergeAppliedFromBase(base: nil, local: .object(o), cloud: nil, context: ctx("A", "B")).document
         XCTAssertEqual(playlistIds(merged), ["p6"], "the playlist survives a folder delete")
     }
 
@@ -358,7 +358,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
     func testACloudOnlySurvivorHasEveryKnownRemovalApplied() {
         var o = doc([songs("p", ["s1", "s4"])]).objectValue!
         o = withRecord(.object(o), "playlists/p/sequences/nodeId:seq-p#0/children", "songId:s4#0", rev: 1).objectValue!
-        let merged = M.merge(base: nil, local: .object(o), cloud: nil, context: ctx("A", "B")).document
+        let merged = M.mergeAppliedFromBase(base: nil, local: .object(o), cloud: nil, context: ctx("A", "B")).document
         XCTAssertEqual(songIds(merged, "p"), ["s1"], "a known removal is applied even when only one side holds the copy")
     }
 
@@ -372,7 +372,7 @@ final class CollectionsTombstoneSeenTests: XCTestCase {
         for key in ["tombstones", "memberRecords", "conflicts"] { stripped[key] = nil }
         var edited = base.objectValue ?? [:]
         edited["playlists"] = .array([songs("p", ["s1", "s2", "s9"]), songs("q", ["s3"])])
-        let merged = M.merge(base: base, local: .object(edited), cloud: .object(stripped), context: ctx("A", "B")).document
+        let merged = M.mergeAppliedFromBase(base: base, local: .object(edited), cloud: .object(stripped), context: ctx("A", "B")).document
         XCTAssertEqual(playlistIds(merged), ["p", "q"], "no playlist is lost when a shipped build rewrites the file")
         XCTAssertEqual(songIds(merged, "p"), ["s1", "s2", "s9"], "the local edit survives the shipped rewrite")
         XCTAssertEqual(songIds(merged, "q"), ["s3"])

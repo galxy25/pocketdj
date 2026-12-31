@@ -46,8 +46,8 @@ final class CollectionsSyncMergeTests: XCTestCase {
     @discardableResult
     private func mergeBothWays(base: SyncJSON?, a: SyncJSON, b: SyncJSON,
                                file: StaticString = #filePath, line: UInt = #line) -> SyncJSON {
-        let ab = M.merge(base: base, local: a, cloud: b, context: ctx("A", "B", localMs: 5, cloudMs: 7))
-        let ba = M.merge(base: base, local: b, cloud: a, context: ctx("B", "A", localMs: 7, cloudMs: 5))
+        let ab = M.mergeAppliedFromBase(base: base, local: a, cloud: b, context: ctx("A", "B", localMs: 5, cloudMs: 7))
+        let ba = M.mergeAppliedFromBase(base: base, local: b, cloud: a, context: ctx("B", "A", localMs: 7, cloudMs: 5))
         XCTAssertEqual(ab.document.canonicalData, ba.document.canonicalData,
                        "merge must be symmetric", file: file, line: line)
         return ab.document
@@ -193,9 +193,9 @@ final class CollectionsSyncMergeTests: XCTestCase {
         let base = doc(playlists: [playlist("X", name: "Base")])
         let a = doc(playlists: [playlist("X", name: "Edit A", updatedAt: 200)])
         let b = doc(playlists: [playlist("X", name: "Edit B", updatedAt: 300)])
-        let first = M.merge(base: base, local: a, cloud: b, context: ctx("A", "B"))
-        let second = M.merge(base: base, local: a, cloud: first.document, context: ctx("A", "B"))
-        let third = M.merge(base: first.document, local: first.document, cloud: first.document, context: ctx("A", "B"))
+        let first = M.mergeAppliedFromBase(base: base, local: a, cloud: b, context: ctx("A", "B"))
+        let second = M.mergeAppliedFromBase(base: base, local: a, cloud: first.document, context: ctx("A", "B"))
+        let third = M.mergeAppliedFromBase(base: first.document, local: first.document, cloud: first.document, context: ctx("A", "B"))
         XCTAssertEqual(first.newConflicts, 1)
         XCTAssertEqual(second.newConflicts, 0)
         XCTAssertEqual(third.newConflicts, 0)
@@ -207,10 +207,10 @@ final class CollectionsSyncMergeTests: XCTestCase {
         let base = doc(playlists: [playlist("X", name: "Base")])
         let a = doc(playlists: [playlist("X", name: "Edit A", updatedAt: 200)])
         let b = doc(playlists: [playlist("X", name: "Edit B", updatedAt: 300)])
-        let withConflict = M.merge(base: base, local: a, cloud: b, context: ctx("A", "B")).document
+        let withConflict = M.mergeAppliedFromBase(base: base, local: a, cloud: b, context: ctx("A", "B")).document
         // The user renames the kept copy to the other version's content: they are now identical.
         let nowSame = doc(playlists: [playlist("X", name: "Edit A", updatedAt: 400)])
-        let out = M.merge(base: withConflict, local: nowSame, cloud: withConflict, context: ctx("A", "B")).document
+        let out = M.mergeAppliedFromBase(base: withConflict, local: nowSame, cloud: withConflict, context: ctx("A", "B")).document
         XCTAssertNil(out.objectValue?["conflicts"], "identical conflicts are dropped")
     }
 
@@ -245,11 +245,11 @@ final class CollectionsSyncMergeTests: XCTestCase {
         let phone = doc(playlists: [playlist("X", name: "X"), playlist("P", name: "Phone import")])
         let tv = doc(playlists: [playlist("X", name: "X", lastPlayedAt: 77)])
         // phone pushes, tv merges, tv pushes, phone merges.
-        let afterTV = M.merge(base: base, local: tv, cloud: phone, context: ctx("TV", "Phone")).document
-        let afterPhone = M.merge(base: phone, local: phone, cloud: afterTV, context: ctx("Phone", "TV")).document
+        let afterTV = M.mergeAppliedFromBase(base: base, local: tv, cloud: phone, context: ctx("TV", "Phone")).document
+        let afterPhone = M.mergeAppliedFromBase(base: phone, local: phone, cloud: afterTV, context: ctx("Phone", "TV")).document
         XCTAssertEqual(names(afterPhone).sorted(), ["P", "X"])
         XCTAssertEqual(playlist(in: afterPhone, "X")?["lastPlayedAt"]?.numberValue, 77)
-        let again = M.merge(base: afterPhone, local: afterPhone, cloud: afterPhone, context: ctx("TV", "Phone"))
+        let again = M.mergeAppliedFromBase(base: afterPhone, local: afterPhone, cloud: afterPhone, context: ctx("TV", "Phone"))
         XCTAssertFalse(again.differsFromCloud)
     }
 
@@ -273,11 +273,11 @@ final class CollectionsSyncMergeTests: XCTestCase {
             }
             let base: SyncJSON? = Bool.random(using: &rng) ? randomDoc() : nil
             let a = randomDoc(), b = randomDoc()
-            let ab = M.merge(base: base, local: a, cloud: b, context: ctx("A", "B", localMs: 5, cloudMs: 7))
-            let ba = M.merge(base: base, local: b, cloud: a, context: ctx("B", "A", localMs: 7, cloudMs: 5))
+            let ab = M.mergeAppliedFromBase(base: base, local: a, cloud: b, context: ctx("A", "B", localMs: 5, cloudMs: 7))
+            let ba = M.mergeAppliedFromBase(base: base, local: b, cloud: a, context: ctx("B", "A", localMs: 7, cloudMs: 5))
             XCTAssertEqual(ab.document.canonicalData, ba.document.canonicalData)
             // Fixed point: merging the result with itself as base/local/cloud changes nothing.
-            let settled = M.merge(base: ab.document, local: ab.document, cloud: ab.document, context: ctx("A", "B"))
+            let settled = M.mergeAppliedFromBase(base: ab.document, local: ab.document, cloud: ab.document, context: ctx("A", "B"))
             XCTAssertFalse(settled.differsFromCloud)
             // Every playlist either survives or was tombstoned (or was in a conflict entry).
             let kept = Set(names(ab.document))
@@ -308,7 +308,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
         a.setObject("lastAddTarget", changed)
         b.setObject("lastAddTarget", base)
         var baseDoc = doc(); baseDoc.setObject("lastAddTarget", base)
-        let merged = M.merge(base: baseDoc, local: a, cloud: b, context: ctx("A", "B")).document
+        let merged = M.mergeAppliedFromBase(base: baseDoc, local: a, cloud: b, context: ctx("A", "B")).document
         XCTAssertEqual(merged.objectValue?["lastAddTarget"], changed)
     }
 
@@ -327,7 +327,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
         let base = doc(pockets: [pocket("P", name: "A", updatedAt: 100, amPlaylistId: "pl.1")])
         let local = doc(pockets: [pocket("P", name: "B", updatedAt: 200, amPlaylistId: "pl.1")])
         let cloud = doc(pockets: [pocket("P", name: "A", updatedAt: 100, amPlaylistId: nil)])
-        let out = M.merge(base: base, local: local, cloud: cloud, context: ctx("A", "C"))
+        let out = M.mergeAppliedFromBase(base: base, local: local, cloud: cloud, context: ctx("A", "C"))
         let p = out.document.objectValue?["pockets"]?.arrayValue?.first?.objectValue
         XCTAssertEqual(p?["amPlaylistId"]?.stringValue, "pl.1")
         XCTAssertEqual(p?["name"]?.stringValue, "B")
@@ -340,7 +340,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
         let base = doc(pockets: [pocket("P", name: "A", updatedAt: 100, amPlaylistId: "pl.1")])
         let local = doc(pockets: [pocket("P", name: "A", updatedAt: 300, amPlaylistId: "pl.2")])
         let cloud = doc(pockets: [pocket("P", name: "A", updatedAt: 200, amPlaylistId: "pl.3")])
-        let out = M.merge(base: base, local: local, cloud: cloud, context: ctx("A", "C"))
+        let out = M.mergeAppliedFromBase(base: base, local: local, cloud: cloud, context: ctx("A", "C"))
         let p = out.document.objectValue?["pockets"]?.arrayValue?.first?.objectValue
         XCTAssertEqual(p?["amPlaylistId"]?.stringValue, "pl.2")
         XCTAssertEqual(out.newConflicts, 1)
@@ -355,7 +355,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
             return .object(["id": .string("p1"), "name": .string("Mix"), "updatedAt": .number(100),
                             "createdAt": .number(10), "sequences": .array([seq])])
         }
-        let out = M.merge(base: nil, local: doc(playlists: [amPlaylist("ax1")]),
+        let out = M.mergeAppliedFromBase(base: nil, local: doc(playlists: [amPlaylist("ax1")]),
                           cloud: doc(playlists: [amPlaylist("bx9")]), context: ctx("A", "B"))
         let children = out.document.objectValue?["playlists"]?.arrayValue?.first?.objectValue?["sequences"]?
             .arrayValue?.first?.objectValue?["children"]?.arrayValue ?? []
@@ -367,7 +367,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
         // A folder deleted elsewhere must not hide a pocket: its folderId is cleared, as for playlists.
         let p = SyncJSON.object(["id": .string("P"), "name": .string("A"), "updatedAt": .number(100),
                                  "createdAt": .number(10), "folderId": .string("F")])
-        let out = M.merge(base: nil, local: doc(pockets: [p]), cloud: doc(pockets: [p]), context: ctx("A", "B"))
+        let out = M.mergeAppliedFromBase(base: nil, local: doc(pockets: [p]), cloud: doc(pockets: [p]), context: ctx("A", "B"))
         XCTAssertNil(out.document.objectValue?["pockets"]?.arrayValue?.first?.objectValue?["folderId"])
     }
 
@@ -570,7 +570,7 @@ final class CollectionsSyncMergeTests: XCTestCase {
         }
         let ctx = CollectionsSyncMerge.Context(localDevice: d.name, cloudDevice: "shared", localModifiedAtMs: now,
                                                cloudModifiedAtMs: now, nowMs: now)
-        let merged = CollectionsSyncMerge.merge(base: d.base, local: local, cloud: cloud, context: ctx).document
+        let merged = CollectionsSyncMerge.mergeAppliedFromBase(base: d.base, local: local, cloud: cloud, context: ctx).document
         let records = merged.objectValue?["memberRecords"]?.objectValue ?? [:]
         XCTAssertFalse(records.values.contains { scope in (scope.objectValue ?? [:]).values.contains { $0.objectValue?["unfinished"] != nil } },
                        "a merged copy never carries an unfinished delete (playlists or pockets)")

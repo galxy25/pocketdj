@@ -56,7 +56,7 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         let base = doc([playlist("p1", name: "Mix", newBuild: true)])
         let cloud = doc([playlist("p1", name: "Mix", newBuild: true)])
         let oldLocal = doc([playlist("p1", name: "Mix", newBuild: false)])
-        let merged = M.merge(base: base, local: oldLocal, cloud: cloud, context: ctx("OldMac", "NewMac"))
+        let merged = M.mergeAppliedFromBase(base: base, local: oldLocal, cloud: cloud, context: ctx("OldMac", "NewMac"))
         XCTAssertEqual(conflictCount(merged.document), 0, "dropped import keys are not a both-edited conflict")
         XCTAssertEqual(entry(merged.document, "p1")?["importSourceId"]?.stringValue, "src-p1")
         XCTAssertEqual(entry(merged.document, "p1")?["importFingerprint"]?.stringValue, "fp-p1")
@@ -68,7 +68,7 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         let base = doc([playlist("p1", name: "Mix", newBuild: true)])
         let cloud = base
         let oldLocal = doc([playlist("p1", name: "Mix Renamed", updatedAt: 200, newBuild: false)])
-        let merged = M.merge(base: base, local: oldLocal, cloud: cloud, context: ctx("OldMac", "NewMac"))
+        let merged = M.mergeAppliedFromBase(base: base, local: oldLocal, cloud: cloud, context: ctx("OldMac", "NewMac"))
         XCTAssertEqual(entry(merged.document, "p1")?["name"]?.stringValue, "Mix Renamed")
         XCTAssertEqual(entry(merged.document, "p1")?["importSourceId"]?.stringValue, "src-p1")
         XCTAssertEqual(entry(merged.document, "p1")?["importFingerprint"]?.stringValue, "fp-p1")
@@ -80,7 +80,7 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         // build's copy does not. The identity survives, and the two copies are the same content.
         let cloud = doc([playlist("p1", name: "Mix", newBuild: true)])
         let oldLocal = doc([playlist("p1", name: "Mix", newBuild: false)])
-        let merged = M.merge(base: nil, local: oldLocal, cloud: cloud, context: ctx("OldMac", "NewMac"))
+        let merged = M.mergeAppliedFromBase(base: nil, local: oldLocal, cloud: cloud, context: ctx("OldMac", "NewMac"))
         XCTAssertEqual(entry(merged.document, "p1")?["importSourceId"]?.stringValue, "src-p1")
         XCTAssertEqual(conflictCount(merged.document), 0)
     }
@@ -90,7 +90,7 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         let base = doc([playlist("p1", name: "Mix", newBuild: true)])
         let oldLocal = doc([playlist("p1", name: "Mix", newBuild: false)])
         let cloud = doc([])
-        let merged = M.merge(base: base, local: oldLocal, cloud: cloud, context: ctx("OldMac", "NewMac"))
+        let merged = M.mergeAppliedFromBase(base: base, local: oldLocal, cloud: cloud, context: ctx("OldMac", "NewMac"))
         XCTAssertEqual(entry(merged.document, "p1")?["importSourceId"]?.stringValue, "src-p1")
     }
 
@@ -101,7 +101,7 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         // copy the old build still holds must not come back.
         let cloud = doc([], tombstones: ["p1": now - 1_000])
         let oldLocal = doc([playlist("p1", name: "Mix", newBuild: false)], marked: false)
-        let merged = M.merge(base: nil, local: oldLocal, cloud: cloud, context: ctx("OldMac", "NewMac"))
+        let merged = M.mergeAppliedFromBase(base: nil, local: oldLocal, cloud: cloud, context: ctx("OldMac", "NewMac"))
         XCTAssertNil(entry(merged.document, "p1"), "the tombstoned playlist stays deleted")
         XCTAssertNotNil(merged.document.objectValue?["tombstones"], "the tombstone is not erased")
     }
@@ -112,7 +112,7 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
                                         "device": .string("NewMac"), "payload": playlist("p1", name: "Other", newBuild: true)])
         var cloudDoc = doc([playlist("p1", name: "Mix", newBuild: true)]).objectValue ?? [:]
         cloudDoc["conflicts"] = .array([conflict])
-        let merged = M.merge(base: nil, local: doc([playlist("p1", name: "Mix", newBuild: false)]),
+        let merged = M.mergeAppliedFromBase(base: nil, local: doc([playlist("p1", name: "Mix", newBuild: false)]),
                              cloud: .object(cloudDoc), context: ctx("OldMac", "NewMac"))
         XCTAssertEqual(conflictCount(merged.document), 1, "a conflict recorded by the updated build is not lost")
     }
@@ -133,7 +133,7 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         let base = doc([playlist("p1", name: "Mix v2", updatedAt: 200, newBuild: true)])
         let local = doc([playlist("p1", name: "Mix v2", updatedAt: 200, newBuild: true)])
         let cloud = doc([playlist("p1", name: "Mix", updatedAt: 100, newBuild: true)])
-        let merged = M.merge(base: base, local: local, cloud: cloud, context: ctx("NewMac", "OldTV"))
+        let merged = M.mergeAppliedFromBase(base: base, local: local, cloud: cloud, context: ctx("NewMac", "OldTV"))
         XCTAssertEqual(entry(merged.document, "p1")?["name"]?.stringValue, "Mix v2")
         XCTAssertEqual(conflictCount(merged.document), 1, "the stale copy is kept, not silently dropped")
     }
@@ -143,7 +143,7 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         let base = doc([playlist("p1", name: "Mix v2", updatedAt: 200, newBuild: true)])
         let local = doc([playlist("p1", name: "Mix", updatedAt: 100, newBuild: true)])
         let cloud = doc([playlist("p1", name: "Mix v2", updatedAt: 200, newBuild: true)])
-        let merged = M.merge(base: base, local: local, cloud: cloud, context: ctx("OldTV", "NewMac"))
+        let merged = M.mergeAppliedFromBase(base: base, local: local, cloud: cloud, context: ctx("OldTV", "NewMac"))
         XCTAssertEqual(entry(merged.document, "p1")?["name"]?.stringValue, "Mix v2")
         XCTAssertEqual(conflictCount(merged.document), 1)
     }
@@ -181,7 +181,7 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         let base = doc([songsPlaylist("p1", ["s1", "s2"])])
         let local = doc([songsPlaylist("p1", ["s1", "s2"])])
         let cloud = doc([songsPlaylist("p1", ["s1"])], marked: false)
-        let merged = M.merge(base: base, local: local, cloud: cloud, context: ctx("NewMac", "OldTV"))
+        let merged = M.mergeAppliedFromBase(base: base, local: local, cloud: cloud, context: ctx("NewMac", "OldTV"))
         XCTAssertEqual(songIds(merged.document, "p1"), ["s1", "s2"])
     }
 
@@ -191,7 +191,7 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         let base = doc([songsPlaylist("p1", ["s1", "s2"], updatedAt: 200)])
         let local = doc([songsPlaylist("p1", ["s1", "s2"], name: "Mix2", updatedAt: 300)])
         let cloud = doc([songsPlaylist("p1", ["s1"], updatedAt: 100)])
-        let merged = M.merge(base: base, local: local, cloud: cloud, context: ctx("NewMac", "NewTV"))
+        let merged = M.mergeAppliedFromBase(base: base, local: local, cloud: cloud, context: ctx("NewMac", "NewTV"))
         XCTAssertEqual(songIds(merged.document, "p1"), ["s1", "s2"])
     }
 
@@ -200,8 +200,8 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         // carries that record, so the removal applies on the other device.
         let base = doc([songsPlaylist("p1", ["s1", "s2"])])
         let removedHere = doc([songsPlaylist("p1", ["s1"], updatedAt: 300)])
-        let cloud = M.merge(base: base, local: removedHere, cloud: base, context: ctx("NewMac", "NewTV")).document
-        let merged = M.merge(base: base, local: base, cloud: cloud, context: ctx("NewTV", "NewMac"))
+        let cloud = M.mergeAppliedFromBase(base: base, local: removedHere, cloud: base, context: ctx("NewMac", "NewTV")).document
+        let merged = M.mergeAppliedFromBase(base: base, local: base, cloud: cloud, context: ctx("NewTV", "NewMac"))
         XCTAssertEqual(songIds(merged.document, "p1"), ["s1"])
     }
 
@@ -211,7 +211,7 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         let base = doc([songsPlaylist("p1", ["s1", "s2"], updatedAt: 100)])
         let local = doc([songsPlaylist("p1", ["s1", "s2"], updatedAt: 100)])
         let cloud = doc([songsPlaylist("p1", ["s1"], updatedAt: 100)])
-        let merged = M.merge(base: base, local: local, cloud: cloud, context: ctx("NewMac", "NewTV"))
+        let merged = M.mergeAppliedFromBase(base: base, local: local, cloud: cloud, context: ctx("NewMac", "NewTV"))
         XCTAssertEqual(songIds(merged.document, "p1"), ["s1", "s2"])
     }
 
@@ -219,9 +219,9 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         // This device removed s2 and its merge wrote the record. A stale copy that still holds s2 must not bring it back.
         let base = doc([songsPlaylist("p1", ["s1", "s2"], updatedAt: 100)])
         let removedHere = doc([songsPlaylist("p1", ["s1"], updatedAt: 300)])
-        let afterRemoval = M.merge(base: base, local: removedHere, cloud: base, context: ctx("NewMac", "NewTV")).document
+        let afterRemoval = M.mergeAppliedFromBase(base: base, local: removedHere, cloud: base, context: ctx("NewMac", "NewTV")).document
         let stale = doc([songsPlaylist("p1", ["s1", "s2"], updatedAt: 100)], marked: false)
-        let merged = M.merge(base: afterRemoval, local: afterRemoval, cloud: stale, context: ctx("NewMac", "OldTV"))
+        let merged = M.mergeAppliedFromBase(base: afterRemoval, local: afterRemoval, cloud: stale, context: ctx("NewMac", "OldTV"))
         XCTAssertEqual(songIds(merged.document, "p1"), ["s1"])
     }
 
@@ -231,7 +231,7 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         let base = doc([songsPlaylist("p1", ["s1"], updatedAt: 200)])
         let local = doc([songsPlaylist("p1", ["s1", "s3"], updatedAt: 300)])
         let cloud = doc([songsPlaylist("p1", ["s1", "s9"], updatedAt: 100)], marked: false)
-        let merged = M.merge(base: base, local: local, cloud: cloud, context: ctx("NewMac", "OldTV"))
+        let merged = M.mergeAppliedFromBase(base: base, local: local, cloud: cloud, context: ctx("NewMac", "OldTV"))
         XCTAssertEqual(songIds(merged.document, "p1").sorted(), ["s1", "s3", "s9"])
     }
 
@@ -248,7 +248,7 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         newer = .object(o)
         let base = doc([songsPlaylist("p1", ["s1"], updatedAt: 100)])
         let local = doc([newer], marked: true)
-        let merged = M.merge(base: base, local: local, cloud: base, context: ctx("ThisMac", "NewerTV"))
+        let merged = M.mergeAppliedFromBase(base: base, local: local, cloud: base, context: ctx("ThisMac", "NewerTV"))
         XCTAssertTrue(M.typedRoundTripLoses(merged.document))
     }
 
@@ -271,7 +271,7 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         var localObj = removedMiddle; localObj["syncFormat"] = .number(2)
         let local = SyncJSON.object(localObj)
         let reordered = doc([nodes(["n3", "n1", "n2"])], marked: true)
-        let merged = M.merge(base: base, local: local, cloud: reordered, context: ctx("ThisMac", "OtherMac"))
+        let merged = M.mergeAppliedFromBase(base: base, local: local, cloud: reordered, context: ctx("ThisMac", "OtherMac"))
         XCTAssertEqual(songIds(merged.document, "p1").count, 2)
     }
 
@@ -279,7 +279,7 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         let base = doc([songsPlaylist("p1", ["s1"])])
         let local = doc([songsPlaylist("p1", ["s1", "s2"], updatedAt: 200)])
         let cloud = doc([songsPlaylist("p1", ["s1", "s3"], updatedAt: 300)])
-        let merged = M.merge(base: base, local: local, cloud: cloud, context: ctx("NewMac", "NewTV"))
+        let merged = M.mergeAppliedFromBase(base: base, local: local, cloud: cloud, context: ctx("NewMac", "NewTV"))
         XCTAssertEqual(Set(songIds(merged.document, "p1")), ["s1", "s2", "s3"])
         XCTAssertEqual(conflictCount(merged.document), 0, "additions from both sides are not a conflict")
     }
@@ -288,7 +288,7 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         let base = doc([songsPlaylist("p1", ["s1"], name: "Mix")])
         let local = doc([songsPlaylist("p1", ["s1"], name: "Mix 2", updatedAt: 200)])
         let cloud = doc([songsPlaylist("p1", ["s1", "s2"], name: "Mix", updatedAt: 300)])
-        let merged = M.merge(base: base, local: local, cloud: cloud, context: ctx("NewMac", "NewTV"))
+        let merged = M.mergeAppliedFromBase(base: base, local: local, cloud: cloud, context: ctx("NewMac", "NewTV"))
         XCTAssertEqual(entry(merged.document, "p1")?["name"]?.stringValue, "Mix 2")
         XCTAssertEqual(songIds(merged.document, "p1"), ["s1", "s2"])
         XCTAssertEqual(conflictCount(merged.document), 0, "different fields changed on each side is not a clash")
@@ -309,7 +309,7 @@ final class CollectionsOldBuildResaveTests: XCTestCase {
         withSet["setlists"] = .array([set])
         var tombed = doc([playlist("P", name: "P", newBuild: true)]).objectValue ?? [:]
         tombed["tombstones"] = .object(["setlists": .object(["S1": .number(now - 1_000)])])
-        let merged = M.merge(base: nil, local: .object(withSet), cloud: .object(tombed), context: ctx("NewMac", "NewTV"))
+        let merged = M.mergeAppliedFromBase(base: nil, local: .object(withSet), cloud: .object(tombed), context: ctx("NewMac", "NewTV"))
         XCTAssertEqual(merged.document.objectValue?["setlists"]?.arrayValue?.count, 1)
         XCTAssertNil(merged.document.objectValue?["tombstones"]?.objectValue?["setlists"]?.objectValue?["S1"])
     }

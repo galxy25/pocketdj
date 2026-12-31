@@ -56,7 +56,10 @@ final class CloudSyncService {
 
     /// The result of one merge computation (see `computeMerge`).
     struct MergeOutcome: Sendable {
+        /// What this device applies locally (may carry the device's own applied set).
         let mergedBytes: Data
+        /// What leaves this device: the merged copy without the applied set. Pushed and kept as the base.
+        let pushBytes: Data
         let localChanged: Bool
         let differsFromCloud: Bool
     }
@@ -90,6 +93,9 @@ final class CloudSyncService {
         /// True when a merged document would lose data through this build's typed model (item 6): the pass defers
         /// without applying or pushing it. Default: never.
         var losesData: (SyncJSON) -> Bool = { _ in false }
+        /// The copy that leaves this device (pushed and kept as the base), from a merged document: the local-only fields
+        /// stripped. Default: identity.
+        var outgoing: (SyncJSON) -> SyncJSON = { $0 }
     }
 
     /// What one merge pass did for a merge-synced document.
@@ -527,7 +533,7 @@ final class CloudSyncService {
             let context = CollectionsSyncMerge.Context(
                 localDevice: Self.deviceName, cloudDevice: cloud?.deviceName ?? "",
                 localModifiedAtMs: fileMtimeMs(entry.fileURL) ?? 0,
-                cloudModifiedAtMs: cloud?.modifiedAtMs ?? 0, nowMs: nowMs)
+                cloudModifiedAtMs: cloud?.modifiedAtMs ?? 0, nowMs: nowMs, deviceId: DeviceIdentity.current)
             // The merge itself (parse, normalize, merge, typed-model check) runs OFF the main actor on
             // Sendable value inputs. Parsing a 1.8 MB document takes about 0.3 s, and nothing in it touches
             // the store; the apply below stays on the main actor.
@@ -564,7 +570,7 @@ final class CloudSyncService {
             // Local first, so this device shows the merged result even if the push defers.
             if outcome.localChanged, !seam.applyMerged(outcome.mergedBytes) { return .deferred }
             let stamp = max(nowMs, (knownCloudMs[key] ?? 0) + 1)
-            let outgoing = CloudDoc(key: key, payload: outcome.mergedBytes, modifiedAtMs: stamp,
+            let outgoing = CloudDoc(key: key, payload: outcome.pushBytes, modifiedAtMs: stamp,
                                     deviceName: Self.deviceName, changeTag: cloud?.changeTag)
             // The watermark is taken BEFORE the upload: an edit saved while the upload is in flight
             // is newer than it, so it stays dirty and rides the next pass. Reading it after the save
@@ -572,7 +578,7 @@ final class CloudSyncService {
             let uploadWatermark = fileMtimeMs(entry.fileURL) ?? stamp
             switch try await database.saveIfUnchanged(outgoing) {
             case .saved(let tag):
-                writeBase(outcome.mergedBytes, to: seam)
+                writeBase(outcome.pushBytes, to: seam)
                 knownCloudMs[key] = stamp
                 knownTags[key] = tag
                 pushedMtimeMs[key] = uploadWatermark
@@ -612,9 +618,10 @@ final class CloudSyncService {
         let mergedDocument = seam.merge(baseJSON, localJSON, cloudJSON, context)
         if seam.losesData(mergedDocument) { return nil }
         let mergedBytes = mergedDocument.canonicalData
-        return MergeOutcome(mergedBytes: mergedBytes,
+        let pushBytes = seam.outgoing(mergedDocument).canonicalData
+        return MergeOutcome(mergedBytes: mergedBytes, pushBytes: pushBytes,
                             localChanged: mergedBytes != localJSON.canonicalData,
-                            differsFromCloud: mergedBytes != (cloudJSON?.canonicalData ?? Data()))
+                            differsFromCloud: pushBytes != (cloudJSON?.canonicalData ?? Data()))
     }
 
     /// Write the base snapshot. Errors are swallowed like the other sync state files: a missing

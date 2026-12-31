@@ -2206,7 +2206,8 @@ struct PocketDJApp: App {
             applyMerged: { [weak collections] data in collections?.applyCloudDocument(data) ?? false },
             version: { [weak collections] in collections?.saveVersion ?? 0 },
             normalize: { CollectionsStore.canonicalCloudBytes($0) },
-            losesData: { CollectionsSyncMerge.typedRoundTripLoses($0) }))
+            losesData: { CollectionsSyncMerge.typedRoundTripLoses($0) },
+            outgoing: { CollectionsSyncMerge.outgoing($0) }))
         cloudSync.register("edits", fileURL: edits.syncFileURL) { [weak edits, weak app] in
             edits?.reloadFromDisk()
             // Re-overlay a cross-device metadata edit into the LIVE catalog NOW (a title/artist/album

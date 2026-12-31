@@ -56,6 +56,8 @@ final class CollectionsStore {
     private(set) var syncMemberRecords: [String: [String: MemberRecord]] = [:]
     /// The losing versions of cloud merge conflicts (see `CollectionsDocument.conflicts`).
     private(set) var syncConflicts: [SyncJSON] = []
+    /// This device's applied set (see CollectionsDocument.appliedMembers). Changes only when a merge is applied.
+    var syncApplied: AppliedMembers?
     /// The off-main encode+write pipeline behind `save()` — see `CollectionsDocumentWriter`.
     @ObservationIgnored private let writer = CollectionsDocumentWriter()
     /// Monotonic version stamped on every writer operation so writes land in mutation order
@@ -209,6 +211,7 @@ final class CollectionsStore {
             syncTombstones = doc.tombstones ?? [:]
             syncMemberRecords = doc.memberRecords ?? [:]
             syncConflicts = doc.conflicts ?? []
+            syncApplied = doc.appliedMembers
         }
         // LIFECYCLE: drop any stale reserved "Now Playing" setlist persisted last session
         // so it never shows on launch (it's a per-session, reusable scratch set).
@@ -3479,7 +3482,8 @@ final class CollectionsStore {
                                       recentAddTargets: recentAddTargets.isEmpty ? nil : recentAddTargets,
                                       tombstones: syncTombstones.isEmpty ? nil : syncTombstones,
                                       conflicts: syncConflicts.isEmpty ? nil : syncConflicts,
-                                      memberRecords: syncMemberRecords.isEmpty ? nil : syncMemberRecords)
+                                      memberRecords: syncMemberRecords.isEmpty ? nil : syncMemberRecords,
+                                      appliedMembers: syncApplied)
         saveVersion &+= 1
         let v = saveVersion, url = fileURL, w = writer
         let enroller = timbreEnrollment
@@ -3543,6 +3547,11 @@ final class CollectionsStore {
     @discardableResult
     func applyCloudDocument(_ data: Data) -> Bool {
         guard let doc = try? CollectionsCodec.decode(data) else { return false }
+        // An applied copy carries its own set. A copy from the cloud carries none (it is stripped when it is pushed), so this
+        // device's set is taken from its content.
+        syncApplied = doc.appliedMembers ?? (try? SyncJSON.parse(data)).flatMap {
+            AppliedMembers(json: CollectionsSyncMerge.appliedObject(of: $0, device: DeviceIdentity.current))
+        }
         let localNowPlayingSetlists = setlists.filter { $0.id == nowPlayingSetlistId || $0.playlistId == nowPlayingPlaylistId }
         let localNowPlayingPlaylists = playlists.filter { $0.id == nowPlayingPlaylistId }
         pockets = doc.pockets
@@ -3579,7 +3588,8 @@ final class CollectionsStore {
                                       recentAddTargets: recentAddTargets.isEmpty ? nil : recentAddTargets,
                                       tombstones: syncTombstones.isEmpty ? nil : syncTombstones,
                                       conflicts: syncConflicts.isEmpty ? nil : syncConflicts,
-                                      memberRecords: syncMemberRecords.isEmpty ? nil : syncMemberRecords)
+                                      memberRecords: syncMemberRecords.isEmpty ? nil : syncMemberRecords,
+                                      appliedMembers: syncApplied)
         saveVersion &+= 1
         let v = saveVersion, url = fileURL, w = writer
         let barrier = DispatchSemaphore(value: 0)
@@ -3609,6 +3619,7 @@ final class CollectionsStore {
         syncTombstones = doc.tombstones ?? [:]
         syncMemberRecords = doc.memberRecords ?? [:]
         syncConflicts = doc.conflicts ?? []
+        syncApplied = doc.appliedMembers
         setlists.removeAll { $0.id == nowPlayingSetlistId || $0.playlistId == nowPlayingPlaylistId }
         membershipRevision &+= 1
         // The file now holds cloud-pulled content newer than anything the async writer may still
@@ -3638,6 +3649,7 @@ final class CollectionsStore {
         syncTombstones = [:]
         syncMemberRecords = [:]
         syncConflicts = []
+        syncApplied = nil
         membershipRevision &+= 1
         // Version-ordered like save(): a queued async write of the PRE-wipe document must not
         // resurrect the file after this delete, so the delete goes through the same writer.

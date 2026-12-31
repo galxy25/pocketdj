@@ -98,7 +98,7 @@ final class CloudSyncMergeEngineTests: XCTestCase {
             merge: { b, l, c, ctx in
                 // The hook runs where the real merge runs: inside the merge pass, off the main actor.
                 mergeHook?.run()
-                return CollectionsSyncMerge.merge(base: b, local: l, cloud: c, context: ctx).document
+                return CollectionsSyncMerge.mergeAppliedFromBase(base: b, local: l, cloud: c, context: ctx).document
             },
             // The app wires the typed-model check (PocketDJApp); tests opt in so other fixtures keep their behavior.
             losesData: checksLoss ? { CollectionsSyncMerge.typedRoundTripLoses($0) } : { _ in false }))

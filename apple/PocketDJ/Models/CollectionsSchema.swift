@@ -702,6 +702,10 @@ struct CollectionsDocument: Codable, Sendable {
     /// "playlists/<id>/songIds") → member identity → record. Written only by the merge. Additive-optional: an
     /// older build drops it on re-save, and this build restores it from its own base and local copy.
     var memberRecords: [String: [String: MemberRecord]]?
+    /// This device's applied set (see CollectionsSyncMerge.appliedMembersKey): the list members it last applied, per list scope,
+    /// tagged with the device id. Written only by the merge (applied, then saved with the document); never in an outgoing copy.
+    /// Additive-optional: an older build drops it on re-save, and then no removal is derived until the next merge.
+    var appliedMembers: AppliedMembers?
     /// Additive-optional: for each playlist tombstone, the members its deleter held (see
     /// CollectionsSyncMerge.memberKeys) and the tombstone's revision. Written only by the store (on delete) and the merge.
     /// An older build drops it on re-save; the tombstone then deletes as it did before.
@@ -711,7 +715,7 @@ struct CollectionsDocument: Codable, Sendable {
          folders: [PlaylistFolder] = [], lastAddTarget: AddTarget? = nil,
          recentAddTargets: [AddTarget]? = nil,
          tombstones: [String: [String: Double]]? = nil, conflicts: [SyncJSON]? = nil,
-         memberRecords: [String: [String: MemberRecord]]? = nil) {
+         memberRecords: [String: [String: MemberRecord]]? = nil, appliedMembers: AppliedMembers? = nil) {
         self.schemaVersion = schemaVersion
         self.pockets = pockets
         self.playlists = playlists
@@ -722,11 +726,12 @@ struct CollectionsDocument: Codable, Sendable {
         self.tombstones = tombstones
         self.conflicts = conflicts
         self.memberRecords = memberRecords
+        self.appliedMembers = appliedMembers
     }
 
     enum CodingKeys: String, CodingKey {
         case schemaVersion, pockets, playlists, setlists, folders, lastAddTarget, recentAddTargets
-        case tombstones, conflicts, syncFormat, memberRecords
+        case tombstones, conflicts, syncFormat, memberRecords, appliedMembers
     }
 
     init(from decoder: Decoder) throws {
@@ -750,6 +755,20 @@ struct CollectionsDocument: Codable, Sendable {
         // Lenient per record: one bad record (a rev out of range, a wrong type) is skipped, not the whole ledger.
         memberRecords = (try? c.decode([String: [String: LossyMemberRecord]].self, forKey: .memberRecords))?
             .mapValues { $0.compactMapValues { $0.record } }
+        appliedMembers = try? c.decode(AppliedMembers.self, forKey: .appliedMembers)
+    }
+}
+
+/// The applied set (see CollectionsDocument.appliedMembers): the device that applied it and, per list scope, the member keys.
+struct AppliedMembers: Codable, Equatable, Sendable {
+    var device: String
+    var scopes: [String: [String]]
+
+    /// The set read from its JSON form (`{device, scopes}`), or nil when the JSON is not one.
+    init?(json: SyncJSON) {
+        guard let o = json.objectValue, let device = o["device"]?.stringValue, let scopes = o["scopes"]?.objectValue else { return nil }
+        self.device = device
+        self.scopes = scopes.mapValues { ($0.arrayValue ?? []).compactMap(\.stringValue) }
     }
 }
 

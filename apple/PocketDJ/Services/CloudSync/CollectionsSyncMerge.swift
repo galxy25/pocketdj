@@ -108,6 +108,9 @@ enum CollectionsSyncMerge {
 
     /// Key of the explicit member removal records in the document (see MemberLedger).
     static let memberRecordsKey = "memberRecords"
+    /// Key of this device's applied set (decision c): the list members this device last applied, per list scope, tagged with the
+    /// device id. Removals are derived from it, never from the base copy. Stripped from every outgoing copy (see `outgoing`).
+    static let appliedMembersKey = "appliedMembers"
     /// The ledger scope of a playlist's own record (the playlist delete record is at scope "playlists", id = playlist).
     static let memberScopeKind = "playlists"
     /// A removal record older than this is pruned; a pruned record means the member is kept.
@@ -129,16 +132,55 @@ enum CollectionsSyncMerge {
             var unfinished: Bool = false
             /// The time this item was last restored (kind records only; see reviveInSyncLedger). Kept across writes.
             var restoredAt: Double? = nil
+
+            /// Two copies of one member's record, joined the same way whichever is read first. A higher revision wins; at the same
+            /// revision a present record beats a removal; at the same revision and presence the join keeps the latest time, the
+            /// union of the seen members, unfinished only when both are, and the latest restore time. No record's order matters.
+            static func joined(_ a: Record, _ b: Record) -> Record {
+                var winner: Record
+                if a.rev != b.rev {
+                    winner = a.rev > b.rev ? a : b
+                } else if a.present != b.present {
+                    winner = a.present ? a : b
+                } else {
+                    winner = a
+                    winner.at = max(a.at, b.at)
+                    winner.seen = (a.seen == nil && b.seen == nil) ? nil : Array(Set((a.seen ?? []) + (b.seen ?? []))).sorted()
+                    winner.unfinished = a.unfinished && b.unfinished
+                }
+                winner.restoredAt = [a.restoredAt, b.restoredAt].compactMap { $0 }.max()
+                return winner
+            }
         }
 
         private(set) var records: [String: [String: Record]] = [:]
         let nowMs: Double
+        /// This device's applied set by list scope (see appliedSet). nil when there is none (first run, a foreign or unreadable
+        /// tag): no removal is derived then. The one place a removal is derived is `derivedRemovals`.
+        var applied: [String: Set<String>]?
 
-        init(nowMs: Double) { self.nowMs = nowMs }
+        init(nowMs: Double, applied: [String: Set<String>]? = nil) {
+            self.nowMs = nowMs
+            self.applied = applied
+        }
+
+        /// Whether this device applied the member under `scope`.
+        func appliedHas(_ scope: String, _ key: String) -> Bool { applied?[scope]?.contains(key) ?? false }
+
+        /// The applied scopes under a prefix (an entity's own scopes, for example "playlists/<id>/").
+        func appliedScopes(prefix: String) -> [String] { (applied ?? [:]).keys.filter { $0.hasPrefix(prefix) }.sorted() }
+
+        /// The members this device applied under `scope` that its local copy no longer holds: the only removals derived on this
+        /// device. Empty when there is no applied set. The base copy is never consulted.
+        func derivedRemovals(_ scope: String, isLocal: (String) -> Bool) -> [String] {
+            guard let keys = applied?[scope] else { return [] }
+            return keys.filter { !isLocal($0) }.sorted()
+        }
 
         func record(_ scope: String, _ id: String) -> Record? { records[scope]?[id] }
 
-        /// Takes one document's records. Per member the highest revision wins; on a tie the present record wins.
+        /// Takes one document's records. Per member the records are joined (see Record.joined), so the result does not depend on
+        /// the order the documents are read in.
         func absorb(_ v: SyncJSON?) {
             guard let scopes = v?.objectValue else { return }
             for (scope, members) in scopes {
@@ -155,12 +197,8 @@ enum CollectionsSyncMerge {
                     if let r = o["restoredAt"]?.numberValue, r.isFinite { restoredAt = r }
                     let rec = Record(rev: Int(revN), present: present, at: at, seen: o["seenMembers"] == nil ? nil : seen,
                                      unfinished: unfinished, restoredAt: restoredAt)
-                    guard var winner = record(scope, id) else { records[scope, default: [:]][id] = rec; continue }
-                    let cur = winner
-                    if rec.rev > cur.rev || (rec.rev == cur.rev && rec.present && !cur.present) { winner = rec }
-                    // The latest restore time is kept whichever record wins, so a later delete still knows the item was restored.
-                    winner.restoredAt = [rec.restoredAt, cur.restoredAt].compactMap { $0 }.max()
-                    records[scope, default: [:]][id] = winner
+                    if let cur = record(scope, id) { records[scope, default: [:]][id] = Record.joined(cur, rec) }
+                    else { records[scope, default: [:]][id] = rec }
                 }
             }
         }
@@ -210,7 +248,7 @@ enum CollectionsSyncMerge {
     /// the local side, then the cloud side, for fields this build does not know.
     static let ownedTopLevelKeys: Set<String> = [
         "schemaVersion", "pockets", "playlists", "setlists", "folders",
-        "lastAddTarget", "recentAddTargets", "tombstones", "conflicts", "memberRecords"
+        "lastAddTarget", "recentAddTargets", "tombstones", "conflicts", "memberRecords", appliedMembersKey
     ]
 
     struct Context: Sendable {
@@ -225,6 +263,8 @@ enum CollectionsSyncMerge {
         var cloudModifiedAtMs: Double
         /// Epoch ms "now", used only to prune tombstones past retention.
         var nowMs: Double
+        /// The stable id of the device running the merge: the tag of its applied set. Nil uses `localDevice`.
+        var deviceId: String? = nil
     }
 
     struct Output: Sendable {
@@ -267,7 +307,8 @@ enum CollectionsSyncMerge {
             tombs[kind] = (tombs[kind] ?? [:]).filter { $0.value >= cutoff }
         }
 
-        let ledger = MemberLedger(nowMs: context.nowMs)
+        let tag = context.deviceId ?? context.localDevice
+        let ledger = MemberLedger(nowMs: context.nowMs, applied: appliedSet(localObj[appliedMembersKey], device: tag))
         ledger.absorb(baseObj?[memberRecordsKey])
         ledger.absorb(localObj[memberRecordsKey])
         ledger.absorb(cloudObj[memberRecordsKey])
@@ -275,7 +316,7 @@ enum CollectionsSyncMerge {
         // This device's own unfinished deletes are finished here, from its base, before anything is pushed.
         let localRecords = MemberLedger(nowMs: context.nowMs)
         localRecords.absorb(localObj[memberRecordsKey])
-        finishUnfinishedDeletes(local: localObj, base: baseObj, ledger: ledger, localRecords: localRecords)
+        finishUnfinishedDeletes(local: localObj, ledger: ledger, localRecords: localRecords)
 
         var out: [String: SyncJSON] = [:]
 
@@ -361,8 +402,7 @@ enum CollectionsSyncMerge {
                             mergedTombs[id] = nil
                         } else if recentRestoreAt(rec, nowMs: context.nowMs) != nil {
                             // The delete record decides against a copy restored within the window: the copy goes to conflicts.
-                            let entry = deleteEntry(kind: kind, id: id, device: l != nil ? context.localDevice : context.cloudDevice,
-                                                    rev: rec.rev, at: rec.at, payload: kept)
+                            let entry = deleteEntry(kind: kind, id: id, rev: rec.rev, at: rec.at, payload: kept)
                             if conflictKeys.insert(conflictKey(entry)).inserted {
                                 conflicts.append(entry)
                                 newConflicts += 1
@@ -408,8 +448,7 @@ enum CollectionsSyncMerge {
                         // Stays deleted: no keep, and the tombstone stays. A delete that beats a restore made within the
                         // retention window keeps the deleted copy in conflicts, so it can be recovered.
                         if let rec = ledger.record(kind, id), recentRestoreAt(rec, nowMs: context.nowMs) != nil {
-                            let entry = deleteEntry(kind: kind, id: id, device: context.localDevice, rev: rec.rev, at: rec.at,
-                                                    payload: merged)
+                            let entry = deleteEntry(kind: kind, id: id, rev: rec.rev, at: rec.at, payload: merged)
                             if conflictKeys.insert(conflictKey(entry)).inserted {
                                 conflicts.append(entry)
                                 newConflicts += 1
@@ -464,11 +503,10 @@ enum CollectionsSyncMerge {
                         }
                         let rec = ledger.record(slot.scope, slot.key)
                         return (scope: slot.scope, key: slot.key, item: slot.item, after: slot.after,
-                                rev: rec?.rev ?? 0, at: rec?.at ?? context.nowMs)
+                                rev: rec?.rev ?? 0, at: rec?.at ?? 0)
                     }
                     if !lost.isEmpty {
-                        let entry = removalEntry(kind: kind, id: id, name: l.objectValue?["name"]?.stringValue,
-                                                 device: context.cloudDevice, lost: lost)
+                        let entry = removalEntry(kind: kind, id: id, lost: lost)
                         if conflictKeys.insert(conflictKey(entry)).inserted {
                             conflicts.append(entry)
                             newConflicts += 1
@@ -533,8 +571,11 @@ enum CollectionsSyncMerge {
 
         // Member removal records are written by the entity merge above, so they are read after it.
         if let records = ledger.json() { out[memberRecordsKey] = records }
+        // This merge's applied set: what the applied document holds, tagged with this device. It rides in the local document
+        // (written with it) and never in the outgoing copy.
+        out[appliedMembersKey] = appliedObject(of: .object(out), device: tag)
         let merged = SyncJSON.object(out)
-        let differs = merged.canonicalData != (cloud?.canonicalData ?? Data())
+        let differs = outgoing(merged).canonicalData != (cloud.map { outgoing($0).canonicalData } ?? Data())
         return Output(document: merged, newConflicts: newConflicts, differsFromCloud: differs)
     }
 
@@ -774,19 +815,21 @@ enum CollectionsSyncMerge {
         let lmap = Dictionary(lk, uniquingKeysWith: { a, _ in a })
         let cmap = Dictionary(ck, uniquingKeysWith: { a, _ in a })
         let bmap = Dictionary(bk, uniquingKeysWith: { a, _ in a })
+        // Removals come from this device's applied set and nothing else (MemberLedger.derivedRemovals): a member it applied that
+        // its local copy no longer holds is a removal made here. The base copy is used for field comparisons only.
+        if ledger.applied != nil {
+            for k in ledger.derivedRemovals(scope, isLocal: { lmap[$0] != nil }) where !ledger.isRemoved(scope, k) {
+                ledger.write(scope, k, present: false)
+            }
+            for k in lmap.keys where !ledger.appliedHas(scope, k) && ledger.isRemoved(scope, k) {
+                // Added here again after a removal record: a higher revision, so the member stays.
+                ledger.write(scope, k, present: true)
+            }
+        }
         var keep: [String: SyncJSON] = [:]
         var clash = false
-        for k in Set(lmap.keys).union(cmap.keys).union(bmap.keys) {
+        for k in Set(lmap.keys).union(cmap.keys) {
             let l = lmap[k], c = cmap[k], b = bmap[k]
-            if base != nil {
-                if b != nil, l == nil {
-                    // This device's own base had it and its own copy no longer does: a removal made here.
-                    if !ledger.isRemoved(scope, k) { ledger.write(scope, k, present: false) }
-                } else if b == nil, l != nil, ledger.isRemoved(scope, k) {
-                    // Added here again after a removal record: a higher revision, so the member stays.
-                    ledger.write(scope, k, present: true)
-                }
-            }
             let present = ledger.record(scope, k) != nil ? !ledger.isRemoved(scope, k) : (l != nil || c != nil)
             guard present else { continue }
             if let l, let c {
@@ -941,6 +984,35 @@ enum CollectionsSyncMerge {
         return lb.lexicographicallyPrecedes(cb) ? c : l
     }
 
+    /// The applied set of a document, when it is tagged with `device`. A missing, unreadable or another device's tag is nil: no
+    /// removal is derived from it.
+    static func appliedSet(_ v: SyncJSON?, device: String) -> [String: Set<String>]? {
+        guard let o = v?.objectValue, o["device"]?.stringValue == device, let scopes = o["scopes"]?.objectValue else { return nil }
+        var out: [String: Set<String>] = [:]
+        for (scope, keys) in scopes { out[scope] = Set((keys.arrayValue ?? []).compactMap(\.stringValue)) }
+        return out
+    }
+
+    /// The applied set for a document: every list member of every entity, per list scope, tagged with `device`.
+    static func appliedObject(of document: SyncJSON, device: String) -> SyncJSON {
+        var scopes: [String: [String]] = [:]
+        for kind in entityKinds {
+            for item in document.objectValue?[kind]?.arrayValue ?? [] {
+                guard let id = item.objectValue?["id"]?.stringValue else { continue }
+                for (scope, key) in memberScopes(kind: kind, id: id, item) { scopes[scope, default: []].append(key) }
+            }
+        }
+        let encoded = scopes.mapValues { SyncJSON.array($0.sorted().map { SyncJSON.string($0) }) }
+        return .object(["device": .string(device), "scopes": .object(encoded)])
+    }
+
+    /// The copy that leaves this device (cloud, export): the document without the applied set.
+    static func outgoing(_ document: SyncJSON) -> SyncJSON {
+        guard case .object(var o) = document else { return document }
+        o[appliedMembersKey] = nil
+        return .object(o)
+    }
+
     /// The member keys a playlist holds, in the merge's own keys (the identity and occurrence of each item in its
     /// list, as mergeArrays keys them). A delete record stores these as `seenMembers`.
     static func memberKeys(ofPlaylist playlist: SyncJSON) -> Set<String> {
@@ -976,29 +1048,42 @@ enum CollectionsSyncMerge {
         return out
     }
 
-    /// The removals a delete did not sync: every member of the base copy that the deleter's recorded keys do not hold,
-    /// at its ledger scope. Derived from the base only, by the device that deleted (finishUnfinishedDeletes).
-    static func unsyncedRemovals(kind: String, id: String, base: SyncJSON, recorded: Set<String>)
+    /// The member keys this device applied for one entity, in the form a delete record stores them (see memberKeys).
+    static func appliedMemberKeys(kind: String, id: String, ledger: MemberLedger) -> Set<String> {
+        var out = Set<String>()
+        for scope in ledger.appliedScopes(prefix: "\(kind)/\(id)/") {
+            let field = String(scope.split(separator: "/").last ?? "")
+            for key in ledger.applied?[scope] ?? [] {
+                if kind == "pockets" {
+                    if scope == "\(kind)/\(id)/\(field)", pocketMemberFields.contains(field) { out.insert(field + "/" + key) }
+                } else if field == "children" {
+                    out.insert(key)
+                }
+            }
+        }
+        return out
+    }
+
+    /// The removals a delete did not sync: every member this device applied that the deleter's recorded keys do not hold, at its
+    /// ledger scope. Derived from the applied set only (MemberLedger.derivedRemovals), never from the base copy.
+    static func unsyncedRemovals(kind: String, id: String, ledger: MemberLedger, recorded: Set<String>)
         -> [(scope: String, key: String)] {
         var out: [(scope: String, key: String)] = []
-        if kind == "pockets" {
-            for field in pocketMemberFields {
-                for (key, _) in keyedItems(base.objectValue?[field]?.arrayValue ?? []) where !recorded.contains(field + "/" + key) {
-                    out.append((scope: "pockets/\(id)/\(field)", key: key))
-                }
+        for scope in ledger.appliedScopes(prefix: "\(kind)/\(id)/") {
+            let field = String(scope.split(separator: "/").last ?? "")
+            let isMemberScope: Bool
+            let tag: (String) -> String
+            if kind == "pockets" {
+                isMemberScope = scope == "\(kind)/\(id)/\(field)" && pocketMemberFields.contains(field)
+                tag = { field + "/" + $0 }
+            } else {
+                isMemberScope = field == "children"
+                tag = { $0 }
             }
-        } else {
-            func walk(_ v: SyncJSON, scope: String) {
-                for (field, value) in v.objectValue ?? [:] {
-                    guard let items = value.arrayValue else { continue }
-                    let fieldScope = scope + "/" + field
-                    for (key, item) in keyedItems(items) {
-                        if field == "children", !recorded.contains(key) { out.append((scope: fieldScope, key: key)) }
-                        walk(item, scope: fieldScope + "/" + key)
-                    }
-                }
+            guard isMemberScope else { continue }
+            for key in ledger.derivedRemovals(scope, isLocal: { recorded.contains(tag($0)) }) {
+                out.append((scope: scope, key: key))
             }
-            walk(base, scope: "\(kind)/\(id)")
         }
         return out.sorted { ($0.scope, $0.key) < ($1.scope, $1.key) }
     }
@@ -1007,11 +1092,9 @@ enum CollectionsSyncMerge {
     /// member keys the local copy held: no base read on the delete). Runs in the merge, where the base is already loaded,
     /// before anything is pushed. Only records in this device's local copy are finished: a record that arrived from the
     /// cloud is never finished by another device. Once per delete: a finished record is written without the flag.
-    private static func finishUnfinishedDeletes(local: [String: SyncJSON], base: [String: SyncJSON]?,
-                                                ledger: MemberLedger, localRecords: MemberLedger) {
+    private static func finishUnfinishedDeletes(local: [String: SyncJSON], ledger: MemberLedger, localRecords: MemberLedger) {
         for kind in deleteRecordKinds {
             let localIds = Set(indexById(local[kind]).keys)
-            let baseById = base.flatMap { indexById($0[kind]) } ?? [:]
             for (id, rec) in (localRecords.records[kind] ?? [:]).sorted(by: { $0.key < $1.key })
             where rec.unfinished && !rec.present {
                 // Deleted, then revived on this device before the merge: the local copy is the entity again. The delete is
@@ -1024,12 +1107,10 @@ enum CollectionsSyncMerge {
                 // A delete record with no seen keys (not written by this build) derives nothing: it is only cleared.
                 guard let recorded = rec.seen.map(Set.init) else { continue }
                 var seen = recorded
-                if let b = baseById[id] {
-                    seen.formUnion(memberKeys(kind: kind, b))
-                    for removal in unsyncedRemovals(kind: kind, id: id, base: b, recorded: recorded) {
-                        let r = (ledger.record(removal.scope, removal.key)?.rev ?? 0) + 1
-                        ledger.put(removal.scope, removal.key, present: false, rev: r, at: localRecords.nowMs)
-                    }
+                seen.formUnion(appliedMemberKeys(kind: kind, id: id, ledger: ledger))
+                for removal in unsyncedRemovals(kind: kind, id: id, ledger: ledger, recorded: recorded) {
+                    let r = (ledger.record(removal.scope, removal.key)?.rev ?? 0) + 1
+                    ledger.put(removal.scope, removal.key, present: false, rev: r, at: localRecords.nowMs)
                 }
                 // Only the record this device wrote is finished. A higher record from another device stays as it arrived.
                 if let cur = ledger.record(kind, id), cur.rev == rec.rev, !cur.present {
@@ -1130,25 +1211,26 @@ enum CollectionsSyncMerge {
 
     /// A removal conflict: only the lost members, each in full with the member before it and the revision that removed it.
     /// No device name or time is in the payload, so the same removal pulled on two devices is one entry.
-    static func removalEntry(kind: String, id: String, name: String?, device: String,
+    static func removalEntry(kind: String, id: String,
                              lost: [(scope: String, key: String, item: SyncJSON, after: String?, rev: Int, at: Double)]) -> SyncJSON {
         let members: [SyncJSON] = lost.sorted { ($0.scope, $0.key) < ($1.scope, $1.key) }.map { m in
             let after: SyncJSON = m.after.map { SyncJSON.string($0) } ?? .null
             return .object(["scope": .string(m.scope), "key": .string(m.key), "after": after, "item": m.item,
                             "rev": .number(Double(m.rev))])
         }
-        var payload: [String: SyncJSON] = ["kind": .string(kind), "id": .string(id), "reason": .string("removal"),
+        // Every field comes from the records (no device, name or clock of the merging device), so the same removal
+        // pulled on two devices is the same entry.
+        let payload: [String: SyncJSON] = ["kind": .string(kind), "id": .string(id), "reason": .string("removal"),
                                            "removed": .array(members)]
-        if let name { payload["name"] = .string(name) }
         return .object([
-            "kind": .string(kind), "id": .string(id), "device": .string(device),
+            "kind": .string(kind), "id": .string(id),
             "at": .number(lost.map(\.at).max() ?? 0), "reason": .string("removal"), "payload": .object(payload),
         ])
     }
 
     /// A delete that beats a restore: the whole deleted copy, with the delete's revision and time (one entry per id and revision).
-    static func deleteEntry(kind: String, id: String, device: String, rev: Int, at: Double, payload: SyncJSON) -> SyncJSON {
-        .object(["kind": .string(kind), "id": .string(id), "device": .string(device), "at": .number(at),
+    static func deleteEntry(kind: String, id: String, rev: Int, at: Double, payload: SyncJSON) -> SyncJSON {
+        .object(["kind": .string(kind), "id": .string(id), "at": .number(at),
                  "reason": .string("delete"), "rev": .number(Double(rev)), "payload": payload])
     }
 
@@ -1212,7 +1294,6 @@ enum CollectionsSyncMerge {
                 if copies[nid] == nil { copies[nid] = (src.device, seq); order.append(nid) }
             }
         }
-        let name = obj["name"]?.stringValue
         var entries: [SyncJSON] = []
         for nid in order {
             let presentIds = result.compactMap { $0.objectValue?["nodeId"]?.stringValue }
@@ -1232,14 +1313,21 @@ enum CollectionsSyncMerge {
                              after: i > 0 ? kids[i - 1].key : nil, rev: rec.rev, at: rec.at))
             }
             guard !toMove.isEmpty else { continue }
-            entries.append(removalEntry(kind: "playlists", id: playlistId, name: name, device: copy.device, lost: lost))
+            entries.append(removalEntry(kind: "playlists", id: playlistId, lost: lost))
             let idx = order.firstIndex(of: nid) ?? 0
             let previous = order[..<idx].reversed().first(where: { presentIds.contains($0) })
             guard let targetId = previous ?? presentIds.first,
                   let ti = result.firstIndex(where: { $0.objectValue?["nodeId"]?.stringValue == targetId }),
                   case .object(var target) = result[ti] else { continue }
-            target["children"] = .array((target["children"]?.arrayValue ?? []) + toMove)
+            let children = (target["children"]?.arrayValue ?? []) + toMove
+            target["children"] = .array(children)
             result[ti] = .object(target)
+            // A member moved here may still carry an older removal at this destination (a move made elsewhere out of this
+            // chapter). A present record at the next revision outranks it, so the next merge does not drop the member.
+            let destScope = "\(scope)/nodeId:\(targetId)#0/children"
+            for key in keyedItems(children).suffix(toMove.count).map(\.key) where ledger.isRemoved(destScope, key) {
+                ledger.write(destScope, key, present: true)
+            }
         }
         obj["sequences"] = .array(result)
         return (.object(obj), entries)
