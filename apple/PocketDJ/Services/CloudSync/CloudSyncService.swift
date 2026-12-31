@@ -77,7 +77,12 @@ final class CloudSyncService {
         var baseURL: URL
         /// Flush the store's pending in-memory state to the document file (synchronously), so the
         /// merge reads what the user sees. nil ⇒ the file is already current.
-        var prepareLocal: (() -> Void)?
+        var prepareLocal: (() -> Bool)?
+        /// The readable part of a copy, as bytes: its items this build reads whole (nil when none is). Used only to restore a
+        /// copy onto an empty device, so the unread items are not shown as removals and nothing is written over the cloud copy.
+        var readablePart: ((Data) -> Data?)? = nil
+        /// Whether this device holds no collections yet. nil ⇒ never empty (no partial restore).
+        var isEmptyLocally: (() -> Bool)? = nil
         /// Put merged bytes into the live store and onto disk, synchronously (the store's own
         /// writer is barriered first, so a queued older save cannot land on top). Must leave the
         /// document file holding the merged content when it returns. Returns false when nothing was applied.
@@ -129,6 +134,10 @@ final class CloudSyncService {
     private var pushesInFlight = 0
     private(set) var lastSyncAt: Date?
     private(set) var lastSummary: String?
+    /// Keys whose last restore showed only the readable part of the cloud copy (items a newer build wrote). Cleared when the
+    /// whole copy is read and merged.
+    private(set) var partialKeys: Set<String> = []
+    var needsNewerVersion: Bool { !partialKeys.isEmpty }
     private(set) var lastError: String?
     /// Last observed account availability (drives the Settings ▸ Profile status line).
     private(set) var accountAvailable: Bool?
@@ -345,7 +354,13 @@ final class CloudSyncService {
                 } else if let doc = try await database.fetch(entry.key) {
                     switch try applyPull(doc, to: entry) {
                     case .applied: pulled.append(entry.key)
-                    case .unreadable: deferred.append((key: entry.key, reason: .unsupported))
+                    case .unreadable:
+                        let step = entry.merge.map { showReadablePart(entry.key, seam: $0, payload: doc.payload) } ?? .deferred(.unsupported)
+                        switch step {
+                        case .pulled: pulled.append(entry.key)
+                        case .deferred(let reason): deferred.append((key: entry.key, reason: reason))
+                        default: break
+                        }
                     case .writeFailed: deferred.append((key: entry.key, reason: .busy))
                     }
                 }
@@ -353,6 +368,7 @@ final class CloudSyncService {
             lastSyncAt = Date()
             var text = pulled.isEmpty ? "Nothing to restore" : "Restored \(pulled.joined(separator: ", "))"
             if let notice = Self.deferredNotice(deferred) { text += ". " + notice }
+            if needsNewerVersion { text += ". Some items need a newer version of PocketDJ. Update PocketDJ on this device to see everything." }
             lastSummary = text
             saveState()
             return pulled
@@ -526,6 +542,7 @@ final class CloudSyncService {
             // doesn't bounce them straight back up.
             pushedMtimeMs[entry.key] = pulledMtime
         }
+        partialKeys.remove(entry.key)
         return .applied
     }
 
@@ -553,7 +570,7 @@ final class CloudSyncService {
             guard cloudMs != nil, let doc = try await database.fetch(key) else { return .idle }
             switch try applyPull(doc, to: entry) {
             case .applied: return .pulled
-            case .unreadable: return .deferred(.unsupported)
+            case .unreadable: return showReadablePart(key, seam: seam, payload: doc.payload)
             case .writeFailed: return .deferred(.busy)
             }
         }
@@ -583,9 +600,13 @@ final class CloudSyncService {
             // Flush the store first, so the merge reads exactly what the user sees. The store version is
             // read right after the flush: any change after this point is an edit the merge must not overwrite.
             if erasedSinceStart() { return .deferred(.busy) }
-            seam.prepareLocal?()
+            // A flush that fails leaves an unsaved edit in memory: the pass defers rather than merge over it.
+            if seam.prepareLocal?() == false { return .deferred(.busy) }
             let version = seam.version?()
             guard let localData = try? Data(contentsOf: entry.fileURL) else { return .deferred(.busy) }
+            if let cloud, !Self.pullReadable(seam, cloud.payload), seam.isEmptyLocally?() == true {
+                return showReadablePart(key, seam: seam, payload: cloud.payload)
+            }
             let nowMs = Date().timeIntervalSince1970 * 1000
             let context = CollectionsSyncMerge.Context(
                 localDevice: Self.deviceName, cloudDevice: cloud?.deviceName ?? "",
@@ -623,6 +644,7 @@ final class CloudSyncService {
                 continue
             }
 
+            partialKeys.remove(key)
             if let cloud, !outcome.differsFromCloud {
                 // The cloud already holds exactly this content: adopt it locally, push nothing.
                 if outcome.localChanged, !seam.applyMerged(outcome.mergedBytes) { return .deferred(.busy) }
@@ -664,6 +686,20 @@ final class CloudSyncService {
             }
         }
         return .deferred(.busy)
+    }
+
+    /// A restore from a copy this build reads only in part (items a newer build wrote). The readable items become the local copy,
+    /// through the store, so the applied set comes from the typed document and the unread items are never read as removals.
+    /// No base is written and no cloud record is kept, so the next pass fetches the cloud copy again and merges it once it reads
+    /// whole. A copy with nothing readable writes nothing and defers.
+    private func showReadablePart(_ key: String, seam: MergeSeam, payload: Data) -> MergeStep {
+        guard let part = seam.readablePart?(payload) else { return .deferred(.unsupported) }
+        guard seam.applyMerged(part) else { return .deferred(.busy) }
+        knownCloudMs[key] = nil
+        knownTags[key] = nil
+        pushedMtimeMs[key] = nil
+        partialKeys.insert(key)
+        return .pulled
     }
 
     /// True when this build reads a copy whole: it normalizes and parses, and the typed model keeps every value.

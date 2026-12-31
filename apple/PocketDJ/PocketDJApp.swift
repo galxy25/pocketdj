@@ -2202,7 +2202,9 @@ struct PocketDJApp: App {
         // device's new playlist. See docs/design/playlist-sync-merge.md.
         cloudSync.register("collections", fileURL: collections.syncFileURL, merge: CloudSyncService.MergeSeam(
             baseURL: collections.syncBaseURL,
-            prepareLocal: { [weak collections] in collections?.flushDocumentNow() },
+            prepareLocal: { [weak collections] in collections?.flushDocumentNow() ?? true },
+            readablePart: { CollectionsSyncMerge.readablePartBytes($0) },
+            isEmptyLocally: { [weak collections] in collections.map { $0.playlists.isEmpty && $0.pockets.isEmpty } ?? true },
             applyMerged: { [weak collections] data in collections?.applyCloudDocument(data) ?? false },
             version: { [weak collections] in collections?.saveVersion ?? 0 },
             eraseCount: { [weak collections] in collections?.eraseCount ?? 0 },

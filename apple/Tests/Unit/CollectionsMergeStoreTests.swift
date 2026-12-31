@@ -766,7 +766,7 @@ final class CollectionsMergeStoreTests: XCTestCase {
     private func runPass(_ store: CollectionsStore, device: String, base: inout SyncJSON?, cloud: inout SyncJSON?)
         throws -> CloudSyncService.MergeOutcome? {
         let seam = collectionsSeam(store)
-        seam.prepareLocal?()
+        _ = seam.prepareLocal?()
         let local = try Data(contentsOf: store.syncFileURL)
         let ctx = CollectionsSyncMerge.Context(localDevice: device, cloudDevice: "cloud", localModifiedAtMs: 1,
                                                cloudModifiedAtMs: 1, nowMs: nowMs, deviceId: device)

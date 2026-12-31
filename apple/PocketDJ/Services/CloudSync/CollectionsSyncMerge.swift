@@ -602,6 +602,28 @@ enum CollectionsSyncMerge {
     /// recognize survive the merge. A typed decode/encode here would strip them.
     /// A document written by a NEWER schema returns nil: this build does not merge or push a shape it does not
     /// know, so the sync pass defers it.
+    /// The items of a copy this build reads whole, as bytes: each playlist, pocket and setlist that its own typed round trip
+    /// keeps exactly. An item a newer build wrote with a field this build drops is left out, so a partial restore never shows
+    /// a copy that the next merge would reduce. Nil when no item is readable.
+    static func readablePartBytes(_ payload: Data) -> Data? {
+        guard let root = try? SyncJSON.parse(payload), case .object(var doc) = root else { return nil }
+        let lists = ["pockets", "playlists", "setlists", "folders"]
+        var kept = 0
+        for key in ["pockets", "playlists", "setlists"] {
+            guard case .array(let items)? = doc[key] else { continue }
+            var readable: [SyncJSON] = []
+            for item in items {
+                var single = doc
+                for other in lists { single[other] = .array([]) }
+                single[key] = .array([item])
+                if !typedRoundTripLoses(.object(single)) { readable.append(item) }
+            }
+            doc[key] = .array(readable)
+            kept += readable.count
+        }
+        return kept > 0 ? SyncJSON.object(doc).canonicalData : nil
+    }
+
     /// Whether this build's typed model would lose anything in `document` (item 6). The store applies a merged
     /// document through `CollectionsDocument`, which drops every field and node kind it does not know. A document
     /// that does not survive that round trip is deferred: it is neither applied locally nor pushed, so an unknown

@@ -86,7 +86,8 @@ final class CloudSyncMergeEngineTests: XCTestCase {
     private var counters: [String: EditCounter] = [:]
 
     private func device(_ name: String, cloud: SharedCloud, withSongs: Bool = false,
-                        mergeHook: MergeHook? = nil, checksLoss: Bool = false, eraseCounter: EditCounter? = nil) -> Device {
+                        mergeHook: MergeHook? = nil, checksLoss: Bool = false, eraseCounter: EditCounter? = nil,
+                        flushFails: Bool = false) -> Device {
         let dir = root.appendingPathComponent(name, isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let file = dir.appendingPathComponent("collections.json")
@@ -97,7 +98,13 @@ final class CloudSyncMergeEngineTests: XCTestCase {
         counters[name] = counter
         let eraseClosure: (() -> Int)? = eraseCounter.map { erases in { erases.value } }
         svc.register("collections", fileURL: file, merge: CloudSyncService.MergeSeam(
-            baseURL: base, prepareLocal: nil,
+            baseURL: base,
+            prepareLocal: flushFails ? { () -> Bool in false } : { () -> Bool in true },
+            readablePart: checksLoss ? { CollectionsSyncMerge.readablePartBytes($0) } : nil,
+            isEmptyLocally: checksLoss ? { () -> Bool in
+                guard let data = try? Data(contentsOf: file), let typed = try? CollectionsCodec.decode(data) else { return true }
+                return typed.playlists.isEmpty && typed.pockets.isEmpty
+            } : nil,
             applyMerged: { data in (try? data.write(to: file, options: .atomic)) != nil },
             version: { counter.value },
             eraseCount: eraseClosure,
@@ -752,5 +759,89 @@ private func appendEdit(file: URL, id: String, mtimeMs: Double, counter: EditCou
             .compactMap { $0.objectValue?["name"]?.stringValue }
         XCTAssertTrue(names.contains("Cloud copy"), "the cloud's playlist arrives")
         XCTAssertTrue(names.contains("Only here"), "the local playlist the cloud lacked is pushed, not replaced")
+    }
+
+    // MARK: - A partial restore from a copy with items a newer build wrote
+
+    /// One playlist this build reads whole and one a newer build wrote with a field this build drops.
+    private func copyWithANewerItem() -> SyncJSON {
+        guard case .object(var newer) = playlist("n", name: "Newer", updatedAt: 100) else { return .null }
+        newer["futureField"] = .string("kept by the newer build")
+        return doc([playlist("r", name: "Readable", updatedAt: 100), .object(newer)])
+    }
+
+    /// The same collection once this build reads all of it (the update).
+    private func copyAfterTheUpdate() -> SyncJSON {
+        doc([playlist("r", name: "Readable", updatedAt: 100), playlist("n", name: "Newer", updatedAt: 100)])
+    }
+
+    private func namesOf(_ d: Device) -> [String] {
+        playlistsOf(d).compactMap { $0.objectValue?["name"]?.stringValue }
+    }
+
+    /// A fresh device restores the readable item only, says so, and an edit plus a pass never writes over the cloud copy.
+    func testPartialRestoreThenEditLeavesTheCloudCopyUnchanged() async throws {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData,
+                                  modifiedAtMs: clock, device: "newer")
+        let dev = device("partial", cloud: cloud, checksLoss: true)
+        let pulled = await dev.svc.restoreForOnboarding() ?? []
+        XCTAssertEqual(pulled, ["collections"], "the readable part is a restore")
+        XCTAssertEqual(namesOf(dev), ["Readable"], "the unread item is not written to the local copy")
+        XCTAssertTrue(dev.svc.needsNewerVersion)
+        XCTAssertTrue(dev.svc.lastSummary?.contains("Some items need a newer version of PocketDJ") ?? false)
+        let before = await cloud.payload("collections")
+        writeDoc(dev, doc(playlistsOf(dev) + [playlist("local", name: "Local edit", updatedAt: clock)]))
+        await dev.svc.syncNow()
+        let after = await cloud.payload("collections")
+        XCTAssertEqual(after, before, "the cloud copy is not written over while it holds an item this build cannot read")
+    }
+
+    /// After the update, the next pass brings in the items that were unread and keeps the edit made meanwhile.
+    func testPostUpdatePassBringsInTheUnreadItemsAndKeepsEdits() async throws {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData,
+                                  modifiedAtMs: clock, device: "newer")
+        let dev = device("updated", cloud: cloud, checksLoss: true)
+        _ = await dev.svc.restoreForOnboarding()
+        writeDoc(dev, doc(playlistsOf(dev) + [playlist("local", name: "Local edit", updatedAt: clock)]))
+        await cloud.externalWrite("collections", payload: copyAfterTheUpdate().canonicalData,
+                                  modifiedAtMs: clock + 1, device: "newer")
+        await dev.svc.syncNow()
+        XCTAssertEqual(Set(namesOf(dev)), ["Readable", "Newer", "Local edit"], "the unread item arrives and the edit stays")
+        let cloudNames = (await cloud.payload("collections")?.objectValue?["playlists"]?.arrayValue ?? [])
+            .compactMap { $0.objectValue?["name"]?.stringValue }
+        XCTAssertTrue(cloudNames.contains("Local edit"), "the edit made meanwhile is pushed")
+        XCTAssertFalse(dev.svc.needsNewerVersion, "once the copy reads whole, the device no longer needs an update")
+    }
+
+    /// A device that already has its own playlists defers on an unreadable cloud copy and writes nothing.
+    func testDeviceWithItsOwnPlaylistsDefersAndWritesNothing() async throws {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: copyWithANewerItem().canonicalData,
+                                  modifiedAtMs: clock, device: "newer")
+        let dev = device("own", cloud: cloud, checksLoss: true)
+        writeDoc(dev, doc([playlist("m", name: "Mine", updatedAt: clock)]))
+        let localBefore = try Data(contentsOf: dev.file)
+        let before = await cloud.payload("collections")
+        _ = await dev.svc.restoreForOnboarding()
+        XCTAssertEqual(await cloud.payload("collections"), before)
+        XCTAssertEqual(try Data(contentsOf: dev.file), localBefore, "the local copy is left as it was")
+        XCTAssertFalse(dev.svc.needsNewerVersion)
+    }
+
+    /// A flush that fails defers the pass, so an edit not yet saved is never merged over or replaced.
+    func testAFailedFlushDefersTheMergeSoAnUnsavedEditIsNotReplaced() async throws {
+        let cloud = SharedCloud()
+        await cloud.externalWrite("collections", payload: doc([playlist("c", name: "Cloud", updatedAt: 1)]).canonicalData,
+                                  modifiedAtMs: clock, device: "other")
+        let dev = device("unflushed", cloud: cloud, flushFails: true)
+        writeDoc(dev, doc([playlist("m", name: "Mine", updatedAt: clock)]))
+        let localBefore = try Data(contentsOf: dev.file)
+        let before = await cloud.payload("collections")
+        _ = await dev.svc.restoreForOnboarding()
+        XCTAssertEqual(await cloud.payload("collections"), before, "nothing is pushed after a failed flush")
+        XCTAssertEqual(try Data(contentsOf: dev.file), localBefore, "the unsaved local copy is not replaced")
+        XCTAssertTrue(dev.svc.lastSummary?.contains("PocketDJ will try again soon") ?? false)
     }
 }

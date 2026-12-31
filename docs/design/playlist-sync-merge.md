@@ -388,6 +388,12 @@ Done in code, with tests written first where the rule is new:
 
 Known limits, stated plainly:
 
+- Slow clock, narrow case: an old build strips the `updatedAt` stamp from a setlist, then a device whose clock runs slow edits
+  that setlist. Its edit carries no stamp the merge can order, so a newer synced edit can win or lose by clock rather than by
+  when it was made. Only edits between new builds are ordered by stamp.
+- A partial restore shows only the items this build reads whole. Until the update, a device holding that partial copy
+  defers its pushes; the restore names what is missing and does not show it as removed.
+
 - A shipped build's setlist copy has no stamp, so it is never judged stale: it can still revert a newer synced rename or note,
   as it does today. Only edits between new builds are protected by `updatedAt`.
 - An erase after the 10 s pause wait: a pass still running keeps its one save in flight, and the cloud keeps that copy. Every
