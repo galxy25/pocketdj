@@ -121,6 +121,7 @@ struct YouTubeSearchView: View {
         if sequencer.isRunning {
             sequencer.playNow(.init(id: id, title: v.title, artist: v.artist, lengthMs: v.durationS.map { $0 * 1000 }))
         } else {
+            PlayCountLedger.shared.foreignPlay()   // no set running: a single-song play is its own play
             Task { await coordinator.play(id: id, title: v.title, artist: v.artist) }
         }
     }

@@ -403,9 +403,10 @@ What `playCurrent` does per start, and what a single loader would miss if it did
   Other surfaces: `PlayCountLedger.foreignPlay()` (clears the set's play) is called at the top of each non-set play entry,
   before any burned or rip branch: `StudioCuesView.startPlayback` (audition), `CollectionSongRow.doPlay` (collection row),
   `BrowseView.playSingleSong` (after the same-song toggle; Browse plays burned files and rips directly, not through
-  `playSingle`), and `BrowseDiscover.play` (Discover, after its black-only gate). The hook sits at the callers rather than in
-  `PlaybackCoordinator.play`, because the coordinator is also the set's own funnel. RootView's launch autoplay seam runs with
-  no set and is left alone. Set-based surfaces go through `collections.playNow` (row starts); `playSingle` starts a single.
+  `playSingle`), `BrowseDiscover.play` (Discover, after its black-only gate), and `YouTubeSearchView.play` (its no-set
+  branch, `:124`; its set branch is `playNow`). The hook sits at the callers rather than in
+  `PlaybackCoordinator.play`, because the coordinator is also the set's own funnel. RootView's launch autoplay seam
+  (`PDJ_AUTOPLAY_SONG_ID`, DEBUG) runs with no set and is left alone. Set-based surfaces go through `collections.playNow` (row starts); `playSingle` starts a single.
   Lanes and their count: `YouTubePlaybackProvider.tryPlay` returns on task cancel before `c.load` (`YouTubePlaybackProvider.swift:86`,
   no generation ticket; it relies on task cancellation). DeadAirMeter direct calls at the dsp-lock, handoff and dsp-kind starts
   (SetlistPlayer ~:2720, ~:3212, ~:4869, ~:5042) are not gated; they measure gaps, so a return counting as a start is accepted.
