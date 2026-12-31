@@ -563,7 +563,9 @@ struct PocketDJApp: App {
         // Built BEFORE the artwork provider closure below because it is its fallback lane.
         let albumArt = AlbumArtworkStore(
             ready: { amProvider.canResolve },
-            resolve: { song in await amProvider.resolve(song)?.artworkURL })
+            resolve: { song in try await amProvider.artworkURL(for: song) },
+            albumSearch: { title, artist in try await amProvider.albumArtwork(title: title, artist: artist) },
+            defaults: .standard)
         _albumArt = State(initialValue: albumArt)
         // Lock-screen / Control Center Now Playing artwork: resolve the now-playing song id to its
         // album's cover-art URLs — bundled candidates, else the SAME streaming fallback the in-app
@@ -604,6 +606,13 @@ struct PocketDJApp: App {
         coordinator.youtube = youtube
         coordinator.appleMusicEnabled = { [weak settings] in settings?.useAppleMusic ?? true }
         coordinator.appleMusic.onWedgeReset = { [weak player] in player?.rearmSessionForAppleMusicReset() }
+        // A streamed song reports its cover: keep it for that song's album on the device, so
+        // History and song details can show the cover when the catalog lookup isn't available.
+        coordinator.appleMusic.onArtwork = { [weak app, weak albumArt] songId, url, certainty in
+            guard let app, let album = app.album(forSongId: songId),
+                  certainty.mayStoreAlbumCover(ourAlbumTitle: album.name) else { return }
+            albumArt?.remember(albumId: album.id, url: url)
+        }
         _app = State(initialValue: app)
         _settings = State(initialValue: settings)
         // Debug capture persists across launches: a relaunch mid-repro starts a fresh session

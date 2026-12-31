@@ -328,6 +328,33 @@ final class AppleMusicProvider: StreamingProvider, StreamingSearch, SongRecogniz
         return (try? await Self.fetchRow(storeID: id)) ?? nil
     }
 
+    /// Cover art for one song, from its own catalog id only (its `appleMusicId`, or its `am:`
+    /// id). nil = the catalog has no artwork for it. THROWS on a network or authorization
+    /// failure, so the caller never remembers a blip as "no artwork". Deliberately NOT
+    /// `resolve`: that falls back to an unconstrained top-1 search, which is wrong for covers.
+    func artworkURL(for song: IndexSong) async throws -> ArtworkHit? {
+        guard canResolve else { return nil }
+        let storeID = song.appleMusicId.flatMap { $0.isEmpty ? nil : $0 }
+            ?? AppleMusicCatalog.storeID(fromSongID: song.id)
+        guard let storeID, !storeID.isEmpty else { return nil }
+        guard let row = try await Self.fetchRow(storeID: storeID), let url = row.artworkURL else { return nil }
+        return ArtworkHit(url: url, albumTitle: row.albumTitle)
+    }
+
+    /// Cover art for an album found by title and artist. Only a TIGHT match counts
+    /// (`TightCoverMatch`: same cleaned title and artist, same version markers); the first
+    /// tight hit's artwork wins, and a search with no tight hit is nil. Throws on a transient
+    /// failure, as `artworkURL(for:)` does.
+    func albumArtwork(title: String, artist: String) async throws -> URL? {
+        guard canResolve else { return nil }
+        let refs = try await searchAlbums("\(title) \(artist)", limit: 10)
+        let hit = refs.first { ref in
+            TightCoverMatch.matchesAlbum(title: title, artist: artist,
+                                    candidateTitle: ref.title, candidateArtist: ref.artist)
+        }
+        return hit?.artworkURL
+    }
+
     /// MusicKit.Song → the MusicKit-free `AppleMusicSongRow` the mapping consumes.
     private static func row(from s: MusicKit.Song) -> AppleMusicSongRow {
         let year: Int? = s.releaseDate.map { Calendar(identifier: .gregorian).component(.year, from: $0) }
@@ -625,6 +652,8 @@ final class AppleMusicProvider: StreamingProvider, StreamingSearch, SongRecogniz
 
     static func searchRows(term: String, limit: Int) async throws -> [AppleMusicSongRow] { [] }
     func catalogRow(forStoreID id: String) async -> AppleMusicSongRow? { nil }
+    func artworkURL(for song: IndexSong) async throws -> ArtworkHit? { nil }
+    func albumArtwork(title: String, artist: String) async throws -> URL? { nil }
 
     func login() {}
     func logout() {}
